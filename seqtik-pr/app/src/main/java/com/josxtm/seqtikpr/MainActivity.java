@@ -70,12 +70,12 @@ public final class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle saved) {
         super.onCreate(saved);
-        storage=new AtomicFile(new File(getNoBackupFilesDir(),"seqtik-pr-v010.zip"));
+        storage=new AtomicFile(new File(getNoBackupFilesDir(),"seqtik-pr-v020.zip"));
         try {
             source=OriginalSource.verify(storage.readFully());
             openMonitor();
         } catch(IOException e) {
-            showImport("Selecciona SEQTIK-PR-v0.1.0-alpha-r2-fuente-privada.zip para cargar el visualizador privado.");
+            showImport("Selecciona SEQTIK-PR-v0.2.0-alpha-fuente-privada.zip para cargar el visualizador privado.");
         }
     }
     private void showImport(String message) {
@@ -114,7 +114,7 @@ public final class MainActivity extends Activity {
             source=verified;
             openMonitor();
         } catch(IOException | RuntimeException e) {
-            showImport("El ZIP no coincide con la fuente verificada de SEQTIK-PR 0.1.0. Selecciona el archivo sin modificar.");
+            showImport("El ZIP no coincide con la fuente verificada de SEQTIK-PR 0.2.0. Selecciona el archivo sin modificar.");
         }
     }
 

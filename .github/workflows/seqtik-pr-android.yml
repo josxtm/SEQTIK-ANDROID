@@ -41,16 +41,16 @@ jobs:
           set -euo pipefail
           apk=app/build/outputs/apk/release/app-release.apk
           "${ANDROID_HOME}/build-tools/35.0.0/aapt" dump badging "$apk" | tee /tmp/seqtik-pr-badging.txt
-          grep -F "package: name='com.josxtm.seqtikpr' versionCode='1' versionName='0.1.0-alpha'" /tmp/seqtik-pr-badging.txt
+          grep -F "package: name='com.josxtm.seqtikpr' versionCode='2' versionName='0.2.0-alpha'" /tmp/seqtik-pr-badging.txt
           ! grep -Fx 'application-debuggable' /tmp/seqtik-pr-badging.txt
           python3 -c 'import sys,zipfile; z=zipfile.ZipFile(sys.argv[1]); assert not any(n.startswith("assets/") for n in z.namelist()); assert z.testzip() is None' "$apk"
           "${ANDROID_HOME}/build-tools/35.0.0/zipalign" -c -P 16 4 "$apk"
           mkdir -p app/build/candidate
           "${ANDROID_HOME}/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$apk" | tee app/build/candidate/signature.txt
-          cp "$apk" app/build/candidate/SEQTIK-PR-v0.1.0-alpha.apk
+          cp "$apk" app/build/candidate/SEQTIK-PR-v0.2.0-alpha.apk
           cp /tmp/seqtik-pr-badging.txt app/build/candidate/
           printf '%s\n' "$GITHUB_SHA" > app/build/candidate/source-commit.txt
-          (cd app/build/candidate && sha256sum SEQTIK-PR-v0.1.0-alpha.apk > SHA256SUMS)
+          (cd app/build/candidate && sha256sum SEQTIK-PR-v0.2.0-alpha.apk > SHA256SUMS)
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -61,6 +61,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: success()
         with:
-          name: SEQTIK-PR-v0.1.0-alpha-candidate
+          name: SEQTIK-PR-v0.2.0-alpha-candidate
           path: seqtik-pr/app/build/candidate/
           if-no-files-found: error
