@@ -450,6 +450,59 @@ class TikEngineTest {
         assertEquals(2, r.sink.events.size)
     }
 
+    @Test
+    fun T06gh_lateHistoryDoesNotConsumeExactWrap() {
+        val r = Rig(project(listOf(Note("A", 0, 960, 60), Note("B", 120, 240, 64))))
+        r.play()
+        r.at(500_000_000)
+        r.at(500_000_001)
+        assertEquals(listOf(Kind.ON, Kind.OFF, Kind.ON), r.kinds())
+        assertEquals(listOf("A", "A", "A"), r.sink.events.map { it.ownerId.noteId })
+        assertEquals(listOf(0L, 500_000_000L, 500_000_000L), r.sink.events.map { it.absoluteNs })
+        assertEquals(setOf(OwnerId("h", "A")), r.engine.snapshot().activeOwners)
+        assertTrue(r.engine.snapshot().counters.omittedAttacks >= 1)
+    }
+
+    @Test
+    fun T06gh_lateWrapSurvivesTempoAndRateReanchorOnce() {
+        for (change in listOf(Command.SetTempo("60"), Command.SetRate("h", Rational.of(2)))) {
+            val r = Rig(project(listOf(Note("A", 0, 960, 60), Note("B", 120, 240, 64))))
+            r.play()
+            r.clock.time = 500_000_000
+            assertTrue(r.command(change).accepted)
+            r.at(500_000_001)
+            assertEquals(listOf(Kind.ON, Kind.OFF, Kind.ON), r.kinds())
+            assertEquals(listOf("A", "A", "A"), r.sink.events.map { it.ownerId.noteId })
+            assertEquals(listOf(0L, 500_000_000L, 500_000_000L), r.sink.events.map { it.absoluteNs })
+            assertEquals(setOf(OwnerId("h", "A")), r.engine.snapshot().activeOwners)
+        }
+    }
+
+    @Test
+    fun T06gh_stopAndPauseSuppressCapturedWrapEvenAfterTempoCommand() {
+        for (control in listOf(Command.Stop, Command.Pause)) {
+            val r = Rig(project(listOf(Note("A", 0, 960, 60), Note("B", 120, 240, 64))))
+            r.play()
+            r.clock.time = 500_000_000
+            r.commands(Command.SetTempo("60"), control)
+            r.at(500_000_001)
+            assertEquals(listOf(Kind.ON, Kind.OFF), r.kinds())
+            assertEquals(listOf("A", "A"), r.sink.events.map { it.ownerId.noteId })
+            assertTrue(r.engine.snapshot().activeOwners.isEmpty())
+        }
+    }
+
+    @Test
+    fun T06gh_noSyntheticAttackForHistoricalNoteEndingAtBoundary() {
+        val r = Rig(project(listOf(Note("B", 120, 240, 64), Note("C", 240, 480, 67))))
+        r.play()
+        r.at(125_000_000)
+        r.at(125_000_001)
+        assertEquals(listOf(Kind.ON), r.kinds())
+        assertEquals(listOf("C"), r.sink.events.map { it.ownerId.noteId })
+        assertEquals(setOf(OwnerId("h", "C")), r.engine.snapshot().activeOwners)
+    }
+
     private fun fractionalRig(): Rig {
         val p =
             Project(
