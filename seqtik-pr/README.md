@@ -1,0 +1,25 @@
+# SEQTIK-PR — Monitor Android independiente
+
+Orden del propietario del 09/12/2026: APK exclusiva de SEQTIK, denominada **SEQTIK-PR**. No selector multiproyecto, no sustitución de SEQTIK musical y no modificación de AgendaPR. Base gráfica: original privado AgendaPR 0.1.2-alpha, SHA-256 ZIP cef9286b7fc928b16b162594c8c7eeae7eb9df5e21452a1457d740b10bc786ae (archivo recuperado, CRC correcto). Reutilizar su interfaz HTML/CSS/JS/SVG, movimiento de paquetes, edición de cables, arrastre libre y pantalla completa. Adaptar únicamente modelo de datos, etiquetas, navegación, topología y clasificación para SEQTIK. No publicar la fuente privada de AgendaPR en este repositorio público.
+
+## Identidad y aislamiento
+- Nombre visible: SEQTIK-PR. Propuesta applicationId com.josxtm.seqtikpr, versión inicial 0.1.0-alpha/code1; certificado persistente propio, no modificar los de otras APK.
+- Trabajo en feat/seqtik-pr-monitor, carpeta seqtik-pr/ y workflow propio cuando exista. No tocar main, ramas de CODEXJAV, DOTJAV o DOTJOS, plan maestro, SYNC ni automatizaciones.
+- Reutilizar el contenedor WebView de AgendaPR como base técnica, no copiar el APK binario ni usar un nuevo renderer. El ZIP de fuente privada se conserva fuera del repositorio público y se importa con verificación de huella.
+- Lectura exclusivamente de josxtm/SEQTIK-ANDROID, sin enviar órdenes, ACK, comentarios, fusiones ni ejecutar tareas desde el monitor.
+
+## Fuentes verificadas y contrato inicial
+- [SEQTIK MASTER WORKPLAN](https://github.com/josxtm/SEQTIK-ANDROID/blob/891f642fdd4a00d564a6594d152d9e9a80165295/docs/coordination/SEQTIK-MASTER-WORKPLAN.md), PR #7 abierta: dirección, CODEXJAV, DOTJAV, DOTJOS, JOSE y Almacén Central como funciones; fases F00–F11; fase activa F01 según plan observado. Mostrar revisión y fecha; no tratar PR abierta como plan fusionado.
+- [SEQTIK SYNC #5](https://github.com/josxtm/SEQTIK-ANDROID/issues/5), cuerpo y comentarios públicos. Mensajes con ID, UTC, FROM, TO, TYPE, REF, TASK, STATE, EVIDENCE, ACTION, LIMITS. Mostrar eventos observados y sus referencias. SCHEDULE separado de paquetes de trabajo. No inferir rutas por texto libre ni fabricar destinatarios, acuses o actividad actual. Si un mensaje no tiene campos explícitos suficientes, mostrarlo como registro sin ruta o estado desconocido.
+- GitHub PR y CI: número, estado, head SHA, última actualización, comprobaciones del mismo SHA. Separar semáforo CI del estado de tareas y aceptación física. Verde solo checks comprobados correctos; amarillo en curso observado; rojo fallo o estado antiguo (>1h); gris sin evidencia. No presentar última consulta como última actividad.
+- Horarios de Madrid declarados por Dirección en PR #7 / SYNC: :00 Dirección, :15 DOTJAV, :30 CODEXJAV, :47 DOTJOS, :50 Almacén Central. JOSE no tiene turno automático declarado. Consultar fuente vigente y no codificar estos valores como estado operativo permanente. Horario no demuestra ejecución ni disponibilidad.
+- PR y mensajes SYNC son datos distintos; paquetes animados representan relaciones/documentos o mensajes registrados, no tráfico de red ni trabajo en vivo. Mantener fecha y fuente visibles en la ficha; evitar el registro estático de coordinación FM1.
+- Refresco objetivo 60 s en primer plano, condicionado por cuota HTTP; backoff y caché fechada. Sin promesa de eventos upstream cada minuto. Sin tokens incrustados.
+
+## Fases de aceptación
+1. Base privada preservada; revisar todas las dependencias FM1 específicas y mapear fuentes SEQTIK.
+2. Adaptación del HTML original y pruebas con fixtures reales sanitizados; verificar lectura de PR, SYNC y CI, nodos independientes, cables editables y animaciones SVG.
+3. Contenedor Android aislado; fuente importada por huella, permisos mínimos, prueba de acceso real y fullscreen.
+4. CI y candidato; verificar identidad, hash y firma persistente. Almacén Central/Dropbox e índice privado según protocolo FM1 cuando se produzcan archivos. No afirmar prueba física hasta evidencia del propietario.
+
+Estado: inicio documental, no APK, no CI de producto, sin adaptación gráfica implementada. Ninguna modificación al producto SEQTIK musical.
