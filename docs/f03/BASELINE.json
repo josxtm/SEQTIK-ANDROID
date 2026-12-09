@@ -1,0 +1,15 @@
+{
+  "phase": "F03-A",
+  "agent": "CODEXJAV",
+  "branch": "feature/f03-midi-router",
+  "parent_f02": "4069d9e8c2891c870e197dcf307b801999ab51c8",
+  "ancestor_f01": "a1a034d5acbd435fb2a54a07bf0a8d969ea8462c",
+  "contract": "d2e30984d8727196a968fa20af6d359196603f3a",
+  "contract_sections": "5 / F03 v0.1, v0.2, v0.3",
+  "go_plan": "3a0ec2ce4363fea0a0b16fcc08437baaa8030002",
+  "go": "https://github.com/josxtm/SEQTIK-ANDROID/issues/5#issuecomment-7563514513",
+  "ack": "https://github.com/josxtm/SEQTIK-ANDROID/issues/5#issuecomment-7564993859",
+  "physical_status": "WAITING_PHYSICAL",
+  "merge_authorized": false,
+  "min_sdk_provisional": 31
+}
