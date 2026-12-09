@@ -18,15 +18,15 @@ La rama de implementación es `feature/f01-android-midi-probe`. El identificador
 
 El 9 de diciembre de 2026 se ejecutaron localmente `:probe-core:test :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest` con resultado BUILD SUCCESSFUL. Las 10 pruebas JVM pasaron con cero fallos, errores u omisiones. La APK de aplicación y la de instrumentación se ensamblaron. `apksigner verify` verificó la firma debug v2 y `aapt dump badging` confirmó paquete, versión 0.1.0-f01, minSdk 31 y targetSdk 35.
 
-Lint terminó con cero errores y seis avisos sobre reglas de extracción de datos, calificador v26, forma del fallback legacy, icono monocromo, duplicación deliberada del PNG original y recomendación KTX. El original y los recursos de icono coinciden por SHA-256. La ejecución remota de CI y las pruebas de emulador están pendientes al preparar este commit.
+Lint terminó con cero errores y seis avisos sobre reglas de extracción de datos, calificador v26, forma del fallback legacy, icono monocromo, duplicación deliberada del PNG original y recomendación KTX. El original y los recursos de icono coinciden por SHA-256. La ejecución remota 48211556183, sobre 8fd0c69b4e5ba3a823030421abd9be33d5b87ee6, verificó build, tests JVM y lint con conclusión success. Su job API 35 también terminó con success e incluyó capturas. Las cuatro pruebas en API 31 ya habían pasado en 48210397870; la ejecución completa posterior sigue en comprobación al cerrar esta revisión documental.
 
-Los artefactos de CI incluirán APK, SHA256SUMS, COMMIT.txt, verificación de firma, resultados JUnit, lint y evidencias de emulador.
+Los artefactos de CI incluyen APK, SHA256SUMS, COMMIT.txt, verificación de firma, resultados JUnit, lint y evidencias de emulador. La entrega vigente, con SHA de fuente, SHA-256 de APK y ejecución exacta, se registra en la [PR #6](https://github.com/josxtm/SEQTIK-ANDROID/pull/6) y en [SYNC #5](https://github.com/josxtm/SEQTIK-ANDROID/issues/5). Se mantienen las evidencias históricas sin atribuirles validación de cambios posteriores.
 
 ### Cobertura de la matriz de DOTJAV
 
 | Casos | Evidencia propia y pendiente |
 |---|---|
-| S01 | Build local, firma y recursos comprobados. Arranque comprobado en API 31 y 35; extracción de capturas pendiente de corrección CI. |
+| S01 | Build local, firma y recursos comprobados. Arranque comprobado en API 31 y 35; capturas extraídas correctamente en API 35 en 48211556183. |
 | S02 | Generación y reemplazo de ruta probados con puertos falsos. Inventario USB/BLE, aperturas nulas y ocupación real requieren prueba de integración. |
 | S03 | Bytes exactos de C4 y canales extremos comprobados en JVM. RX muestra fragmentos crudos acotados. |
 | S04 | PANIC repetido, error de envío y limpieza de canal anterior comprobados en JVM. Silencio remoto pendiente. |
@@ -65,3 +65,7 @@ CI 48210397870 permitió resolver el JDK, pero el job de build falló porque set
 En la misma ejecución 48210397870 pasaron las cuatro pruebas de instrumentación en cada API (31 y 35). El paso posterior de extracción de imágenes falló porque la aplicación se desinstala al finalizar connectedDebugAndroidTest. Se activa la opción de AGP para conservar la instalación tras las pruebas y permitir extraer los archivos privados de diagnóstico.
 
 Consultado el plan vivo de dirección #7 en 3448d6e11271f597719f1957a836a048375ae5b0. F01 permanece activa y no se inicia F02.
+
+La matriz final incorpora un perfil de teléfono API 31 y una tablet API 35, con capturas en orientación vertical y horizontal explícitas. Las huellas de APK y certificado se imprimen también en CI. El proxy local responde HTTP 403 al descargar los artefactos de GitHub y archivos recuperados por el conector; la descarga del conector produjo un archivo reutilizable, pero no se afirma cotejo binario local de esa APK remota. Cada entrega distingue la APK CI de cualquier compilación local con firma distinta.
+
+Por instrucción explícita posterior de Jose, se creó la tarea «SEQTIK — CODEXJAV», cada hora al minuto 30 en Europe/Madrid. La herramienta confirmó creación y estado activo el 9 de diciembre, primera ocurrencia 03:30 CET. La instrucción exige revisar ejecuciones concurrentes y recuperar el último avance. Esto acredita la programación, no la ejecución futura; las fases posteriores continúan sujetas a habilitación.

@@ -38,9 +38,9 @@ jobs:
         run: |
           mkdir -p delivery
           cp app/build/outputs/apk/debug/app-debug.apk delivery/SEQTIK-F01-MIDI-Probe-${SOURCE_SHA}.apk
-          sha256sum delivery/*.apk > delivery/SHA256SUMS
+          sha256sum delivery/*.apk | tee delivery/SHA256SUMS
           git rev-parse HEAD > delivery/COMMIT.txt
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose delivery/*.apk > delivery/signature.txt
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs delivery/*.apk | tee delivery/signature.txt
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
@@ -56,7 +56,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [31, 35]
+        include:
+          - api: 31
+            profile: pixel_2
+          - api: 35
+            profile: pixel_c
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -77,7 +81,7 @@ jobs:
           api-level: ${{ matrix.api }}
           arch: x86_64
           target: google_apis
-          profile: pixel_2
+          profile: ${{ matrix.profile }}
           disable-animations: true
           script: |
             ./gradlew --no-daemon -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true :app:connectedDebugAndroidTest

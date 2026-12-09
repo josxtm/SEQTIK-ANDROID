@@ -46,6 +46,14 @@ class ProbeUiTest {
 
     @Test
     fun capturePortraitLandscapeAndLauncherMasks() {
+        compose.activityRule.scenario.onActivity {
+            it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        }
+        compose.waitUntil(5000) {
+            compose.activity.resources.configuration.orientation ==
+                android.content.res.Configuration.ORIENTATION_PORTRAIT
+        }
+        compose.waitForIdle()
         compose.onNodeWithText("SEQTIK").assertIsDisplayed()
         save(
             "portrait.png",
