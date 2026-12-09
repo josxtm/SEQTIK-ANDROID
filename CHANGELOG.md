@@ -1,5 +1,12 @@
 # Historial
 
+## 0.2.0-f02 (JVM, para revisión)
+
+- Núcleo TIK con tiempo racional PPQN 960, N cabezales y FWD/REV/PING.
+- Transporte serial, tempo/rate conservando fase, propietarios y generaciones.
+- Fronteras floor, reconciliación tardía y recuperación diagnosticada de límites/sink.
+- Proyecto JVM aislado, 36 tests con FakeClock/EventSink y CI dedicada.
+
 ## 0.1.0-f01
 
 - Base Android Kotlin/Compose con minSdk 31 provisional e icono oficial preservado.

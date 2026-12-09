@@ -1,0 +1,14 @@
+{
+  "phase": "F02-A JVM",
+  "contractVersion": "0.3 FROZEN FOR IMPLEMENTATION",
+  "contractSha": "f5f72a7d6f95f740a46be174d3d6fc81596f3425",
+  "contractPath": "docs/architecture/f02/TIK-CONTRACT-v0.1.md",
+  "planSha": "5c0eefab2ac0fe7bee5826a0d31eebe099323f25",
+  "decision": "https://github.com/josxtm/SEQTIK-ANDROID/issues/5#issuecomment-7544400133",
+  "f01BaseSha": "a1a034d5acbd435fb2a54a07bf0a8d969ea8462c",
+  "branch": "feature/f02-tik-jvm",
+  "jdkCi": "Temurin 21.0.7+6",
+  "gradle": "8.11.1",
+  "kotlin": "2.1.20",
+  "junit": "4.13.2"
+}
