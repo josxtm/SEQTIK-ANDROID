@@ -7,9 +7,10 @@ package org.mwave.seqtik.tik
 class TikEngine(
     project: Project,
     private val clock: Clock,
-    private val sink: EventSink,
+    private val sink: EventSink? = null,
     config: Config = Config(),
     initialTempo: String = "120",
+    private val intentSink: IntentSink? = null,
 ) {
     private var project = project.checkedCopy()
     private var config = config
@@ -41,15 +42,18 @@ class TikEngine(
     private val diagnostics = ArrayDeque<Diagnostic>()
     private var lastRequest: Request? = null
     private var lastResult: CommandResult? = null
-    private val ownerThread = Thread.currentThread().threadId()
+    private val ownerThread = Thread.currentThread()
     private var processing = false
 
     init {
+        require((sink == null) != (intentSink == null)) {
+            "Choose exactly one delivery or intent sink"
+        }
         reportTranspositions(0)
     }
 
     private fun checkCaller() {
-        check(Thread.currentThread().threadId() == ownerThread) { "Use the owning serial executor" }
+        check(Thread.currentThread() === ownerThread) { "Use the owning serial executor" }
         check(!processing) { "Reentrant engine call" }
     }
 
@@ -281,12 +285,7 @@ class TikEngine(
     /** Capture the old bucket once before changing the mapping of musical time. */
     private fun captureFrontier(now: Long) {
         val past = timeline.due(cursors, now - 1)
-        val boundary =
-            timeline.plan(
-                past.cursors,
-                Math.addExact(now, 1),
-                config.maxPlannedEvents,
-            )
+        val boundary = timeline.plan(past.cursors, Math.addExact(now, 1), config.maxPlannedEvents)
         require(carry.size.toLong() + boundary.size <= config.maxPlannedEvents.toLong()) {
             "Planned event capacity exceeded"
         }
@@ -297,8 +296,7 @@ class TikEngine(
             heldCount = Math.addExact(heldCount, past.count)
             heldAttacks = Math.addExact(heldAttacks, past.attacks)
         }
-        if (boundary.isNotEmpty() && carryStart == null)
-            carryStart = timeline.desired(past.cursors)
+        if (boundary.isNotEmpty() && carryStart == null) carryStart = timeline.desired(past.cursors)
         carry += boundary
         cursors = through.cursors
     }
@@ -353,8 +351,7 @@ class TikEngine(
             // Do not synthesize an attack for an unheard historical note whose first
             // boundary action is Off. Its next real On, if any, is still dispatched.
             val first = boundary.groupBy { it.voice.owner }.mapValues { it.value.first().kind }
-            val desired =
-                before.filterKeys { it in active || first[it] != Kind.OFF }
+            val desired = before.filterKeys { it in active || first[it] != Kind.OFF }
             preflight(desired.keys, all)
             val attacks = Math.addExact(heldAttacks, past.attacks)
             val boundaries = Math.addExact(heldCount, past.count)
@@ -447,9 +444,29 @@ class TikEngine(
                 sequence,
                 now,
             )
+        if (intentSink != null) {
+            // Admission is logical only. Route rejection must not release unrelated owners.
+            // An unexpected internal exception still follows the global fault path.
+            val admission =
+                try {
+                    intentSink.submit(event)
+                } catch (e: Exception) {
+                    log(now, "INTENT_INTERNAL_FAILURE", e.message ?: "Admission failed")
+                    uncertain = true
+                    return false
+                }
+            emitted = Math.incrementExact(emitted)
+            if (admission is Admission.RouteRejected)
+                log(
+                    now,
+                    "ROUTE_REJECTED",
+                    "${event.routeId}: ${admission.reason}; record=${admission.recordId}",
+                )
+            return true
+        }
         val result =
             try {
-                sink.send(event)
+                sink!!.send(event)
             } catch (_: Exception) {
                 Delivery.UNCERTAIN
             }

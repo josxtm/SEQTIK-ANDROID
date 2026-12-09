@@ -201,3 +201,21 @@ internal fun Project.checkedCopy(): Project {
     }
     return Project(copied, heads.map { it.copy() })
 }
+
+/** Nonblocking logical admission, explicitly separate from physical delivery. */
+fun interface IntentSink {
+    fun submit(event: PlannedEvent): Admission
+}
+
+sealed interface Admission {
+    val recordId: Long
+    val routeEpoch: Long
+
+    data class Recorded(override val recordId: Long, override val routeEpoch: Long) : Admission
+
+    data class RouteRejected(
+        override val recordId: Long,
+        override val routeEpoch: Long,
+        val reason: String,
+    ) : Admission
+}
