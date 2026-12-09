@@ -43,3 +43,6 @@ CI [48365426558](https://github.com/josxtm/SEQTIK-ANDROID/actions/runs/483654265
 
 ## GUI v1.0 — candidata 0.2.0-alpha
 [Informe GUI y límites](GUI-V1.md). Fuente privada 0.2.0 SHA-256 `db71ac2b33cf41c27f7af70e429f88cd199db3b25869460bda62fafdd3ea767b`. APK no publicada todavía; no usar ZIP 0.2.0 con APK anterior. Restauración: conservar release R2, fuente privada R2 y commit exacto.
+
+## Descarga v0.2.0-alpha GUI
+CI [48381748231](https://github.com/josxtm/SEQTIK-ANDROID/actions/runs/48381748231) SUCCESS. [Candidato firmado](https://github.com/josxtm/SEQTIK-ANDROID/actions/runs/48381748231/artifacts/16324512377). [Prerrelease solicitada](https://github.com/josxtm/SEQTIK-ANDROID/releases/tag/seqtik-pr-v0.2.0-alpha) — comprobar existencia. APK SHA-256 `f54fb2d707f3baaccb4eec8e70a527c81b5d6d0db12a1af2ee0e0762ed850ba6`; importar fuente privada v0.2.0 `db71ac2b33cf41c27f7af70e429f88cd199db3b25869460bda62fafdd3ea767b`. Sin prueba física acreditada.
