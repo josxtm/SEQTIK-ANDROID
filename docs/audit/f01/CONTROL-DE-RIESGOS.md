@@ -2,7 +2,7 @@
 09/12/2026 UTC. [PR #6](https://github.com/josxtm/SEQTIK-ANDROID/pull/6), candidata a1a034d5acbd435fb2a54a07bf0a8d969ea8462c.
 | Riesgo | Estado | Acción / responsable |
 |---|---|---|
-| Pérdida del original o APK | Mitigado parcialmente | Cinco copias duales verificadas; completar índice y evidencia API31/35 (C). |
+| Pérdida del original o APK | Mitigado | Siete archivos con copia dual verificada; índice privado actualizado y releído (C). |
 | Note Off retenido al reseleccionar canal | Cerrado en revisión B y regresión JVM | Mantener tests; verificar instrumento real (H). |
 | Resultados BLE antiguos | Cerrado en revisión B | Mantener generación/catálogo; comprobar BLE real (H). |
 | Pérdida física de transporte y muerte abrupta | Abierto | PANIC informa incertidumbre, comprobar receptor y recuperación; no enviar comandos no autorizados (H). |
