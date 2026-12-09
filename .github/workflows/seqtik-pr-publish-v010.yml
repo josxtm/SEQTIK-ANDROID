@@ -1,0 +1,61 @@
+name: SEQTIK-PR - publish R2
+on:
+  push:
+    branches: [feat/seqtik-pr-monitor]
+    paths: ['.github/workflows/seqtik-pr-publish-v010.yml']
+permissions:
+  actions: read
+  contents: write
+concurrency:
+  group: seqtik-pr-release-v010
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: josxtm/SEQTIK-ANDROID
+      TAG: seqtik-pr-v0.1.0-alpha
+      SOURCE: a18597f7f058aefdcad9a97d11d7a1428bb2f61f
+    steps:
+      - name: Verify exact successful R2 candidate
+        run: |
+          set -euo pipefail
+          gh api "repos/$GH_REPO/actions/runs/48365426558" | jq -e --arg sha "$SOURCE" '.status=="completed" and .conclusion=="success" and .head_sha==$sha and .run_attempt==2'
+          gh api "repos/$GH_REPO/actions/artifacts/16316041758" | jq -e '.expired==false and .workflow_run.id==48365426558 and .name=="SEQTIK-PR-v0.1.0-alpha-candidate"'
+          gh api "repos/$GH_REPO/actions/artifacts/16316041758/zip" > candidate.zip
+          echo '352dd39673e4f8e519b9d53c3414d12cb72d14ee52b57987d22e8b537c0efb20  candidate.zip' | sha256sum -c -
+          python3 - <<'PY'
+          import hashlib, io, pathlib, zipfile
+          with zipfile.ZipFile("candidate.zip") as z:
+              assert z.testzip() is None
+              assert set(z.namelist()) == {"SEQTIK-PR-v0.1.0-alpha.apk","SHA256SUMS","seqtik-pr-badging.txt","signature.txt","source-commit.txt"}
+              assert z.read("source-commit.txt").decode().strip() == "a18597f7f058aefdcad9a97d11d7a1428bb2f61f"
+              assert "package: name='com.josxtm.seqtikpr' versionCode='1' versionName='0.1.0-alpha'" in z.read("seqtik-pr-badging.txt").decode()
+              assert "Verified using v2 scheme (APK Signature Scheme v2): true" in z.read("signature.txt").decode()
+              a=z.read("SEQTIK-PR-v0.1.0-alpha.apk")
+              assert hashlib.sha256(a).hexdigest()=="ad44b9bb20f30d369cfe0539664988edeb2b9d198400ee5a7ad46ecfc8ebd159"
+              with zipfile.ZipFile(io.BytesIO(a)) as az:
+                  assert az.testzip() is None
+                  assert not any(n.startswith("assets/") for n in az.namelist())
+              pathlib.Path("SEQTIK-PR-v0.1.0-alpha.apk").write_bytes(a)
+              pathlib.Path("SHA256SUMS").write_text("ad44b9bb20f30d369cfe0539664988edeb2b9d198400ee5a7ad46ecfc8ebd159  SEQTIK-PR-v0.1.0-alpha.apk\n")
+          PY
+      - name: Publish signed monitor only
+        run: |
+          set -euo pipefail
+          cat > RELEASE-NOTES.md <<'EOF'
+          SEQTIK-PR v0.1.0-alpha R2. Monitor independiente de SEQTIK musical.
+          CI 48365426558 intento 2 SUCCESS, fuente a18597f7f058aefdcad9a97d11d7a1428bb2f61f.
+          APK firmada automáticamente con certificado Android Debug; instalación limpia, sin Termux.
+          APK SHA-256: ad44b9bb20f30d369cfe0539664988edeb2b9d198400ee5a7ad46ecfc8ebd159.
+          Después de instalar, importar el ZIP privado SEQTIK-PR-v0.1.0-alpha-r2-fuente-privada.zip (SHA-256 1a542762fc20fffa2f3db7cbd407f7ad28da01c35c077fc2d978d0fb87afc862), distribuido por separado en canal privado FM1.
+          No contiene el visualizador privado, ni credenciales, ni claves. Pruebas físicas Android y red real pendientes. Los paquetes representan registros, no ejecución en vivo. No modifica SEQTIK musical ni automatizaciones.
+          EOF
+          if gh release view "$TAG" --repo "$GH_REPO" >/dev/null 2>&1; then
+            echo "Release already exists; refusing to overwrite"
+            exit 1
+          fi
+          gh release create "$TAG" SEQTIK-PR-v0.1.0-alpha.apk SHA256SUMS --repo "$GH_REPO" --target "$SOURCE" --title "SEQTIK-PR v0.1.0-alpha R2" --prerelease --latest=false --notes-file RELEASE-NOTES.md
+          gh release view "$TAG" --repo "$GH_REPO" --json url,tagName,isPrerelease,assets

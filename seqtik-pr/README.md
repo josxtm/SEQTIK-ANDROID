@@ -35,3 +35,7 @@ Compilación de SEQTIK-PR v0.1.0-alpha en workflow exclusivo. APK firmada autom�
 
 
 **Fuente para candidato de publicación:** SEQTIK-PR-v0.1.0-alpha-r2-fuente-privada.zip, SHA-256 `1a542762fc20fffa2f3db7cbd407f7ad28da01c35c077fc2d978d0fb87afc862`. Sustituye la revisión interna r1, no utilizar ZIP r1 con APK r2. Se mantiene versionCode1 porque todavía no existe release. El nombre del archivo de APK sigue siendo SEQTIK-PR-v0.1.0-alpha.apk. CI nuevo pendiente de verificar.
+
+
+## Descarga R2
+CI [48365426558](https://github.com/josxtm/SEQTIK-ANDROID/actions/runs/48365426558) SUCCESS (intento 2). [Artefacto firmado](https://github.com/josxtm/SEQTIK-ANDROID/actions/runs/48365426558/artifacts/16316041758). Prerrelease solicitada [seqtik-pr-v0.1.0-alpha](https://github.com/josxtm/SEQTIK-ANDROID/releases/tag/seqtik-pr-v0.1.0-alpha); verificar existencia. APK SHA-256 `ad44b9bb20f30d369cfe0539664988edeb2b9d198400ee5a7ad46ecfc8ebd159`. Importar ZIP privado R2 `1a542762fc20fffa2f3db7cbd407f7ad28da01c35c077fc2d978d0fb87afc862`. Sin prueba física acreditada.
