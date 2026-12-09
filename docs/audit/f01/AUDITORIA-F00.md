@@ -6,4 +6,4 @@ Fecha 09/12/2026, evidencia recuperada 03:47–03:49 UTC. Alcance: integridad y 
 - Roles A Android, B revisión independiente, C supervisión/archivo, D dirección, H Jose pruebas físicas. No duplicar implementación. 
 - F00 plan exige prueba física registrada o bloqueo explícito, no elimina puerta física. F01 requiere compilación, icono, USB/BLE, Note On/Off y PANIC.
 - Repositorio público constatado por API. LICENSE en main GPL v3 (blob f288702d2fa16d3cdf0035b15a9fcbc552cd88e7); F00 dejaba licencia, paquete y repositorio pendientes de aprobación definitiva. No se acredita aprobación comercial ni se cambia visibilidad. Dirección debe reconciliar decisión documentada y procedencia/licencias de activos y dependencias antes de distribución pública deliberada.
-- Integridad F00 PASS. Archivo dual de cinco documentos/artefactos: ver ESTADO-ALMACENAMIENTO. Índice pendiente de reconciliación en la consulta 04:47 UTC.
+- Integridad F00 PASS. Archivo dual de siete documentos/artefactos: ver ESTADO-ALMACENAMIENTO. Índice privado actualizado y releído, siete registros.
