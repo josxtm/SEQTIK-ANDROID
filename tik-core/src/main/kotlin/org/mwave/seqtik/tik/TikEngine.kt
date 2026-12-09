@@ -375,7 +375,17 @@ class TikEngine(
                 if (!dispatch(voice, Kind.OFF, Rational.of(now), timeline.tickAt(now), now)) return
             }
             for (voice in desired.values.filter { it.owner !in active }.sortedBy { it.owner }) {
-                if (!dispatch(voice, Kind.ON, Rational.of(now), timeline.tickAt(now), now)) return
+                if (
+                    !dispatch(
+                        voice,
+                        Kind.ON,
+                        Rational.of(now),
+                        timeline.tickAt(now),
+                        now,
+                        reconstructed = true,
+                    )
+                )
+                    return
             }
         } else {
             preflight(active.keys, all)
@@ -407,10 +417,11 @@ class TikEngine(
         exact: Rational,
         tick: Rational,
         now: Long,
+        reconstructed: Boolean = false,
     ): Boolean {
         if (kind == Kind.OFF && voice.owner !in active || kind == Kind.ON && voice.owner in active)
             return true
-        if (!emit(voice, kind, exact, tick, now)) {
+        if (!emit(voice, kind, exact, tick, now, reconstructed)) {
             fault(now, "Uncertain sink delivery")
             return false
         }
@@ -423,6 +434,7 @@ class TikEngine(
         exact: Rational,
         tick: Rational,
         now: Long,
+        reconstructed: Boolean = false,
     ): Boolean {
         val deadline = exact.floorLong()
         check(deadline <= now) { "Future dispatch forbidden" }
@@ -443,6 +455,7 @@ class TikEngine(
                 generation,
                 sequence,
                 now,
+                reconstructed,
             )
         if (intentSink != null) {
             // Admission is logical only. Route rejection must not release unrelated owners.

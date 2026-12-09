@@ -72,6 +72,7 @@ data class PlannedEvent(
     val generationId: Long,
     val sequence: Long,
     val dispatchedAtNs: Long,
+    val reconstructed: Boolean = false,
 )
 
 data class Diagnostic(val atNs: Long, val code: String, val detail: String)
