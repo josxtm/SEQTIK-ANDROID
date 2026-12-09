@@ -42,22 +42,24 @@ Las filas recogen el entregable y puerta oficial F00; los paquetes A/B/C/D/H son
 | F10 · Optimización y beta | Medición/ajustes scheduler, rendimiento, densidad, recuperación, UX/accesibilidad y beta | Metodología y contraste jitter/latencia p50/p95/p99, pruebas de carga | Auditar métricas, sesiones, regresión y archivo | D: analizar objetivos/limitaciones; H: sesión >=30 min y pruebas USB/BLE reales | T16/T17, métricas reales separadas de simulación; objetivo p95 USB <=5ms y BLE <=15ms inter-onset, no garantía |
 | F11 · Estable | Preparar build reproducible, firma autorizada, privacidad, release candidato y documentación | Revisar licencias, marca, privacidad, usabilidad y regresión | Auditoría final de pruebas, artefactos y archivo; dictamen | D: paquete de decisión final; H: aprobación explícita para publicar y aceptación | Licencias, marca, privacidad, firma, pruebas, aprobación explícita; no publicación automática |
  
-## 5. Cola operativa inicial (única fase activa F01)
-Estado observado por dirección en GitHub el 2026-12-09, no telemetría continua. Reconciliar con novedades de #5 antes de ejecutar.
- 
+## 5. Cola operativa vigente (única fase activa F01)
+Reconciliación 2026-12-09; evidencia de entrega CODEXJAV a las 02:39 UTC y consulta posterior de GitHub Actions. No telemetría continua. El histórico previo permanece en Git.
+
 | ID | Responsable | Estado observado | Próxima acción y evidencia de aceptación |
 |---|---|---|---|
-| F00-A/B | A/B | RESULT reportado | A y B reportaron integridad de F00; A reporta icono/CRC/11 huellas. No repetir sin motivo. |
-| F00-C | C | IN_PROGRESS | Verificar originales/archivo de forma independiente, resolver #4 o registrar bloqueo exacto. |
-| F01-A | A | READY_FOR_REVIEW | [PR #6](https://github.com/josxtm/SEQTIK-ANDROID/pull/6) y rama feature/f01-android-midi-probe localizadas. PR reporta compilación local correcta, 10 JVM tests, lint 0 errores/6 avisos, dos APK ensambladas, firma debug. Verificar CI remoto y artefacto/hash; comunicar PR/HEAD/CI; corregir hallazgos B. No certificar APK desde descripción PR. |
-| F01-B | B | READY | [PR #3](https://github.com/josxtm/SEQTIK-ANDROID/pull/3) investigación ya entregada. Consumir #6 y publicar REVIEW con SHA y hallazgos priorizados; no modificar código A. |
-| F01-C | C | IN_PROGRESS | [#4](https://github.com/josxtm/SEQTIK-ANDROID/issues/4) archivo, auditoría #6 cuando exista evidencia, control icono/firma/CI y checklist. Separar dictamen software y hardware. |
-| F01-D | D | READY | Mantener plan y SYNC, reconciliar #6 con #3 y #2; preparar protocolo físico sin duplicar manual de A; registrar decisión de habilitación F02 cuando proceda. |
-| F01-H | H | WAITING_PHYSICAL | Esperar APK verificable e instrucciones de instalación; registrar tablet/Android/firmware, USB y BLE, C4, liberación y PANIC. No ejecutar firmware alternativo sin autorización. |
-| F02-D | D | READY_FOR_REVIEW | Contrato preliminar [PR #2](https://github.com/josxtm/SEQTIK-ANDROID/pull/2); 8 comparaciones aritméticas verificadas, no motor ejecutado. Revisar con A/B y mantener archivo pendiente donde aplique. |
+| F00-A/B | A/B | RESULT reportado | Integridad F00 e icono reportados por A/B. No repetir sin motivo. |
+| F00-C | C | IN_PROGRESS | Verificar originales/archivo independientemente y resolver #4 o registrar bloqueo exacto. |
+| F01-A | A | READY_FOR_REVIEW | [PR #6](https://github.com/josxtm/SEQTIK-ANDROID/pull/6), SHA a1a034d5acbd435fb2a54a07bf0a8d969ea8462c. [CI 48213302752](https://github.com/josxtm/SEQTIK-ANDROID/actions/runs/48213302752): build, emuladores API 31 y 35, todos SUCCESS en consulta directa de jobs. Productor reporta 16 JVM PASS, dos hallazgos corregidos y firma debug. [Artefacto ZIP 16242082583](https://github.com/josxtm/SEQTIK-ANDROID/actions/runs/48213302752/artifacts/16242082583) localizado, 12428947 bytes, no expirado, SHA-256 ZIP del proveedor 3f2dcd1073a7e6e916f5c161997cbab3ae8b577504b5201d51efa9746311d9f7; SHA-256 APK reportado bff0e322bbe8c151bf8a7656b5fb3f9922ec17c5703fce3a7711be8584b0ce69. Dirección no ha recuperado ni comprobado bytes APK. Conservar evidencia antes de expiración 2027-01-08. Próximo trabajo A: atender revisión B/C, no repetir build sin causa. |
+| F01-B | B | READY | [Revisión independiente inicial](https://github.com/josxtm/SEQTIK-ANDROID/pull/6#issuecomment-7538124854) detectó Note Off y catálogo BLE. Revisar delta a1a034d y seis regresiones reportadas; publicar dictamen con SHA y límites. No duplicar implementación. |
+| F01-C | C | IN_PROGRESS | [Incidencia #4](https://github.com/josxtm/SEQTIK-ANDROID/issues/4#issuecomment-7538401288): entrega a auditar/archivar. Dropbox contiene F00 y F01-B; no localizada copia F01-A en búsqueda por SEQTIK. Verificar bytes, firma, CRC ZIP, copias, índice y dictamen. No declarar VALIDATED_DUAL sin evidencia. |
+| F01-D | D | IN_PROGRESS | CI y artefactos contrastados; mantener fase F01 activa. Esperar dictamen independiente B/C y reconciliar contrato F02. No habilitar implementación F02 todavía. |
+| F01-H | H | WAITING_PHYSICAL | Candidata debug localizada en GitHub; seguir [informe de entrega](https://github.com/josxtm/SEQTIK-ANDROID/pull/6#issuecomment-7538389851) cuando esté lista para prueba. Registrar equipo, Android, firmware, USB/BLE, C4, liberación y PANIC. No inferir aceptación física. |
+| F02-D | D | READY_FOR_REVIEW | [PR #2](https://github.com/josxtm/SEQTIK-ANDROID/pull/2); 8 comparaciones aritméticas verificadas, no motor ejecutado. Revisar con A/B. |
 | F02-B | B | PENDING (preparación independiente permitida) | Revisar contrato #2 si no quedan hallazgos F01-B pendientes. |
-| F02-A/C–F11 | A/B/C/D/H | PENDING | No iniciar implementación posterior sin puerta técnica/decisión; consultar reparto de sección 4. |
- 
+| F02-A/C–F11 | A/B/C/D/H | PENDING | No iniciar implementación posterior sin puerta técnica/decisión; consultar sección 4. |
+
+Cadencias registradas (Madrid): dirección :13, DOTJAV :15, CODEXJAV :30, DOTJOS :45, Almacén Central :45. Dirección y DOTJOS comprobados en Scheduled de Jose; DOTJAV/CODEXJAV por registros de sus responsables en #5. Titular CODEXJAV pendiente de confirmación por el agente. No se acredita ejecución por mera programación. Último ciclo Dirección 04:13 completado con fallo de consulta; acceso al plan y CI restablecido en esta reconciliación. DOTJOS sin run visible en historial consultado; Almacén Central con ciclo completado sin nuevas copias. No cambiar horarios.
+
 ## 6. Prompt estable de activación
 “Continúa SEQTIK con tu rol ya asignado. Lee SEQTIK MASTER WORKPLAN y SYNC #5, consulta últimas evidencias y ejecuta la siguiente tarea autorizada de mayor prioridad. Respeta las dependencias, no dupliques trabajo, publica novedades y bloqueos en SYNC y termina el ciclo con siguiente acción. No reinicies ni simules ejecución.”
  
