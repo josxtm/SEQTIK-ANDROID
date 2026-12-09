@@ -32,3 +32,6 @@ Estado: adaptación de dimensiones del mapa implementada y probada aisladamente 
 
 ## Primera candidata Android
 Compilación de SEQTIK-PR v0.1.0-alpha en workflow exclusivo. APK firmada automáticamente con certificado debug del CI; instalar directamente y desinstalar versión anterior si corresponde. Se requiere importar el ZIP privado verificado de la misma versión una vez; no incluye fuente privada en el APK público. Referencia de integridad ZIP: `5d23dc0ed15b136b75e06f2a223e7f7c82d13ab037f6aaa7e127b42193a412d6`. CI, verificación del binario y prueba física pendientes. La topología y el adaptador se implementaron sobre copia privada, con pruebas Chromium de alcance descrito en STATUS.md.
+
+
+**Fuente para candidato de publicación:** SEQTIK-PR-v0.1.0-alpha-r2-fuente-privada.zip, SHA-256 `1a542762fc20fffa2f3db7cbd407f7ad28da01c35c077fc2d978d0fb87afc862`. Sustituye la revisión interna r1, no utilizar ZIP r1 con APK r2. Se mantiene versionCode1 porque todavía no existe release. El nombre del archivo de APK sigue siendo SEQTIK-PR-v0.1.0-alpha.apk. CI nuevo pendiente de verificar.

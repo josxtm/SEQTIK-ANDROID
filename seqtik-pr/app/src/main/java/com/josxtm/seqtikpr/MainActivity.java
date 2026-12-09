@@ -75,7 +75,7 @@ public final class MainActivity extends Activity {
             source=OriginalSource.verify(storage.readFully());
             openMonitor();
         } catch(IOException e) {
-            showImport("Selecciona SEQTIK-PR-v0.1.0-alpha-fuente-privada.zip para cargar el visualizador privado.");
+            showImport("Selecciona SEQTIK-PR-v0.1.0-alpha-r2-fuente-privada.zip para cargar el visualizador privado.");
         }
     }
     private void showImport(String message) {

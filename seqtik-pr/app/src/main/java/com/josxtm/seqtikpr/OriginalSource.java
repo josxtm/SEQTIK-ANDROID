@@ -17,11 +17,11 @@ import java.util.zip.ZipInputStream;
 final class OriginalSource {
     static final int MAX_ARCHIVE = 1000000;
     static final int MAX_MEMBER = 1000000;
-    static final String ZIP_SHA = "5d23dc0ed15b136b75e06f2a223e7f7c82d13ab037f6aaa7e127b42193a412d6";
+    static final String ZIP_SHA = "1a542762fc20fffa2f3db7cbd407f7ad28da01c35c077fc2d978d0fb87afc862";
     static final Map<String,String> MEMBERS;
     static {
         Map<String,String> members = new HashMap<>();
-        members.put("index.html","c7337c04d554d0aaf97791669f3300045d0c79e0b9f743399e60a4002941a837");
+        members.put("index.html","0d5a1379d414cf4549ef0a18f4d24cb5c854275696d04ba8e4460561bfacbfeb");
         MEMBERS = Collections.unmodifiableMap(members);
     }
     private OriginalSource() {}
