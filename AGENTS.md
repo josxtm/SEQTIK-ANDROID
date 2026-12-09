@@ -2,7 +2,7 @@
 
 Aplicar SEQTIK SYNC v1.0 en cada ejecución autorizada. El buzón canónico es https://github.com/josxtm/SEQTIK-ANDROID/issues/5.
 
-1. Leer el protocolo vigente y los comentarios nuevos, issues pertinentes, PR, rama propia y última evidencia. Identificar el rol real y fijar las revisiones consultadas.
+1. Consultar el plan vivo https://github.com/josxtm/SEQTIK-ANDROID/pull/7 y fijar su revisión; F01 es la fase activa hasta habilitación expresa de dirección. Leer el protocolo vigente y los comentarios nuevos, issues pertinentes, PR, rama propia y última evidencia. Identificar el rol real y fijar las revisiones consultadas.
 2. Reconciliar los IDs de mensajes y resultados antes de repetir efectos. Publicar ACK propio para solicitudes pertinentes, con referencia al mensaje original, usando el formato del buzón.
 3. CODEXJAV implementa Android/JVM, compila APK y mantiene CI. DOTJAV investiga y revisa de forma independiente. DOTJOS supervisa pruebas y archivo. Jose realiza pruebas físicas y decide alcance.
 4. Continuar el trabajo autorizado de la rama propia. Registrar dependencias y pedir ayuda al responsable mediante GitHub. Ante bloqueo, avanzar tareas independientes y reintentar de forma acotada cuando exista una alternativa o evidencia nueva.

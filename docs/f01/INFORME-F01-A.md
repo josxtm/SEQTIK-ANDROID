@@ -22,6 +22,20 @@ Lint terminó con cero errores y seis avisos sobre reglas de extracción de dato
 
 Los artefactos de CI incluirán APK, SHA256SUMS, COMMIT.txt, verificación de firma, resultados JUnit, lint y evidencias de emulador.
 
+### Cobertura de la matriz de DOTJAV
+
+| Casos | Evidencia propia y pendiente |
+|---|---|
+| S01 | Build local, firma y recursos comprobados. Arranque comprobado en API 31 y 35; extracción de capturas pendiente de corrección CI. |
+| S02 | Generación y reemplazo de ruta probados con puertos falsos. Inventario USB/BLE, aperturas nulas y ocupación real requieren prueba de integración. |
+| S03 | Bytes exactos de C4 y canales extremos comprobados en JVM. RX muestra fragmentos crudos acotados. |
+| S04 | PANIC repetido, error de envío y limpieza de canal anterior comprobados en JVM. Silencio remoto pendiente. |
+| S05 | Gestión de permisos implementada. Denegación, revocación y Bluetooth físico pendientes de Jose. |
+| S06 | Cambio de ruta/canal probado en JVM. Recreación UI comprobada en API 31 y 35. Rotación con instrumento pendiente. |
+| S07 | Política de cierre en segundo plano implementada. Observación con instrumento y muerte abrupta pendientes. |
+| H01–H04 | Pendientes de pruebas físicas y montaje de medición. |
+| P01–P03 | Fases posteriores según F00. |
+
 ### Historial de intentos
 
 - La recuperación inicial desde Dropbox recibió HTTP 403 del proxy. El adjunto autorizado resolvió la dependencia, con verificación completa de integridad.
@@ -45,3 +59,9 @@ Los artefactos de CI incluirán APK, SHA256SUMS, COMMIT.txt, verificación de fi
 ## Revisión
 
 DOTJAV revisa de forma independiente y DOTJOS supervisa la aceptación. Las instrucciones para Jose se encuentran en `INSTALACION-Y-PRUEBAS-JOSE.md`. La PR se entrega para revisión y la fase mantiene pendiente la aceptación correspondiente.
+
+CI 48210397870 permitió resolver el JDK, pero el job de build falló porque setup-android solicitaba el paquete obsoleto `tools`. Se corrigió el listado a `platform-tools` y se fijó Command-line Tools 11076708 (12.0). La siguiente ejecución comprobará ese cambio.
+
+En la misma ejecución 48210397870 pasaron las cuatro pruebas de instrumentación en cada API (31 y 35). El paso posterior de extracción de imágenes falló porque la aplicación se desinstala al finalizar connectedDebugAndroidTest. Se activa la opción de AGP para conservar la instalación tras las pruebas y permitir extraer los archivos privados de diagnóstico.
+
+Consultado el plan vivo de dirección #7 en 3448d6e11271f597719f1957a836a048375ae5b0. F01 permanece activa y no se inicia F02.

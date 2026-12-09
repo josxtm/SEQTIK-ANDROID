@@ -16,16 +16,18 @@ import android.os.Handler
 import android.os.HandlerThread
 import android.os.Looper
 import android.os.ParcelUuid
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import org.mwave.seqtik.probe.core.*
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import org.mwave.seqtik.probe.core.*
 
 // IDs stay in memory; the monitor uses aliases, never MAC addresses or serial numbers.
 data class DeviceChoice(val key: String, val label: String)
+
 data class PortChoice(val number: Int, val label: String)
+
 data class ProbeState(
     val devices: List<DeviceChoice> = emptyList(),
     val ports: List<PortChoice> = emptyList(),
@@ -39,10 +41,12 @@ data class ProbeState(
     val active: Boolean = false,
     val scanning: Boolean = false,
     val events: List<ProbeEvent> = emptyList(),
-    val capabilities: String = ""
+    val capabilities: String = "",
 )
 
-@SuppressLint("MissingPermission") // Runtime checks plus SecurityException handling at each BLE entry point.
+@SuppressLint(
+    "MissingPermission"
+) // Runtime checks plus SecurityException handling at each BLE entry point.
 class AndroidMidiController(private val context: Context) : AutoCloseable {
     private val worker = HandlerThread("SEQTIK-MIDI").apply { start() }
     private val handler = Handler(worker.looper)
@@ -68,20 +72,38 @@ class AndroidMidiController(private val context: Context) : AutoCloseable {
     val state = mutable.asStateFlow()
 
     private fun execute(action: () -> Unit) {
-        if (!disposed.get()) handler.post {
-            if (!disposed.get()) {
-                try { action() } catch (_: SecurityException) { fail("Permiso revocado. Revisa Dispositivos cercanos") }
-                catch (_: Exception) { fail("Fallo MIDI. Desconecta y vuelve a seleccionar la ruta") }
-                publish()
+        if (!disposed.get())
+            handler.post {
+                if (!disposed.get()) {
+                    try {
+                        action()
+                    } catch (_: SecurityException) {
+                        fail("Permiso revocado. Revisa Dispositivos cercanos")
+                    } catch (_: Exception) {
+                        fail("Fallo MIDI. Desconecta y vuelve a seleccionar la ruta")
+                    }
+                    publish()
+                }
             }
-        }
     }
-    private fun status(text: String) { mutable.value = mutable.value.copy(status = text) }
+
+    private fun status(text: String) {
+        mutable.value = mutable.value.copy(status = text)
+    }
+
     private fun publish() {
-        if (session.uncertain && device != null) status("Entrega incierta. Reconecta y comprueba el silencio del instrumento")
-        mutable.value = mutable.value.copy(channel = session.channel, ready = session.ready,
-            active = session.active, scanning = scanning, events = journal.snapshot())
+        if (session.uncertain && device != null)
+            status("Entrega incierta. Reconecta y comprueba el silencio del instrumento")
+        mutable.value =
+            mutable.value.copy(
+                channel = session.channel,
+                ready = session.ready,
+                active = session.active,
+                scanning = scanning,
+                events = journal.snapshot(),
+            )
     }
+
     private fun fail(message: String) {
         opening = false
         stopScan()
@@ -89,144 +111,284 @@ class AndroidMidiController(private val context: Context) : AutoCloseable {
         status(message)
         journal.add("—", "ERROR", message)
     }
-    private val callback = object : MidiManager.DeviceCallback() {
-        override fun onDeviceAdded(info: MidiDeviceInfo) = execute { inventory() }
-        override fun onDeviceRemoved(info: MidiDeviceInfo) = execute {
-            if (device?.info?.id == info.id || (opening && mutable.value.selectedKey == "midi:${info.id}")) {
-                closeRoute(removed = true)
-                mutable.value = mutable.value.copy(ports = emptyList(), receivePorts = emptyList(), selectedPort = null, receivePort = null)
-                status("Dispositivo retirado. Comprueba el silencio en el instrumento")
+
+    private val callback =
+        object : MidiManager.DeviceCallback() {
+            override fun onDeviceAdded(info: MidiDeviceInfo) = execute { inventory() }
+
+            override fun onDeviceRemoved(info: MidiDeviceInfo) = execute {
+                if (
+                    device?.info?.id == info.id ||
+                        (opening && mutable.value.selectedKey == "midi:${info.id}")
+                ) {
+                    closeRoute(removed = true)
+                    mutable.value =
+                        mutable.value.copy(
+                            ports = emptyList(),
+                            receivePorts = emptyList(),
+                            selectedPort = null,
+                            receivePort = null,
+                        )
+                    status("Dispositivo retirado. Comprueba el silencio en el instrumento")
+                }
+                inventory()
             }
-            inventory()
+
+            override fun onDeviceStatusChanged(value: MidiDeviceStatus) = execute { inventory() }
         }
-        override fun onDeviceStatusChanged(value: MidiDeviceStatus) = execute { inventory() }
-    }
+
     init {
         execute {
             val pm = context.packageManager
-            mutable.value = mutable.value.copy(capabilities = listOf(
-                "MIDI" to PackageManager.FEATURE_MIDI,
-                "USB host" to PackageManager.FEATURE_USB_HOST,
-                "BLE" to PackageManager.FEATURE_BLUETOOTH_LE
-            ).joinToString(" · ") { (name, feature) -> "$name ${if (pm.hasSystemFeature(feature)) "sí" else "no"}" })
+            mutable.value =
+                mutable.value.copy(
+                    capabilities =
+                        listOf(
+                                "MIDI" to PackageManager.FEATURE_MIDI,
+                                "USB host" to PackageManager.FEATURE_USB_HOST,
+                                "BLE" to PackageManager.FEATURE_BLUETOOTH_LE,
+                            )
+                            .joinToString(" · ") { (name, feature) ->
+                                "$name ${if (pm.hasSystemFeature(feature)) "sí" else "no"}"
+                            }
+                )
             inventory()
-            manager?.registerDeviceCallback(callback, handler)
+            if (Build.VERSION.SDK_INT >= 33) {
+                manager?.registerDeviceCallback(
+                    MidiManager.TRANSPORT_MIDI_BYTE_STREAM,
+                    { task -> handler.post(task) },
+                    callback,
+                )
+            } else {
+                @Suppress("DEPRECATION") manager?.registerDeviceCallback(callback, handler)
+            }
             inventory()
             if (manager == null) status("Servicio MIDI no disponible en este dispositivo")
         }
     }
 
     private fun inventory() {
-        val current = if (Build.VERSION.SDK_INT >= 33) {
-            manager?.getDevicesForTransport(MidiManager.TRANSPORT_MIDI_BYTE_STREAM)?.toList().orEmpty()
-        } else {
-            @Suppress("DEPRECATION")
-            manager?.devices?.toList().orEmpty()
-        }
-        devices.clear()
-        current.filter { it.type == MidiDeviceInfo.TYPE_USB || it.type == MidiDeviceInfo.TYPE_BLUETOOTH }.forEach { info ->
-            // An opened BLE bridge has its own row already.
-            if (info.type != MidiDeviceInfo.TYPE_BLUETOOTH || device?.info?.id != info.id || mutable.value.selectedKey?.startsWith("ble:") != true) {
-                devices["midi:${info.id}"] = info
+        val current =
+            if (Build.VERSION.SDK_INT >= 33) {
+                manager
+                    ?.getDevicesForTransport(MidiManager.TRANSPORT_MIDI_BYTE_STREAM)
+                    ?.toList()
+                    .orEmpty()
+            } else {
+                @Suppress("DEPRECATION") manager?.devices?.toList().orEmpty()
             }
-        }
-        val rows = devices.map { (key, info) ->
-            val transport = if (info.type == MidiDeviceInfo.TYPE_USB) "USB" else "BLE"
-            val alias = aliases.getOrPut(key) { "$transport ${aliases.size + 1}" }
-            val name = info.properties.getString(MidiDeviceInfo.PROPERTY_NAME).orEmpty().take(60)
-            DeviceChoice(key, "$alias · $name")
-        } + ble.map { (key, peripheral) ->
-            val alias = aliases.getOrPut(key) { "BLE ${aliases.size + 1}" }
-            val name = if (hasBlePermission()) peripheral.name.orEmpty().take(60) else ""
-            DeviceChoice(key, "$alias · $name")
-        }
+        devices.clear()
+        current
+            .filter {
+                it.type == MidiDeviceInfo.TYPE_USB || it.type == MidiDeviceInfo.TYPE_BLUETOOTH
+            }
+            .forEach { info ->
+                // An opened BLE bridge has its own row already.
+                if (
+                    info.type != MidiDeviceInfo.TYPE_BLUETOOTH ||
+                        device?.info?.id != info.id ||
+                        mutable.value.selectedKey?.startsWith("ble:") != true
+                ) {
+                    devices["midi:${info.id}"] = info
+                }
+            }
+        val rows =
+            devices.map { (key, info) ->
+                val transport = if (info.type == MidiDeviceInfo.TYPE_USB) "USB" else "BLE"
+                val alias = aliases.getOrPut(key) { "$transport ${aliases.size + 1}" }
+                val name =
+                    info.properties.getString(MidiDeviceInfo.PROPERTY_NAME).orEmpty().take(60)
+                DeviceChoice(key, "$alias · $name")
+            } +
+                ble.map { (key, peripheral) ->
+                    val alias = aliases.getOrPut(key) { "BLE ${aliases.size + 1}" }
+                    val name = if (hasBlePermission()) peripheral.name.orEmpty().take(60) else ""
+                    DeviceChoice(key, "$alias · $name")
+                }
         mutable.value = mutable.value.copy(devices = rows)
     }
 
     fun refresh() = execute { inventory() }
+
     fun permissionResult(granted: Boolean) = execute {
-        if (granted) startScan() else {
+        if (granted) startScan()
+        else {
             stopScan()
             status("Permiso BLE denegado. Puedes utilizar USB o concederlo desde Ajustes")
         }
     }
-    private fun hasBlePermission(): Boolean = listOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT)
-        .all { context.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
 
-    private val scanCallback = object : ScanCallback() {
-        override fun onScanResult(callbackType: Int, result: ScanResult) = execute {
-            if (!scanning) return@execute
-            val key = "ble:${result.device.address}"
-            if (ble.size < 30 || ble.containsKey(key)) ble[key] = result.device
-            inventory()
+    private fun hasBlePermission(): Boolean =
+        listOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT).all {
+            context.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED
         }
-        override fun onScanFailed(errorCode: Int) = execute {
-            stopScan(); status("Escaneo BLE falló ($errorCode). Reintenta con Bluetooth activo")
+
+    private val scanCallback =
+        object : ScanCallback() {
+            override fun onScanResult(callbackType: Int, result: ScanResult) = execute {
+                if (!scanning) return@execute
+                val key = "ble:${result.device.address}"
+                if (ble.size < 30 || ble.containsKey(key)) ble[key] = result.device
+                inventory()
+            }
+
+            override fun onScanFailed(errorCode: Int) = execute {
+                stopScan()
+                status("Escaneo BLE falló ($errorCode). Reintenta con Bluetooth activo")
+            }
+        }
+    private val scanTimeout = Runnable {
+        execute {
+            stopScan()
+            status("Escaneo terminado. Selecciona un dispositivo BLE-MIDI")
         }
     }
-    private val scanTimeout = Runnable { execute { stopScan(); status("Escaneo terminado. Selecciona un dispositivo BLE-MIDI") } }
+
     fun scan() = execute { startScan() }
+
     private fun startScan() {
         if (!foreground || scanning) return
-        if (!hasBlePermission()) { status("Concede Dispositivos cercanos para buscar BLE-MIDI"); return }
+        if (!hasBlePermission()) {
+            status("Concede Dispositivos cercanos para buscar BLE-MIDI")
+            return
+        }
         val adapter = bluetooth?.adapter
-        if (adapter?.isEnabled != true) { status("Activa Bluetooth para buscar BLE-MIDI"); return }
-        val scanner = adapter.bluetoothLeScanner ?: run { status("Escáner BLE no disponible"); return }
+        if (adapter?.isEnabled != true) {
+            status("Activa Bluetooth para buscar BLE-MIDI")
+            return
+        }
+        val scanner =
+            adapter.bluetoothLeScanner
+                ?: run {
+                    status("Escáner BLE no disponible")
+                    return
+                }
         scanning = true
-        scanner.startScan(listOf(ScanFilter.Builder().setServiceUuid(ParcelUuid(UUID.fromString("03B80E5A-EDE8-4B33-A751-6CE34EC4C700"))).build()),
-            ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build(), scanCallback)
+        scanner.startScan(
+            listOf(
+                ScanFilter.Builder()
+                    .setServiceUuid(
+                        ParcelUuid(UUID.fromString("03B80E5A-EDE8-4B33-A751-6CE34EC4C700"))
+                    )
+                    .build()
+            ),
+            ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build(),
+            scanCallback,
+        )
         handler.postDelayed(scanTimeout, 10000)
         status("Buscando BLE-MIDI durante 10 segundos")
     }
+
     private fun stopScan() {
         handler.removeCallbacks(scanTimeout)
         if (scanning) {
             scanning = false
-            try { bluetooth?.adapter?.bluetoothLeScanner?.stopScan(scanCallback) }
-            catch (_: Exception) { journal.add("BLE", "ERROR", "Escaneo cancelado; Bluetooth o permiso no disponible") }
+            try {
+                bluetooth?.adapter?.bluetoothLeScanner?.stopScan(scanCallback)
+            } catch (_: Exception) {
+                journal.add("BLE", "ERROR", "Escaneo cancelado; Bluetooth o permiso no disponible")
+            }
         }
     }
-    fun cancelScan() = execute { stopScan(); status("Escaneo detenido") }
+
+    fun cancelScan() = execute {
+        stopScan()
+        status("Escaneo detenido")
+    }
 
     fun select(key: String) = execute {
         if (!foreground) return@execute
         closeRoute()
         stopScan()
-        mutable.value = mutable.value.copy(selectedKey = key, selectedPort = null, receivePort = null, ports = emptyList(), receivePorts = emptyList())
+        mutable.value =
+            mutable.value.copy(
+                selectedKey = key,
+                selectedPort = null,
+                receivePort = null,
+                ports = emptyList(),
+                receivePorts = emptyList(),
+            )
         val token = generation.next()
         opening = true
         status("Abriendo dispositivo…")
-        // Callback on main remains alive after the worker closes, so late devices can always be released.
-        val listener = MidiManager.OnDeviceOpenedListener { opened ->
-            if (disposed.get()) opened?.close()
-            else handler.post {
-                if (disposed.get() || !generation.accepts(token) || !foreground) opened?.close()
-                else {
-                    opening = false
-                    device = opened
-                    if (opened == null) status("Apertura fallida. Comprueba el enlace y otras aplicaciones")
-                    else {
-                        val ports = opened.info.ports.toList()
-                        mutable.value = mutable.value.copy(
-                            ports = ports.filter { it.type == MidiDeviceInfo.PortInfo.TYPE_INPUT }.map { PortChoice(it.portNumber, "Entrada ${it.portNumber + 1} · envío") },
-                            receivePorts = ports.filter { it.type == MidiDeviceInfo.PortInfo.TYPE_OUTPUT }.map { PortChoice(it.portNumber, "Salida ${it.portNumber + 1} · monitor") })
-                        status(if (mutable.value.ports.isEmpty()) "Dispositivo sin puerto de envío. Puedes usar su monitor de entrada" else "Selecciona el puerto de envío")
+        // Callback on main remains alive after the worker closes, so late devices can always be
+        // released.
+        val listener =
+            MidiManager.OnDeviceOpenedListener { opened ->
+                if (disposed.get()) runCatching { opened?.close() }
+                else if (
+                    !handler.post {
+                        if (disposed.get() || !generation.accepts(token) || !foreground)
+                            runCatching { opened?.close() }
+                        else {
+                            opening = false
+                            device = opened
+                            if (opened == null)
+                                status("Apertura fallida. Comprueba el enlace y otras aplicaciones")
+                            else {
+                                val ports = opened.info.ports.toList()
+                                mutable.value =
+                                    mutable.value.copy(
+                                        ports =
+                                            ports
+                                                .filter {
+                                                    it.type == MidiDeviceInfo.PortInfo.TYPE_INPUT
+                                                }
+                                                .map {
+                                                    PortChoice(
+                                                        it.portNumber,
+                                                        "Entrada ${it.portNumber + 1} · envío",
+                                                    )
+                                                },
+                                        receivePorts =
+                                            ports
+                                                .filter {
+                                                    it.type == MidiDeviceInfo.PortInfo.TYPE_OUTPUT
+                                                }
+                                                .map {
+                                                    PortChoice(
+                                                        it.portNumber,
+                                                        "Salida ${it.portNumber + 1} · monitor",
+                                                    )
+                                                },
+                                    )
+                                status(
+                                    if (mutable.value.ports.isEmpty())
+                                        "Dispositivo sin puerto de envío. Puedes usar su monitor de entrada"
+                                    else "Selecciona el puerto de envío"
+                                )
+                            }
+                            publish()
+                        }
                     }
-                    publish()
-                }
+                )
+                    runCatching { opened?.close() }
             }
-        }
         val peripheral = ble[key]
         if (peripheral != null) {
-            if (!hasBlePermission()) { fail("Permiso BLE necesario para conectar"); return@execute }
+            if (!hasBlePermission()) {
+                fail("Permiso BLE necesario para conectar")
+                return@execute
+            }
             manager?.openBluetoothDevice(peripheral, listener, main)
         } else {
-            val info = devices[key] ?: run { fail("Dispositivo ya no disponible"); return@execute }
+            val info =
+                devices[key]
+                    ?: run {
+                        fail("Dispositivo ya no disponible")
+                        return@execute
+                    }
             manager?.openDevice(info, listener, main)
         }
-        handler.postDelayed({
-            if (generation.accepts(token) && opening) { fail("Tiempo de apertura agotado. Vuelve a seleccionar"); publish() }
-        }, 10000)
+        handler.postDelayed(
+            {
+                if (generation.accepts(token) && opening) {
+                    fail("Tiempo de apertura agotado. Vuelve a seleccionar")
+                    publish()
+                }
+            },
+            10000,
+        )
     }
 
     fun selectPort(number: Int) = execute {
@@ -235,86 +397,187 @@ class AndroidMidiController(private val context: Context) : AutoCloseable {
         mutable.value = mutable.value.copy(selectedPort = null)
         val current = device ?: return@execute
         val port = current.openInputPort(number)
-        if (port == null) { status("Puerto ocupado o no disponible. Cierra otras aplicaciones MIDI"); return@execute }
+        if (port == null) {
+            status("Puerto ocupado o no disponible. Cierra otras aplicaciones MIDI")
+            return@execute
+        }
         val alias = aliases[mutable.value.selectedKey] ?: "MIDI"
-        session.attach(object : MidiPort {
-            override fun send(bytes: ByteArray) = port.send(bytes, 0, bytes.size)
-            override fun flush() = port.flush()
-            override fun close() = port.close()
-        }, "$alias / puerto ${number + 1}")
+        session.attach(
+            object : MidiPort {
+                override fun send(bytes: ByteArray) = port.send(bytes, 0, bytes.size)
+
+                override fun flush() = port.flush()
+
+                override fun close() = port.close()
+            },
+            "$alias / puerto ${number + 1}",
+        )
         mutable.value = mutable.value.copy(selectedPort = number)
-        status(if (session.ready) "Listo para enviar. Confirma la respuesta en el instrumento" else "Limpieza incierta. Reconecta el dispositivo")
+        status(
+            if (session.ready) "Listo para enviar. Confirma la respuesta en el instrumento"
+            else "Limpieza incierta. Reconecta el dispositivo"
+        )
     }
+
     fun monitor(number: Int?) = execute {
-        receiverPort?.close(); receiverPort = null
+        receiverPort?.close()
+        receiverPort = null
         mutable.value = mutable.value.copy(receivePort = null)
         if (number == null) return@execute
         val current = device ?: return@execute
-        val output = current.openOutputPort(number) ?: run { status("Puerto de monitor no disponible"); return@execute }
+        val output =
+            current.openOutputPort(number)
+                ?: run {
+                    status("Puerto de monitor no disponible")
+                    return@execute
+                }
         val token = generation.current
         val alias = aliases[mutable.value.selectedKey] ?: "MIDI"
-        output.connect(object : MidiReceiver() {
-            override fun onSend(msg: ByteArray, offset: Int, count: Int, timestamp: Long) {
-                // Raw byte chunks preserve running status and realtime without claiming message parsing.
-                if (disposed.get()) return
-                if (pendingRx.incrementAndGet() > 64) {
-                    pendingRx.decrementAndGet()
-                    droppedRx.incrementAndGet()
-                    return
-                }
-                val bytes = msg.copyOfRange(offset, offset + minOf(count, 64))
-                if (!handler.post {
-                    try {
-                        if (!disposed.get() && generation.accepts(token) && receiverPort === output) {
-                            val dropped = droppedRx.getAndSet(0)
-                            if (dropped > 0) journal.add(alias, "RX", "$dropped fragmentos omitidos por límite de monitor")
-                            journal.add("$alias / salida ${number + 1}", "RX", "${MidiBytes.hex(bytes)}${if (count > 64) " … ($count bytes)" else ""}")
-                            publish()
+        output.connect(
+            object : MidiReceiver() {
+                override fun onSend(msg: ByteArray, offset: Int, count: Int, timestamp: Long) {
+                    // Raw byte chunks preserve running status and realtime without claiming message
+                    // parsing.
+                    if (disposed.get()) return
+                    if (pendingRx.incrementAndGet() > 64) {
+                        pendingRx.decrementAndGet()
+                        droppedRx.incrementAndGet()
+                        return
+                    }
+                    val bytes = msg.copyOfRange(offset, offset + minOf(count, 64))
+                    if (
+                        !handler.post {
+                            try {
+                                if (
+                                    !disposed.get() &&
+                                        generation.accepts(token) &&
+                                        receiverPort === output
+                                ) {
+                                    val dropped = droppedRx.getAndSet(0)
+                                    if (dropped > 0)
+                                        journal.add(
+                                            alias,
+                                            "RX",
+                                            "$dropped fragmentos omitidos por límite de monitor",
+                                        )
+                                    journal.add(
+                                        "$alias / salida ${number + 1}",
+                                        "RX",
+                                        "${MidiBytes.hex(bytes)}${if (count > 64) " … ($count bytes)" else ""}",
+                                    )
+                                    publish()
+                                }
+                            } finally {
+                                pendingRx.decrementAndGet()
+                            }
                         }
-                    } finally { pendingRx.decrementAndGet() }
-                }) pendingRx.decrementAndGet()
+                    )
+                        pendingRx.decrementAndGet()
+                }
             }
-        })
+        )
         receiverPort = output
         mutable.value = mutable.value.copy(receivePort = number)
     }
-    fun channel(value: Int) = execute { notes.next(); session.channel(value) }
+
+    fun channel(value: Int) = execute {
+        notes.next()
+        session.channel(value)
+    }
+
     fun noteOn() = execute {
         if (!foreground) return@execute
         val token = notes.next()
         session.noteOn()
         // Safety timeout independent of UI events; a press can never hold indefinitely.
-        handler.postDelayed({ if (notes.accepts(token)) { session.noteOff(); publish() } }, 2000)
+        handler.postDelayed(
+            {
+                if (notes.accepts(token)) {
+                    session.noteOff()
+                    publish()
+                }
+            },
+            2000,
+        )
     }
-    fun noteOff() = execute { notes.next(); session.noteOff() }
+
+    fun noteOff() = execute {
+        notes.next()
+        session.noteOff()
+    }
+
     fun testNote() = execute {
         if (!foreground) return@execute
-        val token = notes.next(); session.noteOn()
-        handler.postDelayed({ if (notes.accepts(token)) { session.noteOff(); publish() } }, 350)
+        val token = notes.next()
+        session.noteOn()
+        handler.postDelayed(
+            {
+                if (notes.accepts(token)) {
+                    session.noteOff()
+                    publish()
+                }
+            },
+            350,
+        )
     }
-    fun panic() = execute { notes.next(); session.panic() }
+
+    fun panic() = execute {
+        notes.next()
+        session.panic()
+    }
+
     fun clearMonitor() = execute { journal.clear() }
-    fun disconnect() = execute { closeRoute(); status("Desconectado. Selecciona una ruta para volver a abrir") }
+
+    fun disconnect() = execute {
+        closeRoute()
+        status("Desconectado. Selecciona una ruta para volver a abrir")
+    }
+
     fun foreground(value: Boolean) = execute {
         foreground = value
-        if (!value) { stopScan(); closeRoute(); status("Sesión cerrada al salir. Selecciona la ruta para reanudar") }
-        else inventory()
+        if (!value) {
+            stopScan()
+            closeRoute()
+            status("Sesión cerrada al salir. Selecciona la ruta para reanudar")
+        } else inventory()
     }
+
     private fun closeRoute(removed: Boolean = false) {
-        generation.next(); notes.next(); opening = false
+        generation.next()
+        notes.next()
+        opening = false
         session.disconnect(removed)
-        try { receiverPort?.close() } catch (_: Exception) { journal.add("—", "ERROR", "Cierre de monitor fallido") }
+        try {
+            receiverPort?.close()
+        } catch (_: Exception) {
+            journal.add("—", "ERROR", "Cierre de monitor fallido")
+        }
         receiverPort = null
-        try { device?.close() } catch (_: Exception) { journal.add("—", "ERROR", "Cierre de dispositivo fallido") }
+        try {
+            device?.close()
+        } catch (_: Exception) {
+            journal.add("—", "ERROR", "Cierre de dispositivo fallido")
+        }
         device = null
-        mutable.value = mutable.value.copy(selectedPort = null, receivePort = null, ports = emptyList(), receivePorts = emptyList())
+        mutable.value =
+            mutable.value.copy(
+                selectedPort = null,
+                receivePort = null,
+                ports = emptyList(),
+                receivePorts = emptyList(),
+            )
     }
+
     override fun close() {
         if (!disposed.compareAndSet(false, true)) return
         handler.post {
             try {
-                stopScan(); closeRoute(); manager?.unregisterDeviceCallback(callback)
-            } finally { worker.quitSafely() }
+                stopScan()
+                closeRoute()
+                manager?.unregisterDeviceCallback(callback)
+            } finally {
+                worker.quitSafely()
+            }
         }
     }
 }

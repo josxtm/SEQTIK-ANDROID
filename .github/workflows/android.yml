@@ -4,6 +4,8 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+env:
+  SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
 permissions:
   contents: read
 concurrency:
@@ -15,11 +17,17 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ env.SOURCE_SHA }}
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
         with:
           distribution: temurin
           java-version: '21.0.7+6.0.LTS'
       - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407
+        with:
+          cmdline-tools-version: '11076708'
+          packages: platform-tools
+          log-accepted-android-sdk-licenses: false
       - name: Install pinned Android SDK
         run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
       - name: Verify preserved icon
@@ -29,14 +37,14 @@ jobs:
       - name: Record APK identity
         run: |
           mkdir -p delivery
-          cp app/build/outputs/apk/debug/app-debug.apk delivery/SEQTIK-F01-MIDI-Probe-${GITHUB_SHA}.apk
+          cp app/build/outputs/apk/debug/app-debug.apk delivery/SEQTIK-F01-MIDI-Probe-${SOURCE_SHA}.apk
           sha256sum delivery/*.apk > delivery/SHA256SUMS
           git rev-parse HEAD > delivery/COMMIT.txt
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose delivery/*.apk > delivery/signature.txt
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: SEQTIK-F01-${{ github.sha }}
+          name: SEQTIK-F01-${{ env.SOURCE_SHA }}
           path: |
             delivery/
             probe-core/build/test-results/
@@ -53,6 +61,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ env.SOURCE_SHA }}
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
         with:
           distribution: temurin
@@ -70,13 +80,13 @@ jobs:
           profile: pixel_2
           disable-animations: true
           script: |
-            ./gradlew --no-daemon :app:connectedDebugAndroidTest
+            ./gradlew --no-daemon -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true :app:connectedDebugAndroidTest
             mkdir -p app/build/outputs/ui-evidence
             adb exec-out run-as org.mwave.seqtik.probe tar -cf - files/probe-evidence | tar -xf - -C app/build/outputs/ui-evidence
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: SEQTIK-F01-emulator-${{ matrix.api }}-${{ github.sha }}
+          name: SEQTIK-F01-emulator-${{ matrix.api }}-${{ env.SOURCE_SHA }}
           path: |
             app/build/reports/androidTests/
             app/build/outputs/androidTest-results/
