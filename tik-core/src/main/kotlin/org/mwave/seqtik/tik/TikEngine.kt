@@ -26,6 +26,8 @@ class TikEngine(
     private val active = linkedMapOf<OwnerId, Voice>()
     private var queue = emptyList<Occurrence>()
     private val carry = mutableListOf<Occurrence>()
+    // Membership immediately before the first captured, exactly-due bucket.
+    private var carryStart: Map<OwnerId, Voice>? = null
     private var reconcileRequired = false
     private var heldCount = 0L
     private var heldAttacks = 0L
@@ -276,18 +278,29 @@ class TikEngine(
         }
     }
 
-    /** Keep the old quantized frontier exactly once when reanchoring changes future deadlines. */
+    /** Capture the old bucket once before changing the mapping of musical time. */
     private fun captureFrontier(now: Long) {
-        val due = timeline.due(cursors, now)
-        if (due.firstNs != null && due.firstNs < now) {
-            reconcileRequired = true
-            earliestLate = minOf(earliestLate ?: due.firstNs, due.firstNs)
-            heldCount = Math.addExact(heldCount, due.count)
-            heldAttacks = Math.addExact(heldAttacks, due.attacks)
-        } else if (due.count > 0) {
-            carry += timeline.plan(cursors, Math.addExact(now, 1), config.maxPlannedEvents)
+        val past = timeline.due(cursors, now - 1)
+        val boundary =
+            timeline.plan(
+                past.cursors,
+                Math.addExact(now, 1),
+                config.maxPlannedEvents,
+            )
+        require(carry.size.toLong() + boundary.size <= config.maxPlannedEvents.toLong()) {
+            "Planned event capacity exceeded"
         }
-        cursors = due.cursors
+        val through = timeline.due(past.cursors, now)
+        if (past.count > 0) {
+            reconcileRequired = true
+            earliestLate = minOf(earliestLate ?: past.firstNs!!, past.firstNs!!)
+            heldCount = Math.addExact(heldCount, past.count)
+            heldAttacks = Math.addExact(heldAttacks, past.attacks)
+        }
+        if (boundary.isNotEmpty() && carryStart == null)
+            carryStart = timeline.desired(past.cursors)
+        carry += boundary
+        cursors = through.cursors
     }
 
     private fun normalizedHeads(value: Project): MutableMap<String, Head> {
@@ -325,75 +338,70 @@ class TikEngine(
     }
 
     private fun settle(now: Long) {
-        val due = timeline.due(cursors, now)
-        val late = due.firstNs != null && due.firstNs < now
-        if (reconcileRequired || late) {
-            val attacks =
-                Math.addExact(
-                    heldAttacks,
-                    Math.addExact(due.attacks, carry.count { it.kind == Kind.ON }.toLong()),
-                )
-            val boundaries = Math.addExact(heldCount, Math.addExact(due.count, carry.size.toLong()))
-            cursors = due.cursors
-            val desired = timeline.desired(cursors)
-            val future =
-                timeline.plan(
-                    cursors,
-                    Math.addExact(now, config.planningWindowNs),
-                    config.maxPlannedEvents,
-                )
-            preflight(desired.keys, future)
+        // floor(exactNs) < now is historical. Keep the bucket at now executable.
+        val past = timeline.due(cursors, now - 1)
+        val planned =
+            timeline.plan(
+                past.cursors,
+                Math.addExact(now, config.planningWindowNs),
+                config.maxPlannedEvents,
+            )
+        val all = (carry + planned).sortedWith(occurrenceOrder)
+        val boundary = all.filter { it.ns == now }
+        if (reconcileRequired || past.count > 0) {
+            val before = carryStart ?: timeline.desired(past.cursors)
+            // Do not synthesize an attack for an unheard historical note whose first
+            // boundary action is Off. Its next real On, if any, is still dispatched.
+            val first = boundary.groupBy { it.voice.owner }.mapValues { it.value.first().kind }
+            val desired =
+                before.filterKeys { it in active || first[it] != Kind.OFF }
+            preflight(desired.keys, all)
+            val attacks = Math.addExact(heldAttacks, past.attacks)
+            val boundaries = Math.addExact(heldCount, past.count)
             val missing = desired.keys.count { it !in active }.toLong()
-            val earliest = listOfNotNull(earliestLate, due.firstNs).minOrNull()
+            val earliest = listOfNotNull(earliestLate, past.firstNs).minOrNull()
             if (
                 earliest != null &&
                     earliest < now &&
                     Math.subtractExact(now, earliest) > config.lateWarningNs
             ) {
                 warnings = Math.incrementExact(warnings)
-                log(now, "LATE", "Reconciled at current position; no historical attack burst")
+                log(now, "LATE", "Reconciled before current bucket; no historical attack burst")
             }
-            omitted = Math.addExact(omitted, maxOf(0, attacks - missing))
+            val omittedNow = maxOf(0, attacks - missing)
+            omitted = Math.addExact(omitted, omittedNow)
             reconciled = Math.addExact(reconciled, boundaries)
             if (boundaries > 0)
-                log(
-                    now,
-                    "RECONCILED",
-                    "$boundaries boundaries; ${maxOf(0, attacks - missing)} attacks omitted",
-                )
+                log(now, "RECONCILED", "$boundaries boundaries; $omittedNow attacks omitted")
+            cursors = past.cursors
             for (voice in active.values.filter { it.owner !in desired }.sortedBy { it.owner }) {
                 if (!dispatch(voice, Kind.OFF, Rational.of(now), timeline.tickAt(now), now)) return
             }
             for (voice in desired.values.filter { it.owner !in active }.sortedBy { it.owner }) {
                 if (!dispatch(voice, Kind.ON, Rational.of(now), timeline.tickAt(now), now)) return
             }
-            queue = future
-            carry.clear()
-            reconcileRequired = false
-            heldCount = 0
-            heldAttacks = 0
-            earliestLate = null
         } else {
-            val planned =
-                timeline.plan(
-                    cursors,
-                    Math.addExact(now, config.planningWindowNs),
-                    config.maxPlannedEvents,
-                )
-            val all = (carry + planned).sortedWith(occurrenceOrder)
             preflight(active.keys, all)
-            for (event in all.filter { it.ns <= now }) {
-                cursors[event.voice.owner] = maxOf(cursors.getValue(event.voice.owner), event.mark)
-                if (!dispatch(event.voice, event.kind, event.exactNs, event.tick, now)) return
-            }
-            carry.clear()
-            queue =
-                timeline.plan(
-                    cursors,
-                    Math.addExact(now, config.planningWindowNs),
-                    config.maxPlannedEvents,
-                )
+            cursors = past.cursors
         }
+        // Exactly-due events retain rational order, including a real Off/On wrap
+        // of the same owner. Marks captured before reanchoring cannot be replayed.
+        for (event in boundary) {
+            cursors[event.voice.owner] = maxOf(cursors.getValue(event.voice.owner), event.mark)
+            if (!dispatch(event.voice, event.kind, event.exactNs, event.tick, now)) return
+        }
+        carry.clear()
+        carryStart = null
+        reconcileRequired = false
+        heldCount = 0
+        heldAttacks = 0
+        earliestLate = null
+        queue =
+            timeline.plan(
+                cursors,
+                Math.addExact(now, config.planningWindowNs),
+                config.maxPlannedEvents,
+            )
     }
 
     private fun dispatch(
@@ -464,6 +472,7 @@ class TikEngine(
     private fun clearPending() {
         queue = emptyList()
         carry.clear()
+        carryStart = null
         reconcileRequired = false
         heldCount = 0
         heldAttacks = 0
