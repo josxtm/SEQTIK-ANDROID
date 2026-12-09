@@ -1,7 +1,7 @@
 name: F01 Android MIDI Probe
 on:
   push:
-    branches: [main, feature/f01-android-midi-probe]
+    branches: [main]
   pull_request:
     branches: [main]
 permissions:
@@ -18,7 +18,7 @@ jobs:
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
         with:
           distribution: temurin
-          java-version: '21.0.7+6'
+          java-version: '21.0.7+6.0.LTS'
       - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407
       - name: Install pinned Android SDK
         run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
@@ -56,7 +56,7 @@ jobs:
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
         with:
           distribution: temurin
-          java-version: '21.0.7+6'
+          java-version: '21.0.7+6.0.LTS'
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules

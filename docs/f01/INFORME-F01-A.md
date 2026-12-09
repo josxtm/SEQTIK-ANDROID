@@ -29,6 +29,7 @@ Los artefactos de CI incluirán APK, SHA256SUMS, COMMIT.txt, verificación de fi
 - La primera ejecución de pruebas detectó que el Java del entorno carecía de compilador. Se instaló Temurin JDK 21.0.7+6, coincidente con CI.
 - El primer build completo quedó interrumpido después de la compilación Kotlin y pruebas JVM. Se retomaron las tareas desde el estado existente.
 - El segundo build completo terminó correctamente en 1 min 17 s, con 75 tareas evaluadas.
+- CI inicial 48210251796 y 48210282018 falló en setup-java al resolver `21.0.7+6`. El catálogo del proveedor declara `21.0.7+6.0.LTS`; el selector se corrigió a esa versión exacta. La compilación de aplicación aún no se había ejecutado en esos jobs.
 
 ## Incidencias y límites
 
