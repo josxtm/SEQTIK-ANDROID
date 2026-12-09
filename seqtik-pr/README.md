@@ -3,7 +3,7 @@
 Orden del propietario del 09/12/2026: APK exclusiva de SEQTIK, denominada **SEQTIK-PR**. No selector multiproyecto, no sustitución de SEQTIK musical y no modificación de AgendaPR. Base gráfica: original privado AgendaPR 0.1.2-alpha, SHA-256 ZIP cef9286b7fc928b16b162594c8c7eeae7eb9df5e21452a1457d740b10bc786ae (archivo recuperado, CRC correcto). Reutilizar su interfaz HTML/CSS/JS/SVG, movimiento de paquetes, edición de cables, arrastre libre y pantalla completa. Adaptar únicamente modelo de datos, etiquetas, navegación, topología y clasificación para SEQTIK. No publicar la fuente privada de AgendaPR en este repositorio público.
 
 ## Identidad y aislamiento
-- Nombre visible: SEQTIK-PR. Propuesta applicationId com.josxtm.seqtikpr, versión inicial 0.1.0-alpha/code1; certificado persistente propio, no modificar los de otras APK.
+- Nombre visible: SEQTIK-PR. Propuesta applicationId com.josxtm.seqtikpr, versión inicial 0.1.0-alpha/code1; firma debug automática del CI; instalación limpia, no modificar los certificados de otras APK.
 - Trabajo en feat/seqtik-pr-monitor, carpeta seqtik-pr/ y workflow propio cuando exista. No tocar main, ramas de CODEXJAV, DOTJAV o DOTJOS, plan maestro, SYNC ni automatizaciones.
 - Reutilizar el contenedor WebView de AgendaPR como base técnica, no copiar el APK binario ni usar un nuevo renderer. El ZIP de fuente privada se conserva fuera del repositorio público y se importa con verificación de huella.
 - Lectura exclusivamente de josxtm/SEQTIK-ANDROID, sin enviar órdenes, ACK, comentarios, fusiones ni ejecutar tareas desde el monitor.
@@ -20,6 +20,11 @@ Orden del propietario del 09/12/2026: APK exclusiva de SEQTIK, denominada **SEQT
 1. Base privada preservada; revisar todas las dependencias FM1 específicas y mapear fuentes SEQTIK.
 2. Adaptación del HTML original y pruebas con fixtures reales sanitizados; verificar lectura de PR, SYNC y CI, nodos independientes, cables editables y animaciones SVG.
 3. Contenedor Android aislado; fuente importada por huella, permisos mínimos, prueba de acceso real y fullscreen.
-4. CI y candidato; verificar identidad, hash y firma persistente. Almacén Central/Dropbox e índice privado según protocolo FM1 cuando se produzcan archivos. No afirmar prueba física hasta evidencia del propietario.
+4. CI y candidato; verificar identidad, hash y firma debug automática. Almacén Central/Dropbox e índice privado según protocolo FM1 cuando se produzcan archivos. No afirmar prueba física hasta evidencia del propietario.
 
-Estado: inicio documental, no APK, no CI de producto, sin adaptación gráfica implementada. Ninguna modificación al producto SEQTIK musical.
+Estado: adaptación de dimensiones del mapa implementada y probada aisladamente sobre base privada; adaptación de fuentes SEQTIK, shell y CI de producto pendientes; todavía no hay APK. Ninguna modificación al producto SEQTIK musical.
+
+## Decisiones del propietario — pantalla principal e instalación
+- APK debug firmada automáticamente en GitHub Actions, descargable e instalable directamente. Desinstalar antes de instalar si la firma es distinta; no requiere Termux ni contraseña. No se requiere preservar preferencias entre instalaciones ni implementar exportación/importación de configuración.
+- Abrir directamente el mapa expandido; controles compactos, paneles de detalle superpuestos bajo demanda, sin franja fija de 320px. Mantener el arrastre limitado solo por el rectángulo SVG realmente visible y el tamaño de cada nodo, no por el rectángulo histórico. Conservar edición de cables y animaciones.
+- `ui/map-viewport.css` y `ui/apply_viewport.py`: parche reproducible sobre copia privada, no renderer nuevo. Usar `python ui/apply_viewport.py <index-original-privado.html> <index-destino-privado.html>`; no publicar los HTML de entrada o salida. La apertura inicial usa modo CSS expandido sin depender de activación de usuario; la integración de inmersión Android se verificará después.

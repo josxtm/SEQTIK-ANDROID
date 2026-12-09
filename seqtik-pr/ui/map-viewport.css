@@ -1,0 +1,42 @@
+/* SEQTIK-PR: viewport-sized interactive canvas; no fixed 320px strip. */
+#packetMap:not(:fullscreen):not(.packet-map-fullscreen-open):not(.packet-map-fallback) {
+  height: 92vh; height: 92dvh; min-height: 0;
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas: 'controls meta' 'controls canvas';
+  align-items: stretch;
+}
+#packetMap.packet-map-fullscreen-open, #packetMap:fullscreen, #packetMap.packet-map-fallback {
+  grid-template-rows: auto minmax(0, 1fr) !important;
+  grid-template-areas: 'controls meta' 'controls canvas' !important;
+  grid-template-columns: 52px minmax(0,1fr) !important;
+  column-gap: 4px !important;
+  padding: 0 !important;
+}
+#packetMap > .relation-graph-scroll {
+  min-height: 0 !important; height: 100% !important;
+  min-width: 0 !important; overflow: hidden !important;
+  align-self: stretch;
+}
+#packetMap #relationGraph {
+  display: block; width: 100% !important; height: 100% !important;
+  min-width: 0 !important; min-height: 0 !important;
+  max-width: none !important; max-height: none !important;
+  aspect-ratio: auto !important; touch-action: none !important;
+}
+#packetMap > .relation-footer { display: none !important; }
+#packetMap > .graph-meta { margin: 0 !important; padding: 6px !important; min-height: 0; }
+#packetMap > .map-controls { max-height: 100%; }
+@media (max-width:760px) {
+  #packetMap.packet-map-fullscreen-open, #packetMap:fullscreen, #packetMap.packet-map-fallback {
+    grid-template-columns: 44px minmax(0,1fr) !important;
+  }
+  #packetMap .graph-legend { display: none; }
+}
+/* Details overlay the canvas only on demand; they do not consume a grid row. */
+#packetMap > .pr-detail:not(:empty) {
+  display: block !important; position: absolute !important;
+  right: 12px; bottom: 12px; left: auto;
+  width: min(460px, calc(100% - 72px)); max-height: 60%;
+  z-index: 2147483002; overflow: auto; margin: 0;
+}
+#packetMap > .pr-detail:empty { display: none !important; }
