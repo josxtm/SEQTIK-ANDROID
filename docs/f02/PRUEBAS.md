@@ -19,6 +19,7 @@ Fuente ejecutable: [TikEngineTest.kt](../../tik-core/src/test/kotlin/org/mwave/s
 | T06f | Capacidad exacta/+1 de cola y propietarios al iniciar; saturación durante PLAY libera fuera de cola y cancela generación |
 | T06g | Saltos grandes sin ráfaga histórica; umbral +/-1 ns no cambia música; sink incierto no se reintenta ciegamente |
 | T06h | On A=401/4 ns, Off B=403/4 ns: nada a 99, On A/Off B a 100, nada repetido a 101; Stop/Pause/tempo coincidentes; pertenencia tardía cuantizada |
+| T06g+h cruzados (contingencia D) | Pasado omitido junto a Off/On exacto del wrap FWD; frontera preservada con tempo/rate; Stop/Pause incluso tras tempo; ningún On histórico espurio si su Off está en frontera |
 | Controles adicionales | Orden de lotes/IDs, copias defensivas, 12 cabezales con rutas/canales distintos, 1000 fronteras floor del motor, rate en PLAY/PAUSE e inválido, reloj regresivo/config inválida |
 
-36 métodos JUnit, con varios vectores/aserciones por método. Las pruebas de transporte avanzan FakeClock manualmente, no duermen. El sink de memoria comprueba que no recibe eventos futuros. No hay T04, T05 ni T06c físicos, ni se presentan como pendientes de este núcleo. El informe HTML/XML conserva el nombre, duración y resultado de cada método.
+40 métodos JUnit, con varios vectores/aserciones por método. Las pruebas de transporte avanzan FakeClock manualmente, no duermen. El sink de memoria comprueba que no recibe eventos futuros. No hay T04, T05 ni T06c físicos, ni se presentan como pendientes de este núcleo. El informe HTML/XML conserva el nombre, duración y resultado de cada método.

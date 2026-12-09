@@ -5,7 +5,8 @@
 - Núcleo TIK con tiempo racional PPQN 960, N cabezales y FWD/REV/PING.
 - Transporte serial, tempo/rate conservando fase, propietarios y generaciones.
 - Fronteras floor, reconciliación tardía y recuperación diagnosticada de límites/sink.
-- Proyecto JVM aislado, 36 tests con FakeClock/EventSink y CI dedicada.
+- Corrección de frontera exactamente debida tras retrasos, procedente de la contingencia de dirección #10 y revisión B.
+- Proyecto JVM aislado, 40 tests con FakeClock/EventSink y CI dedicada.
 
 ## 0.1.0-f01
 
