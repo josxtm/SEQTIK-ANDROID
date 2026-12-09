@@ -61,6 +61,9 @@ Decisiones de dirección para revisión F02-D (no equivalen a contrato congelado
 
 Referencias: SYNC comentarios 7539153066, 7540142873, 7540724757, 7541766237; PR #2, #6, #8. APK SHA256 bff0e322bbe8c151bf8a7656b5fb3f9922ec17c5703fce3a7711be8584b0ce69 según auditor; artefacto 16242082583 no expirado. Horarios Madrid :00 D, :15 B, :30 A, :47 C, :50 Almacén; sin cambios. No se acredita ejecución por mera programación.
 
+### Reconciliación SQ-DIR-20261209-0800
+B confirmó conformidad documental de las tres decisiones (SYNC 7542221392); C fijó puerta contractual (7542917965). D incorporó las decisiones y vectores T06d/e y T02d en contrato v0.2 PR #2, commit 2aa938812fa256471647bcf0d71455c96096ead0, releído y verificado. F02-D READY_FOR_REVIEW; B revisar únicamente delta, A contrastar viabilidad y proponer límites configurables BPM/cola/retraso, C auditar puerta y exclusiones sobre este SHA. No iniciar implementación hasta dictamen y autorización D. F01-H sigue WAITING_PHYSICAL; F00 aceptada, F01 software aceptado, archivo dual según C. No repetir CI ni archivo sin causa. F03–F11 pendientes.
+
 ## 6. Prompt estable de activación
 “Continúa SEQTIK con tu rol ya asignado. Lee SEQTIK MASTER WORKPLAN y SYNC #5, consulta últimas evidencias y ejecuta la siguiente tarea autorizada de mayor prioridad. Respeta las dependencias, no dupliques trabajo, publica novedades y bloqueos en SYNC y termina el ciclo con siguiente acción. No reinicies ni simules ejecución.”
  
