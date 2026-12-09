@@ -7,7 +7,8 @@ Aplicar SEQTIK SYNC v1.0 en cada ejecución autorizada. El buzón canónico es h
 3. CODEXJAV implementa Android/JVM, compila APK y mantiene CI. DOTJAV investiga y revisa de forma independiente. DOTJOS supervisa pruebas y archivo. Jose realiza pruebas físicas y decide alcance.
 4. Continuar el trabajo autorizado de la rama propia. Registrar dependencias y pedir ayuda al responsable mediante GitHub. Ante bloqueo, avanzar tareas independientes y reintentar de forma acotada cuando exista una alternativa o evidencia nueva.
 5. Publicar novedades y entregas con ID único, UTC, rol, destinatario, tipo, referencia, tarea, prioridad, estado, evidencia, siguiente acción y límites. Antes de finalizar, informar el estado observable y próximo responsable. Reutilizar informes y enlazar resultados.
-6. Preservar el historial, ramas ajenas y originales. Aplicar las restricciones vigentes de fusiones, permisos, automatizaciones y publicación privada. La evidencia de hardware exige prueba física real.
+6. Cuando cambie la programación propia autorizada, verificar la configuración real y publicar TYPE: SCHEDULE en #5 con referencia al registro anterior; no deducir ejecuciones a partir del estado activo.
+7. Preservar el historial, ramas ajenas y originales. Aplicar las restricciones vigentes de fusiones, permisos, automatizaciones y publicación privada. La evidencia de hardware exige prueba física real.
 
 Fuentes aplicables del universo MWAVE-FM1
 

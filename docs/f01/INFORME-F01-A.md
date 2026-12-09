@@ -69,3 +69,11 @@ Consultado el plan vivo de dirección #7 en 3448d6e11271f597719f1957a836a048375a
 La matriz final incorpora un perfil de teléfono API 31 y una tablet API 35, con capturas en orientación vertical y horizontal explícitas. Las huellas de APK y certificado se imprimen también en CI. El proxy local responde HTTP 403 al descargar los artefactos de GitHub y archivos recuperados por el conector; la descarga del conector produjo un archivo reutilizable, pero no se afirma cotejo binario local de esa APK remota. Cada entrega distingue la APK CI de cualquier compilación local con firma distinta.
 
 Por instrucción explícita posterior de Jose, se creó la tarea «SEQTIK — CODEXJAV», cada hora al minuto 30 en Europe/Madrid. La herramienta confirmó creación y estado activo el 9 de diciembre, primera ocurrencia 03:30 CET. La instrucción exige revisar ejecuciones concurrentes y recuperar el último avance. Esto acredita la programación, no la ejecución futura; las fases posteriores continúan sujetas a habilitación.
+
+## Correcciones tras revisión independiente de DOTJAV
+
+La revisión de fbdb2986782604e6abff9e1736edd85b5bcc6f87 identificó un defecto alto: reeligir el mismo canal invalidaba el Note Off temporizado aunque la sesión no cambiara de canal. También identificó que el catálogo BLE conservaba resultados y cupo de búsquedas anteriores. Referencia: https://github.com/josxtm/SEQTIK-ANDROID/pull/6#issuecomment-7538124854.
+
+La corrección separa los controles temporizados en `TimedProbe`, utilizado por el controlador Android y por seis regresiones JVM adicionales con reloj/puerto simulado y catálogo. Reeligir canal conserva la liberación a 350 ms o 2 s; el cambio real, PANIC y la sustitución de ruta invalidan el temporizador anterior. `ScanCatalog` reinicia resultados y cupo por búsqueda y conserva aparte la selección abierta, sin presentarla como hallazgo actual. Callbacks y timeout de escaneo usan una generación por búsqueda para descartar eventos antiguos.
+
+CI 48212438581 de fbdb298 terminó success en build, teléfono API 31 y tablet API 35. Ese resultado es anterior a las correcciones de revisión; el SHA corregido y su CI se identificarán en la entrega de #6/SYNC. No se entrega la APK anterior como candidata final.

@@ -59,9 +59,20 @@ class AndroidMidiController(private val context: Context) : AutoCloseable {
     private val journal = EventJournal()
     private val session = ProbeSession(journal)
     private val generation = Generation()
-    private val notes = Generation()
+    private val notes =
+        TimedProbe(session) { delay, action ->
+            handler.postDelayed(
+                {
+                    action()
+                    publish()
+                },
+                delay,
+            )
+        }
+    private val scanGeneration = Generation()
+    private var activeScanCallback: ScanCallback? = null
     private val devices = linkedMapOf<String, MidiDeviceInfo>()
-    private val ble = linkedMapOf<String, BluetoothDevice>()
+    private val ble = ScanCatalog<BluetoothDevice>()
     private val aliases = linkedMapOf<String, String>()
     private var device: MidiDevice? = null
     private var receiverPort: MidiOutputPort? = null
@@ -200,10 +211,13 @@ class AndroidMidiController(private val context: Context) : AutoCloseable {
                     info.properties.getString(MidiDeviceInfo.PROPERTY_NAME).orEmpty().take(60)
                 DeviceChoice(key, "$alias · $name")
             } +
-                ble.map { (key, peripheral) ->
+                ble.entries().map { (key, peripheral) ->
                     val alias = aliases.getOrPut(key) { "BLE ${aliases.size + 1}" }
                     val name = if (hasBlePermission()) peripheral.name.orEmpty().take(60) else ""
-                    DeviceChoice(key, "$alias · $name")
+                    DeviceChoice(
+                        key,
+                        "$alias · $name${if (!ble.isCurrentResult(key)) " · seleccionado" else ""}",
+                    )
                 }
         mutable.value = mutable.value.copy(devices = rows)
     }
@@ -223,26 +237,23 @@ class AndroidMidiController(private val context: Context) : AutoCloseable {
             context.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED
         }
 
-    private val scanCallback =
+    private fun scanCallback(token: Long) =
         object : ScanCallback() {
             override fun onScanResult(callbackType: Int, result: ScanResult) = execute {
-                if (!scanning) return@execute
+                if (!scanning || !scanGeneration.accepts(token)) return@execute
                 val key = "ble:${result.device.address}"
-                if (ble.size < 30 || ble.containsKey(key)) ble[key] = result.device
+                ble.offer(key, result.device)
                 inventory()
             }
 
             override fun onScanFailed(errorCode: Int) = execute {
+                if (!scanGeneration.accepts(token)) return@execute
                 stopScan()
                 status("Escaneo BLE falló ($errorCode). Reintenta con Bluetooth activo")
             }
         }
-    private val scanTimeout = Runnable {
-        execute {
-            stopScan()
-            status("Escaneo terminado. Selecciona un dispositivo BLE-MIDI")
-        }
-    }
+
+    private var scanTimeout: Runnable? = null
 
     fun scan() = execute { startScan() }
 
@@ -263,6 +274,11 @@ class AndroidMidiController(private val context: Context) : AutoCloseable {
                     status("Escáner BLE no disponible")
                     return
                 }
+        ble.beginScan()
+        inventory()
+        val token = scanGeneration.next()
+        val scanCallback = scanCallback(token)
+        activeScanCallback = scanCallback
         scanning = true
         scanner.startScan(
             listOf(
@@ -275,16 +291,28 @@ class AndroidMidiController(private val context: Context) : AutoCloseable {
             ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build(),
             scanCallback,
         )
-        handler.postDelayed(scanTimeout, 10000)
+        val timeout = Runnable {
+            if (scanGeneration.accepts(token)) {
+                stopScan()
+                status("Escaneo terminado. Selecciona un dispositivo BLE-MIDI")
+                publish()
+            }
+        }
+        scanTimeout = timeout
+        handler.postDelayed(timeout, 10000)
         status("Buscando BLE-MIDI durante 10 segundos")
     }
 
     private fun stopScan() {
-        handler.removeCallbacks(scanTimeout)
+        scanTimeout?.let(handler::removeCallbacks)
+        scanTimeout = null
+        scanGeneration.next()
+        val callback = activeScanCallback
+        activeScanCallback = null
         if (scanning) {
             scanning = false
             try {
-                bluetooth?.adapter?.bluetoothLeScanner?.stopScan(scanCallback)
+                callback?.let { bluetooth?.adapter?.bluetoothLeScanner?.stopScan(it) }
             } catch (_: Exception) {
                 journal.add("BLE", "ERROR", "Escaneo cancelado; Bluetooth o permiso no disponible")
             }
@@ -298,6 +326,7 @@ class AndroidMidiController(private val context: Context) : AutoCloseable {
 
     fun select(key: String) = execute {
         if (!foreground) return@execute
+        val peripheral = ble[key]
         closeRoute()
         stopScan()
         mutable.value =
@@ -323,9 +352,11 @@ class AndroidMidiController(private val context: Context) : AutoCloseable {
                         else {
                             opening = false
                             device = opened
-                            if (opened == null)
+                            if (opened == null) {
+                                ble.release()
+                                inventory()
                                 status("Apertura fallida. Comprueba el enlace y otras aplicaciones")
-                            else {
+                            } else {
                                 val ports = opened.info.ports.toList()
                                 mutable.value =
                                     mutable.value.copy(
@@ -364,12 +395,12 @@ class AndroidMidiController(private val context: Context) : AutoCloseable {
                 )
                     runCatching { opened?.close() }
             }
-        val peripheral = ble[key]
         if (peripheral != null) {
             if (!hasBlePermission()) {
                 fail("Permiso BLE necesario para conectar")
                 return@execute
             }
+            ble.retain(key, peripheral)
             manager?.openBluetoothDevice(peripheral, listener, main)
         } else {
             val info =
@@ -392,7 +423,7 @@ class AndroidMidiController(private val context: Context) : AutoCloseable {
     }
 
     fun selectPort(number: Int) = execute {
-        notes.next()
+        notes.invalidate()
         session.disconnect()
         mutable.value = mutable.value.copy(selectedPort = null)
         val current = device ?: return@execute
@@ -480,56 +511,21 @@ class AndroidMidiController(private val context: Context) : AutoCloseable {
         mutable.value = mutable.value.copy(receivePort = number)
     }
 
-    fun channel(value: Int) = execute {
-        notes.next()
-        session.channel(value)
-    }
+    fun channel(value: Int) = execute { notes.channel(value) }
 
-    fun noteOn() = execute {
-        if (!foreground) return@execute
-        val token = notes.next()
-        session.noteOn()
-        // Safety timeout independent of UI events; a press can never hold indefinitely.
-        handler.postDelayed(
-            {
-                if (notes.accepts(token)) {
-                    session.noteOff()
-                    publish()
-                }
-            },
-            2000,
-        )
-    }
+    fun noteOn() = execute { if (foreground) notes.noteOn() }
 
-    fun noteOff() = execute {
-        notes.next()
-        session.noteOff()
-    }
+    fun noteOff() = execute { notes.noteOff() }
 
-    fun testNote() = execute {
-        if (!foreground) return@execute
-        val token = notes.next()
-        session.noteOn()
-        handler.postDelayed(
-            {
-                if (notes.accepts(token)) {
-                    session.noteOff()
-                    publish()
-                }
-            },
-            350,
-        )
-    }
+    fun testNote() = execute { if (foreground) notes.noteOn(350) }
 
-    fun panic() = execute {
-        notes.next()
-        session.panic()
-    }
+    fun panic() = execute { notes.panic() }
 
     fun clearMonitor() = execute { journal.clear() }
 
     fun disconnect() = execute {
         closeRoute()
+        inventory()
         status("Desconectado. Selecciona una ruta para volver a abrir")
     }
 
@@ -544,7 +540,7 @@ class AndroidMidiController(private val context: Context) : AutoCloseable {
 
     private fun closeRoute(removed: Boolean = false) {
         generation.next()
-        notes.next()
+        notes.invalidate()
         opening = false
         session.disconnect(removed)
         try {
@@ -559,6 +555,7 @@ class AndroidMidiController(private val context: Context) : AutoCloseable {
             journal.add("—", "ERROR", "Cierre de dispositivo fallido")
         }
         device = null
+        ble.release()
         mutable.value =
             mutable.value.copy(
                 selectedPort = null,
