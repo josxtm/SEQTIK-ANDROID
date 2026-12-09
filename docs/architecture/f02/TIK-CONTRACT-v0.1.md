@@ -1,6 +1,6 @@
 # SEQTIK — F02 · Contrato preliminar del motor TIK
-Rev. 0.1 | 2026-12-09 | Dirección técnica | PROPUESTA PARA REVISIÓN
-Fuente normativa: SEQTIK-F00-v1.0.zip, 01-ESPECIFICACION-MAESTRA.md §§3–5 y 02-PLAN-MAESTRO-Y-PRUEBAS.md. No sustituye F00. F01 permanece en ejecución y no se cierra con este documento. No incluye código de aplicación, firmware ni recursos originales.
+Rev. 0.2 | 2026-12-09 | Dirección técnica | PROPUESTA PARA REVISIÓN
+Fuente normativa: SEQTIK-F00-v1.0.zip, 01-ESPECIFICACION-MAESTRA.md §§3–5 y 02-PLAN-MAESTRO-Y-PRUEBAS.md. No sustituye F00. F01 ACCEPTED_SOFTWARE / WAITING_PHYSICAL; este documento no cierra F01. No incluye código de aplicación, firmware ni recursos originales.
  
 ## 1. Alcance y dependencias
 F02: núcleo JVM puro, reloj inyectado, cálculo temporal, scheduler determinista y transporte musical; sin dependencia de Compose, Android MIDI, Bluetooth ni USB. F03 integra el router y dispositivos; F04 editor; F05 cabezales y transformaciones completas; F06 SMART. El motor deberá admitir N cabezales sin fijar 4 u 8 en estructuras internas. Los casos con varios cabezales son vectores de contrato, no una declaración de implementación F05.
@@ -61,5 +61,16 @@ T06c (integración router): cambio de ruta/mute/solo elimina ownership anterior;
 - T01–T03 y T06 núcleo; T04/T05/T06c se conservan como contratos de integración, no PASS hasta implementación de router/SMART. Documentar cobertura y exclusiones.
 - Pruebas independientes de Android; CI reproducible, SHA commit y resultados reales. No declarar F01/F03 físicos superados.
  
-## 7. Decisiones y revisión
+## 7. Consolidación de fronteras (normativa para revisión v0.2)
+Prevalece esta sección ante ambigüedad de §§3–4. Referencias: revisión B 7542217762, auditoría C 7542917965 y decisión D 7541917814.
+- Procesar comandos aceptados en un instante antes de despachar eventos musicales coincidentes, por secuencia de aceptación. STOP/PAUSE liberan una vez cada identidad activa y suprimen nuevos On de la frontera; repetirlos no añade liberaciones. SetTempo en PLAY conserva posición y consume la frontera exactamente una vez, con Off antes de On para igual tick. No duplicar eventos ya consumidos.
+- En PAUSE el tick queda congelado; SetTempo solo modifica tempo de reanudación. PLAY emite un único On total por identidad vigente en intervalo semiabierto, incluso en inicio exacto; ninguno en fin exacto.
+- PING [0,L) mantiene la misma identidad activa a través de giros y wraps hasta STOP/PAUSE; dos IDs distintos del mismo pitch no se fusionan.
+- T06d: A[120,240), B[240,480), mismo pitch, 120 BPM. En tick240 (125000000 ns), STOP/PAUSE: solo Off A, ningún On B; repetir comando no añade Off. Variante SetTempo 120→60: Off A y On B una vez, Off B a 375000000 ns absolutos.
+- T06e: nota [120,480), PAUSE tick240, SetTempo 60; esperar 1 o 10 s virtuales conserva tick240; PLAY: un On inmediato, Off 250000000 ns después. Inicio exacto: un On total; fin exacto: ninguno.
+- T02d: L=960, PING [0,960), rate1, BPM120: On inicial, ningún Off/On en 500000000,1000000000,1500000000 ns; STOP libera una vez. Control de IDs distintos contiguos del mismo pitch: intenciones separadas.
+- F02 admite intenciones por identidad/generación, no acredita arbitraje físico. T04/T05/T06c excluidos de aceptación ejecutable. BPM comercial, capacidad/ventana de cola y umbral de retraso productivo quedan explícitamente fuera de congelación hasta propuesta A y revisión B/C; exigir validación positiva, rechazo explícito de overflow sin wrap, límites configurables y fallo diagnosticado sin pérdida silenciosa. No atribuir PASS a políticas aún sin expectativa congelada.
+- CI JVM reproducible con FakeClock y EventSink, sin sleeps; verificar identidad/generación, fronteras y exclusiones. Los valores nuevos son expectativas aritméticas, no resultados del motor. Implementación pendiente de revisión de esta revisión por A/B/C y autorización D.
+
+## 8. Decisiones y revisión histórica
 Propuestas añadidas por dirección: redondeo floor absoluto, phase en recorrido, fusión de intervalos de mismo owner en ping-pong, ausencia de retrigger por defecto, pausa con reataque de vigentes, despacho futuro desactivado inicialmente, reconciliación ante retraso. Revisar con CODEXJAV y DOTJAV antes de consolidar; DOTJOS audita la puerta. F01 no se modifica. Los tests golden aritméticos han sido comprobados por dirección (8 comparaciones exactas); el motor aún no se ha ejecutado. Pendientes: rangos BPM, ventana/umbral del scheduler, política definitiva de reconexión y medición hardware.
