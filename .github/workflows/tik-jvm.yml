@@ -1,0 +1,53 @@
+name: F02 TIK JVM
+on:
+  pull_request:
+    branches: [main, feature/f01-android-midi-probe]
+    paths:
+      - 'tik-core/**'
+      - 'docs/f02/**'
+      - '.github/workflows/tik-jvm.yml'
+      - 'gradle/wrapper/**'
+      - 'gradlew'
+permissions:
+  contents: read
+env:
+  SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+concurrency:
+  group: tik-jvm-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ env.SOURCE_SHA }}
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        with:
+          distribution: temurin
+          java-version: '21.0.7+6.0.LTS'
+      - name: JVM tests and library (no Android SDK)
+        run: ./gradlew --no-daemon -p tik-core clean test jar
+      - name: Record identity and test results
+        run: |
+          mkdir -p delivery
+          cp tik-core/build/libs/*.jar delivery/
+          git rev-parse HEAD > delivery/COMMIT.txt
+          cp docs/f02/BASELINE.json delivery/
+          sha256sum delivery/*.jar | tee delivery/SHA256SUMS
+          python3 - <<'PY'
+          import glob, xml.etree.ElementTree as E
+          for name in glob.glob('tik-core/build/test-results/test/TEST-*.xml'):
+              suite = E.parse(name).getroot()
+              print({k: suite.get(k) for k in ('name', 'tests', 'failures', 'errors', 'skipped')})
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: SEQTIK-F02-JVM-${{ env.SOURCE_SHA }}
+          path: |
+            delivery/
+            tik-core/build/test-results/
+            tik-core/build/reports/tests/
+          retention-days: 30
