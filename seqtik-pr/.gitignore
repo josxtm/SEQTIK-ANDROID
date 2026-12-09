@@ -1,0 +1,4 @@
+/private-source/
+/local-inventory/
+__pycache__/
+*.pyc
