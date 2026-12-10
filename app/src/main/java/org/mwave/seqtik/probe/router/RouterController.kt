@@ -38,6 +38,13 @@ data class RouterRow(
     val role: RouteRole = RouteRole.UNKNOWN,
 )
 
+// The R-number is allocated locally for each open session. Device IDs and keys stay private.
+internal fun sessionRouteLabel(id: String, name: String, channel: Int): String =
+    "Ruta $id · $name · ch$channel"
+
+internal val RouterRow.routeLabel: String
+    get() = sessionRouteLabel(id, label, channel)
+
 data class RouteConfirmation(val id: Long, val summary: List<String>, val warnings: List<String>)
 
 data class RouterState(
@@ -110,7 +117,7 @@ class RouterController internal constructor(
         var opening = true
         var rxRecovering = false
         var device: RouterMidiDevice? = null
-        var label = id
+        var label = "Dispositivo MIDI"
         var channel = 1
         var mono = false
         var profile: RouteProfile? = null
@@ -216,7 +223,9 @@ class RouterController internal constructor(
                 projectStatus = projectStatus,
                 routeConfirmation = pendingRoute?.let { p ->
                     RouteConfirmation(p.id, p.report.assignments.map { a ->
-                        "${a.head} → ${sessions[a.route]?.label ?: a.route} · ch${a.channel}"
+                        val destination = sessions[a.route]?.let { sessionRouteLabel(it.id, it.label, a.channel) }
+                            ?: "Ruta no disponible"
+                        "${a.head} → $destination"
                     } + "${p.source.notes.size} notas · ${p.source.bars} compás(es)",
                         p.report.issues.map(::describeIssue))
                 },
@@ -436,8 +445,7 @@ class RouterController internal constructor(
                     status("Dispositivo ya abierto; usa su ruta existente")
                 } else {
                     s.device = opened
-                    s.label =
-                        "${s.id} · ${opened.name.take(40)}"
+                    s.label = opened.name.take(40).ifBlank { "Dispositivo MIDI" }
                     status("Selecciona TX/RX; TX requiere Rearmar explícito")
                 }
                 publish()

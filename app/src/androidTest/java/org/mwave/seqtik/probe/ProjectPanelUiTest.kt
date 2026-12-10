@@ -47,7 +47,7 @@ class ProjectPanelUiTest {
     private fun tag(id: String) = compose.onNodeWithTag(id).performScrollTo()
     private fun route() {
         tag("select-project-route").performClick()
-        compose.onNodeWithText("Instrumento A · ch3", substring = false).performClick()
+        compose.onNodeWithText("Ruta R1 · Instrumento A · ch3", substring = false).performClick()
     }
 
     @Test fun explicitHeadRouteAndApplySubmitSnapshotNotPlay() {
@@ -70,13 +70,34 @@ class ProjectPanelUiTest {
         }
     }
 
+    @Test fun sameNameAndChannelRoutesShowDistinctChoicesAndSubmitTheSelectedId() {
+        val second = row.copy(
+            id = "R2",
+            view = RouteView("R2", "session-b", 1, true, setOf(3), 0, false, 0, emptySet(), "ARMED"),
+        )
+        state.value = RouterState(rows = listOf(row, second))
+        show()
+
+        tag("select-project-route").performClick()
+        compose.onNodeWithText("Ruta R1 · Instrumento A · ch3").assertIsDisplayed()
+        compose.onNodeWithText("Ruta R2 · Instrumento A · ch3").assertIsDisplayed().performClick()
+        tag("select-project-route").assertTextContains("Ruta R2 · Instrumento A · ch3")
+        tag("apply-musical-project").assertIsEnabled().performClick()
+
+        compose.runOnIdle {
+            val head = submitted.single().second.single()
+            assertEquals("R2", head.route)
+            assertEquals(3, head.channel)
+        }
+    }
+
     @Test fun pendingRouteConsentFreezesConfigurationAndApply() {
         show()
         route()
         tag("apply-musical-project").assertIsEnabled()
         compose.runOnIdle {
             state.value = RouterState(rows = listOf(row), projectMode = true,
-                routeConfirmation = RouteConfirmation(7, listOf("A → Instrumento A"), listOf("Capacidad no verificada")))
+                routeConfirmation = RouteConfirmation(7, listOf("A → Ruta R1 · Instrumento A · ch3"), listOf("Capacidad no verificada")))
         }
         tag("head-enabled").assertIsNotEnabled()
         tag("select-project-route").assertIsNotEnabled()

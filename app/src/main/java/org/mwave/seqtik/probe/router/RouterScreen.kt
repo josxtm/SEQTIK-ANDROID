@@ -120,7 +120,7 @@ fun RouterScreen(
                         Modifier.padding(12.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        Text(row.label, style = MaterialTheme.typography.titleMedium)
+                        Text(row.routeLabel, style = MaterialTheme.typography.titleMedium)
                         var profileMenu by remember { mutableStateOf(false) }
                         Box {
                             OutlinedButton(

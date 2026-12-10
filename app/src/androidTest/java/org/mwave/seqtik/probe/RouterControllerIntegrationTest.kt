@@ -4,6 +4,11 @@ import android.bluetooth.BluetoothDevice
 import android.media.midi.MidiReceiver
 import android.os.Handler
 import android.os.HandlerThread
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.IOException
@@ -18,9 +23,11 @@ import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mwave.seqtik.probe.router.*
+import org.mwave.seqtik.probe.ui.SeqtikTheme
 import org.mwave.seqtik.router.OutputPort
 import org.mwave.seqtik.router.RouteRole
 import org.mwave.seqtik.editor.EditorDraft
@@ -29,6 +36,8 @@ import org.mwave.seqtik.tik.Note
 
 @RunWith(AndroidJUnit4::class)
 class RouterControllerIntegrationTest {
+    @get:Rule val compose = createComposeRule()
+
     private val a = Device(11)
     private val b = Device(22)
     private val service = Service(a, b)
@@ -79,11 +88,14 @@ class RouterControllerIntegrationTest {
     private fun row(id: String) = controller.state.value.rows.single { it.id == id }
 
     private fun open(device: Device): String {
+        val existing = controller.state.value.rows.map { it.id }.toSet()
         controller.open("midi:${device.id}")
         barrier()
         service.complete(device, device)
         barrier()
-        return controller.state.value.rows.single { it.label.endsWith("· ${device.name}") }.id
+        val opened = controller.state.value.rows.single { it.id !in existing }
+        assertEquals(device.name, opened.label)
+        return opened.id
     }
 
     private fun bind(id: String) {
@@ -123,7 +135,7 @@ class RouterControllerIntegrationTest {
         assertTrue(queued.await(5, TimeUnit.SECONDS))
         barrier()
         assertTrue(row(stale).tx.isEmpty())
-        assertEquals(stale, row(stale).label)
+        assertEquals("Ruta $stale · Dispositivo MIDI · ch1", row(stale).routeLabel)
         nextIo()
         assertTrue(controller.state.value.rows.isEmpty())
         assertEquals(1, a.deviceCloses.get())
@@ -404,6 +416,47 @@ class RouterControllerIntegrationTest {
         assertEquals(listOf(0x90, 57, 91), a.sent.poll(5, TimeUnit.SECONDS))
     }
 
+    @Test fun duplicateDestinationsShowDistinctConsentTargetsAndRespectCancelAndStale() {
+        a.name = "Sintetizador"
+        b.name = a.name
+        val first = open(a); bind(first); armed(first)
+        val second = open(b); bind(second); armed(second)
+        val source = draft()
+        val heads = listOf(HeadSettings("A", first), HeadSettings("B", second))
+        compose.setContent {
+            val state by controller.state.collectAsState()
+            val configuration = remember { HeadConfiguration() }
+            SeqtikTheme {
+                RouterScreen(state, controller, source, false, configuration, onScan = {})
+            }
+        }
+
+        controller.applyProject(source, heads); barrier()
+        compose.onNodeWithText("A → Ruta $first · Sintetizador · ch1").assertIsDisplayed()
+        compose.onNodeWithText("B → Ruta $second · Sintetizador · ch1").assertIsDisplayed()
+        compose.onNodeWithText("Cancelar").performClick()
+        barrier()
+        compose.onNodeWithText("Confirmar SMART ROUTE").assertDoesNotExist()
+        assertTrue(compile.isEmpty())
+
+        controller.applyProject(source, heads); barrier()
+        compose.onNodeWithText("Confirmar rutas").assertIsDisplayed()
+        val stale = checkNotNull(controller.state.value.routeConfirmation)
+        controller.channel(second, 2); controller.channel(second, 1); barrier()
+        compose.onNodeWithText("Confirmar rutas").assertDoesNotExist()
+        controller.confirmRoute(stale.id); barrier()
+        assertTrue(compile.isEmpty())
+        assertFalse(controller.state.value.projectReady)
+
+        controller.applyProject(source, heads); barrier()
+        compose.onNodeWithText("Confirmar rutas").performClick()
+        barrier()
+        compileProject()
+        assertTrue(controller.state.value.projectReady)
+        assertEquals("STOPPED", controller.state.value.transport)
+        assertTrue(a.sent.isEmpty() && b.sent.isEmpty())
+    }
+
     @Test fun routeProfileBlocksControlOnlyAndTd3WithoutMonoEvenWithOldConfirmation() {
         val id = open(a); bind(id); armed(id)
         val heads = listOf(HeadSettings("a", id))
@@ -493,7 +546,7 @@ class RouterControllerIntegrationTest {
     }
 
     private class Device(override val id: Int) : RouterMidiDevice {
-        override val name = "USB $id"
+        override var name = "USB $id"
         override val txPorts = listOf(0)
         override val rxPorts = listOf(0)
         val txOpens = AtomicInteger()

@@ -95,11 +95,11 @@ fun ProjectPanel(
                     onClick = { routeMenu = true },
                     enabled = editable && eligibleRows.isNotEmpty(),
                     modifier = Modifier.fillMaxWidth().testTag("select-project-route"),
-                ) { Text(selectedRoute?.let { "${it.label} · ch${it.channel}" } ?: "Seleccionar ruta", maxLines = 2) }
+                ) { Text(selectedRoute?.routeLabel ?: "Seleccionar ruta", maxLines = 2) }
                 DropdownMenu(expanded = routeMenu, onDismissRequest = { routeMenu = false }) {
                     eligibleRows.forEach { row ->
                         DropdownMenuItem(
-                            text = { Text("${row.label} · ch${row.channel}") },
+                            text = { Text(row.routeLabel) },
                             onClick = {
                                 routeMenu = false
                                 if (editable) configuration.change(head.copy(route = row.id, channel = row.channel))
