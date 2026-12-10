@@ -47,16 +47,20 @@ fun PianoRollScreen(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                TextButton(onClick = onBack) { Text("Volver") }
-                Column(Modifier.weight(1f)) {
-                    Text("PIANO ROLL", fontWeight = FontWeight.Bold)
-                    Text("CREATE · F04", color = accent, style = MaterialTheme.typography.labelSmall)
+            Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(onClick = onBack) { Text("Volver") }
+                    Column(Modifier.weight(1f)) {
+                        Text("PIANO ROLL", fontWeight = FontWeight.Bold)
+                        Text("CREATE · F04", color = accent, style = MaterialTheme.typography.labelSmall)
+                    }
+                    TextButton(onClick = { help = true }) { Text("ⓘ Ayuda") }
                 }
-                TextButton(onClick = { help = true }) { Text("ⓘ Ayuda") }
+                // History stays visible, independent of the canvas and body scroll.
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Action("Deshacer", enabled && model.canUndo, Modifier.weight(1f)) { model.undo() }
+                    Action("Rehacer", enabled && model.canRedo, Modifier.weight(1f)) { model.redo() }
+                }
             }
         },
         bottomBar = {
@@ -190,8 +194,6 @@ fun PianoRollScreen(
             }
             Controls {
                 Action("Cuantizar", enabled && draft.notes.isNotEmpty()) { model.quantize() }
-                Action("Deshacer", enabled && model.canUndo) { model.undo() }
-                Action("Rehacer", enabled && model.canRedo) { model.redo() }
             }
             Controls {
                 Action("Guardar", enabled) { model.save() }
@@ -211,19 +213,20 @@ fun PianoRollScreen(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Controls(content: @Composable RowScope.() -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+private fun Controls(content: @Composable FlowRowScope.() -> Unit) {
+    FlowRow(
+        modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
         content = content,
     )
 }
 
 @Composable
-private fun Action(text: String, enabled: Boolean, onClick: () -> Unit) {
-    OutlinedButton(onClick = onClick, enabled = enabled, modifier = Modifier.heightIn(min = 48.dp)) {
+private fun Action(text: String, enabled: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    OutlinedButton(onClick = onClick, enabled = enabled, modifier = modifier.heightIn(min = 48.dp)) {
         Text(text, maxLines = 1)
     }
 }
