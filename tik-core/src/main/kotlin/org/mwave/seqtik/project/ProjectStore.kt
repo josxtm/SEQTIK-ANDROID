@@ -17,7 +17,13 @@ import java.nio.file.StandardCopyOption.REPLACE_EXISTING
  * Atomic rename is required, not emulated. File contents are synced before rename;
  * directory fsync / power-loss durability across both files is not guaranteed.
  */
-class ProjectStore(private val directory: Path) {
+class ProjectStore internal constructor(
+    private val directory: Path,
+    private val atomicReplace: (Path, Path) -> Unit,
+) {
+    constructor(directory: Path) : this(directory, { from, to ->
+        Files.move(from, to, ATOMIC_MOVE, REPLACE_EXISTING)
+    })
     private val primary = directory.resolve("project-v1.json")
     private val backup = directory.resolve("project-v1.previous.json")
 
@@ -58,7 +64,7 @@ class ProjectStore(private val directory: Path) {
                 output.write(bytes)
                 output.fd.sync()
             }
-            Files.move(temporary, target, ATOMIC_MOVE, REPLACE_EXISTING)
+            atomicReplace(temporary, target)
         } finally {
             // If rename succeeded the temporary name no longer exists.
             Files.deleteIfExists(temporary)
