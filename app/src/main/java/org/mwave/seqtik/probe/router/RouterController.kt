@@ -216,6 +216,7 @@ class RouterController internal constructor(
                     router.watchdog()
                     engine?.process(emptyList())
                     if (projectMode && engine?.snapshot()?.state == TransportState.PLAYING) {
+                        monoSink?.flush()
                         monoSink?.let { projectStatus = "MONO: ${it.suppressed} desplazadas / ${it.restored} recuperadas · ${it.blockedRoutes} rutas bloqueadas" }
                     }
                     if (projectMode && engine?.snapshot()?.state == TransportState.FAULT)
@@ -802,7 +803,10 @@ class RouterController internal constructor(
                 val accepted = current.process(listOf(Request(++request, Command.Play))).single().accepted
                 if (!accepted || current.snapshot().state != TransportState.PLAYING)
                     invalidateProject("Play rechazado por TIK")
-                else projectStatus = "Proyecto en reproducción"
+                else {
+                    monoSink?.flush()
+                    projectStatus = "Proyecto en reproducción"
+                }
             }
             else -> Unit
         }
