@@ -7,9 +7,10 @@ import android.bluetooth.BluetoothManager
 import android.bluetooth.le.*
 import android.content.Context
 import android.content.pm.PackageManager
-import android.media.midi.*
+import android.media.midi.MidiReceiver
 import android.os.*
 import java.util.UUID
+import java.util.concurrent.Executor
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -42,22 +43,28 @@ data class RouterState(
 )
 
 @SuppressLint("MissingPermission") // Checked at BLE entry; revocation handled as a session failure.
-class RouterController(private val context: Context) : AutoCloseable {
-    private val thread = HandlerThread("SEQTIK-TIK-owner").apply { start() }
-    private val handler = Handler(thread.looper)
-    private val main = Handler(Looper.getMainLooper())
-    private val io =
+class RouterController internal constructor(
+    private val context: Context,
+    private val midi: RouterMidiAccess,
+    private val handler: Handler,
+    private val io: Executor,
+) : AutoCloseable {
+    constructor(context: Context) : this(
+        context,
+        AndroidRouterMidi(context),
+        Handler(HandlerThread("SEQTIK-TIK-owner").apply { start() }.looper),
         Executors.newFixedThreadPool(8) { r ->
             Thread(r, "SEQTIK-open-close").apply { isDaemon = true }
-        }
+        },
+    )
+
     private val disposed = AtomicBoolean(false)
     private val clock = Clock { SystemClock.elapsedRealtimeNanos() }
     private val router = MidiRouter(clock)
-    private val manager = context.getSystemService(MidiManager::class.java)
     private val bluetooth = context.getSystemService(BluetoothManager::class.java)
     private val mutable = MutableStateFlow(RouterState())
     val state = mutable.asStateFlow()
-    private val devices = linkedMapOf<String, MidiDeviceInfo>()
+    private val devices = linkedMapOf<String, MidiTarget>()
     private val ble = linkedMapOf<String, BluetoothDevice>()
     private val sessions = linkedMapOf<String, Session>()
     private val log = ArrayDeque<String>()
@@ -73,7 +80,7 @@ class RouterController(private val context: Context) : AutoCloseable {
         var generation = 0L
         var opening = true
         var rxRecovering = false
-        var device: MidiDevice? = null
+        var device: RouterMidiDevice? = null
         var label = id
         var channel = 1
         var tx: Int? = null
@@ -86,7 +93,7 @@ class RouterController(private val context: Context) : AutoCloseable {
     }
 
     private class Rx(val number: Int, val parser: MidiInput) {
-        @Volatile var port: MidiOutputPort? = null
+        @Volatile var port: RouterRxPort? = null
         val pending = AtomicBoolean(false)
         @Volatile var token = 0L
     }
@@ -100,18 +107,18 @@ class RouterController(private val context: Context) : AutoCloseable {
         log.addLast(text)
     }
 
-    private fun post(action: () -> Unit) {
+    private fun onOwner(action: () -> Unit) {
         if (disposed.get()) return
-        handler.post {
-            if (!disposed.get()) {
-                try {
-                    action()
-                } catch (_: Exception) {
-                    status("Operación fallida; revisa enlace/permisos. Silencio sin confirmar")
-                }
-                publish()
-            }
+        try {
+            action()
+        } catch (_: Exception) {
+            status("Operación fallida; revisa enlace/permisos. Silencio sin confirmar")
         }
+        publish()
+    }
+
+    private fun post(action: () -> Unit) {
+        if (!disposed.get()) handler.post { onOwner(action) }
     }
 
     // Close all resources even when one fails. Any failed close is sticky for this identity.
@@ -154,16 +161,12 @@ class RouterController(private val context: Context) : AutoCloseable {
             mutable.value.copy(
                 rows =
                     sessions.values.map { s ->
-                        val ports = s.device?.info?.ports?.toList().orEmpty()
+                        val selectable = s.device?.takeUnless { s.closing }
                         RouterRow(
                             s.id,
                             s.label,
-                            ports
-                                .filter { it.type == MidiDeviceInfo.PortInfo.TYPE_INPUT }
-                                .map { PortChoice(it.portNumber, "TX ${it.portNumber+1}") },
-                            ports
-                                .filter { it.type == MidiDeviceInfo.PortInfo.TYPE_OUTPUT }
-                                .map { PortChoice(it.portNumber, "RX ${it.portNumber+1}") },
+                            selectable?.txPorts.orEmpty().map { PortChoice(it, "TX ${it+1}") },
+                            selectable?.rxPorts.orEmpty().map { PortChoice(it, "RX ${it+1}") },
                             s.channel,
                             s.tx,
                             s.rx?.number,
@@ -207,63 +210,35 @@ class RouterController(private val context: Context) : AutoCloseable {
         }
 
     private fun inventory() {
-        val all =
-            if (Build.VERSION.SDK_INT >= 33)
-                manager
-                    ?.getDevicesForTransport(MidiManager.TRANSPORT_MIDI_BYTE_STREAM)
-                    ?.toList()
-                    .orEmpty()
-            else {
-                @Suppress("DEPRECATION") manager?.devices?.toList().orEmpty()
-            }
+        val all = midi.inventory()
         devices.clear()
-        all.filter {
-                it.type == MidiDeviceInfo.TYPE_USB || it.type == MidiDeviceInfo.TYPE_BLUETOOTH
-            }
-            .take(64)
-            .forEach { devices["midi:${it.id}"] = it }
+        all.forEach { devices["midi:${it.id}"] = it }
         mutable.value =
             mutable.value.copy(
                 devices =
-                    devices.map { (key, d) ->
-                        DeviceChoice(
-                            key,
-                            "${if(d.type==MidiDeviceInfo.TYPE_USB)"USB" else "BLE"} · ${d.properties.getString(MidiDeviceInfo.PROPERTY_NAME).orEmpty().take(48)}",
-                        )
-                    } +
+                    devices.map { (key, d) -> DeviceChoice(key, d.label) } +
                         ble.entries.mapIndexed { index, (key, _) ->
                             DeviceChoice(key, "BLE descubierto ${index+1}")
                         }
             )
     }
 
-    private val deviceCallback =
-        object : MidiManager.DeviceCallback() {
-            override fun onDeviceAdded(info: MidiDeviceInfo) = post { inventory() }
-
-            override fun onDeviceRemoved(info: MidiDeviceInfo) = post {
-                sessions.values
-                    .filter { OpeningGuard.matchesRemoval(it.requestedId, it.device?.info?.id, info.id) }
-                    .toList()
-                    .forEach { s ->
-                        router.lost(s.id)
-                        closeSession(s)
-                    }
-                inventory()
-            }
-        }
-
     init {
         post {
-            if (Build.VERSION.SDK_INT >= 33)
-                manager?.registerDeviceCallback(
-                    MidiManager.TRANSPORT_MIDI_BYTE_STREAM,
-                    { handler.post(it) },
-                    deviceCallback,
-                )
-            else {
-                @Suppress("DEPRECATION") manager?.registerDeviceCallback(deviceCallback, handler)
-            }
+            // Android already delivers inventory events on this Handler. Reposting a removal
+            // would let an already queued open completion overtake its invalidation.
+            midi.observe(handler, added = { onOwner { inventory() } }, removed = { removedId ->
+                onOwner {
+                    sessions.values
+                        .filter { OpeningGuard.matchesRemoval(it.requestedId, it.device?.id, removedId) }
+                        .toList()
+                        .forEach { s ->
+                            router.lost(s.id)
+                            closeSession(s)
+                        }
+                    inventory()
+                }
+            })
             inventory()
         }
     }
@@ -362,62 +337,61 @@ class RouterController(private val context: Context) : AutoCloseable {
         val info = devices[key]
         val peripheral = ble[key]
         if (info == null && peripheral == null) return@post
-        if (info != null && sessions.values.any { OpeningGuard.matchesRemoval(it.requestedId, it.device?.info?.id, info.id) }) {
+        if (info != null && sessions.values.any { OpeningGuard.matchesRemoval(it.requestedId, it.device?.id, info.id) }) {
             status("Identidad del dispositivo ya reservada; no abrir sustituto")
             return@post
         }
         val s = Session("R${++serial}", key, info?.id)
         sessions[s.id] = s
         val token = ++s.generation
-        val listener =
-            MidiManager.OnDeviceOpenedListener { opened ->
-                handler.post {
-                    // Re-enumerate on the owner executor; the cached list may precede removal.
-                    // A BLE direct open may not yet be enumerated, unlike a requested USB ID.
-                    val returnedId = opened?.info?.id
-                    val requestedPresent =
-                        if (s.requestedId == null) true
-                        else runCatching {
-                            inventory()
-                            devices.values.any { it.id == s.requestedId }
-                        }.getOrDefault(false)
-                    val accepted = OpeningGuard.canAccept(
-                        s.requestedId, returnedId, token, s.generation,
-                        active && !disposed.get(), s.closing, requestedPresent,
-                        s.requestedId == null || requestedPresent,
-                    )
-                    if (!accepted) {
-                        s.opening = false
-                        s.device = opened
-                        closeUnattached(s)
-                        status("Apertura descartada; cierre pendiente de confirmar")
-                        publish()
-                        return@post
-                    }
+        val listener: (RouterMidiDevice?) -> Unit = { opened ->
+            handler.post {
+                // Re-enumerate on the owner executor; the cached list may precede removal.
+                // A BLE direct open may not yet be enumerated, unlike a requested USB ID.
+                val returnedId = opened?.id
+                val requestedPresent =
+                    if (s.requestedId == null) true
+                    else runCatching {
+                        inventory()
+                        devices.values.any { it.id == s.requestedId }
+                    }.getOrDefault(false)
+                val accepted = OpeningGuard.canAccept(
+                    s.requestedId, returnedId, token, s.generation,
+                    active && !disposed.get(), s.closing, requestedPresent,
+                    s.requestedId == null || requestedPresent,
+                )
+                if (!accepted) {
                     s.opening = false
-                    if (opened == null) {
-                        sessions.remove(s.id)
-                        status("No se pudo abrir el dispositivo")
-                    } else if (
-                        sessions.values.any {
-                            it !== s && OpeningGuard.matchesRemoval(it.requestedId, it.device?.info?.id, opened.info.id)
-                        }
-                    ) {
-                        s.device = opened
-                        closeUnattached(s)
-                        status("Dispositivo ya abierto; usa su ruta existente")
-                    } else {
-                        s.device = opened
-                        s.label =
-                            "${s.id} · ${opened.info.properties.getString(MidiDeviceInfo.PROPERTY_NAME).orEmpty().take(40)}"
-                        status("Selecciona TX/RX; TX requiere Rearmar explícito")
-                    }
+                    s.device = opened
+                    closeUnattached(s)
+                    status("Apertura descartada; cierre pendiente de confirmar")
                     publish()
+                    return@post
                 }
+                s.opening = false
+                if (opened == null) {
+                    sessions.remove(s.id)
+                    status("No se pudo abrir el dispositivo")
+                } else if (
+                    sessions.values.any {
+                        it !== s && OpeningGuard.matchesRemoval(it.requestedId, it.device?.id, opened.id)
+                    }
+                ) {
+                    s.device = opened
+                    closeUnattached(s)
+                    status("Dispositivo ya abierto; usa su ruta existente")
+                } else {
+                    s.device = opened
+                    s.label =
+                        "${s.id} · ${opened.name.take(40)}"
+                    status("Selecciona TX/RX; TX requiere Rearmar explícito")
+                }
+                publish()
             }
+        }
         try {
-            if (peripheral != null) manager?.openBluetoothDevice(peripheral, listener, main)
-            else manager?.openDevice(info!!, listener, main)
+            if (peripheral != null) midi.openBluetooth(peripheral, listener)
+            else info!!.open(listener)
         } catch (e: Exception) {
             s.generation++
             sessions.remove(s.id)
@@ -443,7 +417,7 @@ class RouterController(private val context: Context) : AutoCloseable {
         val token = s.generation
         io.execute {
             val port = synchronized(s.resources) {
-                if (s.closing) null else runCatching { device.openInputPort(number) }.getOrNull()
+                if (s.closing) null else runCatching { device.openTx(number) }.getOrNull()
             }
             handler.post {
                 s.binding = false
@@ -459,9 +433,9 @@ class RouterController(private val context: Context) : AutoCloseable {
                 try {
                     router.attach(
                         id,
-                        "device:${device.info.id}/input:$number",
+                        "device:${device.id}/input:$number",
                         object : OutputPort {
-                            override fun send(bytes: ByteArray) = port.send(bytes, 0, bytes.size)
+                            override fun send(bytes: ByteArray) = port.send(bytes)
 
                             override fun close() {
                                 closeSessionResources(s, port)
@@ -511,7 +485,7 @@ class RouterController(private val context: Context) : AutoCloseable {
             val token = rx.token
             val output = synchronized(s.resources) {
                 if (s.closing) null else {
-                    val opened = runCatching { device.openOutputPort(number) }.getOrNull()
+                    val opened = runCatching { device.openRx(number) }.getOrNull()
                     rx.port = opened
                     runCatching {
                         opened?.connect(
@@ -591,6 +565,7 @@ class RouterController(private val context: Context) : AutoCloseable {
 
     fun rearm(id: String) = post {
         val s = sessions[id] ?: return@post
+        if (!active || s.closing || s.opening || s.closeUncertain || s.tx == null) return@post
         status(
             if (router.rearm(id, setOf(s.channel))) "Armado: espera ataques nuevos"
             else "Rearme bloqueado: envío/limpieza pendiente o destino no verificable"
@@ -700,7 +675,7 @@ class RouterController(private val context: Context) : AutoCloseable {
             transport(Command.Stop)
             sessions.values.toList().forEach(::closeSession)
             router.close()
-            manager?.unregisterDeviceCallback(deviceCallback)
+            midi.stopObserving()
             // Callback handler and bounded I/O pool remain available for late close completions.
             // No join/interrupt can claim cancellation of a blocked Android send.
         }
