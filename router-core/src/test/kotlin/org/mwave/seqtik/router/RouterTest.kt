@@ -81,6 +81,43 @@ private fun evidence(name: String, r: MidiRouter) {
 }
 
 class RouterTest {
+    @Test
+    fun checkedCloseAttemptsEveryResourceAndDoesNotMaskRxOrDeviceFailure() {
+        for (failingIndex in 0..2) {
+            val attempts = mutableListOf<Int>()
+            val resources = (0..2).map { index ->
+                AutoCloseable {
+                    attempts.add(index)
+                    if (index == failingIndex) throw java.io.IOException("close-$index")
+                }
+            }
+            val failure = assertThrows(java.io.IOException::class.java) {
+                closeResourcesChecked(*resources.toTypedArray())
+            }
+            assertEquals("close-$failingIndex", failure.message)
+            assertEquals(listOf(0, 1, 2), attempts)
+        }
+    }
+
+    @Test
+    fun checkedClosePreservesMultipleFailuresAndAllowsCleanOrAbsentResources() {
+        val attempts = mutableListOf<Int>()
+        val first = java.io.IOException("TX")
+        val second = java.io.IOException("device")
+        val failure = assertThrows(java.io.IOException::class.java) {
+            closeResourcesChecked(
+                AutoCloseable { attempts.add(1); throw first },
+                null,
+                AutoCloseable { attempts.add(2); throw second },
+            )
+        }
+        assertSame(first, failure)
+        assertSame(second, failure.suppressed.single())
+        assertEquals(listOf(1, 2), attempts)
+        closeResourcesChecked(null, AutoCloseable { attempts.add(3) })
+        assertEquals(listOf(1, 2, 3), attempts)
+    }
+
 
     @Test
     fun queuedWrongKeyOffCannotReleaseOwnerCapacity() {
