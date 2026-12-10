@@ -7,7 +7,7 @@ import org.mwave.seqtik.multihead.HeadSettings
 class SmartRouteTest {
     private fun view(route: String = "A", session: String = "port-$route", generation: Long = 1L) =
         RouteView(route, session, generation, true, setOf(1, 2), 0, false, 0, emptySet(), "ARMED")
-    private fun profile(v: RouteView, role: RouteRole, mono: Boolean = false, channels: Set<Int> = setOf(1, 2)) =
+    private fun profile(v: RouteView, role: RouteRole, mono: Boolean = false, channels: Set<Int> = if (role == RouteRole.TD3_MONO) setOf(1) else setOf(1, 2)) =
         RouteProfile(v.route, v.session, v.generation, role, channels, mono)
     private fun head(id: String = "h1", route: String = "A", channel: Int = 1) = HeadSettings(id, route, channel)
 
@@ -94,6 +94,12 @@ class SmartRouteTest {
             listOf(p.copy(channels = setOf(1))))
         assertTrue(q.blocked)
         assertTrue(q.issues.any { it.code == RouteIssueCode.CHANNEL_UNSUPPORTED })
+        val invalid = SmartRoute.inspect(listOf(head()), listOf(a), listOf(p.copy(channels = setOf(1, 2))))
+        assertEquals(RouteIssueCode.INVALID_SNAPSHOT, invalid.issues.single().code)
+        val poly = profile(a, RouteRole.GENERIC_NOTES)
+        val separate = SmartRoute.inspect(listOf(head(), head("h2", channel = 2)), listOf(a), listOf(poly))
+        assertFalse(separate.blocked)
+        assertFalse(separate.issues.any { it.code == RouteIssueCode.SHARED_CHANNEL })
     }
 
     @Test fun disabledMutedAndNonSoloHeadsAreNotCountedAsActiveDestinations() {
