@@ -70,6 +70,22 @@ class ProjectPanelUiTest {
         }
     }
 
+    @Test fun pendingRouteConsentFreezesConfigurationAndApply() {
+        show()
+        route()
+        tag("apply-musical-project").assertIsEnabled()
+        compose.runOnIdle {
+            state.value = RouterState(rows = listOf(row), projectMode = true,
+                routeConfirmation = RouteConfirmation(7, listOf("A → Instrumento A"), listOf("Capacidad no verificada")))
+        }
+        tag("head-enabled").assertIsNotEnabled()
+        tag("select-project-route").assertIsNotEnabled()
+        tag("apply-musical-project").assertIsNotEnabled()
+        compose.runOnIdle { state.value = RouterState(rows = listOf(row)) }
+        tag("apply-musical-project").assertIsEnabled()
+        compose.runOnIdle { assertTrue(submitted.isEmpty()) }
+    }
+
     @Test fun lostRouteBusyAndAppliedStateDisableSubmission() {
         show()
         route()
