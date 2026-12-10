@@ -114,10 +114,6 @@ class RouterController(private val context: Context) : AutoCloseable {
         }
     }
 
-    private fun release(device: MidiDevice?) {
-        if (device != null) io.execute { runCatching { device.close() } }
-    }
-
     // Close all resources even when one fails. Any failed close is sticky for this identity.
     // These functions run only on I/O workers, never on the musical coordinator.
     private fun closeResources(vararg resources: AutoCloseable?) {
@@ -380,40 +376,42 @@ class RouterController(private val context: Context) : AutoCloseable {
         val info = devices[key]
         val peripheral = ble[key]
         if (info == null && peripheral == null) return@post
+        if (info != null && sessions.values.any { it.device?.info?.id == info.id }) {
+            status("Identidad del dispositivo ya reservada; no abrir sustituto")
+            return@post
+        }
         val s = Session("R${++serial}", key)
         sessions[s.id] = s
         val token = ++s.generation
         val listener =
             MidiManager.OnDeviceOpenedListener { opened ->
-                if (disposed.get()) release(opened)
-                else
-                    handler.post {
-                        if (disposed.get() || !active || s.closing || s.generation != token) {
-                            s.opening = false
-                            s.device = opened
-                            closeUnattached(s)
-                            return@post
-                        }
+                handler.post {
+                    if (disposed.get() || !active || s.closing || s.generation != token) {
                         s.opening = false
-                        if (opened == null) {
-                            sessions.remove(s.id)
-                            status("No se pudo abrir el dispositivo")
-                        } else if (
-                            sessions.values.any {
-                                it !== s && it.device?.info?.id == opened.info.id
-                            }
-                        ) {
-                            s.device = opened
-                            closeUnattached(s)
-                            status("Dispositivo ya abierto; usa su ruta existente")
-                        } else {
-                            s.device = opened
-                            s.label =
-                                "${s.id} · ${opened.info.properties.getString(MidiDeviceInfo.PROPERTY_NAME).orEmpty().take(40)}"
-                            status("Selecciona TX/RX; TX requiere Rearmar explícito")
-                        }
-                        publish()
+                        s.device = opened
+                        closeUnattached(s)
+                        return@post
                     }
+                    s.opening = false
+                    if (opened == null) {
+                        sessions.remove(s.id)
+                        status("No se pudo abrir el dispositivo")
+                    } else if (
+                        sessions.values.any {
+                            it !== s && it.device?.info?.id == opened.info.id
+                        }
+                    ) {
+                        s.device = opened
+                        closeUnattached(s)
+                        status("Dispositivo ya abierto; usa su ruta existente")
+                    } else {
+                        s.device = opened
+                        s.label =
+                            "${s.id} · ${opened.info.properties.getString(MidiDeviceInfo.PROPERTY_NAME).orEmpty().take(40)}"
+                        status("Selecciona TX/RX; TX requiere Rearmar explícito")
+                    }
+                    publish()
+                }
             }
         try {
             if (peripheral != null) manager?.openBluetoothDevice(peripheral, listener, main)
@@ -514,7 +512,7 @@ class RouterController(private val context: Context) : AutoCloseable {
                     val opened = runCatching { device.openOutputPort(number) }.getOrNull()
                     rx.port = opened
                     runCatching {
-                    opened?.connect(
+                        opened?.connect(
                         object : MidiReceiver() {
                             override fun onSend(
                                 msg: ByteArray,
