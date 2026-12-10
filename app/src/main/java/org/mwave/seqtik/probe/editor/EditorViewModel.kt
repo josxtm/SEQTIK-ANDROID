@@ -104,7 +104,7 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
         selected?.let { editor.velocity(it.id, (it.velocity + delta).coerceIn(1, 127)) } ?: false
     }
     fun quantize() = edit("Cuantización aplicada") {
-        editor.quantize(selectedId?.let(::setOf) ?: draft.notes.map { it.id }.toSet())
+        editor.quantize(selectedId?.let { setOf(it) } ?: draft.notes.map { it.id }.toSet())
     }
     fun bars(delta: Int) = edit("Compases modificados") { editor.setBars(draft.bars + delta) }
     fun undo() = edit("Deshecho") { editor.undo() }
