@@ -16,6 +16,8 @@ import kotlinx.coroutines.withContext
 import org.mwave.seqtik.editor.DraftCodec
 import org.mwave.seqtik.editor.EditorDraft
 import org.mwave.seqtik.editor.PhraseEditor
+import org.mwave.seqtik.editor.applySmartScale
+import org.mwave.seqtik.smart.ScaleSpec
 import org.mwave.seqtik.tik.Note
 
 /** Owner is the UI thread; only byte I/O and codec work run on Dispatchers.IO. */
@@ -106,6 +108,21 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
     fun quantize() = edit("Cuantización aplicada") {
         editor.quantize(selectedId?.let { setOf(it) } ?: draft.notes.map { it.id }.toSet())
     }
+    fun applyScale(expected: EditorDraft, scale: ScaleSpec, selection: Set<String>?) {
+        if (busy) return
+        if (editor.snapshot() != expected) {
+            status = "Borrador cambiado; revisa SMART SCALE de nuevo"
+            return
+        }
+        try {
+            val result = editor.applySmartScale(scale, selection)
+            sync("SMART SCALE · ${result.changes.size} notas cambiadas")
+            selected?.let { cursorPitch = it.pitch }
+        } catch (_: IllegalArgumentException) {
+            status = "SMART SCALE rechazado; borrador conservado"
+        }
+    }
+
     fun bars(delta: Int) = edit("Compases modificados") { editor.setBars(draft.bars + delta) }
     fun undo() = edit("Deshecho") { editor.undo() }
     fun redo() = edit("Rehecho") { editor.redo() }
