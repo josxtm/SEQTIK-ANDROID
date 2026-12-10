@@ -8,6 +8,10 @@ data class MonoTarget(val route: String, val session: String, val generation: Lo
 /**
  * I04-B project-only, owner-thread adapter. LAST attack wins (TIK's stable order
  * breaks coincident ties); a displaced owner resumes only if still held.
+ * submit buffers MONO events until the owner completes one TIK process call.
+ * flush groups exact rational time and generation, then emits only the effective
+ * transition per route. Distinct exact times remain distinct. A genuine same-owner
+ * Off/On is a retrigger. Non-MONO events use the existing router immediately.
  * A transition submits OFF before ON through MidiRouter's existing serial writer.
  * Admission is not physical delivery. Writer uncertainty disarms and drains the
  * affected route; the adapter never bypasses that quarantine. No slide/legato.
@@ -28,6 +32,9 @@ class MonoProjectSink(
     private val owner = Thread.currentThread()
     private val states = targets.associate { it.route to State(it) }
     private var retired = false
+    private val pending = ArrayList<PlannedEvent>()
+    private data class Boundary(val exact: Rational, val generation: Long, val route: String)
+    private companion object { const val MAX_PENDING = 8192 }
     var suppressed: Long = 0
         private set
     var restored: Long = 0
@@ -44,6 +51,7 @@ class MonoProjectSink(
     fun retire() {
         check(Thread.currentThread() === owner)
         retired = true
+        pending.clear()
         states.values.forEach { it.held.clear(); it.winner = null }
     }
 
@@ -64,48 +72,80 @@ class MonoProjectSink(
         return admission ?: rejected(reason)
     }
 
+    private fun validRoute(s: State, channel: Int): Boolean {
+        val views = router.snapshot()
+        val view = views.find { it.route == s.target.route }
+        return sameSession(s, view) && view?.connected == true &&
+            s.target.channel in view.armed && channel == s.target.channel &&
+            views.count { it.session == s.target.session } == 1
+    }
+
     override fun submit(event: PlannedEvent): Admission {
         check(Thread.currentThread() === owner)
         if (retired) return rejected("MONO_PROJECT_RETIRED")
         val s = states[event.routeId] ?: return router.submit(event)
         if (s.failed) return rejected("MONO_ROUTE_BLOCKED")
-        val view = router.snapshot().find { it.route == s.target.route }
-        if (!sameSession(s, view) || view?.connected != true ||
-            s.target.channel !in view.armed || event.channel != s.target.channel
-        ) return fail(s, "MONO_ROUTE_STALE_OR_DISARMED")
+        if (!validRoute(s, event.channel)) return fail(s, "MONO_ROUTE_STALE_OR_DISARMED")
+        if (pending.size >= MAX_PENDING) return fail(s, "MONO_BOUNDARY_LIMIT")
+        pending += event
+        return local()
+    }
 
+    /**
+     * Called exactly once after a successful PLAYING process, never after a fault
+     * or Stop/Pause. Local submit acknowledgements are not physical admissions.
+     * TIK's stable order is retained within a boundary; no wall-clock debounce.
+     */
+    fun flush(): List<Admission> {
+        check(Thread.currentThread() === owner)
+        if (retired || pending.isEmpty()) return emptyList()
+        val batch = pending.toList()
+        pending.clear()
+        return batch.groupBy { Boundary(it.exactNs, it.generationId, it.routeId) }
+            .values.map { events -> transition(states.getValue(events.first().routeId), events) }
+    }
+
+    private fun transition(s: State, events: List<PlannedEvent>): Admission {
+        if (s.failed) return rejected("MONO_ROUTE_BLOCKED")
+        if (!events.all { validRoute(s, it.channel) }) return fail(s, "MONO_ROUTE_STALE_OR_DISARMED")
         val previous = s.winner
-        when (event.kind) {
-            Kind.ON -> {
-                val existing = s.held[event.ownerId]
-                if (existing != null) {
-                    if (existing.pitch != event.pitch) return fail(s, "MONO_OWNER_MISMATCH")
-                    return local()
+        var freshWinner: PlannedEvent? = null
+        for (event in events) {
+            when (event.kind) {
+                Kind.ON -> {
+                    val existing = s.held[event.ownerId]
+                    if (existing != null) {
+                        if (existing.pitch != event.pitch) return fail(s, "MONO_OWNER_MISMATCH")
+                        continue
+                    }
+                    if (s.held.size >= 1024) return fail(s, "MONO_OWNER_LIMIT")
+                    s.held[event.ownerId] = event
+                    freshWinner = event
                 }
-                if (s.held.size >= 1024) return fail(s, "MONO_OWNER_LIMIT")
-                s.held[event.ownerId] = event
-            }
-            Kind.OFF -> {
-                val existing = s.held[event.ownerId] ?: return local()
-                if (existing.pitch != event.pitch) return fail(s, "MONO_OWNER_MISMATCH")
-                s.held.remove(event.ownerId)
+                Kind.OFF -> {
+                    val existing = s.held[event.ownerId] ?: continue
+                    if (existing.pitch != event.pitch) return fail(s, "MONO_OWNER_MISMATCH")
+                    s.held.remove(event.ownerId)
+                }
             }
         }
         val next = s.held.values.lastOrNull()
-        if (previous?.ownerId == next?.ownerId) return local()
+        // Identity, not owner ID: a real Off/On of the same owner is a retrigger.
+        if (previous === next) return local()
+        val at = events.last()
         var last: Admission = local()
         if (previous != null) {
-            last = send(s, previous, event, Kind.OFF, false)
+            last = send(s, previous, at, Kind.OFF, false)
             if (last is Admission.RouteRejected) return fail(s, last.reason, last)
         }
         if (next != null) {
-            val resume = event.kind == Kind.OFF
-            // A held owner cannot be restored across an external disarm or new project.
-            // Reconstructed input is never converted into a fresh attack.
-            last = send(s, next, event, Kind.ON, event.reconstructed || next.reconstructed)
+            val resume = events.none { it === next && it.kind == Kind.ON }
+            // Never turn a reconstructed attack into a fresh one.
+            last = send(s, next, at, Kind.ON, next.reconstructed ||
+                (resume && events.any { it.reconstructed }))
             if (last is Admission.RouteRejected) return fail(s, last.reason, last)
             if (resume) restored++
-            else if (previous != null) suppressed++
+            else if (previous != null && previous.ownerId in s.held && freshWinner != null) suppressed++
         }
         s.winner = next
         return last
