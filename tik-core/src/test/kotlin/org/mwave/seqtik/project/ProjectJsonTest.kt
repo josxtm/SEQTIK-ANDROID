@@ -74,6 +74,17 @@ class ProjectJsonTest {
         assertThrows(IllegalArgumentException::class.java) { ProjectJson.decode(ByteArray(ProjectJson.MAX_BYTES + 1)) }
     }
 
+    @Test fun emptyPhraseListAndUnpairedUnicodeAreRejected() {
+        val original = json()
+        val start = original.indexOf("\"phrases\":")
+        val end = original.indexOf(",\"heads\":")
+        rejects(original.substring(0, start) + "\"phrases\":[]" + original.substring(end))
+        rejects(original.replace("\"id\":\"frase\"", "\"id\":\"\\ud800\""))
+        assertThrows(IllegalArgumentException::class.java) {
+            ProjectJson.encode(source.copy(id = "\ud800"))
+        }
+    }
+
     @Test fun logicalSlotAndChannelValidationAlsoAppliesToEncoding() {
         assertThrows(IllegalArgumentException::class.java) {
             ProjectJson.encode(source.copy(routes = listOf(LogicalRoute("physical-device-address"))))
