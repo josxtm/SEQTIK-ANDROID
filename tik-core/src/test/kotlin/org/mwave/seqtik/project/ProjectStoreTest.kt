@@ -87,6 +87,27 @@ class ProjectStoreTest {
         assertEquals(setOf("project-v1.json", "project-v1.previous.json"), folder.root.list()!!.toSet())
     }
 
+    @Test fun failedPrimaryReplacementAfterBackupRotationKeepsBothValid() {
+        val dir = folder.root.toPath()
+        val normal = ProjectStore(dir)
+        normal.save(document("a"))
+        normal.save(document("b"))
+        val primary = dir.resolve("project-v1.json")
+        val backup = dir.resolve("project-v1.previous.json")
+        val before = Files.readAllBytes(primary)
+        val failure = ProjectStore(dir) { from, to ->
+            if (to == primary) throw java.io.IOException("Injected primary rename failure")
+            Files.move(from, to, java.nio.file.StandardCopyOption.ATOMIC_MOVE,
+                java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+        }
+        assertThrows(java.io.IOException::class.java) { failure.save(document("c")) }
+        assertEquals(document("b"), normal.load())
+        assertEquals(document("b"), normal.loadBackup())
+        assertArrayEquals(before, Files.readAllBytes(primary))
+        assertArrayEquals(before, Files.readAllBytes(backup))
+        assertEquals(setOf("project-v1.json", "project-v1.previous.json"), folder.root.list()!!.toSet())
+    }
+
     @Test fun oversizedInputRejectedBeforeCommit() {
         val store = ProjectStore(folder.root.toPath())
         store.save(document("a"))
