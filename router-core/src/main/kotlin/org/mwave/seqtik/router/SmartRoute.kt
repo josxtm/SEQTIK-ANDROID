@@ -73,7 +73,8 @@ object SmartRoute {
             routes.any { it.route.isBlank() || it.session.isBlank() || it.generation < 0 ||
                 it.queued < 0 || it.pendingCleanup < 0 || it.armed.any { ch -> ch !in 1..16 } } ||
             profiles.any { it.route.isBlank() || it.session.isBlank() || it.generation < 0 ||
-                it.channels.isEmpty() || it.channels.any { ch -> ch !in 1..16 } }) {
+                it.channels.isEmpty() || it.channels.any { ch -> ch !in 1..16 } ||
+                (it.role == RouteRole.TD3_MONO && it.channels.size != 1) }) {
             add(RouteIssueCode.INVALID_SNAPSHOT, block)
             return RouteReport(emptyList(), issues.toList())
         }
