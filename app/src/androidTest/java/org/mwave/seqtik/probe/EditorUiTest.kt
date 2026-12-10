@@ -54,6 +54,27 @@ class EditorUiTest {
         compose.onNodeWithText("Abrir Router F03").assertIsDisplayed()
     }
 
+    @Test fun scalePreviewCancelApplyAndUndoAreExplicit() {
+        compose.onNodeWithText("Abrir Piano roll F04").performClick()
+        awaitText("PIANO ROLL")
+        click("Nota +")
+        click("Añadir nota")
+        awaitText("C♯4 · 240 ticks · Vel 100")
+        click("SMART SCALE")
+        awaitText("1 notas cambiarán")
+        compose.onNodeWithText("Cancelar", substring = false).performClick()
+        awaitText("C♯4 · 240 ticks · Vel 100")
+        click("SMART SCALE")
+        compose.onNodeWithText("Aplicar escala", substring = false).assertIsEnabled().performClick()
+        awaitText("C4 · 240 ticks · Vel 100")
+        awaitText("SMART SCALE · 1 notas cambiadas")
+        click("Deshacer")
+        awaitText("C♯4 · 240 ticks · Vel 100")
+        click("Rehacer")
+        awaitText("C4 · 240 ticks · Vel 100")
+        awaitText("Notas: 1")
+    }
+
     @Test fun recreationPreservesDraftAndEditorNavigation() {
         compose.onNodeWithText("Abrir Piano roll F04").performClick()
         click("Añadir nota")
