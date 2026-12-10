@@ -1,0 +1,92 @@
+package org.mwave.seqtik.probe
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.mwave.seqtik.editor.EditorDraft
+import org.mwave.seqtik.multihead.HeadSettings
+import org.mwave.seqtik.probe.router.*
+import org.mwave.seqtik.probe.ui.SeqtikTheme
+import org.mwave.seqtik.router.RouteView
+import org.mwave.seqtik.tik.Note
+import org.mwave.seqtik.tik.Rational
+
+@RunWith(AndroidJUnit4::class)
+class ProjectPanelUiTest {
+    @get:Rule val compose = createComposeRule()
+
+    private val draft = EditorDraft(1, listOf(Note("song", 0, 240, 55)))
+    private val config = HeadConfiguration()
+    private val row = RouterRow(
+        "R1", "Instrumento A", emptyList(), emptyList(), 3, 0, null,
+        RouteView("R1", "session-a", 1, true, setOf(3), 0, false, 0, emptySet(), "ARMED"), "",
+    )
+    private val state = mutableStateOf(RouterState(rows = listOf(row)))
+    private val source = mutableStateOf(draft)
+    private val submitted = mutableListOf<Pair<EditorDraft, List<HeadSettings>>>()
+
+    private fun show() {
+        compose.setContent {
+            SeqtikTheme {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    ProjectPanel(state.value, source.value, false, config) { d, h -> submitted += d to h }
+                }
+            }
+        }
+    }
+
+    private fun tag(id: String) = compose.onNodeWithTag(id).performScrollTo()
+    private fun route() {
+        tag("select-project-route").performClick()
+        compose.onNodeWithText("Instrumento A · ch3", substring = false).performClick()
+    }
+
+    @Test fun explicitHeadRouteAndApplySubmitSnapshotNotPlay() {
+        show()
+        tag("apply-musical-project").assertIsNotEnabled()
+        route()
+        tag("head-B").performClick()
+        tag("head-enabled").performClick()
+        route()
+        compose.onNodeWithText("Rate 1", substring = false).performScrollTo().performClick()
+        compose.onNodeWithText("Rate 1/2", substring = false).performClick()
+        tag("apply-musical-project").assertIsEnabled().performClick()
+        compose.runOnIdle {
+            assertEquals(1, submitted.size)
+            assertEquals(draft, submitted.single().first)
+            val h = submitted.single().second
+            assertEquals(listOf("A", "B"), h.map { it.id })
+            assertTrue(h.all { it.route == "R1" && it.channel == 3 })
+            assertEquals(Rational.of(1, 2), h.last().rate)
+        }
+    }
+
+    @Test fun lostRouteBusyAndAppliedStateDisableSubmission() {
+        show()
+        route()
+        tag("apply-musical-project").assertIsEnabled()
+        compose.runOnIdle { state.value = RouterState(rows = emptyList()) }
+        tag("apply-musical-project").assertIsNotEnabled()
+        compose.runOnIdle { state.value = RouterState(rows = listOf(row), projectBusy = true) }
+        tag("apply-musical-project").assertIsNotEnabled()
+        tag("head-enabled").assertIsNotEnabled()
+        compose.runOnIdle { state.value = RouterState(rows = listOf(row), projectMode = true, projectReady = true) }
+        tag("head-enabled").assertIsNotEnabled()
+        tag("apply-musical-project").assertIsNotEnabled()
+        compose.runOnIdle {
+            state.value = RouterState(rows = listOf(row))
+            source.value = EditorDraft(1, emptyList())
+        }
+        tag("apply-musical-project").assertIsNotEnabled()
+        compose.runOnIdle { assertTrue(submitted.isEmpty()) }
+    }
+}
