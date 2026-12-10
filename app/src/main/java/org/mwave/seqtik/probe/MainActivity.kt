@@ -37,6 +37,7 @@ class ProbeViewModel(application: Application) :
     val midi = AndroidMidiController(application)
 
     val router = RouterController(application)
+    val headConfiguration = HeadConfiguration()
     var routerMode by mutableStateOf(false)
         private set
 
@@ -50,6 +51,7 @@ class ProbeViewModel(application: Application) :
             // Never let legacy Probe reopen a physical destination still owned/quarantined by F03.
             if (router.state.value.rows.isNotEmpty()) return
             router.foreground(false)
+            headConfiguration.clearRoutes()
             routerMode = false
             midi.foreground(foreground)
         } else {
@@ -106,11 +108,20 @@ class MainActivity : ComponentActivity() {
                 }
             SeqtikTheme {
                 Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
-                    if (editorMode && !model.routerMode && !model.switching) {
-                        PianoRollScreen(editor, state.status, { editorMode = false }, model.midi::panic)
+                    if (editorMode && !model.switching) {
+                        PianoRollScreen(
+                            editor,
+                            if (model.routerMode) routerState.status else state.status,
+                            { editorMode = false },
+                            { if (model.routerMode) model.router.panicAll() else model.midi.panic() },
+                        )
                     } else {
-                    if (!model.routerMode && !model.switching) {
-                        TextButton(onClick = { editorMode = true }) { Text("Abrir Piano roll F04") }
+                    if (!model.switching) {
+                        TextButton(onClick = {
+                            // Editing is offline. Revoke the loaded snapshot before entering.
+                            if (model.routerMode) model.router.stop()
+                            editorMode = true
+                        }) { Text("Abrir Piano roll F04") }
                     }
                     TextButton(
                         onClick = model::switchMode,
@@ -127,6 +138,9 @@ class MainActivity : ComponentActivity() {
                         RouterScreen(
                             routerState,
                             model.router,
+                            editor.draft,
+                            editor.busy,
+                            model.headConfiguration,
                             onScan = {
                                 val required =
                                     arrayOf(
