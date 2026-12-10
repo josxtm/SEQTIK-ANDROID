@@ -22,6 +22,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.mwave.seqtik.probe.router.*
 import org.mwave.seqtik.router.OutputPort
+import org.mwave.seqtik.editor.EditorDraft
+import org.mwave.seqtik.multihead.HeadSettings
+import org.mwave.seqtik.tik.Note
 
 @RunWith(AndroidJUnit4::class)
 class RouterControllerIntegrationTest {
@@ -29,6 +32,7 @@ class RouterControllerIntegrationTest {
     private val b = Device(22)
     private val service = Service(a, b)
     private val io = LinkedBlockingQueue<Runnable>()
+    private val compile = LinkedBlockingQueue<Runnable>()
     private val owner = HandlerThread("F03-integration")
     private lateinit var handler: Handler
     private lateinit var controller: RouterController
@@ -38,7 +42,7 @@ class RouterControllerIntegrationTest {
         handler = Handler(owner.looper)
         controller = RouterController(
             InstrumentationRegistry.getInstrumentation().targetContext,
-            service, handler, Executor { io.add(it) },
+            service, handler, Executor { io.add(it) }, Executor { compile.add(it) },
         )
         controller.foreground(true)
         barrier()
@@ -240,6 +244,105 @@ class RouterControllerIntegrationTest {
         assertTrue(a.sent.isEmpty())
         assertEquals(1, service.requests(a))
         assertClosesOnce()
+    }
+
+    private fun compileProject() {
+        checkNotNull(compile.poll(5, TimeUnit.SECONDS)) { "Expected compilation task" }.run()
+        barrier()
+    }
+
+    private fun draft(pitch: Int = 55) = EditorDraft(1, listOf(Note("song", 0, 3840, pitch, 91)))
+
+    @Test fun projectApplyIsSilentAndExplicitPlayUsesTwoRoutes() {
+        val first = open(a)
+        bind(first)
+        armed(first)
+        val second = open(b)
+        bind(second)
+        armed(second)
+        controller.applyProject(draft(), listOf(HeadSettings("a", first), HeadSettings("b", second, transpose = 7)))
+        barrier()
+        assertTrue(controller.state.value.projectBusy)
+        assertTrue(a.sent.isEmpty() && b.sent.isEmpty())
+        compileProject()
+        assertTrue(controller.state.value.projectReady)
+        assertEquals("STOPPED", controller.state.value.transport)
+        assertTrue(a.sent.isEmpty() && b.sent.isEmpty())
+        controller.play()
+        assertEquals(listOf(0x90, 55, 91), a.sent.poll(5, TimeUnit.SECONDS))
+        assertEquals(listOf(0x90, 62, 91), b.sent.poll(5, TimeUnit.SECONDS))
+        controller.stop()
+        barrier()
+        assertFalse(controller.state.value.projectReady)
+        assertEquals("STOPPED", controller.state.value.transport)
+        // Stop may include cleanup messages: require the actual release on both routes.
+        fun release(device: Device, pitch: Int) {
+            val until = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
+            while (System.nanoTime() < until) {
+                val msg = device.sent.poll(100, TimeUnit.MILLISECONDS)
+                if (msg == listOf(0x80, pitch, 0)) return
+            }
+            fail("Missing project Note Off")
+        }
+        release(a, 55)
+        release(b, 62)
+    }
+
+    @Test fun routeChannelAbaDuringCompileInvalidatesAndNeverFallsBackToDemo() {
+        val id = open(a)
+        bind(id)
+        armed(id)
+        controller.applyProject(draft(), listOf(HeadSettings("a", id)))
+        barrier()
+        controller.channel(id, 2)
+        controller.channel(id, 1)
+        barrier()
+        compileProject()
+        assertFalse(controller.state.value.projectReady)
+        assertTrue(controller.state.value.projectMode)
+        assertTrue(controller.state.value.projectStatus.contains("caducada"))
+        controller.play()
+        barrier()
+        assertEquals("STOPPED", controller.state.value.transport)
+        assertTrue(a.sent.isEmpty())
+    }
+
+    @Test fun rejectedReplacementRevokesReadyProjectAndRequiresExplicitDiagnostic() {
+        val id = open(a)
+        bind(id)
+        armed(id)
+        controller.applyProject(draft(), listOf(HeadSettings("a", id)))
+        barrier()
+        compileProject()
+        assertTrue(controller.state.value.projectReady)
+        controller.applyProject(draft(), listOf(HeadSettings("a", "missing")))
+        barrier()
+        compileProject()
+        assertFalse(controller.state.value.projectReady)
+        assertTrue(controller.state.value.projectMode)
+        controller.play()
+        barrier()
+        assertTrue(a.sent.isEmpty())
+        controller.useDiagnostic()
+        barrier()
+        assertFalse(controller.state.value.projectMode)
+    }
+
+    @Test fun panicBetweenApplyAndPlayRevokesProject() {
+        val id = open(a)
+        bind(id)
+        armed(id)
+        controller.applyProject(draft(), listOf(HeadSettings("a", id)))
+        barrier()
+        compileProject()
+        assertTrue(controller.state.value.projectReady)
+        controller.panicAll()
+        barrier()
+        controller.play()
+        barrier()
+        assertFalse(controller.state.value.projectReady)
+        assertEquals("STOPPED", controller.state.value.transport)
+        assertTrue(a.sent.none { it.firstOrNull() == 0x90 })
     }
 
     private fun assertClosesOnce() {
