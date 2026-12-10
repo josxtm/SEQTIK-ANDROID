@@ -39,6 +39,7 @@ object ProjectJson {
 
     private fun validate(p: ProjectDocument) {
         require(p.id.isNotBlank() && p.id.length <= 128)
+        require((listOf(p.id, p.phrase.id) + p.phrase.notes.map { it.id } + p.heads.map { it.id }).all(::validUnicode))
         Config().tempo(p.tempoBpm)
         require(p.phrase.lengthTicks in 3840L..30720L && p.phrase.lengthTicks % 3840L == 0L)
         PhraseEditor(p.phrase.id, EditorDraft((p.phrase.lengthTicks / 3840L).toInt(), p.phrase.notes))
@@ -85,7 +86,9 @@ object ProjectJson {
         require(root.int("schemaVersion") == VERSION) { "Unsupported schemaVersion" }
         root.keys("schemaVersion", "id", "tempoBpm", "ppqn", "phrases", "heads", "routes")
         require(root.int("ppqn") == 960)
-        val phrase = Obj(root.array("phrases", 1).single())
+        val phrases = root.array("phrases", 1)
+        require(phrases.size == 1) { "Alpha requires one phrase" }
+        val phrase = Obj(phrases.single())
         phrase.keys("id", "lengthTicks", "notes")
         val notes = phrase.array("notes", 4096).map {
             val n = Obj(it)
@@ -117,6 +120,17 @@ object ProjectJson {
         }
         return ProjectDocument(root.str("id"), root.str("tempoBpm"),
             Phrase(phraseId, phrase.long("lengthTicks"), notes), heads, routes).also(::validate)
+    }
+
+    private fun validUnicode(s: String): Boolean {
+        var i = 0
+        while (i < s.length) {
+            val c = s[i++]
+            if (Character.isHighSurrogate(c)) {
+                if (i == s.length || !Character.isLowSurrogate(s[i++])) return false
+            } else if (Character.isLowSurrogate(c)) return false
+        }
+        return true
     }
 
     private fun fraction(n: String, d: String): Rational {
