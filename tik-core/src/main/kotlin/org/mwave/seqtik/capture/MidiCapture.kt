@@ -15,6 +15,16 @@ data class InputLease(val source: String, val session: String, val generation: L
 enum class CaptureEnd { STOP, PANIC, DISCONNECT, TIMEOUT, OVERFLOW }
 enum class CaptureResult { RECORDED, IGNORED, REJECTED, DISARMED }
 
+data class CapturedNote(val note: Note, val synthesizedBy: CaptureEnd?)
+
+internal fun noteInputRejection(lease: InputLease, status: Int, data1: Int, data2: Int): CaptureResult? {
+    if (status !in 0..255 || data1 !in 0..127 || data2 !in 0..127) return CaptureResult.REJECTED
+    val type = status and 0xF0
+    if (type != 0x80 && type != 0x90) return CaptureResult.IGNORED
+    if ((status and 0x0F) + 1 != lease.channel) return CaptureResult.IGNORED
+    return null
+}
+
 /**
  * Capture-only draft, never MIDI output or a mutation of the caller's editor.
  * Same-pitch reattacks are paired FIFO; closing before/at an attack discards that
@@ -25,7 +35,7 @@ enum class CaptureResult { RECORDED, IGNORED, REJECTED, DISARMED }
 class MidiCapture(private val bars: Int, private val idPrefix: String = "capture") {
     private data class Pending(val id: String, val start: Long, val pitch: Int, val velocity: Int)
     private val length = bars.toLong() * PhraseEditor.BAR
-    private val completed = mutableListOf<Note>()
+    private val completed = mutableListOf<CapturedNote>()
     private val pending = mutableMapOf<Int, ArrayDeque<Pending>>()
     private val used = mutableSetOf<InputLease>()
     private var nextId = 0L
@@ -51,10 +61,8 @@ class MidiCapture(private val bars: Int, private val idPrefix: String = "capture
     /** MIDI status byte and two data bytes; unsupported messages cannot change state. */
     fun accept(lease: InputLease, tick: Long, status: Int, data1: Int, data2: Int): CaptureResult {
         if (armed != lease) return CaptureResult.IGNORED
-        if (status !in 0..255 || data1 !in 0..127 || data2 !in 0..127) return CaptureResult.REJECTED
+        noteInputRejection(lease, status, data1, data2)?.let { return it }
         val type = status and 0xF0
-        if (type != 0x80 && type != 0x90) return CaptureResult.IGNORED
-        if ((status and 0x0F) + 1 != lease.channel) return CaptureResult.IGNORED
         if (tick < lastTick || tick !in 0..length) return CaptureResult.REJECTED
         val isOn = type == 0x90 && data2 != 0
         if (isOn && tick == length) return CaptureResult.REJECTED
@@ -71,7 +79,7 @@ class MidiCapture(private val bars: Int, private val idPrefix: String = "capture
         val q = pending[data1] ?: return CaptureResult.IGNORED
         val note = q.removeFirst()
         if (q.isEmpty()) pending.remove(data1)
-        close(note, tick)
+        close(note, tick, null)
         return CaptureResult.RECORDED
     }
 
@@ -87,11 +95,16 @@ class MidiCapture(private val bars: Int, private val idPrefix: String = "capture
     }
 
     fun isArmed(): Boolean = armed != null
-    fun snapshot(): EditorDraft = EditorDraft(bars, completed.map { it.copy() })
+    fun snapshot(): EditorDraft = EditorDraft(bars, completed.map { it.note.copy() })
 
-    private fun close(note: Pending, tick: Long) {
-        if (tick > note.start) completed.add(Note(note.id, note.start, tick, note.pitch, note.velocity))
-        else discardedIncomplete++
+    internal fun closedNotes(): List<CapturedNote> = completed.toList()
+
+    private fun close(note: Pending, tick: Long, reason: CaptureEnd?) {
+        if (tick > note.start) {
+            completed.add(CapturedNote(Note(note.id, note.start, tick, note.pitch, note.velocity), reason))
+        } else {
+            discardedIncomplete++
+        }
     }
     private fun discardAll() {
         discardedIncomplete += pending.values.sumOf { it.size }
@@ -99,7 +112,9 @@ class MidiCapture(private val bars: Int, private val idPrefix: String = "capture
     }
     private fun finishInternal(tick: Long, reason: CaptureEnd) {
         // Sort by capture ID so the final snapshot is independent of map traversal order.
-        pending.values.flatMap { it.toList() }.sortedBy { it.id.substringAfterLast('-').toLong() }.forEach { close(it, tick) }
+        pending.values.flatMap { it.toList() }
+            .sortedBy { it.id.substringAfterLast('-').toLong() }
+            .forEach { close(it, tick, reason) }
         pending.clear(); lastTick = tick; armed = null; endReason = reason
     }
 }
