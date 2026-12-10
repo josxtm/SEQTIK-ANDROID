@@ -49,7 +49,7 @@ fun ProjectPanel(
 ) {
     val index = configuration.selected
     val head = configuration.heads[index]
-    val editable = state.transport == "STOPPED" && !state.projectBusy && !state.projectReady
+    val editable = state.transport == "STOPPED" && !state.projectBusy && !state.projectReady && state.routeConfirmation == null
     val active = configuration.active()
     val eligibleRows = state.rows.filter { it.txPort != null && it.view?.connected == true }
     val selectedRoute = eligibleRows.find { it.id == head.route && it.channel == head.channel }
