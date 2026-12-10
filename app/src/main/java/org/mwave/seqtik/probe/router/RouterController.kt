@@ -116,26 +116,12 @@ class RouterController(private val context: Context) : AutoCloseable {
 
     // Close all resources even when one fails. Any failed close is sticky for this identity.
     // These functions run only on I/O workers, never on the musical coordinator.
-    private fun closeResources(vararg resources: AutoCloseable?) {
-        var failure: Exception? = null
-        resources.forEach { resource ->
-            try {
-                resource?.close()
-            } catch (e: Exception) {
-                val previous = failure
-                if (previous == null) failure = e
-                else if (previous !== e) previous.addSuppressed(e)
-            }
-        }
-        failure?.let { throw it }
-    }
-
     private fun closeSessionResources(s: Session, tx: AutoCloseable? = null) =
         synchronized(s.resources) {
             val rx = s.rx?.port
             s.rx?.port = null
             try {
-                closeResources(tx, rx, s.device)
+                closeResourcesChecked(tx, rx, s.device)
             } catch (e: Exception) {
                 s.closeUncertain = true
                 throw e
@@ -563,7 +549,7 @@ class RouterController(private val context: Context) : AutoCloseable {
                 if (s.closing) true else {
                     val port = rx.port
                     rx.port = null
-                    runCatching { closeResources(port) }.isSuccess.also {
+                    runCatching { closeResourcesChecked(port) }.isSuccess.also {
                         if (!it) s.closeUncertain = true
                     }
                 }
