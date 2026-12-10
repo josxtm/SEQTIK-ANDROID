@@ -72,6 +72,16 @@ class MidiCaptureTest {
         assertEquals(snapshot,PhraseEditor("test",snapshot).snapshot())
     }
 
+    @Test fun finalTickAndUnmatchedOffAreBounded() {
+        val c=MidiCapture(1);assertTrue(c.arm(source,0))
+        assertEquals(CaptureResult.IGNORED,c.accept(source,1,0x81,55,0))
+        assertEquals(CaptureResult.RECORDED,c.accept(source,PhraseEditor.BAR-1,0x91,60,100))
+        assertEquals(CaptureResult.RECORDED,c.accept(source,PhraseEditor.BAR,0x81,60,0))
+        assertEquals(PhraseEditor.BAR,c.snapshot().notes.single().endTick)
+        assertTrue(c.finish(source,PhraseEditor.BAR,CaptureEnd.STOP))
+        assertTrue(c.snapshot().notes.all { it.endTick <= PhraseEditor.BAR && it.endTick > it.startTick })
+    }
+
     @Test fun snapshotsDetachedAndInputValidation() {
         val c=MidiCapture(1);assertTrue(c.arm(source,0));c.accept(source,1,0x91,60,100);c.accept(source,2,0x81,60,0)
         val first=c.snapshot();c.accept(source,3,0x91,61,100);c.accept(source,4,0x81,61,0)
