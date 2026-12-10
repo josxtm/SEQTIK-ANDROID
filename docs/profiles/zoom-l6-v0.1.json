@@ -1,0 +1,150 @@
+{
+  "schema": "seqtik-device-profile-v0.1",
+  "id": "zoom-livetrak-l6",
+  "model": "LiveTrak L-6",
+  "notModels": [
+    "L6max"
+  ],
+  "status": "DESIGN_ONLY_PHYSICAL_PENDING",
+  "sources": [
+    "https://zoomcorp.com/manuals/l6-es/",
+    "https://zoomcorp.com/es/es/noticias/livetrak-l6-capacidades-midi/"
+  ],
+  "usb": {
+    "roleCandidates": [
+      {
+        "role": "EXTERNAL_MIDI_IO",
+        "manufacturerLabel": "L6 MIDI I/O Port",
+        "policy": "verify identity before binding"
+      },
+      {
+        "role": "MIXER_CONTROL",
+        "manufacturerLabel": "L6 Mixer Control Port",
+        "policy": "verify identity and explicit arm before sending"
+      },
+      {
+        "role": "EDITOR_RESERVED",
+        "manufacturerLabel": "for L6 Editor Port",
+        "policy": "never open"
+      }
+    ],
+    "androidPortMapping": null,
+    "simultaneousPortsVerified": false
+  },
+  "mixer": {
+    "channels": [
+      {
+        "id": 1,
+        "type": "mono"
+      },
+      {
+        "id": 2,
+        "type": "mono"
+      },
+      {
+        "id": 3,
+        "type": "stereo"
+      },
+      {
+        "id": 4,
+        "type": "stereo"
+      },
+      {
+        "id": 5,
+        "type": "stereo"
+      },
+      {
+        "id": 6,
+        "type": "stereo"
+      }
+    ],
+    "channelParameters": [
+      "LEVEL",
+      "MUTE",
+      "PAN",
+      "EQ_HI_LEVEL",
+      "EQ_MID_FREQ",
+      "EQ_MID_LEVEL",
+      "EQ_LO_LEVEL",
+      "AUX1_SEND",
+      "AUX2_SEND",
+      "EFX_SEND"
+    ],
+    "otherParameters": [
+      "MONO_X2_CH3",
+      "MONO_X2_CH4",
+      "USB_1_2_CH5",
+      "USB_3_4_CH6",
+      "EFX_TYPE",
+      "COMPRESSOR"
+    ],
+    "supportedCCRanges": [
+      [
+        1,
+        31
+      ],
+      [
+        33,
+        95
+      ],
+      [
+        102,
+        119
+      ]
+    ],
+    "actualCCMapping": null,
+    "actualMidiChannel": null,
+    "muteValueMapping": null,
+    "scenePrograms": {
+      "A": 0,
+      "B": 1,
+      "C": 2
+    },
+    "soundPads": {
+      "count": 4,
+      "actualNoteMapping": null,
+      "playModesRequireVerification": true
+    },
+    "clock": {
+      "receive": true,
+      "transmit": false,
+      "transportCommands": false,
+      "purpose": "delay tempo sync"
+    },
+    "unknown": [
+      "remote REC/STOP",
+      "authoritative initial state readback",
+      "Android simultaneous multiport access",
+      "physical latency"
+    ]
+  },
+  "audio": {
+    "sampleRateHz": 48000,
+    "usbInputChannels": 12,
+    "usbOutputChannels": 4,
+    "recorderMaxSimultaneousTracks": 12,
+    "recordingLocation": "L6 microSD",
+    "inAppMultitrackRecording": false
+  },
+  "designPolicy": {
+    "defaultArmed": false,
+    "unknownPortPolicy": "BLOCK",
+    "unmappedParameterPolicy": "BLOCK",
+    "duplicateCCPolicy": "BLOCK_UNLESS_REVIEWED",
+    "stateOnConnect": "UNKNOWN",
+    "replayOnReconnect": false,
+    "automaticSceneRecall": false,
+    "automaticPadTrigger": false,
+    "controlChangeFeedback": "receive without echo",
+    "clockOptIn": true,
+    "panicDoesNotSendMixerCC": true,
+    "recordingControlEnabled": false
+  },
+  "phases": {
+    "F03": "enumeration and external I/O physical check only",
+    "F07": "external audio and recording validation",
+    "F08": "device profile and FM1 integration",
+    "F09": "mixer control GUI and MIDI CC/PC/note/clock implementation, after gates"
+  },
+  "authorization": "owner approved mixer integration; implementation remains phased"
+}
