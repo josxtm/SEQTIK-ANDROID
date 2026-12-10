@@ -22,6 +22,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.mwave.seqtik.probe.router.*
 import org.mwave.seqtik.router.OutputPort
+import org.mwave.seqtik.router.RouteRole
 import org.mwave.seqtik.editor.EditorDraft
 import org.mwave.seqtik.multihead.HeadSettings
 import org.mwave.seqtik.tik.Note
@@ -246,6 +247,14 @@ class RouterControllerIntegrationTest {
         assertClosesOnce()
     }
 
+    private fun approveRoute() {
+        barrier()
+        val p = checkNotNull(controller.state.value.routeConfirmation) { "Expected explicit route confirmation" }
+        controller.confirmRoute(p.id)
+        barrier()
+        assertNull(controller.state.value.routeConfirmation)
+    }
+
     private fun compileProject() {
         checkNotNull(compile.poll(5, TimeUnit.SECONDS)) { "Expected compilation task" }.run()
         barrier()
@@ -261,7 +270,7 @@ class RouterControllerIntegrationTest {
         bind(second)
         armed(second)
         controller.applyProject(draft(), listOf(HeadSettings("a", first), HeadSettings("b", second, transpose = 7)))
-        barrier()
+        approveRoute()
         assertTrue(controller.state.value.projectBusy)
         assertTrue(a.sent.isEmpty() && b.sent.isEmpty())
         compileProject()
@@ -293,7 +302,7 @@ class RouterControllerIntegrationTest {
         bind(id)
         armed(id)
         controller.applyProject(draft(), listOf(HeadSettings("a", id)))
-        barrier()
+        approveRoute()
         controller.channel(id, 2)
         controller.channel(id, 1)
         barrier()
@@ -312,12 +321,14 @@ class RouterControllerIntegrationTest {
         bind(id)
         armed(id)
         controller.applyProject(draft(), listOf(HeadSettings("a", id)))
-        barrier()
+        approveRoute()
         compileProject()
         assertTrue(controller.state.value.projectReady)
         controller.applyProject(draft(), listOf(HeadSettings("a", "missing")))
         barrier()
-        compileProject()
+        assertNull(controller.state.value.routeConfirmation)
+        assertTrue(controller.state.value.projectStatus.contains("bloqueado"))
+        assertTrue(compile.isEmpty())
         assertFalse(controller.state.value.projectReady)
         assertTrue(controller.state.value.projectMode)
         controller.play()
@@ -336,7 +347,7 @@ class RouterControllerIntegrationTest {
         barrier()
         assertTrue(row(id).mono)
         controller.applyProject(draft(), listOf(HeadSettings("a", id), HeadSettings("b", id, transpose = 7)))
-        barrier()
+        approveRoute()
         compileProject()
         assertTrue(controller.state.value.projectReady)
         assertTrue(a.sent.isEmpty())
@@ -356,7 +367,7 @@ class RouterControllerIntegrationTest {
         bind(id)
         armed(id)
         controller.applyProject(draft(), listOf(HeadSettings("a", id)))
-        barrier()
+        approveRoute()
         compileProject()
         assertTrue(controller.state.value.projectReady)
         controller.panicAll()
@@ -365,6 +376,71 @@ class RouterControllerIntegrationTest {
         barrier()
         assertFalse(controller.state.value.projectReady)
         assertEquals("STOPPED", controller.state.value.transport)
+        assertTrue(a.sent.none { it.firstOrNull() == 0x90 })
+    }
+
+    @Test fun routeConfirmationDoesNotCompileOrPlayBeforeConsentAndRejectsStaleId() {
+        val id = open(a); bind(id); armed(id)
+        val heads = listOf(HeadSettings("a", id))
+        controller.applyProject(draft(), heads); barrier()
+        val old = checkNotNull(controller.state.value.routeConfirmation)
+        assertTrue(compile.isEmpty())
+        assertTrue(a.sent.isEmpty())
+        controller.channel(id, 2); controller.channel(id, 1); barrier()
+        controller.confirmRoute(old.id); barrier()
+        assertTrue(compile.isEmpty())
+        assertFalse(controller.state.value.projectReady)
+        controller.applyProject(draft(57), heads); barrier()
+        val fresh = checkNotNull(controller.state.value.routeConfirmation)
+        assertNotEquals(old.id, fresh.id)
+        controller.confirmRoute(old.id); barrier()
+        assertEquals(fresh.id, controller.state.value.routeConfirmation?.id)
+        assertTrue(compile.isEmpty())
+        controller.confirmRoute(fresh.id); barrier()
+        compileProject()
+        assertTrue(controller.state.value.projectReady)
+        assertTrue(a.sent.isEmpty())
+        controller.play()
+        assertEquals(listOf(0x90, 57, 91), a.sent.poll(5, TimeUnit.SECONDS))
+    }
+
+    @Test fun routeProfileBlocksControlOnlyAndTd3WithoutMonoEvenWithOldConfirmation() {
+        val id = open(a); bind(id); armed(id)
+        val heads = listOf(HeadSettings("a", id))
+        controller.applyProject(draft(), heads); barrier()
+        val old = checkNotNull(controller.state.value.routeConfirmation)
+        controller.setRole(id, RouteRole.MIXER_CONTROL_ONLY); barrier()
+        controller.applyProject(draft(), heads); barrier()
+        assertTrue(controller.state.value.projectStatus.contains("reservado a control"))
+        controller.confirmRoute(old.id); barrier()
+        assertTrue(compile.isEmpty())
+        controller.setRole(id, RouteRole.TD3_MONO); barrier()
+        controller.applyProject(draft(), heads); barrier()
+        assertTrue(controller.state.value.projectStatus.contains("Activa MONO"))
+        assertTrue(compile.isEmpty())
+        controller.setMono(id, true); barrier()
+        controller.applyProject(draft(), heads); barrier()
+        assertNull(controller.state.value.routeConfirmation)
+        compileProject()
+        assertTrue(controller.state.value.projectReady)
+        assertTrue(a.sent.isEmpty())
+    }
+
+    @Test fun routeCancellationAndPanicPreventConsentReplay() {
+        val id = open(a); bind(id); armed(id)
+        val heads = listOf(HeadSettings("a", id))
+        controller.applyProject(draft(), heads); barrier()
+        val first = checkNotNull(controller.state.value.routeConfirmation)
+        controller.cancelRoute(first.id); barrier()
+        controller.confirmRoute(first.id); barrier()
+        assertTrue(compile.isEmpty())
+        controller.applyProject(draft(), heads); barrier()
+        val second = checkNotNull(controller.state.value.routeConfirmation)
+        controller.panicAll(); barrier()
+        controller.confirmRoute(second.id); barrier()
+        assertTrue(compile.isEmpty())
+        assertFalse(controller.state.value.projectReady)
+        controller.play(); barrier()
         assertTrue(a.sent.none { it.firstOrNull() == 0x90 })
     }
 
