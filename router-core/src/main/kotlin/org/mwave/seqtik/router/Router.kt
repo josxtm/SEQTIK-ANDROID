@@ -6,6 +6,21 @@ interface OutputPort : AutoCloseable {
     fun send(bytes: ByteArray)
 }
 
+/** Attempt every resource once; a later successful close cannot erase an earlier failure. */
+fun closeResourcesChecked(vararg resources: AutoCloseable?) {
+    var failure: Exception? = null
+    resources.forEach { resource ->
+        try {
+            resource?.close()
+        } catch (e: Exception) {
+            val previous = failure
+            if (previous == null) failure = e
+            else if (previous !== e) previous.addSuppressed(e)
+        }
+    }
+    failure?.let { throw it }
+}
+
 data class RouterLimits(
     val ports: Int = 8,
     val queued: Int = 256,
