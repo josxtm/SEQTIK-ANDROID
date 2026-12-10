@@ -17,6 +17,7 @@ import java.util.concurrent.Executor
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -30,8 +31,10 @@ import org.mwave.seqtik.probe.router.*
 import org.mwave.seqtik.probe.ui.SeqtikTheme
 import org.mwave.seqtik.router.OutputPort
 import org.mwave.seqtik.router.RouteRole
+import org.mwave.seqtik.capture.CaptureEnd
 import org.mwave.seqtik.editor.EditorDraft
 import org.mwave.seqtik.multihead.HeadSettings
+import org.mwave.seqtik.tik.Clock
 import org.mwave.seqtik.tik.Note
 
 @RunWith(AndroidJUnit4::class)
@@ -44,6 +47,7 @@ class RouterControllerIntegrationTest {
     private val io = LinkedBlockingQueue<Runnable>()
     private val compile = LinkedBlockingQueue<Runnable>()
     private val owner = HandlerThread("F03-integration")
+    private val captureNs = AtomicLong(1_000_000_000L)
     private lateinit var handler: Handler
     private lateinit var controller: RouterController
 
@@ -53,6 +57,7 @@ class RouterControllerIntegrationTest {
         controller = RouterController(
             InstrumentationRegistry.getInstrumentation().targetContext,
             service, handler, Executor { io.add(it) }, Executor { compile.add(it) },
+            captureClock = Clock { captureNs.get() },
         )
         controller.foreground(true)
         barrier()
@@ -495,6 +500,196 @@ class RouterControllerIntegrationTest {
         assertFalse(controller.state.value.projectReady)
         controller.play(); barrier()
         assertTrue(a.sent.none { it.firstOrNull() == 0x90 })
+    }
+
+    private fun captureSource(device: Device): RouterCaptureSource {
+        val id = open(device)
+        controller.monitor(id, 0)
+        nextIo()
+        return controller.state.value.capture.sources.single { it.route == id }
+    }
+
+    private fun take(source: RouterCaptureSource): RouterCaptureRecording {
+        controller.armCapture(source, 1)
+        barrier()
+        return checkNotNull(controller.state.value.capture.recording)
+    }
+
+    private fun MidiReceiver.fragment(vararg bytes: Int, timestampNs: Long = 0L) {
+        send(bytes.map(Int::toByte).toByteArray(), 0, bytes.size, timestampNs)
+        barrier()
+    }
+
+    private fun latestReview(): RouterCaptureReview = checkNotNull(controller.state.value.capture.review)
+
+    @Test fun capturePanelReviewsAndHandsOffDraftWithoutPlayingOrMutatingSource() {
+        a.name = "Arturia MiniLab 3"
+        val source = captureSource(a)
+        bind(source.route)
+        armed(source.route)
+        val other = captureSource(b)
+        val original = draft()
+        compose.setContent {
+            val state by controller.state.collectAsState()
+            SeqtikTheme { RouterCapturePanel(state.capture, controller) }
+        }
+        compose.onNodeWithText("Armar captura").assertIsNotEnabled()
+        compose.onNodeWithText("Seleccionar entrada de captura").performClick()
+        compose.onNodeWithText(source.label).assertIsDisplayed().performClick()
+        compose.onNodeWithText("Armar captura").performClick()
+        barrier()
+        val recording = checkNotNull(controller.state.value.capture.recording)
+        controller.armCapture(other, 1)
+        controller.play()
+        controller.noteOn(source.route)
+        barrier()
+        assertEquals(recording.id, controller.state.value.capture.recording?.id)
+        assertEquals("STOPPED", controller.state.value.transport)
+
+        val input = checkNotNull(a.receiver)
+        input.fragment(0x90, 60)
+        input.fragment(90)
+        checkNotNull(b.receiver).fragment(0x90, 70, 91)
+        input.fragment(0x91, 71, 91)
+        captureNs.addAndGet(125_000_000)
+        input.fragment(0x90, 60, 0, 62, 80)
+        captureNs.addAndGet(125_000_000)
+        compose.onNodeWithText("Detener captura").performClick()
+        barrier()
+        compose.onNodeWithText("Revisar toma").performClick()
+        compose.onNodeWithText("1 Off observados · 1 cierres sintetizados").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Incluir cierres sintetizados").assertIsOff().performClick()
+        compose.onNodeWithText("Preparar borrador").performClick()
+        barrier()
+        val delivery = checkNotNull(controller.state.value.capture.draft)
+        assertEquals(listOf(60, 62), delivery.draft.notes.map { it.pitch })
+        assertEquals(listOf(0L, 240L), delivery.draft.notes.map { it.startTick })
+        assertEquals(listOf(240L, 480L), delivery.draft.notes.map { it.endTick })
+        assertEquals(draft(), original)
+        assertTrue(a.sent.isEmpty() && b.sent.isEmpty() && compile.isEmpty())
+    }
+
+    @Test fun captureRejectsOldRxOldTimestampsAndStaleControlsAfterRearm() {
+        val source = captureSource(a)
+        val oldInput = checkNotNull(a.receiver)
+        val first = take(source)
+        val firstStamp = captureNs.get()
+        oldInput.fragment(0x90, 60, 82)
+        captureNs.addAndGet(125_000_000)
+        controller.recoverRx(source.route)
+        nextIo()
+        nextIo()
+        val finished = latestReview()
+        assertEquals(CaptureEnd.DISCONNECT, finished.result.endReason)
+        assertEquals(CaptureEnd.DISCONNECT, finished.result.notes.single().synthesizedBy)
+        controller.discardCaptureReview(first.id)
+        controller.armCapture(source, 1)
+        barrier()
+        assertNull(controller.state.value.capture.recording)
+        val second = take(controller.state.value.capture.sources.single())
+        val newInput = checkNotNull(a.receiver)
+        assertNotSame(oldInput, newInput)
+        newInput.fragment(0x90, 60, 95)
+        captureNs.addAndGet(125_000_000)
+        oldInput.fragment(0x80, 60, 0)
+        newInput.fragment(0x80, 60, 0, timestampNs = firstStamp)
+        controller.stopCapture(first.id)
+        controller.acceptCapture(first.id, true)
+        barrier()
+        assertEquals(second.id, controller.state.value.capture.recording?.id)
+        controller.stop()
+        barrier()
+        val closed = latestReview()
+        assertEquals(CaptureEnd.STOP, closed.result.notes.single().synthesizedBy)
+        controller.acceptCapture(second.id, false)
+        barrier()
+        assertNull(controller.state.value.capture.draft)
+        assertEquals(second.id, latestReview().id)
+        controller.acceptCapture(second.id, true)
+        barrier()
+        assertEquals(95, controller.state.value.capture.draft?.draft?.notes?.single()?.velocity)
+        assertTrue(a.sent.isEmpty())
+    }
+
+    @Test fun captureTimeoutKeepsOffAtPhraseEndAndSynthesizesLaterRelease() {
+        val source = captureSource(a)
+        val input = checkNotNull(a.receiver)
+        take(source)
+        input.fragment(0x90, 60, 80, 64, 81)
+        captureNs.addAndGet(2_000_000_000L)
+        input.fragment(0x80, 60, 0, timestampNs = captureNs.get())
+        captureNs.incrementAndGet()
+        input.fragment(0x80, 64, 0)
+        val finished = runBlocking {
+            withTimeout(5000) { controller.state.first { it.capture.review != null }.capture.review!! }
+        }
+        assertEquals(CaptureEnd.TIMEOUT, finished.result.endReason)
+        assertEquals(listOf(null, CaptureEnd.TIMEOUT), finished.result.notes.map { it.synthesizedBy })
+        assertTrue(finished.result.notes.all { it.note.endTick == 3840L })
+        controller.acceptCapture(finished.id, false)
+        barrier()
+        assertEquals(listOf(60), controller.state.value.capture.draft?.draft?.notes?.map { it.pitch })
+        assertTrue(a.sent.isEmpty())
+    }
+
+    @Test fun captureClosesOnPanicRemovalAndForegroundLossWithoutRearming() {
+        var source = captureSource(a)
+        var input = checkNotNull(a.receiver)
+        val panic = take(source)
+        input.fragment(0x90, 60, 84)
+        captureNs.addAndGet(125_000_000)
+        controller.panicAll()
+        barrier()
+        assertEquals(CaptureEnd.PANIC, latestReview().result.notes.single().synthesizedBy)
+        controller.discardCaptureReview(panic.id)
+        barrier()
+
+        val removed = take(source)
+        input.fragment(0x90, 61, 84)
+        captureNs.addAndGet(125_000_000)
+        service.remove(a)
+        barrier()
+        assertEquals(CaptureEnd.DISCONNECT, latestReview().result.notes.single().synthesizedBy)
+        input.fragment(0x80, 61, 0)
+        nextIo()
+        controller.discardCaptureReview(removed.id)
+        service.add(a)
+        barrier()
+
+        source = captureSource(a)
+        input = checkNotNull(a.receiver)
+        take(source)
+        input.fragment(0x90, 62, 84)
+        captureNs.addAndGet(125_000_000)
+        controller.foreground(false)
+        barrier()
+        assertEquals(CaptureEnd.DISCONNECT, latestReview().result.notes.single().synthesizedBy)
+        input.fragment(0x80, 62, 0)
+        nextIo()
+        controller.foreground(true)
+        barrier()
+        assertNull(controller.state.value.capture.recording)
+        assertTrue(controller.state.value.capture.sources.isEmpty())
+        assertTrue(a.sent.isEmpty())
+    }
+
+    @Test fun captureRxOverflowInvalidatesTakeAndDropsUntrustedQueue() {
+        val source = captureSource(a)
+        val input = checkNotNull(a.receiver)
+        take(source)
+        input.fragment(0x90, 60, 88)
+        captureNs.addAndGet(125_000_000)
+        handler.post {
+            val chunk = byteArrayOf(0x90.toByte(), 62, 90)
+            repeat(65) { input.send(chunk, 0, chunk.size) }
+        }
+        val finished = runBlocking {
+            withTimeout(5000) { controller.state.first { it.capture.review != null }.capture.review!! }
+        }
+        assertEquals(CaptureEnd.DISCONNECT, finished.result.endReason)
+        assertEquals(listOf(60), finished.result.notes.map { it.note.pitch })
+        assertTrue(controller.state.value.capture.sources.isEmpty())
+        assertTrue(a.sent.isEmpty())
     }
 
     private fun assertClosesOnce() {

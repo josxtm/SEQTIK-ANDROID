@@ -16,7 +16,9 @@ import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import org.mwave.seqtik.capture.*
 import org.mwave.seqtik.editor.EditorDraft
+import org.mwave.seqtik.editor.PhraseEditor
 import org.mwave.seqtik.multihead.HeadSettings
 import org.mwave.seqtik.probe.midi.DeviceChoice
 import org.mwave.seqtik.probe.midi.PortChoice
@@ -59,6 +61,7 @@ data class RouterState(
     val projectReady: Boolean = false,
     val projectStatus: String = "Diagnóstico C4",
     val routeConfirmation: RouteConfirmation? = null,
+    val capture: RouterCaptureState = RouterCaptureState(),
 )
 
 @SuppressLint("MissingPermission") // Checked at BLE entry; revocation handled as a session failure.
@@ -70,6 +73,8 @@ class RouterController internal constructor(
     private val projectWorker: Executor = Executors.newSingleThreadExecutor { r ->
         Thread(r, "SEQTIK-project-compile").apply { isDaemon = true }
     },
+    // Android MIDI timestamps use System.nanoTime; unstamped callbacks use receipt time.
+    private val captureClock: Clock = Clock { System.nanoTime() },
 ) : AutoCloseable {
     constructor(context: Context) : this(
         context,
@@ -106,6 +111,13 @@ class RouterController internal constructor(
     private var pendingRoute: RouteProposal? = null
     private var authorizedRoute: RouteProposal? = null
     private var lastAssignments = emptyList<RouteAssignment>()
+    private var captureOriginNs: Long? = null
+    private val captureTiming = CaptureTiming(Clock { captureOriginNs ?: captureClock.nowNs() })
+    private var rxSerial = 0L
+    private var captureSerial = 0L
+    private var recording: Take? = null
+    private var captureReview: RouterCaptureReview? = null
+    private var capturedDraft: RouterCaptureDraft? = null
 
     private data class RouteProposal(
         val id: Long, val source: EditorDraft, val settings: List<HeadSettings>,
@@ -130,10 +142,146 @@ class RouterController internal constructor(
         var manualChannel: Int? = null
     }
 
-    private class Rx(val number: Int, val parser: MidiInput) {
+    private class Rx(val number: Int, val parser: MidiInput, val id: Long) {
         @Volatile var port: RouterRxPort? = null
         val pending = AtomicBoolean(false)
         @Volatile var token = 0L
+        @Volatile var take: Take? = null
+        var connected = false
+    }
+
+    private class Take(
+        val view: RouterCaptureRecording,
+        val session: Session,
+        val rx: Rx,
+        val sessionGeneration: Long,
+        val parserGeneration: Long,
+        val lease: InputLease,
+        val identity: CaptureTake,
+        val startedNs: Long,
+        val durationNs: Long,
+    ) {
+        val ingress = CaptureIngress()
+        lateinit var parser: MidiInput
+        var fragmentNs = startedNs
+    }
+
+    private fun captureRx(s: Session): Rx? = s.rx?.takeIf {
+        active && !s.opening && !s.closing && !s.closeUncertain && !s.rxRecovering &&
+            it.connected && it.parser.ready && it.parser.generation == it.token
+    }
+
+    private fun captureSource(s: Session, rx: Rx) =
+        RouterCaptureSource(s.id, rx.id, s.channel, "${sessionRouteLabel(s.id, s.label, s.channel)} · RX ${rx.number + 1}")
+
+    private fun canArmCapture(): Boolean = active && recording == null && captureReview == null &&
+        capturedDraft == null && !projectBusy && pendingRoute == null &&
+        (engine?.snapshot()?.state ?: TransportState.STOPPED) == TransportState.STOPPED &&
+        sessions.values.none { it.manualChannel != null }
+
+    fun armCapture(source: RouterCaptureSource, bars: Int) = post {
+        val s = sessions[source.route] ?: return@post
+        val rx = captureRx(s) ?: return@post
+        if (!canArmCapture() || bars !in 1..8 || captureSource(s, rx) != source) return@post
+        val id = Math.incrementExact(captureSerial)
+        val lease = InputLease(s.id, "${s.generation}:${rx.id}", id, s.channel)
+        val startedNs = captureClock.nowNs()
+        val durationNs = MusicalTime.ticksToNs(Rational.of(bars * PhraseEditor.BAR), Rational.decimal(CAPTURE_BPM))
+            .ceil().longValueExact()
+        // The deadline and the audited adapter share the same arm timestamp.
+        captureOriginNs = startedNs
+        val identity = try {
+            captureTiming.arm(lease, bars, CAPTURE_BPM)
+        } finally {
+            captureOriginNs = null
+        } ?: return@post
+        val take = Take(
+            RouterCaptureRecording(id, source, bars),
+            s, rx, s.generation, rx.token, lease, identity, startedNs, durationNs,
+        )
+        take.parser = MidiInput(onNote = { note ->
+            val status = (if (note.on) 0x90 else 0x80) or (note.channel - 1)
+            captureTiming.accept(identity, lease, take.fragmentNs, status, note.pitch, note.velocity)
+        })
+        take.parser.recover()
+        captureSerial = id
+        recording = take
+        rx.take = take
+    }
+
+    fun stopCapture(id: Long) = post {
+        recording?.takeIf { it.view.id == id }?.let { finishCapture(it, CaptureEnd.STOP) }
+    }
+
+    fun acceptCapture(id: Long, includeSynthesized: Boolean) = post {
+        val review = captureReview?.takeIf { active && it.id == id } ?: return@post
+        val draft = review.result.toDraft(includeSynthesized)
+        if (draft.notes.isEmpty()) return@post
+        capturedDraft = RouterCaptureDraft(id, draft)
+        captureReview = null
+    }
+
+    fun discardCaptureReview(id: Long) = post {
+        if (captureReview?.id == id) captureReview = null
+    }
+
+    fun discardCapturedDraft(id: Long) = post {
+        if (capturedDraft?.id == id) capturedDraft = null
+    }
+
+    private fun completeCapture(take: Take) {
+        take.rx.take = null
+        take.ingress.close()
+        recording = null
+        captureReview = captureTiming.review(take.identity)?.let {
+            RouterCaptureReview(take.view.id, take.view.source, it)
+        }
+    }
+
+    private fun finishCapture(take: Take, reason: CaptureEnd) {
+        captureTiming.finish(take.identity, take.lease, reason)
+        completeCapture(take)
+    }
+
+    private fun drainCapture(take: Take) {
+        if (recording !== take) return
+        val s = take.session
+        if (sessions[s.id] !== s || captureRx(s) !== take.rx || s.generation != take.sessionGeneration ||
+            take.rx.token != take.parserGeneration || s.channel != take.lease.channel) {
+            finishCapture(take, CaptureEnd.DISCONNECT)
+            return
+        }
+        val batch = take.ingress.drain()
+        if (batch.failed) {
+            finishCapture(take, CaptureEnd.DISCONNECT)
+            status("Captura detenida: cola RX desbordada o fragmento inválido")
+            return
+        }
+        for (fragment in batch.fragments) {
+            if (fragment.timestampNs < take.fragmentNs) continue
+            take.fragmentNs = fragment.timestampNs
+            take.parser.offer(take.parser.generation, fragment.bytes, 0, fragment.bytes.size)
+            take.parser.drain(take.parser.generation)
+            if (captureTiming.review(take.identity) != null) {
+                completeCapture(take)
+                return
+            }
+            if (!take.parser.ready) {
+                finishCapture(take, CaptureEnd.DISCONNECT)
+                status("Captura detenida: flujo RX inválido")
+                return
+            }
+        }
+    }
+
+    private fun pollCapture() {
+        val take = recording ?: return
+        if (captureRx(take.session) !== take.rx) {
+            finishCapture(take, CaptureEnd.DISCONNECT)
+        } else if (captureClock.nowNs() - take.startedNs > take.durationNs) {
+            drainCapture(take)
+            if (recording === take) finishCapture(take, CaptureEnd.TIMEOUT)
+        }
     }
 
     private fun status(text: String) {
@@ -229,6 +377,10 @@ class RouterController internal constructor(
                     } + "${p.source.notes.size} notas · ${p.source.bars} compás(es)",
                         p.report.issues.map(::describeIssue))
                 },
+                capture = RouterCaptureState(
+                    sessions.values.mapNotNull { s -> captureRx(s)?.let { captureSource(s, it) } },
+                    canArmCapture(), recording?.view, captureReview, capturedDraft,
+                ),
                 events =
                     log.toList() +
                         router.traces().takeLast(12).map {
@@ -242,6 +394,7 @@ class RouterController internal constructor(
             override fun run() {
                 if (disposed.get() || !active) return
                 try {
+                    pollCapture()
                     router.watchdog()
                     engine?.process(emptyList())
                     if (projectMode && engine?.snapshot()?.state == TransportState.PLAYING) {
@@ -313,6 +466,7 @@ class RouterController internal constructor(
             inventory()
             handler.post(pump)
         } else {
+            recording?.let { finishCapture(it, CaptureEnd.DISCONNECT) }
             stopScan()
             transport(Command.Stop)
             sessions.values.toList().forEach(::closeSession)
@@ -541,7 +695,8 @@ class RouterController internal constructor(
                     )
                 }
             )
-        val rx = Rx(number, parser)
+        rxSerial = Math.incrementExact(rxSerial)
+        val rx = Rx(number, parser, rxSerial)
         s.rx = rx
         rx.token = parser.recover()
         val generation = s.generation
@@ -560,8 +715,19 @@ class RouterController internal constructor(
                                 count: Int,
                                 timestamp: Long,
                             ) {
+                                val take = rx.take
+                                val receipt = take?.let { captureClock.nowNs() }
                                 if (disposed.get()) return
-                                if (!parser.offer(token, msg, offset, count)) return
+                                val monitoring = parser.offer(token, msg, offset, count)
+                                if (take != null && receipt != null && monitoring) {
+                                    val timestampNs = if (timestamp == 0L) receipt else timestamp
+                                    // Only stamp in the same time domain; never reinterpret future events as receipt time.
+                                    if (timestampNs in take.startedNs..receipt &&
+                                        take.ingress.offer(timestampNs, msg, offset, count)) {
+                                        post { drainCapture(take) }
+                                    }
+                                }
+                                if (!monitoring) return
                                 if (rx.pending.compareAndSet(false, true))
                                     handler.post {
                                         rx.pending.set(false)
@@ -585,6 +751,8 @@ class RouterController internal constructor(
                     parser.invalidate("RX_OPEN_FAILED")
                     s.rx = null
                     status("RX no disponible")
+                } else {
+                    rx.connected = parser.ready
                 }
                 publish()
             }
@@ -596,6 +764,7 @@ class RouterController internal constructor(
         val s = sessions[id] ?: return@post
         val rx = s.rx ?: return@post
         if (s.closing || s.rxRecovering || rx.port == null) return@post
+        recording?.takeIf { it.rx === rx }?.let { finishCapture(it, CaptureEnd.DISCONNECT) }
         s.rxRecovering = true
         rx.parser.invalidate("REOPENING")
         io.execute {
@@ -623,6 +792,8 @@ class RouterController internal constructor(
 
     fun channel(id: String, value: Int) = post {
         val s = sessions[id] ?: return@post
+        recording?.takeIf { it.session === s && it.lease.channel != value.coerceIn(1, 16) }
+            ?.let { finishCapture(it, CaptureEnd.DISCONNECT) }
         manualOff(s)
         invalidateProject("Cambio de canal")
         s.channel = value.coerceIn(1, 16)
@@ -671,7 +842,7 @@ class RouterController internal constructor(
 
     fun noteOn(id: String) = post {
         val s = sessions[id] ?: return@post
-        if (!active || s.closing) return@post
+        if (!active || s.closing || recording != null) return@post
         invalidateProject("Nota manual")
         manualOff(s)
         val a =
@@ -711,6 +882,7 @@ class RouterController internal constructor(
 
     fun panic(id: String) = post {
         val s = sessions[id] ?: return@post
+        recording?.takeIf { it.session === s }?.let { finishCapture(it, CaptureEnd.PANIC) }
         invalidateProject("PANIC local")
         router.panic(id, setOf(s.channel))
         s.manualChannel = null
@@ -718,6 +890,7 @@ class RouterController internal constructor(
     }
 
     fun panicAll() = post {
+        recording?.let { finishCapture(it, CaptureEnd.PANIC) }
         invalidateProject("PANIC global")
         router.panicAll()
         sessions.values.forEach { it.manualChannel = null }
@@ -781,7 +954,7 @@ class RouterController internal constructor(
         val source = draft.copy(notes = draft.notes.toList())
         val settings = heads.toList()
         post {
-            if (!active || projectBusy ||
+            if (!active || projectBusy || recording != null ||
                 (engine?.snapshot()?.state ?: TransportState.STOPPED) != TransportState.STOPPED
             ) {
                 projectStatus = "Aplicar requiere STOPPED y compilador libre"
@@ -927,6 +1100,14 @@ class RouterController internal constructor(
     }
 
     private fun transport(command: Command) {
+        val take = recording
+        if (take != null) {
+            when (command) {
+                Command.Play -> return
+                Command.Stop, Command.Pause -> finishCapture(take, CaptureEnd.STOP)
+                else -> Unit
+            }
+        }
         if (projectMode) {
             transportProject(command)
             return
@@ -967,6 +1148,7 @@ class RouterController internal constructor(
 
     private fun closeSession(s: Session) {
         if (s.closing) return
+        recording?.takeIf { it.session === s }?.let { finishCapture(it, CaptureEnd.DISCONNECT) }
         invalidateProject("Cierre de ruta")
         s.closing = true
         s.generation++
@@ -980,6 +1162,7 @@ class RouterController internal constructor(
         if (!disposed.compareAndSet(false, true)) return
         handler.post {
             active = false
+            recording?.let { finishCapture(it, CaptureEnd.DISCONNECT) }
             handler.removeCallbacks(pump)
             stopScan()
             transport(Command.Stop)

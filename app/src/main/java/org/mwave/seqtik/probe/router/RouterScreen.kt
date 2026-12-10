@@ -70,7 +70,7 @@ fun RouterScreen(
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(
                                 onClick = controller::play,
-                                enabled = !state.projectBusy && state.routeConfirmation == null && (!state.projectMode || state.projectReady),
+                                enabled = state.capture.recording == null && !state.projectBusy && state.routeConfirmation == null && (!state.projectMode || state.projectReady),
                             ) { Text("Play") }
                             OutlinedButton(onClick = controller::pause) { Text("Pause") }
                             OutlinedButton(onClick = controller::stop) { Text("Stop") }
@@ -90,7 +90,10 @@ fun RouterScreen(
                 }
             }
             item {
-                ProjectPanel(state, draft, draftBusy, configuration, controller::applyProject)
+                ProjectPanel(state, draft, draftBusy || state.capture.recording != null, configuration, controller::applyProject)
+            }
+            item {
+                RouterCapturePanel(state.capture, controller)
             }
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
