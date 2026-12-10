@@ -35,6 +35,7 @@ fun PianoRollScreen(
 ) {
     var zoom by rememberSaveable { mutableStateOf(36) }
     var help by rememberSaveable { mutableStateOf(false) }
+    var scaleOpen by rememberSaveable { mutableStateOf(false) }
     val draft = model.draft
     val selected = model.selected
     val enabled = !model.busy
@@ -194,6 +195,7 @@ fun PianoRollScreen(
             }
             Controls {
                 Action("Cuantizar", enabled && draft.notes.isNotEmpty()) { model.quantize() }
+                Action("SMART SCALE", enabled && draft.notes.isNotEmpty()) { scaleOpen = true }
             }
             Controls {
                 Action("Guardar", enabled) { model.save() }
@@ -203,11 +205,14 @@ fun PianoRollScreen(
             Text(model.status, style = MaterialTheme.typography.labelMedium, color = accent)
         }
     }
+    if (scaleOpen && !model.busy) {
+        ScaleDialog(draft, model.selectedId, { scaleOpen = false }, model::applyScale)
+    }
     if (help) {
         AlertDialog(
             onDismissRequest = { help = false },
             title = { Text("Ayuda Piano roll") },
-            text = { Text("Toca una celda para situar el cursor o seleccionar una nota. Añadir crea una nota de un paso; Mover aquí cambia la posición de la seleccionada. Usa los controles de duración e intensidad, zoom y desplazamiento. Guardar sustituye el borrador local; Recuperar lo valida antes de cargarlo. Este editor todavía no envía MIDI.") },
+            text = { Text("Toca una celda para situar el cursor o seleccionar una nota. Añadir crea una nota de un paso; Mover aquí cambia la posición de la seleccionada. Usa los controles de duración e intensidad, zoom y desplazamiento. SMART SCALE permite previsualizar y aplicar una escala con Deshacer. Guardar sustituye el borrador local; Recuperar lo valida antes de cargarlo. Este editor todavía no envía MIDI.") },
             confirmButton = { TextButton(onClick = { help = false }) { Text("Entendido") } },
         )
     }
