@@ -81,6 +81,104 @@ private fun evidence(name: String, r: MidiRouter) {
 }
 
 class RouterTest {
+
+    @Test
+    fun queuedWrongKeyOffCannotReleaseOwnerCapacity() {
+        val (r, _, a) = fixture(RouterLimits(owners = 1))
+        val b = Port()
+        r.attach("B", "portB", b)
+        assertTrue(r.rearm("B"))
+        assertTrue(r.submit(intent("X")) is Admission.Recorded)
+        assertTrue(r.submit(intent("X", Kind.OFF, pitch = 61)) is Admission.Recorded)
+        assertTrue(r.submit(intent("Y", pitch = 62)) is Admission.RouteRejected)
+        assertEquals("OWNER_LIMIT", r.snapshot().first { it.route == "A" }.reason)
+        r.drain("A")
+        assertTrue(a.bytes.isEmpty())
+        assertTrue(r.submit(intent("Z", route = "B")) is Admission.Recorded)
+        r.drain("B")
+        assertEquals(listOf(listOf(0x90, 60, 100)), b.bytes)
+        evidence("c2-wrong-key-owner-limit", r)
+    }
+
+    @Test
+    fun queuedValidOffReleasesCapacityWithoutDisarming() {
+        val (r, _, p) = fixture(RouterLimits(owners = 1))
+        assertTrue(r.submit(intent("X")) is Admission.Recorded)
+        r.drain("A")
+        assertTrue(r.submit(intent("X", Kind.OFF)) is Admission.Recorded)
+        assertTrue(r.submit(intent("Y", pitch = 62)) is Admission.Recorded)
+        r.drain("A")
+        assertEquals(listOf(listOf(0x90, 60, 100), listOf(0x80, 60, 0), listOf(0x90, 62, 100)), p.bytes)
+        assertTrue(1 in r.snapshot().single().armed)
+        evidence("c2-valid-off-owner-limit", r)
+    }
+
+    @Test
+    fun pausedContinuityWrongKeyCannotReleaseReservedSlot() {
+        val (r, _, p) = fixture(RouterLimits(owners = 1))
+        r.submit(intent("X"))
+        r.drain("A")
+        r.stopProducer(preserveResume = true)
+        r.drain("A")
+        r.playProducer()
+        assertTrue(r.submit(intent("X", Kind.OFF, pitch = 61)) is Admission.Recorded)
+        assertTrue(r.submit(intent("Y", pitch = 62)) is Admission.RouteRejected)
+        r.drain("A")
+        assertEquals(listOf(0x90, 0x80), p.bytes.map { it[0] })
+    }
+
+    @Test
+    fun failedCloseWithoutNotesRetainsIdentityAndOtherPortStillWorks() {
+        val failed = CountDownLatch(1)
+        val closed = CountDownLatch(1)
+        val bSent = CountDownLatch(1)
+        val r = MidiRouter(FakeClock(), RouterLimits(ports = 2))
+        r.attach(
+            "A", "portA",
+            object : Port() {
+                override fun close() { throw java.io.IOException("uncertain") }
+            },
+            onCloseUncertain = { failed.countDown() },
+            onClosed = { closed.countDown() },
+        )
+        r.attach("B", "portB", object : Port() {
+            override fun send(bytes: ByteArray) { super.send(bytes); bSent.countDown() }
+        })
+        try {
+            r.detach("A")
+            assertTrue(failed.await(5, TimeUnit.SECONDS))
+            assertEquals(1L, closed.count)
+            assertFalse(r.forget("A"))
+            assertFalse(r.rearm("A"))
+            assertEquals("CLOSE_UNCERTAIN", r.snapshot().first { it.route == "A" }.reason)
+            assertThrows(IllegalArgumentException::class.java) { r.attach("replacement", "portA", Port()) }
+            assertThrows(IllegalArgumentException::class.java) { r.attach("extra", "portC", Port()) }
+            r.panic("A")
+            assertEquals("CLOSE_UNCERTAIN", r.snapshot().first { it.route == "A" }.reason)
+            assertTrue(r.rearm("B"))
+            assertTrue(r.submit(intent("B", route = "B")) is Admission.Recorded)
+            assertTrue(bSent.await(5, TimeUnit.SECONDS))
+        } finally {
+            r.close()
+        }
+    }
+
+    @Test
+    fun confirmedCloseWithoutNotesReleasesIdentity() {
+        val done = CountDownLatch(1)
+        val r = MidiRouter(FakeClock(), RouterLimits(ports = 1))
+        r.attach("A", "portA", Port(), onClosed = { done.countDown() })
+        try {
+            r.detach("A")
+            assertTrue(done.await(5, TimeUnit.SECONDS))
+            assertTrue(r.forget("A"))
+            r.attach("replacement", "portA", Port())
+            assertTrue(r.rearm("replacement"))
+        } finally {
+            r.close()
+        }
+    }
+
     @Test
     fun aliasesShareOwnersAndDistinctDestinationsStaySeparate() {
         val (r, _, p) = fixture()
