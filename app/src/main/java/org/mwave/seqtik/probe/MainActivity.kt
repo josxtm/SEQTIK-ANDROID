@@ -29,6 +29,8 @@ import org.mwave.seqtik.probe.editor.EditorViewModel
 import org.mwave.seqtik.probe.editor.PianoRollScreen
 import org.mwave.seqtik.probe.midi.AndroidMidiController
 import org.mwave.seqtik.probe.router.*
+import org.mwave.seqtik.probe.project.ProjectFilesViewModel
+import org.mwave.seqtik.probe.project.ProjectFilesDialog
 import org.mwave.seqtik.probe.ui.ProbeScreen
 import org.mwave.seqtik.probe.ui.SeqtikTheme
 
@@ -93,6 +95,8 @@ class MainActivity : ComponentActivity() {
         setContent {
             val model: ProbeViewModel = viewModel()
             val editor: EditorViewModel = viewModel()
+            val files: ProjectFilesViewModel = viewModel()
+            var filesOpen by rememberSaveable { mutableStateOf(false) }
             var editorMode by rememberSaveable { mutableStateOf(false) }
             BackHandler(enabled = editorMode) { editorMode = false }
             val state by model.midi.state.collectAsStateWithLifecycle()
@@ -107,6 +111,10 @@ class MainActivity : ComponentActivity() {
                     } else model.midi.permissionResult(it.values.all { granted -> granted })
                 }
             SeqtikTheme {
+                if (filesOpen && model.routerMode && !editorMode && !model.switching) {
+                    ProjectFilesDialog(files, editor.draft, model.headConfiguration.heads,
+                        routerState, editor.busy) { filesOpen = false }
+                }
                 Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
                     if (editorMode && !model.switching) {
                         PianoRollScreen(
@@ -133,6 +141,9 @@ class MainActivity : ComponentActivity() {
                             else if (model.routerMode) "Volver a MIDI Probe (cerrar rutas primero)"
                             else "Abrir Router F03"
                         )
+                    }
+                    if (model.routerMode && !model.switching) {
+                        TextButton(onClick = { filesOpen = true }) { Text("Proyecto JSON local") }
                     }
                     if (model.routerMode)
                         RouterScreen(
