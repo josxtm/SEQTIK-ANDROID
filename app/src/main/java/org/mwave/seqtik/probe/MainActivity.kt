@@ -8,6 +8,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -15,6 +16,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.AndroidViewModel
@@ -23,6 +25,8 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import org.mwave.seqtik.probe.editor.EditorViewModel
+import org.mwave.seqtik.probe.editor.PianoRollScreen
 import org.mwave.seqtik.probe.midi.AndroidMidiController
 import org.mwave.seqtik.probe.router.*
 import org.mwave.seqtik.probe.ui.ProbeScreen
@@ -33,6 +37,7 @@ class ProbeViewModel(application: Application) :
     val midi = AndroidMidiController(application)
 
     val router = RouterController(application)
+    val headConfiguration = HeadConfiguration()
     var routerMode by mutableStateOf(false)
         private set
 
@@ -46,6 +51,7 @@ class ProbeViewModel(application: Application) :
             // Never let legacy Probe reopen a physical destination still owned/quarantined by F03.
             if (router.state.value.rows.isNotEmpty()) return
             router.foreground(false)
+            headConfiguration.clearRoutes()
             routerMode = false
             midi.foreground(foreground)
         } else {
@@ -86,6 +92,9 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             val model: ProbeViewModel = viewModel()
+            val editor: EditorViewModel = viewModel()
+            var editorMode by rememberSaveable { mutableStateOf(false) }
+            BackHandler(enabled = editorMode) { editorMode = false }
             val state by model.midi.state.collectAsStateWithLifecycle()
             val routerState by model.router.state.collectAsStateWithLifecycle()
             val context = LocalContext.current
@@ -99,6 +108,21 @@ class MainActivity : ComponentActivity() {
                 }
             SeqtikTheme {
                 Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+                    if (editorMode && !model.switching) {
+                        PianoRollScreen(
+                            editor,
+                            if (model.routerMode) routerState.status else state.status,
+                            { editorMode = false },
+                            { if (model.routerMode) model.router.panicAll() else model.midi.panic() },
+                        )
+                    } else {
+                    if (!model.switching) {
+                        TextButton(onClick = {
+                            // Editing is offline. Revoke the loaded snapshot before entering.
+                            if (model.routerMode) model.router.stop()
+                            editorMode = true
+                        }) { Text("Abrir Piano roll F04") }
+                    }
                     TextButton(
                         onClick = model::switchMode,
                         enabled =
@@ -114,6 +138,9 @@ class MainActivity : ComponentActivity() {
                         RouterScreen(
                             routerState,
                             model.router,
+                            editor.draft,
+                            editor.busy,
+                            model.headConfiguration,
                             onScan = {
                                 val required =
                                     arrayOf(
@@ -158,6 +185,7 @@ class MainActivity : ComponentActivity() {
                                 )
                             },
                         )
+                    }
                 }
             }
         }
