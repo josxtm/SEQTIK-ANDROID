@@ -107,16 +107,18 @@ class MidiRouter(
         val generation: Long,
         val exclusive: Set<Int>,
         val onClosed: () -> Unit,
+        val onCloseUncertain: () -> Unit,
     ) {
         var connected = true
         var retiring = false
         var finished = false
+        var closeUncertain = false
         var controllerUncertain = false
         var epoch = 0L
         var reason = "READY_DISARMED"
         val armed = mutableSetOf<Int>()
         val requireFresh = mutableSetOf<Int>()
-        val resumeOwners = linkedMapOf<ProducerOwner, Int>()
+        val resumeOwners = linkedMapOf<ProducerOwner, PhysicalKey>()
         val queue = ArrayDeque<Pending>()
         val owners = linkedMapOf<ProducerOwner, Intent>()
         val possible = linkedSetOf<PhysicalKey>()
@@ -187,6 +189,7 @@ class MidiRouter(
         physicalId: String,
         port: OutputPort,
         exclusiveChannels: Set<Int> = emptySet(),
+        onCloseUncertain: () -> Unit = {},
         onClosed: () -> Unit = {},
     ): Long {
         val e =
@@ -198,7 +201,7 @@ class MidiRouter(
                 require(endpoints.size < limits.ports) { "Port capacity, including quarantine" }
                 require(exclusiveChannels.all { it in 1..16 })
                 generation = Math.incrementExact(generation)
-                Endpoint(physicalId, port, generation, exclusiveChannels.toSet(), onClosed).also {
+                Endpoint(physicalId, port, generation, exclusiveChannels.toSet(), onClosed, onCloseUncertain).also {
                     endpoints[physicalId] = it
                     routes[route] = it
                 }
@@ -266,7 +269,7 @@ class MidiRouter(
                     intent.owner.producer in blockedProducers -> "TRANSPORT_STOPPED"
                     intent.reconstructed &&
                         intent.channel in e.requireFresh &&
-                        intent.owner !in e.resumeOwners -> "WAIT_FRESH_ATTACK"
+                        e.resumeOwners[intent.owner] != intent.key -> "WAIT_FRESH_ATTACK"
                     e.cleanup.any { it.channel == intent.channel } -> "CLEANUP_PENDING"
                     else -> null
                 }
@@ -281,15 +284,13 @@ class MidiRouter(
                 lock.notifyAll()
                 return@synchronized Admission.RouteRejected(p.id, e.epoch, "QUEUE_FULL")
             }
-            // Simulate owner identities through this bounded queue before admitting a new one.
-            val projected = e.owners.keys.toMutableSet()
-            e.queue.forEach {
-                if (it.intent.kind == Kind.ON) projected.add(it.intent.owner)
-                else projected.remove(it.intent.owner)
+            // Project each prefix with the same physical-key arbitration as reservation.
+            val projected = e.owners.toMutableMap()
+            val continuities = e.resumeOwners.toMutableMap()
+            val exceeds = (e.queue.asSequence().map { it.intent } + sequenceOf(intent)).any {
+                arbitrate(projected, continuities, it) == "OWNER_LIMIT"
             }
-            if (intent.kind == Kind.ON) projected.add(intent.owner)
-            else projected.remove(intent.owner)
-            if ((projected + e.resumeOwners.keys).size > limits.owners) {
+            if (exceeds) {
                 invalidate(e, (1..16).toSet(), null, "OWNER_LIMIT", true)
                 log(e, p, "ADMISSION", "NOT_ATTEMPTED", "OWNER_LIMIT")
                 lock.notifyAll()
@@ -307,6 +308,30 @@ class MidiRouter(
             Admission.Recorded(p.id, e.epoch)
         }
 
+    // Null means a physical send is needed. Other results never touch the port.
+    // Live owners are also present in continuities; paused owners reserve their slot.
+    private fun arbitrate(
+        owners: MutableMap<ProducerOwner, Intent>,
+        continuities: MutableMap<ProducerOwner, PhysicalKey>,
+        i: Intent,
+    ): String? {
+        val owned = owners[i.owner]
+        if (i.kind == Kind.ON) {
+            if (owned != null) return "DUPLICATE_OWNER"
+            if (i.owner !in continuities && continuities.size >= limits.owners)
+                return "OWNER_LIMIT"
+            val sounding = owners.values.any { it.key == i.key }
+            owners[i.owner] = i
+            continuities[i.owner] = i.key
+            return if (sounding) "SHARED_OWNER" else null
+        }
+        val key = owned?.key ?: continuities[i.owner]
+        if (key != null && key != i.key) return "OWNER_KEY_MISMATCH"
+        owners.remove(i.owner)
+        continuities.remove(i.owner)
+        return if (owned == null || owners.values.any { it.key == i.key }) "NO_LAST_OWNER" else null
+    }
+
     private fun cleanup(e: Endpoint) {
         e.possible
             .filter { key -> e.owners.values.none { it.key == key } && key !in e.cleanupTried }
@@ -321,11 +346,11 @@ class MidiRouter(
         disarm: Boolean,
     ) {
         e.epoch = Math.incrementExact(e.epoch)
-        e.reason = reason
+        if (!e.closeUncertain) e.reason = reason
         if (disarm) {
             e.armed.removeAll(channels)
             e.requireFresh.addAll(channels)
-            e.resumeOwners.entries.removeAll { it.value in channels }
+            e.resumeOwners.entries.removeAll { it.value.channel in channels }
         }
         val discarded =
             e.queue.filter {
@@ -480,30 +505,15 @@ class MidiRouter(
                     log(e, p, "FILTERED", "NOT_ATTEMPTED", "DISARMED")
                     continue
                 }
-                if (i.kind == Kind.ON) {
-                    if (i.owner in e.owners) {
-                        log(e, p, "ARBITRATION", "NOT_ATTEMPTED", "DUPLICATE_OWNER")
-                        continue
+                val result = arbitrate(e.owners, e.resumeOwners, i)
+                if (result != null) {
+                    log(e, p, "ARBITRATION", "NOT_ATTEMPTED", result)
+                    if (result == "OWNER_LIMIT") {
+                        // Defensive guard after control changes; drain reserved cleanup first.
+                        invalidate(e, (1..16).toSet(), null, result, true)
+                        return reserveEndpoint(e)
                     }
-                    val sounding = e.owners.values.any { it.key == i.key }
-                    e.owners[i.owner] = i
-                    e.resumeOwners[i.owner] = i.channel
-                    if (sounding) {
-                        log(e, p, "ARBITRATION", "NOT_ATTEMPTED", "SHARED_OWNER")
-                        continue
-                    }
-                } else {
-                    val owned = e.owners[i.owner]
-                    if (owned != null && owned.key != i.key) {
-                        log(e, p, "ARBITRATION", "NOT_ATTEMPTED", "OWNER_KEY_MISMATCH")
-                        continue
-                    }
-                    e.owners.remove(i.owner)
-                    e.resumeOwners.remove(i.owner)
-                    if (owned == null || e.owners.values.any { it.key == i.key }) {
-                        log(e, p, "ARBITRATION", "NOT_ATTEMPTED", "NO_LAST_OWNER")
-                        continue
-                    }
+                    continue
                 }
                 pending = p
                 break
@@ -592,15 +602,21 @@ class MidiRouter(
             if (f == null) break
             perform(f)
         }
-        try {
-            e.port.close()
-        } catch (_: Exception) {} finally {
-            synchronized(lock) {
-                e.finished = true
-                lock.notifyAll()
+        val clean =
+            try {
+                e.port.close()
+                true
+            } catch (_: Exception) {
+                false
             }
-            e.onClosed()
+        synchronized(lock) {
+            e.connected = false
+            e.finished = clean
+            e.closeUncertain = !clean
+            if (!clean) e.reason = "CLOSE_UNCERTAIN"
+            lock.notifyAll()
         }
+        if (clean) e.onClosed() else e.onCloseUncertain()
     }
 
     fun detach(route: String) =
@@ -615,7 +631,7 @@ class MidiRouter(
     fun forget(route: String): Boolean =
         synchronized(lock) {
             val e = routes[route] ?: return@synchronized true
-            if (!e.finished || e.flight != null || e.possible.isNotEmpty() || e.controllerUncertain)
+            if (!e.finished || e.closeUncertain || e.flight != null || e.possible.isNotEmpty() || e.controllerUncertain)
                 return@synchronized false
             routes.entries.removeAll { it.value === e }
             endpoints.remove(e.id)
