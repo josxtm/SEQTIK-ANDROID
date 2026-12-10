@@ -1,0 +1,860 @@
+{
+  "artifact": "seqtik-tik-core-0.2.0-f02.jar",
+  "origin": "CODEXJAV local build, preserved before reconciliation",
+  "sourceSha": "49d26d1474d3e0db1e33c8192505735fdb8df802",
+  "jarSha256": "4f21381587bff6f923f153f0ebdc4520c795679e6fab2183a5ca7add3f5a0ce2",
+  "jarBytes": 98482,
+  "crc": "PASS",
+  "ciJarSha256": "a8f08f262a1ac2e235c3924e56d629eb35703833d552dfe5130feedad0c94160",
+  "comparisonStatus": "Pending independent comparison; no cause inferred",
+  "entries": [
+    {
+      "path": "META-INF/",
+      "size": 0,
+      "compressedSize": 2,
+      "crc32": "00000000",
+      "compressionMethod": 8,
+      "timestamp": [
+        1980,
+        2,
+        1,
+        0,
+        0,
+        0
+      ],
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "META-INF/MANIFEST.MF",
+      "size": 25,
+      "compressedSize": 27,
+      "crc32": "ee027fb2",
+      "compressionMethod": 8,
+      "timestamp": [
+        1980,
+        2,
+        1,
+        0,
+        0,
+        0
+      ],
+      "sha256": "566ad1a80220026d05099562645ce968ff0e7c36cde22634332605bb34cc3eff"
+    },
+    {
+      "path": "META-INF/seqtik-tik-core.kotlin_module",
+      "size": 82,
+      "compressedSize": 71,
+      "crc32": "f28da9b8",
+      "compressionMethod": 8,
+      "timestamp": [
+        1980,
+        2,
+        1,
+        0,
+        0,
+        0
+      ],
+      "sha256": "c0017468fec1a27a56e705ec53610f563b54324571cef911e821ca6bb3077ef4"
+    },
+    {
+      "path": "org/",
+      "size": 0,
+      "compressedSize": 2,
+      "crc32": "00000000",
+      "compressionMethod": 8,
+      "timestamp": [
+        1980,
+        2,
+        1,
+        0,
+        0,
+        0
+      ],
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "org/mwave/",
+      "size": 0,
+      "compressedSize": 2,
+      "crc32": "00000000",
+      "compressionMethod": 8,
+      "timestamp": [
+        1980,
+        2,
+        1,
+        0,
+        0,
+        0
+      ],
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "org/mwave/seqtik/",
+      "size": 0,
+      "compressedSize": 2,
+      "crc32": "00000000",
+      "compressionMethod": 8,
+      "timestamp": [
+        1980,
+        2,
+        1,
+        0,
+        0,
+        0
+      ],
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "org/mwave/seqtik/tik/",
+      "size": 0,
+      "compressedSize": 2,
+      "crc32": "00000000",
+      "compressionMethod": 8,
+      "timestamp": [
+        1980,
+        2,
+        1,
+        0,
+        0,
+        0
+      ],
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "org/mwave/seqtik/tik/Clock.class",
+      "size": 392,
+      "compressedSize": 302,
+      "crc32": "fc1f0e38",
+      "compressionMethod": 8,
+      "timestamp": [
+        1980,
+        2,
+        1,
+        0,
+        0,
+        0
+      ],
+      "sha256": "13852862aed20da252bd92511c53d4ead34136a1f7842be9ec79671e34e6cf99"
+    },
+    {
+      "path": "org/mwave/seqtik/tik/Command$Pause.class",
+      "size": 1308,
+      "compressedSize": 765,
+      "crc32": "da11ed16",
+      "compressionMethod": 8,
+      "timestamp": [
+        1980,
+        2,
+        1,
+        0,
+        0,
+        0
+      ],
+      "sha256": "dcd25c54d8debd410b4786c05e2736c4523acbd76218a8c6d6d85d4474c75f36"
+    },
+    {
+      "path": "org/mwave/seqtik/tik/Command$Play.class",
+      "size": 1305,
+      "compressedSize": 761,
+      "crc32": "c4cd385a",
+      "compressionMethod": 8,
+      "timestamp": [
+        1980,
+        2,
+        1,
+        0,
+        0,
+        0
+      ],
+      "sha256": "06c3e5336e548e5ae18762bd3fdb82569da266e4a00e024373cd1d8f2a44a6ed"
+    },
+    {
+      "path": "org/mwave/seqtik/tik/Command$SetRate.class",
+      "size": 3156,
+      "compressedSize": 1433,
+      "crc32": "c5a5d2ac",
+      "compressionMethod": 8,
+      "timestamp": [
+        1980,
+        2,
+        1,
+        0,
+        0,
+        0
+      ],
+      "sha256": "8fb7b63d74f3db34ff70e4d994ce2c17a970af4432ab79b0cf601bb46dfcb1bd"
+    },
+    {
+      "path": "org/mwave/seqtik/tik/Command$SetTempo.class",
+      "size": 2520,
+      "compressedSize": 1220,
+      "crc32": "18019fae",
+      "compressionMethod": 8,
+      "timestamp": [
+        1980,
+        2,
+        1,
+        0,
+        0,
+        0
+      ],
+      "sha256": "1de5ccc78d100ae903ab1c163ae9d3963513a4eb073462b14a3c9568ac1b6e6b"
+    },
+    {
+      "path": "org/mwave/seqtik/tik/Command$Stop.class",
+      "size": 1305,
+      "compressedSize": 762,
+      "crc32": "7ee54ad5",
+      "compressionMethod": 8,
+      "timestamp": [
+        1980,
+        2,
+        1,
+        0,
+        0,
+        0
+      ],
+      "sha256": "89809cee73876d6424feb04ee7d1603a6f0ea7a48a1989ba7ead6d044f6b6e00"
+    },
+    {
+      "path": "org/mwave/seqtik/tik/Command.class",
+      "size": 964,
+      "compressedSize": 486,
+      "crc32": "b1fcd630",
+      "compressionMethod": 8,
+      "timestamp": [
+        1980,
+        2,
+        1,
+        0,
+        0,
+        0
+      ],
+      "sha256": "bc6c3e8293c7002b24c0ab04682797228bf30ddf60bbd8a85edcc76fb0c1335a"
+    },
+    {
+      "path": "org/mwave/seqtik/tik/CommandResult.class",
+      "size": 3513,
+      "compressedSize": 1661,
+      "crc32": "e74b67cd",
+      "compressionMethod": 8,
+      "timestamp": [
+        1980,
+        2,
+        1,
+        0,
+        0,
+        0
+      ],
+      "sha256": "ce24c0cd162e055c0309af088e00a735f103e13a1371ff04e1d221acfe0b9f24"
+    },
+    {
+      "path": "org/mwave/seqtik/tik/Config.class",
+      "size": 5911,
+      "compressedSize": 2712,
+      "crc32": "db3c0662",
+      "compressionMethod": 8,
+      "timestamp": [
+        1980,
+        2,
+        1,
+        0,
+        0,
+        0
+      ],
+      "sha256": "798a77de375c82e24b95e3ce54c78647024381c53bc084441bc8e9b65aa24a0f"
+    },
+    {
+      "path": "org/mwave/seqtik/tik/Counters.class",
+      "size": 3463,
+      "compressedSize": 1598,
+      "crc32": "3615b229",
+      "compressionMethod": 8,
+      "timestamp": [
+        1980,
+        2,
+        1,
+        0,
+        0,
+        0
+      ],
+      "sha256": "fd38e07daef3850a5ac763bb337b519d3c62ab390a063235160b56e2c6f22051"
+    },
+    {
+      "path": "org/mwave/seqtik/tik/Delivery.class",
+      "size": 1794,
+      "compressedSize": 950,
+      "crc32": "0c047850",
+      "compressionMethod": 8,
+      "timestamp": [
+        1980,
+        2,
+        1,
+        0,
+        0,
+        0
+      ],
+      "sha256": "469c7ece1b1ee86159e0b3999f87926505944e9ce1e9bbca5694717011307e99"
+    },
+    {
+      "path": "org/mwave/seqtik/tik/Diagnostic.class",
+      "size": 3214,
+      "compressedSize": 1499,
+      "crc32": "7116712e",
+      "compressionMethod": 8,
+      "timestamp": [
+        1980,
+        2,
+        1,
+        0,
+        0,
+        0
+      ],
+      "sha256": "3e3a3d2fcd55a48f820ad8166015a920f89f6c8eb5c92be350761018c7acd32e"
+    },
+    {
+      "path": "org/mwave/seqtik/tik/Direction.class",
+      "size": 1847,
+      "compressedSize": 973,
+      "crc32": "f9bdd815",
+      "compressionMethod": 8,
+      "timestamp": [
+        1980,
+        2,
+        1,
+        0,
+        0,
+        0
+      ],
+      "sha256": "2331f678f765f93268e5beb21acfc5a125c4d1ba9d8532a26b12d4512562efc8"
+    },
+    {
+      "path": "org/mwave/seqtik/tik/Due.class",
+      "size": 4161,
+      "compressedSize": 1822,
+      "crc32": "65d8a9f1",
+      "compressionMethod": 8,
+      "timestamp": [
+        1980,
+        2,
+        1,
+        0,
+        0,
+        0
+      ],
+      "sha256": "32792d157d2a91994716b43b693227aba444d84048cf43fb267150783c0cbe3d"
+    },
+    {
+      "path": "org/mwave/seqtik/tik/Edge.class",
+      "size": 3074,
+      "compressedSize": 1391,
+      "crc32": "2a11f783",
+      "compressionMethod": 8,
+      "timestamp": [
+        1980,
+        2,
+        1,
+        0,
+        0,
+        0
+      ],
+      "sha256": "0573621b13a7a334fb0a978a1feca4fe69233cd39519e7becab4a8546a97ef47"
+    },
+    {
+      "path": "org/mwave/seqtik/tik/EventSink.class",
+      "size": 697,
+      "compressedSize": 412,
+      "crc32": "aaf052cd",
+      "compressionMethod": 8,
+      "timestamp": [
+        1980,
+        2,
+        1,
+        0,
+        0,
+        0
+      ],
+      "sha256": "94450598cb8ef244a7514752594937f5b750ff1b6856d43b3be82a1420e9ed4d"
+    },
+    {
+      "path": "org/mwave/seqtik/tik/Head.class",
+      "size": 6315,
+      "compressedSize": 2405,
+      "crc32": "15883414",
+      "compressionMethod": 8,
+      "timestamp": [
+        1980,
+        2,
+        1,
+        0,
+        0,
+        0
+      ],
+      "sha256": "c90c0ee03ce12212916aae330e2cf7a35dbf8e8c33284f71e779b1490971e7dd"
+    },
+    {
+      "path": "org/mwave/seqtik/tik/HeadSnapshot.class",
+      "size": 5011,
+      "compressedSize": 1957,
+      "crc32": "6a1b04e8",
+      "compressionMethod": 8,
+      "timestamp": [
+        1980,
+        2,
+        1,
+        0,
+        0,
+        0
+      ],
+      "sha256": "74babe9a8e68b248abad4d9c013743fc0f8b6cf477a380bdcfa0a7a65ba689e9"
+    },
+    {
+      "path": "org/mwave/seqtik/tik/Kind.class",
+      "size": 1753,
+      "compressedSize": 931,
+      "crc32": "86cd7a99",
+      "compressionMethod": 8,
+      "timestamp": [
+        1980,
+        2,
+        1,
+        0,
+        0,
+        0
+      ],
+      "sha256": "f4cc934b22a5e0d938e5cbf2cd3aff37d545d379e78c3c3f7aae54ed515b3f0b"
+    },
+    {
+      "path": "org/mwave/seqtik/tik/Mark.class",
+      "size": 3896,
+      "compressedSize": 1848,
+      "crc32": "4c3b84e6",
+      "compressionMethod": 8,
+      "timestamp": [
+        1980,
+        2,
+        1,
+        0,
+        0,
+        0
+      ],
+      "sha256": "f0c9c08392cfb20f1d4d1be02eb468cfccf3d3aaa34ffcbb2e29c96c65228c15"
+    },
+    {
+      "path": "org/mwave/seqtik/tik/ModelKt.class",
+      "size": 9754,
+      "compressedSize": 4000,
+      "crc32": "5487793e",
+      "compressionMethod": 8,
+      "timestamp": [
+        1980,
+        2,
+        1,
+        0,
+        0,
+        0
+      ],
+      "sha256": "3e76bdfc3b626742f38f117d7333d0b83cd3b8f4b04ef2107745b40b8f7570ab"
+    },
+    {
+      "path": "org/mwave/seqtik/tik/MusicalTime.class",
+      "size": 2782,
+      "compressedSize": 1298,
+      "crc32": "fb5930c0",
+      "compressionMethod": 8,
+      "timestamp": [
+        1980,
+        2,
+        1,
+        0,
+        0,
+        0
+      ],
+      "sha256": "b6268004f8393f19359b56648513b0f2c9e6f9a106eb33ca8e11ab4a5f03ea88"
+    },
+    {
+      "path": "org/mwave/seqtik/tik/Note.class",
+      "size": 3922,
+      "compressedSize": 1824,
+      "crc32": "cbf8e01e",
+      "compressionMethod": 8,
+      "timestamp": [
+        1980,
+        2,
+        1,
+        0,
+        0,
+        0
+      ],
+      "sha256": "cef3373d93fae5009bf8e5b217cc4414c64110e87cca728b694698c99943f75e"
+    },
+    {
+      "path": "org/mwave/seqtik/tik/Occurrence.class",
+      "size": 4746,
+      "compressedSize": 1931,
+      "crc32": "fcbe2f6c",
+      "compressionMethod": 8,
+      "timestamp": [
+        1980,
+        2,
+        1,
+        0,
+        0,
+        0
+      ],
+      "sha256": "3bccdb08f74e62770857fc757049f7f201d0473f4aebff4ffff55c80fd923547"
+    },
+    {
+      "path": "org/mwave/seqtik/tik/OwnerId.class",
+      "size": 4117,
+      "compressedSize": 1756,
+      "crc32": "d7b2500e",
+      "compressionMethod": 8,
+      "timestamp": [
+        1980,
+        2,
+        1,
+        0,
+        0,
+        0
+      ],
+      "sha256": "7a25928a5fe4aacf8cc191938611741c0cd9a3297e61638b08c5b6f83c86e450"
+    },
+    {
+      "path": "org/mwave/seqtik/tik/Phrase.class",
+      "size": 3631,
+      "compressedSize": 1617,
+      "crc32": "2f9d3939",
+      "compressionMethod": 8,
+      "timestamp": [
+        1980,
+        2,
+        1,
+        0,
+        0,
+        0
+      ],
+      "sha256": "004a8677f7d84aceb041e240eec33ca66f8a938b34821497ebbc22ca490ff277"
+    },
+    {
+      "path": "org/mwave/seqtik/tik/PlannedEvent.class",
+      "size": 7210,
+      "compressedSize": 2741,
+      "crc32": "dff93a8c",
+      "compressionMethod": 8,
+      "timestamp": [
+        1980,
+        2,
+        1,
+        0,
+        0,
+        0
+      ],
+      "sha256": "24939070131089a2199244328c829363e379e164bcdeac4cbf18e0323e992fbc"
+    },
+    {
+      "path": "org/mwave/seqtik/tik/Project.class",
+      "size": 3446,
+      "compressedSize": 1468,
+      "crc32": "497a798f",
+      "compressionMethod": 8,
+      "timestamp": [
+        1980,
+        2,
+        1,
+        0,
+        0,
+        0
+      ],
+      "sha256": "7a5840012d37b1bad1b1b4c33f2310f879fd45d9d09bca2309af19e6638f891b"
+    },
+    {
+      "path": "org/mwave/seqtik/tik/Rational$Companion.class",
+      "size": 4554,
+      "compressedSize": 2106,
+      "crc32": "e4c53524",
+      "compressionMethod": 8,
+      "timestamp": [
+        1980,
+        2,
+        1,
+        0,
+        0,
+        0
+      ],
+      "sha256": "b60118db00ca1f2a146f3fd95baf680efbe423f6b5d9a5313044fa1d5a2716f7"
+    },
+    {
+      "path": "org/mwave/seqtik/tik/Rational.class",
+      "size": 5686,
+      "compressedSize": 2353,
+      "crc32": "0d4bd13d",
+      "compressionMethod": 8,
+      "timestamp": [
+        1980,
+        2,
+        1,
+        0,
+        0,
+        0
+      ],
+      "sha256": "1bdbc23c9589116cb8ead2ddb77215ac66e395d19b9687a9f6c7665c7e549483"
+    },
+    {
+      "path": "org/mwave/seqtik/tik/Request.class",
+      "size": 2834,
+      "compressedSize": 1388,
+      "crc32": "555f0230",
+      "compressionMethod": 8,
+      "timestamp": [
+        1980,
+        2,
+        1,
+        0,
+        0,
+        0
+      ],
+      "sha256": "3fc87cdb277c9686fda0b13b26a121a43647bb551666435ac00beb292f14f541"
+    },
+    {
+      "path": "org/mwave/seqtik/tik/Snapshot.class",
+      "size": 8184,
+      "compressedSize": 2823,
+      "crc32": "48c16194",
+      "compressionMethod": 8,
+      "timestamp": [
+        1980,
+        2,
+        1,
+        0,
+        0,
+        0
+      ],
+      "sha256": "1663b1c4c07b2af379a5d435df4d883c783db5dabb7a76606661d87c252df640"
+    },
+    {
+      "path": "org/mwave/seqtik/tik/TikEngine$release$$inlined$sortedBy$1.class",
+      "size": 1922,
+      "compressedSize": 870,
+      "crc32": "65fdf24d",
+      "compressionMethod": 8,
+      "timestamp": [
+        1980,
+        2,
+        1,
+        0,
+        0,
+        0
+      ],
+      "sha256": "4131203dc8d568dcc10707795af7a3f9b34a5c1d7967aa627daab0ce70506fac"
+    },
+    {
+      "path": "org/mwave/seqtik/tik/TikEngine$settle$$inlined$sortedBy$1.class",
+      "size": 1918,
+      "compressedSize": 869,
+      "crc32": "37cab5f1",
+      "compressionMethod": 8,
+      "timestamp": [
+        1980,
+        2,
+        1,
+        0,
+        0,
+        0
+      ],
+      "sha256": "1533fc9d6e256cb3f8ab5a44b1993eb027cc679fe721d2ad30d21d38bafce235"
+    },
+    {
+      "path": "org/mwave/seqtik/tik/TikEngine$settle$$inlined$sortedBy$2.class",
+      "size": 1918,
+      "compressedSize": 869,
+      "crc32": "417051b1",
+      "compressionMethod": 8,
+      "timestamp": [
+        1980,
+        2,
+        1,
+        0,
+        0,
+        0
+      ],
+      "sha256": "fd27e8e8754ec40a693b53eb5e50853a0ce27b84e457d747b06601cba1b8a5d1"
+    },
+    {
+      "path": "org/mwave/seqtik/tik/TikEngine$snapshot$$inlined$sortedBy$1.class",
+      "size": 1938,
+      "compressedSize": 875,
+      "crc32": "15a038ca",
+      "compressionMethod": 8,
+      "timestamp": [
+        1980,
+        2,
+        1,
+        0,
+        0,
+        0
+      ],
+      "sha256": "af8cb254100629280e92ac9c26d241616f07635367972da98509aa5f76523789"
+    },
+    {
+      "path": "org/mwave/seqtik/tik/TikEngine.class",
+      "size": 35592,
+      "compressedSize": 15645,
+      "crc32": "ab0cf950",
+      "compressionMethod": 8,
+      "timestamp": [
+        1980,
+        2,
+        1,
+        0,
+        0,
+        0
+      ],
+      "sha256": "0fc3f0c68f38a05f85d0abef2b8bf25b8bca72e09df98c4f9fe50c3b8d7c00dc"
+    },
+    {
+      "path": "org/mwave/seqtik/tik/TikEngineKt.class",
+      "size": 1221,
+      "compressedSize": 713,
+      "crc32": "22ff960d",
+      "compressionMethod": 8,
+      "timestamp": [
+        1980,
+        2,
+        1,
+        0,
+        0,
+        0
+      ],
+      "sha256": "d9f531efdacd8a584ed1b3b0efebfadc2c271b95a54345e1fee029457a76580e"
+    },
+    {
+      "path": "org/mwave/seqtik/tik/Timeline.class",
+      "size": 14717,
+      "compressedSize": 6231,
+      "crc32": "126030cb",
+      "compressionMethod": 8,
+      "timestamp": [
+        1980,
+        2,
+        1,
+        0,
+        0,
+        0
+      ],
+      "sha256": "90113104a5a7cdc59ceb6300fea2c88ca9fc1e847e01367783b4c2d77af5277b"
+    },
+    {
+      "path": "org/mwave/seqtik/tik/TimelineKt$WhenMappings.class",
+      "size": 797,
+      "compressedSize": 511,
+      "crc32": "6e09ee38",
+      "compressionMethod": 8,
+      "timestamp": [
+        1980,
+        2,
+        1,
+        0,
+        0,
+        0
+      ],
+      "sha256": "4f5203cb0d6a84f9644e26ad1831d1b0a621f972cf6cd328a6e9bc4ad0819d70"
+    },
+    {
+      "path": "org/mwave/seqtik/tik/TimelineKt$voices$$inlined$sortedBy$1.class",
+      "size": 1966,
+      "compressedSize": 879,
+      "crc32": "324899b4",
+      "compressionMethod": 8,
+      "timestamp": [
+        1980,
+        2,
+        1,
+        0,
+        0,
+        0
+      ],
+      "sha256": "eb17c5e142891d199fc21056ccb642d8f2b62bdb811235bfadf04150ba85e1f4"
+    },
+    {
+      "path": "org/mwave/seqtik/tik/TimelineKt$voices$lambda$8$lambda$7$$inlined$compareBy$1.class",
+      "size": 2015,
+      "compressedSize": 891,
+      "crc32": "69beab71",
+      "compressionMethod": 8,
+      "timestamp": [
+        1980,
+        2,
+        1,
+        0,
+        0,
+        0
+      ],
+      "sha256": "0eb31a955f21aeaf9a538a85172656342267deba219506a97725ebab0871cbe4"
+    },
+    {
+      "path": "org/mwave/seqtik/tik/TimelineKt$voices$lambda$8$lambda$7$$inlined$thenBy$1.class",
+      "size": 2222,
+      "compressedSize": 1012,
+      "crc32": "cfe0fac8",
+      "compressionMethod": 8,
+      "timestamp": [
+        1980,
+        2,
+        1,
+        0,
+        0,
+        0
+      ],
+      "sha256": "f9fbadfaa81db60088e05d10903108d044d4c161c150942aac474fc9ad24bc86"
+    },
+    {
+      "path": "org/mwave/seqtik/tik/TimelineKt.class",
+      "size": 11306,
+      "compressedSize": 4720,
+      "crc32": "7ad90faa",
+      "compressionMethod": 8,
+      "timestamp": [
+        1980,
+        2,
+        1,
+        0,
+        0,
+        0
+      ],
+      "sha256": "33667fa5ea6f021f0b7525e31a11fafdcdde8293b422c472cb06dce748e948fc"
+    },
+    {
+      "path": "org/mwave/seqtik/tik/TransportState.class",
+      "size": 1951,
+      "compressedSize": 1023,
+      "crc32": "1b9e592c",
+      "compressionMethod": 8,
+      "timestamp": [
+        1980,
+        2,
+        1,
+        0,
+        0,
+        0
+      ],
+      "sha256": "50ef1a76dad83a2c5e859913dcb5f3be8e43ef2aba0df2fd63a3534247275320"
+    },
+    {
+      "path": "org/mwave/seqtik/tik/Voice.class",
+      "size": 10355,
+      "compressedSize": 3997,
+      "crc32": "c7871c9b",
+      "compressionMethod": 8,
+      "timestamp": [
+        1980,
+        2,
+        1,
+        0,
+        0,
+        0
+      ],
+      "sha256": "0a2ccd01e7b1032bfdd6eedca5e1f3515f22894301972ca4a331ee56f0148be1"
+    }
+  ]
+}

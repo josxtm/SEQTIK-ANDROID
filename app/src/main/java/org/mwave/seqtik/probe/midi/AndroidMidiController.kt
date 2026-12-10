@@ -529,6 +529,13 @@ class AndroidMidiController(private val context: Context) : AutoCloseable {
         status("Desconectado. Selecciona una ruta para volver a abrir")
     }
 
+    fun suspendForRouter(onReleased: () -> Unit) = execute {
+        foreground = false
+        stopScan()
+        closeRoute()
+        main.post(onReleased)
+    }
+
     fun foreground(value: Boolean) = execute {
         foreground = value
         if (!value) {
