@@ -12,12 +12,23 @@ class EditorUiTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
 
     private fun click(text: String) {
-        compose.onNodeWithText(text, substring = false).performScrollTo().performClick()
+        val node = compose.onNodeWithText(text, substring = false)
+        if (text == "Deshacer" || text == "Rehacer") {
+            // Fixed history bar: verify a genuinely visible, enabled target.
+            node.assertIsDisplayed().assertIsEnabled().performTouchInput { click() }
+        } else {
+            node.performScrollTo().assertIsDisplayed().assertIsEnabled().performClick()
+        }
     }
 
     private fun awaitText(text: String) {
-        compose.waitUntil(5000) {
-            compose.onAllNodesWithText(text, substring = false).fetchSemanticsNodes().isNotEmpty()
+        try {
+            compose.waitUntil(5000) {
+                compose.onAllNodesWithText(text, substring = false).fetchSemanticsNodes().isNotEmpty()
+            }
+        } catch (e: ComposeTimeoutException) {
+            compose.onRoot().printToLog("SEQTIK_EDITOR_TIMEOUT")
+            throw AssertionError("Expected editor text: $text", e)
         }
     }
 
@@ -29,6 +40,7 @@ class EditorUiTest {
         awaitText("Notas: 1")
         click("Deshacer")
         awaitText("Notas: 0")
+        compose.onNodeWithText("Deshacer", substring = false).assertIsNotEnabled()
         click("Rehacer")
         awaitText("Notas: 1")
         click("Guardar")
