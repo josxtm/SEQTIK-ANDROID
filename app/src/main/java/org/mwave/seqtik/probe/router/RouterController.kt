@@ -11,10 +11,13 @@ import android.media.midi.MidiReceiver
 import android.os.*
 import java.util.UUID
 import java.util.concurrent.Executor
+import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import org.mwave.seqtik.editor.EditorDraft
+import org.mwave.seqtik.multihead.HeadSettings
 import org.mwave.seqtik.probe.midi.DeviceChoice
 import org.mwave.seqtik.probe.midi.PortChoice
 import org.mwave.seqtik.router.*
@@ -40,6 +43,10 @@ data class RouterState(
     val transport: String = "STOPPED",
     val scanning: Boolean = false,
     val events: List<String> = emptyList(),
+    val projectMode: Boolean = false,
+    val projectBusy: Boolean = false,
+    val projectReady: Boolean = false,
+    val projectStatus: String = "Diagnóstico C4",
 )
 
 @SuppressLint("MissingPermission") // Checked at BLE entry; revocation handled as a session failure.
@@ -48,6 +55,9 @@ class RouterController internal constructor(
     private val midi: RouterMidiAccess,
     private val handler: Handler,
     private val io: Executor,
+    private val projectWorker: Executor = Executors.newSingleThreadExecutor { r ->
+        Thread(r, "SEQTIK-project-compile").apply { isDaemon = true }
+    },
 ) : AutoCloseable {
     constructor(context: Context) : this(
         context,
@@ -75,6 +85,11 @@ class RouterController internal constructor(
     private var engine: TikEngine? = null
     private var request = 0L
     private var lastPublish = 0L
+    private var projectMode = false
+    private var projectBusy = false
+    private var projectRevision = 0L
+    private var preparedProject: StoppedProjectBridge.Prepared? = null
+    private var projectStatus = "Diagnóstico C4"
 
     private class Session(val id: String, val key: String, val requestedId: Int?) {
         var generation = 0L
@@ -177,6 +192,10 @@ class RouterController internal constructor(
                     },
                 scanning = scan != null,
                 transport = engine?.snapshot()?.state?.name ?: "STOPPED",
+                projectMode = projectMode,
+                projectBusy = projectBusy,
+                projectReady = preparedProject != null,
+                projectStatus = projectStatus,
                 events =
                     log.toList() +
                         router.traces().takeLast(12).map {
@@ -192,6 +211,8 @@ class RouterController internal constructor(
                 try {
                     router.watchdog()
                     engine?.process(emptyList())
+                    if (projectMode && engine?.snapshot()?.state == TransportState.FAULT)
+                        invalidateProject("Fallo TIK; aplica de nuevo tras recuperar las rutas")
                     sessions.values
                         .filter { it.closing && it.tx != null }
                         .toList()
@@ -204,6 +225,7 @@ class RouterController internal constructor(
                     router.stopProducer()
                     status("Fallo interno TIK; transporte detenido")
                     engine = null
+                    if (projectMode) invalidateProject("Fallo interno; proyecto invalidado")
                 }
                 handler.postDelayed(this, 10)
             }
@@ -245,6 +267,7 @@ class RouterController internal constructor(
 
     fun foreground(value: Boolean) = post {
         if (active == value) return@post
+        invalidateProject("Cambio de ciclo de vida")
         active = value
         handler.removeCallbacks(pump)
         if (value) {
@@ -341,6 +364,7 @@ class RouterController internal constructor(
             status("Identidad del dispositivo ya reservada; no abrir sustituto")
             return@post
         }
+        invalidateProject("Cambio de sesiones")
         val s = Session("R${++serial}", key, info?.id)
         sessions[s.id] = s
         val token = ++s.generation
@@ -413,6 +437,7 @@ class RouterController internal constructor(
         val s = sessions[id] ?: return@post
         val device = s.device ?: return@post
         if (!active || s.closing || s.opening || s.closeUncertain || s.tx != null || s.binding) return@post
+        invalidateProject("Cambio TX")
         s.binding = true
         val token = s.generation
         io.execute {
@@ -454,6 +479,7 @@ class RouterController internal constructor(
                             }
                         },
                     )
+                    invalidateProject("TX vinculado")
                     s.tx = number
                     status("TX READY_DISARMED; elige canal y Rearmar")
                 } catch (_: Exception) {
@@ -560,12 +586,14 @@ class RouterController internal constructor(
     fun channel(id: String, value: Int) = post {
         val s = sessions[id] ?: return@post
         manualOff(s)
+        invalidateProject("Cambio de canal")
         s.channel = value.coerceIn(1, 16)
     }
 
     fun rearm(id: String) = post {
         val s = sessions[id] ?: return@post
         if (!active || s.closing || s.opening || s.closeUncertain || s.tx == null) return@post
+        invalidateProject("Rearme solicitado")
         status(
             if (router.rearm(id, setOf(s.channel))) "Armado: espera ataques nuevos"
             else "Rearme bloqueado: envío/limpieza pendiente o destino no verificable"
@@ -575,6 +603,7 @@ class RouterController internal constructor(
     fun noteOn(id: String) = post {
         val s = sessions[id] ?: return@post
         if (!active || s.closing) return@post
+        invalidateProject("Nota manual")
         manualOff(s)
         val a =
             router.submit(
@@ -606,22 +635,147 @@ class RouterController internal constructor(
         )
     }
 
-    fun noteOff(id: String) = post { sessions[id]?.let(::manualOff) }
+    fun noteOff(id: String) = post {
+        invalidateProject("Fin de nota manual")
+        sessions[id]?.let(::manualOff)
+    }
 
     fun panic(id: String) = post {
         val s = sessions[id] ?: return@post
+        invalidateProject("PANIC local")
         router.panic(id, setOf(s.channel))
         s.manualChannel = null
         status("PANIC local; canal desarmado. Retorno Android ≠ silencio físico")
     }
 
     fun panicAll() = post {
+        invalidateProject("PANIC global")
         router.panicAll()
         sessions.values.forEach { it.manualChannel = null }
         status("PANIC global; todas las rutas desarmadas")
     }
 
+    // Conservative I02-B policy: route/transport changes revoke the loaded project.
+    // No implicit return to the diagnostic phrase, and no hot-swap or resume yet.
+    private fun invalidateProject(reason: String) {
+        projectRevision++
+        preparedProject = null
+        if (!projectMode) return
+        router.stopProducer()
+        try {
+            engine?.process(listOf(Request(++request, Command.Stop)))
+        } finally {
+            engine = null
+            projectStatus = "$reason · aplica el proyecto de nuevo"
+        }
+    }
+
+    private fun projectRoutes(): List<RouteView> = router.snapshot().mapNotNull { view ->
+        val s = sessions[view.route] ?: return@mapNotNull null
+        if (s.closing || s.opening || s.binding || s.closeUncertain || s.tx == null ||
+            s.manualChannel != null) return@mapNotNull null
+        view.copy(armed = view.armed.intersect(setOf(s.channel)))
+    }
+
+    /** Snapshot on the caller, compile on a single worker, commit on the musical owner. */
+    fun applyProject(draft: EditorDraft, heads: List<HeadSettings>) {
+        val source = draft.copy(notes = draft.notes.toList())
+        val settings = heads.toList()
+        post {
+            if (!active || projectBusy ||
+                (engine?.snapshot()?.state ?: TransportState.STOPPED) != TransportState.STOPPED
+            ) {
+                projectStatus = "Aplicar requiere STOPPED y compilador libre"
+                return@post
+            }
+            // Invalidate any previous ready project, including when the new one is rejected.
+            projectMode = true
+            invalidateProject("Nueva solicitud")
+            val revision = projectRevision
+            val routes = projectRoutes()
+            projectBusy = true
+            projectStatus = "Preparando proyecto…"
+            try {
+                projectWorker.execute {
+                    val result = try {
+                        StoppedProjectBridge.prepare(source, settings, routes, revision)
+                    } catch (_: Exception) {
+                        StoppedProjectBridge.Preparation.Rejected("COMPILE_FAILED")
+                    }
+                    post {
+                        projectBusy = false
+                        if (!active || projectRevision != revision || !projectMode) {
+                            projectStatus = "Solicitud caducada; aplica de nuevo"
+                            return@post
+                        }
+                        when (result) {
+                            is StoppedProjectBridge.Preparation.Rejected -> {
+                                projectStatus = "${result.reason} · omitidas ${result.omissions.size}"
+                            }
+                            is StoppedProjectBridge.Preparation.Ready -> {
+                                val candidate = TikEngine(Project(emptyList(), emptyList()), clock, intentSink = router)
+                                when (val applied = StoppedProjectBridge.apply(result.value, candidate, projectRoutes(), projectRevision)) {
+                                    is StoppedProjectBridge.Application.Rejected -> projectStatus = applied.reason
+                                    is StoppedProjectBridge.Application.Applied -> {
+                                        engine = candidate
+                                        preparedProject = result.value
+                                        projectStatus = "Proyecto aplicado · omitidas ${applied.omissions.size} · Play explícito"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            } catch (_: java.util.concurrent.RejectedExecutionException) {
+                projectBusy = false
+                projectStatus = "Compilador no disponible; sin proyecto aplicado"
+            }
+        }
+    }
+
+    fun useDiagnostic() = post {
+        if (projectBusy || (engine?.snapshot()?.state ?: TransportState.STOPPED) != TransportState.STOPPED)
+            return@post
+        invalidateProject("Diagnóstico solicitado")
+        projectMode = false
+        projectStatus = "Diagnóstico C4"
+    }
+
+    private fun transportProject(command: Command) {
+        when (command) {
+            Command.Stop, Command.Pause -> {
+                // Initial project path does not support Pause/Resume; release safely.
+                invalidateProject(if (command == Command.Pause) "Pause detiene I02-B" else "Stop")
+            }
+            Command.Play -> {
+                if (!active) return
+                if (engine?.snapshot()?.state == TransportState.PLAYING) return
+                val prepared = preparedProject
+                val current = engine
+                if (projectBusy || prepared == null || current == null) {
+                    invalidateProject("Play rechazado: falta proyecto válido")
+                    return
+                }
+                val rejection = StoppedProjectBridge.checkRoutes(prepared, projectRoutes(), projectRevision)
+                if (rejection != null || current.snapshot().state != TransportState.STOPPED) {
+                    invalidateProject(rejection ?: "Transporte no detenido")
+                    return
+                }
+                router.playProducer()
+                val accepted = current.process(listOf(Request(++request, Command.Play))).single().accepted
+                if (!accepted || current.snapshot().state != TransportState.PLAYING)
+                    invalidateProject("Play rechazado por TIK")
+                else projectStatus = "Proyecto en reproducción"
+            }
+            else -> Unit
+        }
+    }
+
     private fun transport(command: Command) {
+        if (projectMode) {
+            transportProject(command)
+            return
+        }
         if (command == Command.Stop || command == Command.Pause)
             router.stopProducer(preserveResume = command == Command.Pause)
         if (command == Command.Play) {
@@ -658,6 +812,7 @@ class RouterController internal constructor(
 
     private fun closeSession(s: Session) {
         if (s.closing) return
+        invalidateProject("Cierre de ruta")
         s.closing = true
         s.generation++
         s.rx?.parser?.invalidate("CLOSED")
@@ -673,6 +828,7 @@ class RouterController internal constructor(
             handler.removeCallbacks(pump)
             stopScan()
             transport(Command.Stop)
+            (projectWorker as? ExecutorService)?.shutdown()
             sessions.values.toList().forEach(::closeSession)
             router.close()
             midi.stopObserving()
