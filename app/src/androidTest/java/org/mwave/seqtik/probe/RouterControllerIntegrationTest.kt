@@ -328,6 +328,29 @@ class RouterControllerIntegrationTest {
         assertFalse(controller.state.value.projectMode)
     }
 
+    @Test fun explicitMonoRouteArbitratesTwoProjectHeadsAndStopReleasesWinner() {
+        val id = open(a)
+        bind(id)
+        armed(id)
+        controller.setMono(id, true)
+        barrier()
+        assertTrue(row(id).mono)
+        controller.applyProject(draft(), listOf(HeadSettings("a", id), HeadSettings("b", id, transpose = 7)))
+        barrier()
+        compileProject()
+        assertTrue(controller.state.value.projectReady)
+        assertTrue(a.sent.isEmpty())
+        controller.play()
+        // Coincident heads: only the final LAST winner may reach the physical writer.
+        assertEquals(listOf(0x90, 62, 91), a.sent.poll(5, TimeUnit.SECONDS))
+        controller.stop()
+        barrier()
+        assertEquals("STOPPED", controller.state.value.transport)
+        assertFalse(controller.state.value.projectReady)
+        assertEquals(listOf(0x80, 62, 0), a.sent.poll(5, TimeUnit.SECONDS))
+        assertTrue(a.sent.none { it.firstOrNull() == 0x90 })
+    }
+
     @Test fun panicBetweenApplyAndPlayRevokesProject() {
         val id = open(a)
         bind(id)

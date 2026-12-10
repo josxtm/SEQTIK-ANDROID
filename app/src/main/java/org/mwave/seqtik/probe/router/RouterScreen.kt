@@ -105,6 +105,16 @@ fun RouterScreen(
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         Text(row.label, style = MaterialTheme.typography.titleMedium)
+                        FilterChip(
+                            selected = row.mono,
+                            onClick = { controller.setMono(row.id, !row.mono) },
+                            label = { Text(if (row.mono) "MONO · última nota" else "POLY · cambiar a MONO") },
+                            enabled = row.txPort != null && state.transport == "STOPPED" && !state.projectBusy,
+                        )
+                        if (row.mono) Text(
+                            "MONO del proyecto · reataque sin legato. No detecta el firmware.",
+                            style = MaterialTheme.typography.bodySmall,
+                        )
                         Text(
                             row.view?.let {
                                 "${it.reason} · armado ${it.armed.sorted()} · cola ${it.queued}/256 · envío ${it.inFlight} · limpieza ${it.pendingCleanup}"

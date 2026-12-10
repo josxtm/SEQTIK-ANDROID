@@ -34,6 +34,7 @@ data class RouterRow(
     val rxPort: Int?,
     val view: RouteView?,
     val input: String,
+    val mono: Boolean = false,
 )
 
 data class RouterState(
@@ -89,6 +90,7 @@ class RouterController internal constructor(
     private var projectBusy = false
     private var projectRevision = 0L
     private var preparedProject: StoppedProjectBridge.Prepared? = null
+    private var monoSink: MonoProjectSink? = null
     private var projectStatus = "Diagnóstico C4"
 
     private class Session(val id: String, val key: String, val requestedId: Int?) {
@@ -98,6 +100,7 @@ class RouterController internal constructor(
         var device: RouterMidiDevice? = null
         var label = id
         var channel = 1
+        var mono = false
         var tx: Int? = null
         var binding = false
         @Volatile var closing = false
@@ -188,6 +191,7 @@ class RouterController internal constructor(
                             views[s.id],
                             if (s.closeUncertain) "CLOSE_UNCERTAIN · plaza retenida"
                             else s.rx?.parser?.reason ?: "RX desactivado",
+                            s.mono,
                         )
                     },
                 scanning = scan != null,
@@ -211,6 +215,10 @@ class RouterController internal constructor(
                 try {
                     router.watchdog()
                     engine?.process(emptyList())
+                    if (projectMode && engine?.snapshot()?.state == TransportState.PLAYING) {
+                        monoSink?.flush()
+                        monoSink?.let { projectStatus = "MONO: ${it.suppressed} desplazadas / ${it.restored} recuperadas · ${it.blockedRoutes} rutas bloqueadas" }
+                    }
                     if (projectMode && engine?.snapshot()?.state == TransportState.FAULT)
                         invalidateProject("Fallo TIK; aplica de nuevo tras recuperar las rutas")
                     sessions.values
@@ -222,6 +230,8 @@ class RouterController internal constructor(
                         lastPublish = clock.nowNs()
                     }
                 } catch (_: Exception) {
+                    monoSink?.retire()
+                    monoSink = null
                     router.stopProducer()
                     status("Fallo interno TIK; transporte detenido")
                     engine = null
@@ -590,6 +600,26 @@ class RouterController internal constructor(
         s.channel = value.coerceIn(1, 16)
     }
 
+    fun setMono(id: String, enabled: Boolean) = post {
+        val s = sessions[id] ?: return@post
+        if (!active || s.closing || s.opening || s.binding || s.closeUncertain || s.tx == null) return@post
+        if (s.mono == enabled) return@post
+        if ((engine?.snapshot()?.state ?: TransportState.STOPPED) != TransportState.STOPPED ||
+            s.manualChannel != null || projectBusy) {
+            status("Cambiar MONO requiere Stop y ninguna nota manual")
+            return@post
+        }
+        val view = router.snapshot().singleOrNull { it.route == id }
+        if (view == null || !view.connected || view.queued != 0 || view.inFlight ||
+            view.pendingCleanup != 0 || view.possible.isNotEmpty()) {
+            status("MONO requiere ruta limpia")
+            return@post
+        }
+        invalidateProject("Modo MONO cambiado")
+        s.mono = enabled
+        status(if (enabled) "MONO LAST seleccionado; aplica el proyecto" else "Ruta polifónica seleccionada")
+    }
+
     fun rearm(id: String) = post {
         val s = sessions[id] ?: return@post
         if (!active || s.closing || s.opening || s.closeUncertain || s.tx == null) return@post
@@ -660,6 +690,8 @@ class RouterController internal constructor(
     private fun invalidateProject(reason: String) {
         projectRevision++
         preparedProject = null
+        monoSink?.retire()
+        monoSink = null
         if (!projectMode) return
         router.stopProducer()
         try {
@@ -693,6 +725,10 @@ class RouterController internal constructor(
             invalidateProject("Nueva solicitud")
             val revision = projectRevision
             val routes = projectRoutes()
+            val selectedMono = settings.map { it.route }.toSet()
+            val targets = routes.filter { it.route in selectedMono && sessions[it.route]?.mono == true }.mapNotNull { v ->
+                sessions[v.route]?.let { MonoTarget(v.route, v.session, v.generation, it.channel) }
+            }
             projectBusy = true
             projectStatus = "Preparando proyecto…"
             try {
@@ -713,11 +749,13 @@ class RouterController internal constructor(
                                 projectStatus = "${result.reason} · omitidas ${result.omissions.size}"
                             }
                             is StoppedProjectBridge.Preparation.Ready -> {
-                                val candidate = TikEngine(Project(emptyList(), emptyList()), clock, intentSink = router)
+                                val adapter = if (targets.isEmpty()) null else MonoProjectSink(router, targets)
+                                val candidate = TikEngine(Project(emptyList(), emptyList()), clock, intentSink = adapter ?: router)
                                 when (val applied = StoppedProjectBridge.apply(result.value, candidate, projectRoutes(), projectRevision)) {
                                     is StoppedProjectBridge.Application.Rejected -> projectStatus = applied.reason
                                     is StoppedProjectBridge.Application.Applied -> {
                                         engine = candidate
+                                        monoSink = adapter
                                         preparedProject = result.value
                                         projectStatus = "Proyecto aplicado · omitidas ${applied.omissions.size} · Play explícito"
                                     }
@@ -765,7 +803,10 @@ class RouterController internal constructor(
                 val accepted = current.process(listOf(Request(++request, Command.Play))).single().accepted
                 if (!accepted || current.snapshot().state != TransportState.PLAYING)
                     invalidateProject("Play rechazado por TIK")
-                else projectStatus = "Proyecto en reproducción"
+                else {
+                    monoSink?.flush()
+                    projectStatus = "Proyecto en reproducción"
+                }
             }
             else -> Unit
         }
