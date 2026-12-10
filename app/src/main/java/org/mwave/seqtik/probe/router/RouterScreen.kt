@@ -8,6 +8,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import org.mwave.seqtik.editor.EditorDraft
+import org.mwave.seqtik.router.RouteRole
 
 @Composable
 fun RouterScreen(
@@ -19,6 +20,21 @@ fun RouterScreen(
     onScan: () -> Unit,
 ) {
     var help by remember { mutableStateOf(false) }
+    state.routeConfirmation?.let { proposal ->
+        AlertDialog(
+            onDismissRequest = { controller.cancelRoute(proposal.id) },
+            title = { Text("Confirmar SMART ROUTE") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    proposal.summary.forEach { Text(it) }
+                    proposal.warnings.forEach { Text(it, color = MaterialTheme.colorScheme.error) }
+                    Text("Confirmar solo prepara el proyecto. Play sigue siendo independiente.")
+                }
+            },
+            confirmButton = { TextButton(onClick = { controller.confirmRoute(proposal.id) }) { Text("Confirmar rutas") } },
+            dismissButton = { TextButton(onClick = { controller.cancelRoute(proposal.id) }) { Text("Cancelar") } },
+        )
+    }
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
@@ -54,7 +70,7 @@ fun RouterScreen(
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(
                                 onClick = controller::play,
-                                enabled = !state.projectBusy && (!state.projectMode || state.projectReady),
+                                enabled = !state.projectBusy && state.routeConfirmation == null && (!state.projectMode || state.projectReady),
                             ) { Text("Play") }
                             OutlinedButton(onClick = controller::pause) { Text("Pause") }
                             OutlinedButton(onClick = controller::stop) { Text("Stop") }
@@ -105,6 +121,21 @@ fun RouterScreen(
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         Text(row.label, style = MaterialTheme.typography.titleMedium)
+                        var profileMenu by remember { mutableStateOf(false) }
+                        Box {
+                            OutlinedButton(
+                                onClick = { profileMenu = true },
+                                enabled = row.txPort != null && state.transport == "STOPPED" && !state.projectBusy && state.routeConfirmation == null,
+                            ) { Text("Perfil: ${roleLabel(row.role)}") }
+                            DropdownMenu(expanded = profileMenu, onDismissRequest = { profileMenu = false }) {
+                                RouteRole.entries.forEach { role ->
+                                    DropdownMenuItem(text = { Text(roleLabel(role)) }, onClick = {
+                                        profileMenu = false
+                                        controller.setRole(row.id, role)
+                                    })
+                                }
+                            }
+                        }
                         FilterChip(
                             selected = row.mono,
                             onClick = { controller.setMono(row.id, !row.mono) },
@@ -246,4 +277,12 @@ fun RouterScreen(
             },
             confirmButton = { TextButton(onClick = { help = false }) { Text("Entendido") } },
         )
+}
+
+private fun roleLabel(role: RouteRole): String = when (role) {
+    RouteRole.UNKNOWN -> "Sin verificar"
+    RouteRole.FM1_UNVERIFIED -> "FM-1 (declarado)"
+    RouteRole.TD3_MONO -> "TD-3 monofónico"
+    RouteRole.GENERIC_NOTES -> "Instrumento MIDI"
+    RouteRole.MIXER_CONTROL_ONLY -> "Solo control de mezcla"
 }
