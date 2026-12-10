@@ -341,8 +341,7 @@ class RouterControllerIntegrationTest {
         assertTrue(controller.state.value.projectReady)
         assertTrue(a.sent.isEmpty())
         controller.play()
-        assertEquals(listOf(0x90, 55, 91), a.sent.poll(5, TimeUnit.SECONDS))
-        assertEquals(listOf(0x80, 55, 0), a.sent.poll(5, TimeUnit.SECONDS))
+        // Coincident heads: only the final LAST winner may reach the physical writer.
         assertEquals(listOf(0x90, 62, 91), a.sent.poll(5, TimeUnit.SECONDS))
         controller.stop()
         barrier()
