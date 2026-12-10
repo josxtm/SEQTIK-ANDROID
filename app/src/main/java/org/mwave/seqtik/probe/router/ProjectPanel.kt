@@ -7,6 +7,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import org.mwave.seqtik.editor.EditorDraft
 import org.mwave.seqtik.multihead.HeadSettings
@@ -173,12 +175,18 @@ fun ProjectPanel(
 private fun StepControl(label: String, value: Int, min: Int, max: Int, step: Int, enabled: Boolean, change: (Int) -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text("$label: $value", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-        OutlinedButton(onClick = { change((value - step).coerceIn(min, max)) }, enabled = enabled && value > min) {
-            Text("− $label", maxLines = 1)
-        }
+        OutlinedButton(
+            onClick = { change((value - step).coerceIn(min, max)) },
+            enabled = enabled && value > min,
+            modifier = Modifier.widthIn(min = 48.dp).semantics { contentDescription = "Reducir $label" },
+            contentPadding = PaddingValues(horizontal = 12.dp),
+        ) { Text("−") }
         Spacer(Modifier.width(4.dp))
-        OutlinedButton(onClick = { change((value + step).coerceIn(min, max)) }, enabled = enabled && value < max) {
-            Text("+ $label", maxLines = 1)
-        }
+        OutlinedButton(
+            onClick = { change((value + step).coerceIn(min, max)) },
+            enabled = enabled && value < max,
+            modifier = Modifier.widthIn(min = 48.dp).semantics { contentDescription = "Aumentar $label" },
+            contentPadding = PaddingValues(horizontal = 12.dp),
+        ) { Text("+") }
     }
 }
