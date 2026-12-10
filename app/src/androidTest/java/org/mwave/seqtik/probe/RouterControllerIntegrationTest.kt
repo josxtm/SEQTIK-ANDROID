@@ -1,0 +1,335 @@
+package org.mwave.seqtik.probe
+
+import android.bluetooth.BluetoothDevice
+import android.media.midi.MidiReceiver
+import android.os.Handler
+import android.os.HandlerThread
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import java.io.IOException
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executor
+import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import org.junit.After
+import org.junit.Assert.*
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.mwave.seqtik.probe.router.*
+import org.mwave.seqtik.router.OutputPort
+
+@RunWith(AndroidJUnit4::class)
+class RouterControllerIntegrationTest {
+    private val a = Device(11)
+    private val b = Device(22)
+    private val service = Service(a, b)
+    private val io = LinkedBlockingQueue<Runnable>()
+    private val owner = HandlerThread("F03-integration")
+    private lateinit var handler: Handler
+    private lateinit var controller: RouterController
+
+    @Before fun start() {
+        owner.start()
+        handler = Handler(owner.looper)
+        controller = RouterController(
+            InstrumentationRegistry.getInstrumentation().targetContext,
+            service, handler, Executor { io.add(it) },
+        )
+        controller.foreground(true)
+        barrier()
+    }
+
+    @After fun finish() {
+        try {
+            controller.close()
+            barrier()
+            while (true) {
+                val task = io.poll() ?: break
+                task.run()
+                barrier()
+            }
+        } finally {
+            owner.quitSafely()
+            owner.join(5000)
+        }
+    }
+
+    // FIFO marker on the production coordinator's Handler. Writer completion is observed separately.
+    private fun barrier() {
+        val done = CountDownLatch(1)
+        assertTrue(handler.post { done.countDown() })
+        assertTrue("Coordinator stalled", done.await(5, TimeUnit.SECONDS))
+    }
+
+    private fun nextIo() {
+        checkNotNull(io.poll(5, TimeUnit.SECONDS)) { "Expected an open/close task" }.run()
+        barrier()
+    }
+
+    private fun row(id: String) = controller.state.value.rows.single { it.id == id }
+
+    private fun open(device: Device): String {
+        controller.open("midi:${device.id}")
+        barrier()
+        service.complete(device, device)
+        barrier()
+        return controller.state.value.rows.single { it.label.endsWith("· ${device.name}") }.id
+    }
+
+    private fun bind(id: String) {
+        controller.bind(id, 0)
+        nextIo()
+        assertEquals(0, row(id).txPort)
+    }
+
+    private fun armed(id: String) {
+        controller.rearm(id)
+        barrier()
+        assertEquals(setOf(1), row(id).view?.armed)
+    }
+
+    @Test fun removedUsbLateDeviceClosesOnceAndReleasesIdentity() = removedOpening(a)
+
+    @Test fun removedUsbNullCallbackReleasesIdentity() = removedOpening(null)
+
+    @Test fun removedUsbLateCloseFailureRetainsIdentity() {
+        a.failDeviceClose = true
+        removedOpening(a)
+    }
+
+    @Test fun queuedRemovalRunsBeforeQueuedOpenCompletionAfterUsbReappears() {
+        controller.open("midi:${a.id}")
+        barrier()
+        val stale = controller.state.value.rows.single().id
+        // Queue platform notification and open completion in one owner turn. Both will
+        // see the device back in inventory. The removal must take effect on delivery.
+        val queued = CountDownLatch(1)
+        handler.post {
+            service.remove(a)
+            service.add(a)
+            service.complete(a, a)
+            queued.countDown()
+        }
+        assertTrue(queued.await(5, TimeUnit.SECONDS))
+        barrier()
+        assertTrue(row(stale).tx.isEmpty())
+        assertEquals(stale, row(stale).label)
+        nextIo()
+        assertTrue(controller.state.value.rows.isEmpty())
+        assertEquals(1, a.deviceCloses.get())
+        assertEquals(0, a.txOpens.get())
+    }
+
+    private fun removedOpening(returned: Device?) {
+        val other = open(b)
+        bind(other)
+        armed(other)
+        val before = row(other).view
+        controller.open("midi:${a.id}")
+        barrier()
+        val stale = controller.state.value.rows.single { it.id != other }.id
+        service.remove(a)
+        barrier()
+        assertFalse(controller.state.value.devices.any { it.key == "midi:${a.id}" })
+        // Reappearance before the old callback forces the generation check even for a valid ID.
+        service.add(a)
+        barrier()
+        service.complete(a, returned)
+        barrier()
+        controller.bind(stale, 0)
+        controller.monitor(stale, 0)
+        controller.rearm(stale)
+        controller.noteOn(stale)
+        controller.open("midi:${a.id}")
+        barrier()
+        assertNull(row(stale).view)
+        assertNull(row(stale).txPort)
+        assertNull(row(stale).rxPort)
+        assertTrue(row(stale).tx.isEmpty() && row(stale).rx.isEmpty())
+        assertEquals(1, service.requests(a))
+        assertEquals(1, io.size) // Only the discard is pending.
+        assertEquals(0, a.deviceCloses.get())
+
+        // B performs a full note while the I/O completion for A is withheld.
+        assertEquals(before, row(other).view)
+        controller.noteOn(other)
+        assertEquals(listOf(0x90, 60, 100), b.sent.poll(5, TimeUnit.SECONDS))
+        controller.noteOff(other)
+        assertEquals(listOf(0x80, 60, 0), b.sent.poll(5, TimeUnit.SECONDS))
+        nextIo()
+        assertEquals(if (returned == null) 0 else 1, a.deviceCloses.get())
+        assertEquals(0, a.txOpens.get())
+        assertEquals(0, a.rxOpens.get())
+        assertTrue(a.sent.isEmpty())
+        assertEquals(setOf(1), row(other).view?.armed)
+        assertEquals(0, b.deviceCloses.get())
+        assertTrue(b.sent.isEmpty())
+
+        if (a.failDeviceClose) {
+            assertTrue(row(stale).input.contains("CLOSE_UNCERTAIN"))
+        } else {
+            assertFalse(controller.state.value.rows.any { it.id == stale })
+        }
+        controller.open("midi:${a.id}")
+        barrier()
+        assertEquals(if (a.failDeviceClose) 1 else 2, service.requests(a))
+        if (!a.failDeviceClose) {
+            service.complete(a, null)
+            barrier()
+            nextIo()
+        }
+    }
+
+    @Test fun disconnectWhileTxBindReturnsClosesTxRxAndDeviceOnce() {
+        val id = open(a)
+        controller.monitor(id, 0)
+        nextIo()
+        val receiver = checkNotNull(a.receiver)
+        receiver.send(byteArrayOf(0x90.toByte(), 64, 77), 0, 3)
+        barrier()
+        assertTrue(controller.state.value.events.contains("$id RX ON ch1 64 v77"))
+        // TX has been acquired, but its binding completion is queued after disconnect.
+        a.onTxOpen = { controller.disconnect(id) }
+        controller.bind(id, 0)
+        nextIo()
+        nextIo()
+        receiver.send(byteArrayOf(0x90.toByte(), 65, 77), 0, 3)
+        barrier()
+        assertFalse(controller.state.value.events.contains("$id RX ON ch1 65 v77"))
+        assertFalse(controller.state.value.rows.any { it.id == id })
+        assertClosesOnce()
+        assertTrue(a.sent.isEmpty())
+    }
+
+    @Test fun rxRecoveryFailureSurvivesConcurrentTxDetachAndCleanDeviceClose() {
+        val id = open(a)
+        bind(id)
+        armed(id)
+        controller.monitor(id, 0)
+        nextIo()
+        val receiver = checkNotNull(a.receiver)
+        // The retiring TX writer must wait for RX to release the resource lock.
+        a.onRxClose = {
+            controller.disconnect(id)
+            barrier()
+            throw IOException("Injected RX close failure")
+        }
+        controller.recoverRx(id)
+        nextIo()
+        runBlocking {
+            withTimeout(5000) {
+                controller.state.first { state ->
+                    state.rows.any { it.id == id && it.view?.reason == "CLOSE_UNCERTAIN" &&
+                        it.input.contains("CLOSE_UNCERTAIN") }
+                }
+            }
+        }
+        receiver.send(byteArrayOf(0x90.toByte(), 66, 77), 0, 3)
+        controller.rearm(id)
+        controller.noteOn(id)
+        controller.disconnect(id)
+        controller.open("midi:${a.id}")
+        barrier()
+        assertTrue(row(id).view!!.armed.isEmpty())
+        assertFalse(controller.state.value.events.contains("$id RX ON ch1 66 v77"))
+        assertTrue(a.sent.isEmpty())
+        assertEquals(1, service.requests(a))
+        assertClosesOnce()
+    }
+
+    private fun assertClosesOnce() {
+        assertEquals(1, a.txOpens.get())
+        assertEquals(1, a.rxOpens.get())
+        assertEquals(1, a.txCloses.get())
+        assertEquals(1, a.rxCloses.get())
+        assertEquals(1, a.deviceCloses.get())
+    }
+
+    private class Service(vararg devices: Device) : RouterMidiAccess {
+        private val present = devices.associateBy { it.id }.toMutableMap()
+        private val pending = mutableMapOf<Int, (RouterMidiDevice?) -> Unit>()
+        private val counts = mutableMapOf<Int, Int>()
+        private lateinit var added: () -> Unit
+        private lateinit var removed: (Int) -> Unit
+
+        @Synchronized override fun inventory() = present.values.map { device ->
+            MidiTarget(device.id, device.name) { callback ->
+                synchronized(this) {
+                    check(pending.put(device.id, callback) == null)
+                    counts[device.id] = (counts[device.id] ?: 0) + 1
+                }
+            }
+        }
+
+        override fun observe(handler: Handler, added: () -> Unit, removed: (Int) -> Unit) {
+            this.added = { handler.post { added() } }
+            this.removed = { id -> handler.post { removed(id) } }
+        }
+
+        @Synchronized fun remove(device: Device) {
+            present.remove(device.id)
+            removed(device.id)
+        }
+
+        @Synchronized fun add(device: Device) {
+            present[device.id] = device
+            added()
+        }
+
+        @Synchronized fun complete(requested: Device, returned: Device?) =
+            checkNotNull(pending.remove(requested.id)).invoke(returned)
+
+        @Synchronized fun requests(device: Device) = counts[device.id] ?: 0
+        override fun stopObserving() {}
+        override fun openBluetooth(device: BluetoothDevice, callback: (RouterMidiDevice?) -> Unit) =
+            error("USB fixture")
+    }
+
+    private class Device(override val id: Int) : RouterMidiDevice {
+        override val name = "USB $id"
+        override val txPorts = listOf(0)
+        override val rxPorts = listOf(0)
+        val txOpens = AtomicInteger()
+        val rxOpens = AtomicInteger()
+        val txCloses = AtomicInteger()
+        val rxCloses = AtomicInteger()
+        val deviceCloses = AtomicInteger()
+        val sent = LinkedBlockingQueue<List<Int>>()
+        var failDeviceClose = false
+        var receiver: MidiReceiver? = null
+        var onTxOpen: () -> Unit = {}
+        var onRxClose: () -> Unit = {}
+
+        override fun openTx(number: Int): OutputPort {
+            check(number == 0)
+            txOpens.incrementAndGet()
+            onTxOpen()
+            return object : OutputPort {
+                override fun send(bytes: ByteArray) { sent.add(bytes.map { it.toInt() and 255 }) }
+                override fun close() { txCloses.incrementAndGet() }
+            }
+        }
+
+        override fun openRx(number: Int): RouterRxPort {
+            check(number == 0)
+            rxOpens.incrementAndGet()
+            return object : RouterRxPort {
+                override fun connect(receiver: MidiReceiver) { this@Device.receiver = receiver }
+                override fun close() {
+                    rxCloses.incrementAndGet()
+                    onRxClose()
+                }
+            }
+        }
+
+        override fun close() {
+            deviceCloses.incrementAndGet()
+            if (failDeviceClose) throw IOException("Injected device close failure")
+        }
+    }
+}
