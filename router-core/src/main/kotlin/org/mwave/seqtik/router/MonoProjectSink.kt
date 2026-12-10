@@ -32,6 +32,7 @@ class MonoProjectSink(
         private set
     var restored: Long = 0
         private set
+    val blockedRoutes: Int get() = states.values.count { it.failed }
 
     init {
         require(targets.size == states.size && targets.size <= 8)
