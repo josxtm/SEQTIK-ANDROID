@@ -35,7 +35,10 @@ data class RouterRow(
     val view: RouteView?,
     val input: String,
     val mono: Boolean = false,
+    val role: RouteRole = RouteRole.UNKNOWN,
 )
+
+data class RouteConfirmation(val id: Long, val summary: List<String>, val warnings: List<String>)
 
 data class RouterState(
     val devices: List<DeviceChoice> = emptyList(),
@@ -48,6 +51,7 @@ data class RouterState(
     val projectBusy: Boolean = false,
     val projectReady: Boolean = false,
     val projectStatus: String = "Diagnóstico C4",
+    val routeConfirmation: RouteConfirmation? = null,
 )
 
 @SuppressLint("MissingPermission") // Checked at BLE entry; revocation handled as a session failure.
@@ -92,6 +96,14 @@ class RouterController internal constructor(
     private var preparedProject: StoppedProjectBridge.Prepared? = null
     private var monoSink: MonoProjectSink? = null
     private var projectStatus = "Diagnóstico C4"
+    private var pendingRoute: RouteProposal? = null
+    private var authorizedRoute: RouteProposal? = null
+    private var lastAssignments = emptyList<RouteAssignment>()
+
+    private data class RouteProposal(
+        val id: Long, val source: EditorDraft, val settings: List<HeadSettings>,
+        val previous: List<RouteAssignment>, val profiles: List<RouteProfile>, val report: RouteReport,
+    )
 
     private class Session(val id: String, val key: String, val requestedId: Int?) {
         var generation = 0L
@@ -101,6 +113,7 @@ class RouterController internal constructor(
         var label = id
         var channel = 1
         var mono = false
+        var profile: RouteProfile? = null
         var tx: Int? = null
         var binding = false
         @Volatile var closing = false
@@ -192,6 +205,7 @@ class RouterController internal constructor(
                             if (s.closeUncertain) "CLOSE_UNCERTAIN · plaza retenida"
                             else s.rx?.parser?.reason ?: "RX desactivado",
                             s.mono,
+                            s.profile?.role ?: RouteRole.UNKNOWN,
                         )
                     },
                 scanning = scan != null,
@@ -200,6 +214,12 @@ class RouterController internal constructor(
                 projectBusy = projectBusy,
                 projectReady = preparedProject != null,
                 projectStatus = projectStatus,
+                routeConfirmation = pendingRoute?.let { p ->
+                    RouteConfirmation(p.id, p.report.assignments.map { a ->
+                        "${a.head} → ${sessions[a.route]?.label ?: a.route} · ch${a.channel}"
+                    } + "${p.source.notes.size} notas · ${p.source.bars} compás(es)",
+                        p.report.issues.map(::describeIssue))
+                },
                 events =
                     log.toList() +
                         router.traces().takeLast(12).map {
@@ -600,6 +620,17 @@ class RouterController internal constructor(
         s.channel = value.coerceIn(1, 16)
     }
 
+    fun setRole(id: String, role: RouteRole) = post {
+        val s = sessions[id] ?: return@post
+        if (!active || projectBusy || s.closing || s.manualChannel != null ||
+            (engine?.snapshot()?.state ?: TransportState.STOPPED) != TransportState.STOPPED) return@post
+        val v = projectRoutes().singleOrNull { it.route == id && it.connected } ?: return@post
+        if (v.queued != 0 || v.inFlight || v.pendingCleanup != 0 || v.possible.isNotEmpty()) return@post
+        invalidateProject("Perfil declarado cambiado")
+        s.profile = RouteProfile(v.route, v.session, v.generation, role, setOf(s.channel), s.mono)
+        status("Perfil declarado: ${role.name}; no verificado físicamente")
+    }
+
     fun setMono(id: String, enabled: Boolean) = post {
         val s = sessions[id] ?: return@post
         if (!active || s.closing || s.opening || s.binding || s.closeUncertain || s.tx == null) return@post
@@ -690,6 +721,8 @@ class RouterController internal constructor(
     private fun invalidateProject(reason: String) {
         projectRevision++
         preparedProject = null
+        pendingRoute = null
+        authorizedRoute = null
         monoSink?.retire()
         monoSink = null
         if (!projectMode) return
@@ -702,14 +735,40 @@ class RouterController internal constructor(
         }
     }
 
-    private fun projectRoutes(): List<RouteView> = router.snapshot().mapNotNull { view ->
-        val s = sessions[view.route] ?: return@mapNotNull null
-        if (s.closing || s.opening || s.binding || s.closeUncertain || s.tx == null ||
-            s.manualChannel != null) return@mapNotNull null
-        view.copy(armed = view.armed.intersect(setOf(s.channel)))
+    private fun projectRoutes(): List<RouteView> = router.snapshot().map { view ->
+        val s = sessions[view.route]
+        // Keep aliases in the snapshot even when not selectable.
+        if (s == null || s.closing || s.opening || s.binding || s.closeUncertain || s.tx == null ||
+            s.manualChannel != null) view.copy(connected = false, armed = emptySet())
+        else view.copy(armed = view.armed.intersect(setOf(s.channel)))
     }
 
-    /** Snapshot on the caller, compile on a single worker, commit on the musical owner. */
+    private fun profilesFor(settings: List<HeadSettings>): List<RouteProfile> =
+        settings.map { it.route }.distinct().sorted().mapNotNull { id ->
+            val s = sessions[id] ?: return@mapNotNull null
+            s.profile?.copy(monoEnabled = s.mono)
+        }
+
+    private fun describeIssue(issue: RouteIssue): String =
+        "${issue.heads.joinToString(",")} · ${when (issue.code) {
+            RouteIssueCode.UNKNOWN_CAPACITY -> "Capacidad del instrumento no verificada"
+            RouteIssueCode.SHARED_CHANNEL -> "Canal compartido"
+            RouteIssueCode.ASSIGNMENT_CHANGED -> "Asignación modificada"
+            RouteIssueCode.MONO_REQUIRED -> "Activa MONO para TD-3"
+            RouteIssueCode.CONTROL_ONLY -> "Destino reservado a control"
+            RouteIssueCode.PROFILE_STALE -> "Perfil caducado: vuelve a declararlo"
+            else -> issue.code.name
+        }}"
+
+    private fun recheck(p: RouteProposal): Boolean {
+        if (p.id != projectRevision) return false
+        val profiles = profilesFor(p.settings)
+        if (profiles != p.profiles) return false
+        val report = SmartRoute.inspect(p.settings, projectRoutes(), profiles, p.previous)
+        return !report.blocked && report == p.report
+    }
+
+    /** Snapshot on caller; all approval and route checks belong to Handler owner. */
     fun applyProject(draft: EditorDraft, heads: List<HeadSettings>) {
         val source = draft.copy(notes = draft.notes.toList())
         val settings = heads.toList()
@@ -720,10 +779,47 @@ class RouterController internal constructor(
                 projectStatus = "Aplicar requiere STOPPED y compilador libre"
                 return@post
             }
-            // Invalidate any previous ready project, including when the new one is rejected.
             projectMode = true
             invalidateProject("Nueva solicitud")
-            val revision = projectRevision
+            val profiles = profilesFor(settings)
+            val previous = lastAssignments.toList()
+            val report = SmartRoute.inspect(settings, projectRoutes(), profiles, previous)
+            if (report.blocked) {
+                projectStatus = "SMART ROUTE bloqueado · " + report.issues.filter { it.severity == RouteSeverity.BLOCK }.joinToString("; ", transform = ::describeIssue)
+                return@post
+            }
+            val proposal = RouteProposal(projectRevision, source, settings, previous, profiles, report)
+            if (report.confirmationRequired) {
+                pendingRoute = proposal
+                projectStatus = "SMART ROUTE · confirmación necesaria"
+            } else startCompilation(proposal)
+        }
+    }
+
+    fun confirmRoute(id: Long) = post {
+        val p = pendingRoute ?: return@post
+        if (p.id != id) return@post
+        pendingRoute = null
+        if (!active || projectBusy || (engine?.snapshot()?.state ?: TransportState.STOPPED) != TransportState.STOPPED ||
+            !recheck(p)) {
+            invalidateProject("Confirmación caducada")
+            return@post
+        }
+        startCompilation(p)
+    }
+
+    fun cancelRoute(id: Long) = post {
+        if (pendingRoute?.id == id) invalidateProject("Confirmación cancelada")
+    }
+
+    private fun startCompilation(proposal: RouteProposal) {
+            if (!recheck(proposal)) {
+                invalidateProject("Propuesta caducada")
+                return
+            }
+            val source = proposal.source
+            val settings = proposal.settings
+            val revision = proposal.id
             val routes = projectRoutes()
             val selectedMono = settings.map { it.route }.toSet()
             val targets = routes.filter { it.route in selectedMono && sessions[it.route]?.mono == true }.mapNotNull { v ->
@@ -744,6 +840,10 @@ class RouterController internal constructor(
                             projectStatus = "Solicitud caducada; aplica de nuevo"
                             return@post
                         }
+                        if (!recheck(proposal)) {
+                            invalidateProject("Rutas cambiadas durante compilación")
+                            return@post
+                        }
                         when (result) {
                             is StoppedProjectBridge.Preparation.Rejected -> {
                                 projectStatus = "${result.reason} · omitidas ${result.omissions.size}"
@@ -757,6 +857,8 @@ class RouterController internal constructor(
                                         engine = candidate
                                         monoSink = adapter
                                         preparedProject = result.value
+                                        authorizedRoute = proposal
+                                        lastAssignments = proposal.report.assignments.toList()
                                         projectStatus = "Proyecto aplicado · omitidas ${applied.omissions.size} · Play explícito"
                                     }
                                 }
@@ -768,7 +870,6 @@ class RouterController internal constructor(
                 projectBusy = false
                 projectStatus = "Compilador no disponible; sin proyecto aplicado"
             }
-        }
     }
 
     fun useDiagnostic() = post {
@@ -792,6 +893,11 @@ class RouterController internal constructor(
                 val current = engine
                 if (projectBusy || prepared == null || current == null) {
                     invalidateProject("Play rechazado: falta proyecto válido")
+                    return
+                }
+                val authorization = authorizedRoute
+                if (authorization == null || !recheck(authorization)) {
+                    invalidateProject("SMART ROUTE · autorización caducada")
                     return
                 }
                 val rejection = StoppedProjectBridge.checkRoutes(prepared, projectRoutes(), projectRevision)
