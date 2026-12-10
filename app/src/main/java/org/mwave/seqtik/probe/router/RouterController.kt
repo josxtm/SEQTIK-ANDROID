@@ -69,7 +69,7 @@ class RouterController(private val context: Context) : AutoCloseable {
     private var request = 0L
     private var lastPublish = 0L
 
-    private class Session(val id: String, val key: String) {
+    private class Session(val id: String, val key: String, val requestedId: Int?) {
         var generation = 0L
         var opening = true
         var rxRecovering = false
@@ -141,7 +141,7 @@ class RouterController(private val context: Context) : AutoCloseable {
         io.execute {
             val clean = runCatching { closeSessionResources(s, tx) }.isSuccess
             handler.post {
-                if (clean && !s.closeUncertain) sessions.remove(s.id)
+                if (!OpeningGuard.retainAfterDiscard(clean, s.closeUncertain)) sessions.remove(s.id)
                 else quarantine(s)
                 publish()
             }
@@ -243,7 +243,7 @@ class RouterController(private val context: Context) : AutoCloseable {
 
             override fun onDeviceRemoved(info: MidiDeviceInfo) = post {
                 sessions.values
-                    .filter { it.device?.info?.id == info.id }
+                    .filter { OpeningGuard.matchesRemoval(it.requestedId, it.device?.info?.id, info.id) }
                     .toList()
                     .forEach { s ->
                         router.lost(s.id)
@@ -362,20 +362,36 @@ class RouterController(private val context: Context) : AutoCloseable {
         val info = devices[key]
         val peripheral = ble[key]
         if (info == null && peripheral == null) return@post
-        if (info != null && sessions.values.any { it.device?.info?.id == info.id }) {
+        if (info != null && sessions.values.any { OpeningGuard.matchesRemoval(it.requestedId, it.device?.info?.id, info.id) }) {
             status("Identidad del dispositivo ya reservada; no abrir sustituto")
             return@post
         }
-        val s = Session("R${++serial}", key)
+        val s = Session("R${++serial}", key, info?.id)
         sessions[s.id] = s
         val token = ++s.generation
         val listener =
             MidiManager.OnDeviceOpenedListener { opened ->
                 handler.post {
-                    if (disposed.get() || !active || s.closing || s.generation != token) {
+                    // Re-enumerate on the owner executor; the cached list may precede removal.
+                    // A BLE direct open may not yet be enumerated, unlike a requested USB ID.
+                    val returnedId = opened?.info?.id
+                    val requestedPresent =
+                        if (s.requestedId == null) true
+                        else runCatching {
+                            inventory()
+                            devices.values.any { it.id == s.requestedId }
+                        }.getOrDefault(false)
+                    val accepted = OpeningGuard.canAccept(
+                        s.requestedId, returnedId, token, s.generation,
+                        active && !disposed.get(), s.closing, requestedPresent,
+                        s.requestedId == null || requestedPresent,
+                    )
+                    if (!accepted) {
                         s.opening = false
                         s.device = opened
                         closeUnattached(s)
+                        status("Apertura descartada; cierre pendiente de confirmar")
+                        publish()
                         return@post
                     }
                     s.opening = false
@@ -384,7 +400,7 @@ class RouterController(private val context: Context) : AutoCloseable {
                         status("No se pudo abrir el dispositivo")
                     } else if (
                         sessions.values.any {
-                            it !== s && it.device?.info?.id == opened.info.id
+                            it !== s && OpeningGuard.matchesRemoval(it.requestedId, it.device?.info?.id, opened.info.id)
                         }
                     ) {
                         s.device = opened
@@ -422,7 +438,7 @@ class RouterController(private val context: Context) : AutoCloseable {
     fun bind(id: String, number: Int) = post {
         val s = sessions[id] ?: return@post
         val device = s.device ?: return@post
-        if (!active || s.closing || s.tx != null || s.binding) return@post
+        if (!active || s.closing || s.opening || s.closeUncertain || s.tx != null || s.binding) return@post
         s.binding = true
         val token = s.generation
         io.execute {
@@ -478,7 +494,7 @@ class RouterController(private val context: Context) : AutoCloseable {
     fun monitor(id: String, number: Int) = post {
         val s = sessions[id] ?: return@post
         val device = s.device ?: return@post
-        if (!active || s.closing || s.rx != null) return@post
+        if (!active || s.closing || s.opening || s.closeUncertain || s.rx != null) return@post
         val parser =
             MidiInput(
                 onNote = { note ->
