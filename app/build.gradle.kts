@@ -11,8 +11,8 @@ android {
         applicationId = "org.mwave.seqtik.probe"
         minSdk = 31
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0-f01"
+        versionCode = 3
+        versionName = "0.3.0-f03"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     buildFeatures { compose = true }
@@ -24,6 +24,8 @@ android {
 }
 dependencies {
     implementation(project(":probe-core"))
+    implementation(project(":tik-core"))
+    implementation(project(":router-core"))
     implementation(platform("androidx.compose:compose-bom:2025.04.01"))
     implementation("androidx.activity:activity-compose:1.10.1")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")

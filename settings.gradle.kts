@@ -4,4 +4,4 @@ dependencyResolutionManagement {
     repositories { google(); mavenCentral() }
 }
 rootProject.name = "SEQTIK"
-include(":app", ":probe-core")
+include(":app", ":probe-core", ":tik-core", ":router-core")

@@ -72,6 +72,7 @@ data class PlannedEvent(
     val generationId: Long,
     val sequence: Long,
     val dispatchedAtNs: Long,
+    val reconstructed: Boolean = false,
 )
 
 data class Diagnostic(val atNs: Long, val code: String, val detail: String)
@@ -200,4 +201,22 @@ internal fun Project.checkedCopy(): Project {
         require(expanded <= 100_000) { "Expanded model limit" }
     }
     return Project(copied, heads.map { it.copy() })
+}
+
+/** Nonblocking logical admission, explicitly separate from physical delivery. */
+fun interface IntentSink {
+    fun submit(event: PlannedEvent): Admission
+}
+
+sealed interface Admission {
+    val recordId: Long
+    val routeEpoch: Long
+
+    data class Recorded(override val recordId: Long, override val routeEpoch: Long) : Admission
+
+    data class RouteRejected(
+        override val recordId: Long,
+        override val routeEpoch: Long,
+        val reason: String,
+    ) : Admission
 }
