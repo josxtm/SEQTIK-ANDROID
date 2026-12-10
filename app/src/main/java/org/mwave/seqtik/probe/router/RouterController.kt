@@ -216,7 +216,7 @@ class RouterController internal constructor(
                     router.watchdog()
                     engine?.process(emptyList())
                     if (projectMode && engine?.snapshot()?.state == TransportState.PLAYING) {
-                        monoSink?.let { projectStatus = "Proyecto en reproducción · MONO: ${it.suppressed} desplazadas / ${it.restored} recuperadas" }
+                        monoSink?.let { projectStatus = "MONO: ${it.suppressed} desplazadas / ${it.restored} recuperadas · ${it.blockedRoutes} rutas bloqueadas" }
                     }
                     if (projectMode && engine?.snapshot()?.state == TransportState.FAULT)
                         invalidateProject("Fallo TIK; aplica de nuevo tras recuperar las rutas")
