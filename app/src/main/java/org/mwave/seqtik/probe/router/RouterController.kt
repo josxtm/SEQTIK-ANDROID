@@ -78,8 +78,10 @@ class RouterController(private val context: Context) : AutoCloseable {
         var channel = 1
         var tx: Int? = null
         var binding = false
-        var closing = false
-        var rx: Rx? = null
+        @Volatile var closing = false
+        @Volatile var closeUncertain = false
+        val resources = Any()
+        @Volatile var rx: Rx? = null
         var manualChannel: Int? = null
     }
 
@@ -116,6 +118,54 @@ class RouterController(private val context: Context) : AutoCloseable {
         if (device != null) io.execute { runCatching { device.close() } }
     }
 
+    // Close all resources even when one fails. Any failed close is sticky for this identity.
+    // These functions run only on I/O workers, never on the musical coordinator.
+    private fun closeResources(vararg resources: AutoCloseable?) {
+        var failure: Exception? = null
+        resources.forEach { resource ->
+            try {
+                resource?.close()
+            } catch (e: Exception) {
+                val previous = failure
+                if (previous == null) failure = e
+                else if (previous !== e) previous.addSuppressed(e)
+            }
+        }
+        failure?.let { throw it }
+    }
+
+    private fun closeSessionResources(s: Session, tx: AutoCloseable? = null) =
+        synchronized(s.resources) {
+            val rx = s.rx?.port
+            s.rx?.port = null
+            try {
+                closeResources(tx, rx, s.device)
+            } catch (e: Exception) {
+                s.closeUncertain = true
+                throw e
+            }
+            if (s.closeUncertain) throw java.io.IOException("Earlier close remains uncertain")
+        }
+
+    private fun quarantine(s: Session) {
+        s.closeUncertain = true
+        s.closing = true
+        status("${s.id}: cierre incierto; identidad y plaza retenidas")
+    }
+
+    private fun closeUnattached(s: Session, tx: AutoCloseable? = null) {
+        s.closing = true
+        s.rx?.parser?.invalidate("CLOSED")
+        io.execute {
+            val clean = runCatching { closeSessionResources(s, tx) }.isSuccess
+            handler.post {
+                if (clean && !s.closeUncertain) sessions.remove(s.id)
+                else quarantine(s)
+                publish()
+            }
+        }
+    }
+
     private fun publish() {
         val views = router.snapshot().associateBy { it.route }
         mutable.value =
@@ -136,7 +186,8 @@ class RouterController(private val context: Context) : AutoCloseable {
                             s.tx,
                             s.rx?.number,
                             views[s.id],
-                            s.rx?.parser?.reason ?: "RX desactivado",
+                            if (s.closeUncertain) "CLOSE_UNCERTAIN · plaza retenida"
+                            else s.rx?.parser?.reason ?: "RX desactivado",
                         )
                     },
                 scanning = scan != null,
@@ -339,13 +390,8 @@ class RouterController(private val context: Context) : AutoCloseable {
                     handler.post {
                         if (disposed.get() || !active || s.closing || s.generation != token) {
                             s.opening = false
-                            io.execute {
-                                runCatching { opened?.close() }
-                                handler.post {
-                                    sessions.remove(s.id)
-                                    publish()
-                                }
-                            }
+                            s.device = opened
+                            closeUnattached(s)
                             return@post
                         }
                         s.opening = false
@@ -357,8 +403,8 @@ class RouterController(private val context: Context) : AutoCloseable {
                                 it !== s && it.device?.info?.id == opened.info.id
                             }
                         ) {
-                            release(opened)
-                            sessions.remove(s.id)
+                            s.device = opened
+                            closeUnattached(s)
                             status("Dispositivo ya abierto; usa su ruta existente")
                         } else {
                             s.device = opened
@@ -396,18 +442,13 @@ class RouterController(private val context: Context) : AutoCloseable {
         s.binding = true
         val token = s.generation
         io.execute {
-            val port = runCatching { device.openInputPort(number) }.getOrNull()
+            val port = synchronized(s.resources) {
+                if (s.closing) null else runCatching { device.openInputPort(number) }.getOrNull()
+            }
             handler.post {
                 s.binding = false
                 if (disposed.get() || !active || s.closing || token != s.generation) {
-                    io.execute {
-                        runCatching { port?.close() }
-                        runCatching { device.close() }
-                        handler.post {
-                            sessions.remove(s.id)
-                            publish()
-                        }
-                    }
+                    closeUnattached(s, port)
                     return@post
                 }
                 if (port == null) {
@@ -423,12 +464,13 @@ class RouterController(private val context: Context) : AutoCloseable {
                             override fun send(bytes: ByteArray) = port.send(bytes, 0, bytes.size)
 
                             override fun close() {
-                                try {
-                                    port.close()
-                                } finally {
-                                    runCatching { s.rx?.port?.close() }
-                                    runCatching { device.close() }
-                                }
+                                closeSessionResources(s, port)
+                            }
+                        },
+                        onCloseUncertain = {
+                            handler.post {
+                                quarantine(s)
+                                publish()
                             }
                         },
                         onClosed = {
@@ -441,7 +483,7 @@ class RouterController(private val context: Context) : AutoCloseable {
                     s.tx = number
                     status("TX READY_DISARMED; elige canal y Rearmar")
                 } catch (_: Exception) {
-                    io.execute { runCatching { port.close() } }
+                    closeUnattached(s, port)
                     status("No se puede duplicar/sustituir el puerto ni superar su límite")
                 }
                 publish()
@@ -466,11 +508,13 @@ class RouterController(private val context: Context) : AutoCloseable {
         rx.token = parser.recover()
         val generation = s.generation
         io.execute {
-            val output = runCatching { device.openOutputPort(number) }.getOrNull()
-            rx.port = output
             val token = rx.token
-            runCatching {
-                    output?.connect(
+            val output = synchronized(s.resources) {
+                if (s.closing) null else {
+                    val opened = runCatching { device.openOutputPort(number) }.getOrNull()
+                    rx.port = opened
+                    runCatching {
+                    opened?.connect(
                         object : MidiReceiver() {
                             override fun onSend(
                                 msg: ByteArray,
@@ -491,11 +535,14 @@ class RouterController(private val context: Context) : AutoCloseable {
                         }
                     )
                 }
-                .onFailure { parser.invalidate("RX_CONNECT_FAILED") }
+                    .onFailure { parser.invalidate("RX_CONNECT_FAILED") }
+                    opened
+                }
+            }
             handler.post {
                 if (disposed.get() || s.closing || s.generation != generation) {
                     parser.invalidate("CLOSED")
-                    io.execute { runCatching { output?.close() } }
+                    if (s.closeUncertain) quarantine(s)
                 } else if (output == null) {
                     parser.invalidate("RX_OPEN_FAILED")
                     s.rx = null
@@ -514,11 +561,24 @@ class RouterController(private val context: Context) : AutoCloseable {
         s.rxRecovering = true
         rx.parser.invalidate("REOPENING")
         io.execute {
-            runCatching { rx.port?.close() }
+            val clean = synchronized(s.resources) {
+                if (s.closing) true else {
+                    val port = rx.port
+                    rx.port = null
+                    runCatching { closeResources(port) }.isSuccess.also {
+                        if (!it) s.closeUncertain = true
+                    }
+                }
+            }
             post {
                 s.rxRecovering = false
-                if (s.rx === rx) s.rx = null
-                if (!s.closing) monitor(id, rx.number)
+                if (!clean) {
+                    closeSession(s)
+                    quarantine(s)
+                } else if (!s.closing) {
+                    if (s.rx === rx) s.rx = null
+                    monitor(id, rx.number)
+                }
             }
         }
     }
@@ -627,16 +687,7 @@ class RouterController(private val context: Context) : AutoCloseable {
         s.generation++
         s.rx?.parser?.invalidate("CLOSED")
         if (s.tx != null) router.detach(s.id)
-        else if (!s.binding && !s.opening) {
-            io.execute {
-                runCatching { s.rx?.port?.close() }
-                runCatching { s.device?.close() }
-                handler.post {
-                    sessions.remove(s.id)
-                    publish()
-                }
-            }
-        }
+        else if (!s.binding && !s.opening) closeUnattached(s)
         status("Cerrando al terminar I/O; cualquier incertidumbre conserva la cuarentena")
     }
 
