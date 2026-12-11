@@ -13,6 +13,8 @@ jobs:
   build:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    outputs:
+      utp_cache_key: ${{ steps.utp-key.outputs.key }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -21,6 +23,17 @@ jobs:
         with:
           distribution: temurin
           java-version: '21.0.7+6.0.LTS'
+      - name: Compute immutable UTP cache key from tracked inputs
+        id: utp-key
+        shell: bash
+        run: |
+          set -euo pipefail
+          inputs="$(git ls-files --stage -- '*.gradle' '*.gradle.kts' 'gradle.properties' '*/gradle.properties' 'gradle/**' 'versions.properties' '*/versions.properties' 'buildSrc/**' '.github/workflows/router.yml')"
+          test -n "$inputs"
+          digest="$(printf '%s\n' "$inputs" | sha256sum | cut -d ' ' -f 1)"
+          key="seqtik-utp-v2-${RUNNER_OS}-${RUNNER_ARCH}-$digest"
+          printf 'key=%s\n' "$key" >> "$GITHUB_OUTPUT"
+          printf 'UTP_CACHE_KEY=%s\n' "$key"
       - name: Restore Gradle cache (including previous build cache)
         id: gradle-cache
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
@@ -28,8 +41,9 @@ jobs:
           path: |
             /home/runner/.gradle/caches
             /home/runner/.gradle/wrapper
-          key: seqtik-utp-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties', '**/gradle.properties', '**/versions.properties', 'gradle/*.versions.toml', '.github/workflows/router.yml') }}
+          key: ${{ steps.utp-key.outputs.key }}
           restore-keys: |
+            seqtik-utp-v1-Linux-X64-ad72c16ac123d8b5b75f3bb107fb24a60610e59098a4f6a72a6d5e636b7e5b75
             setup-java-Linux-x64-gradle-699e8b9dc3ae80b3cd2e762c6cf160af93347c1ccbdaa556ece6e44aa44adb7f
       - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407
         with:
@@ -84,7 +98,7 @@ jobs:
           path: |
             /home/runner/.gradle/caches
             /home/runner/.gradle/wrapper
-          key: seqtik-utp-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties', '**/gradle.properties', '**/versions.properties', 'gradle/*.versions.toml', '.github/workflows/router.yml') }}
+          key: ${{ steps.utp-key.outputs.key }}
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
@@ -127,7 +141,7 @@ jobs:
           path: |
             /home/runner/.gradle/caches
             /home/runner/.gradle/wrapper
-          key: seqtik-utp-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties', '**/gradle.properties', '**/versions.properties', 'gradle/*.versions.toml', '.github/workflows/router.yml') }}
+          key: ${{ needs.build.outputs.utp_cache_key }}
           fail-on-cache-miss: true
       - name: Enable KVM
         run: |
