@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material3.*
@@ -75,7 +76,7 @@ fun ProjectPanel(
     }
 
     Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("MULTIHEAD · ${active.size}/4", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                 TextButton(onClick = { help = true }) { Text("ⓘ") }
@@ -97,8 +98,13 @@ fun ProjectPanel(
                             ready(h) -> "Preparado"
                             else -> "Sin preparar"
                         }
+                        val statusColor = when {
+                            !activeNow -> MaterialTheme.colorScheme.onSurfaceVariant
+                            ready(h) -> MaterialTheme.colorScheme.primary
+                            else -> MaterialTheme.colorScheme.secondary
+                        }
                         Surface(
-                            modifier = Modifier.width(tileWidth).heightIn(min = 88.dp)
+                            modifier = Modifier.width(tileWidth).heightIn(min = 80.dp)
                                 .testTag("head-${h.id}")
                                 .selectable(selected = selection, onClick = { selectHead(i) }, role = Role.Tab)
                                 .semantics { stateDescription = summary },
@@ -106,17 +112,17 @@ fun ProjectPanel(
                             color = if (selection) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.surface,
                             border = BorderStroke(if (selection) 2.dp else 1.dp, headColors[i]),
                         ) {
-                            Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Column(Modifier.padding(6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text(h.id, color = headColors[i], style = MaterialTheme.typography.titleLarge)
+                                    Text(h.id, color = headColors[i], style = MaterialTheme.typography.titleMedium)
                                     Spacer(Modifier.weight(1f))
-                                    Text(if (activeNow) "●" else "○", color = headColors[i])
+                                    Text(if (activeNow) "●" else "○", color = statusColor, modifier = Modifier.clearAndSetSemantics { })
                                 }
                                 Text(destination?.routeLabel ?: "Sin destino", maxLines = 1,
                                     overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelMedium)
                                 Text("${rateLabels[Multihead.alphaRates.indexOf(h.rate)]}×  ${directionSymbol(h.direction)}",
                                     style = MaterialTheme.typography.bodyMedium)
-                                Text(summary, style = MaterialTheme.typography.labelSmall,
+                                Text(summary, color = statusColor, style = MaterialTheme.typography.labelSmall,
                                     modifier = Modifier.testTag("head-state-${h.id}"))
                             }
                         }
