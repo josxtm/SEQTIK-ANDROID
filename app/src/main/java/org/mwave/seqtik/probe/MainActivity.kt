@@ -21,6 +21,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.DefaultLifecycleObserver
@@ -105,7 +107,7 @@ class MainActivity : ComponentActivity() {
             val editor: EditorViewModel = viewModel()
             val files: ProjectFilesViewModel = viewModel()
             var filesOpen by rememberSaveable { mutableStateOf(false) }
-            var editorMode by rememberSaveable { mutableStateOf(false) }
+            var editorMode by rememberSaveable { mutableStateOf(true) }
             BackHandler(enabled = editorMode) { editorMode = false }
             val state by model.midi.state.collectAsStateWithLifecycle()
             val routerState by model.router.state.collectAsStateWithLifecycle()
@@ -130,6 +132,36 @@ class MainActivity : ComponentActivity() {
                     contentColor = MaterialTheme.colorScheme.onBackground,
                 ) {
                 Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        FilterChip(selected = editorMode && !model.switching, enabled = !model.switching,
+                            onClick = {
+                                if (!editorMode) {
+                                    if (model.routerMode) model.router.stop()
+                                    editorMode = true
+                                }
+                            }, label = { Text("▦ Editor") }, modifier = Modifier.testTag("nav-editor"))
+                        FilterChip(selected = !editorMode && model.routerMode, enabled = !model.switching,
+                            onClick = {
+                                if (!model.routerMode) model.switchMode()
+                                editorMode = false
+                            }, label = { Text("↔ Conexiones") }, modifier = Modifier.testTag("nav-connections"))
+                        FilterChip(selected = !editorMode && !model.routerMode && !model.switching,
+                            enabled = !model.switching && (!model.routerMode || routerState.rows.isEmpty()),
+                            onClick = {
+                                if (model.routerMode) model.switchMode()
+                                editorMode = false
+                            }, label = { Text("⌁ Diagnóstico") }, modifier = Modifier.testTag("nav-diagnostic"))
+                        if (model.routerMode && !model.switching && !editorMode) {
+                            TextButton(onClick = { filesOpen = true }, modifier = Modifier.testTag("nav-projects")) {
+                                Text("▤ Proyectos")
+                            }
+                        }
+                    }
+                    if (model.switching) Text("Cerrando diagnóstico…", style = MaterialTheme.typography.labelSmall)
+                    else if (!editorMode && model.routerMode && routerState.rows.isNotEmpty())
+                        Text("Cierra las rutas para volver al diagnóstico.", style = MaterialTheme.typography.labelSmall,
+                            modifier = Modifier.padding(horizontal = 8.dp))
                     if (editorMode && !model.switching) {
                         PianoRollScreen(
                             editor,
@@ -138,29 +170,6 @@ class MainActivity : ComponentActivity() {
                             { if (model.routerMode) model.router.panicAll() else model.midi.panic() },
                         )
                     } else {
-                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
-                    if (!model.switching) {
-                        TextButton(onClick = {
-                            // Editing is offline. Revoke the loaded snapshot before entering.
-                            if (model.routerMode) model.router.stop()
-                            editorMode = true
-                        }) { Text("Abrir Piano roll F04") }
-                    }
-                    TextButton(
-                        onClick = model::switchMode,
-                        enabled =
-                            !model.switching && (!model.routerMode || routerState.rows.isEmpty()),
-                    ) {
-                        Text(
-                            if (model.switching) "Cerrando Probe…"
-                            else if (model.routerMode) "Volver a MIDI Probe (cerrar rutas primero)"
-                            else "Abrir Router F03"
-                        )
-                    }
-                    if (model.routerMode && !model.switching) {
-                        TextButton(onClick = { filesOpen = true }) { Text("Proyecto JSON local") }
-                    }
-                    }
                     if (model.routerMode && !model.switching) {
                         ShellTransport(routerState, model.router::play, model.router::pause,
                             model.router::stop, model.router::panicAll)
