@@ -57,6 +57,7 @@ jobs:
             app/build/outputs/apk/androidTest/
           retention-days: 30
   emulator:
+    needs: build
     strategy:
       fail-fast: false
       matrix:
