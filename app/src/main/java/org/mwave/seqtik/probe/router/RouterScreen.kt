@@ -38,17 +38,11 @@ fun RouterScreen(
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
-                "Router F03",
+                "Conexiones MIDI",
                 style = MaterialTheme.typography.headlineSmall,
                 modifier = Modifier.weight(1f),
             )
-            TextButton(onClick = { help = true }) { Text("Ayuda router") }
-        }
-        Button(
-            onClick = controller::panicAll,
-            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
-        ) {
-            Text("PANIC GLOBAL · todas las rutas")
+            TextButton(onClick = { help = true }) { Text("Ayuda ⓘ") }
         }
         Text(state.status, style = MaterialTheme.typography.bodySmall)
         LazyColumn(
@@ -59,7 +53,7 @@ fun RouterScreen(
                 Card {
                     Column(Modifier.padding(12.dp)) {
                         Text(
-                            "TIK · ${state.transport}",
+                            "Reproducción",
                             style = MaterialTheme.typography.titleMedium,
                         )
                         Text(
@@ -67,14 +61,6 @@ fun RouterScreen(
                             else "Diagnóstico C4 · 120 BPM · TX conectados al pulsar Play.",
                             style = MaterialTheme.typography.bodySmall,
                         )
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Button(
-                                onClick = controller::play,
-                                enabled = !state.projectBusy && state.routeConfirmation == null && (!state.projectMode || state.projectReady),
-                            ) { Text("Play") }
-                            OutlinedButton(onClick = controller::pause) { Text("Pause") }
-                            OutlinedButton(onClick = controller::stop) { Text("Stop") }
-                        }
                         Text(
                             if (state.projectMode) "Stop/Pause liberan TIK y requieren aplicar de nuevo."
                             else "Pause/Stop liberan solo TIK. Play no rearma tras PANIC o pérdida.",
@@ -269,7 +255,7 @@ fun RouterScreen(
     if (help)
         AlertDialog(
             onDismissRequest = { help = false },
-            title = { Text("Ayuda router F03") },
+            title = { Text("Ayuda conexiones MIDI") },
             text = {
                 Text(
                     "1. Añade USB/BLE y selecciona TX. El destino abre desarmado.\n2. Elige canal y pulsa Rearmar. C4 On/Off son independientes de TIK.\n3. En modo diagnóstico, Play activa C4. En modo proyecto, aplica primero el borrador y los cabezales; Play es explícito. Stop/Pause del proyecto requieren reaplicar.\n4. PANIC local afecta al canal del puerto; GLOBAL a todos. Rearmar solo admite ataques nuevos.\n5. RX observa notas sin eco. Overflow/SysEx excesivo invalida el parser; Recuperar RX abre una sesión nueva.\n6. Un envío bloqueado queda en cuarentena; no se cancela ni sustituye. Comprueba el instrumento. Al salir se detiene el transporte y se liberan recursos cuando Android retorna. No hay sincronía externa ni pruebas físicas acreditadas."
