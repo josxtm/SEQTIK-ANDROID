@@ -12,6 +12,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -114,7 +117,7 @@ fun ProbeScreen(
                                 "Conecta un instrumento USB o busca BLE-MIDI. Selecciona dispositivo, puerto y canal. C4 envía la nota MIDI 60. El sonido sale del instrumento. Comprueba Note Off y PANIC a volumen bajo. La app cierra la sesión al pasar a segundo plano."
                         }
                     ) {
-                        Text("Ayuda")
+                        Text("Ayuda ⓘ")
                     }
                 }
                 Surface(
@@ -132,11 +135,21 @@ fun ProbeScreen(
                             Modifier.padding(top = 6.dp),
                             style = MaterialTheme.typography.bodyLarge,
                         )
-                        Text(
-                            state.capabilities,
-                            Modifier.padding(top = 8.dp),
-                            style = MaterialTheme.typography.labelSmall,
-                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            val rx = state.receivePort != null
+                            val tx = state.ready
+                            Text(
+                                "↓ RX ${if (rx) "abierto" else "—"}",
+                                color = if (rx) Turquoise else MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MaterialTheme.typography.labelLarge,
+                            )
+                            Text(
+                                "↑ TX ${if (tx) "abierto" else "—"}",
+                                color = if (tx) Turquoise else MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MaterialTheme.typography.labelLarge,
+                            )
+                        }
+                        Text("Canal MIDI · ${state.channel}", style = MaterialTheme.typography.labelLarge)
                     }
                 }
                 if (wide) {
@@ -182,7 +195,7 @@ private fun Panel(title: String, onHelp: () -> Unit, content: @Composable Column
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-                TextButton(onClick = onHelp) { Text("ⓘ Ayuda") }
+                TextButton(onClick = onHelp, modifier = Modifier.semantics { contentDescription = "Ayuda: $title" }) { Text("ⓘ") }
             }
             content()
         }
@@ -210,19 +223,20 @@ private fun ConnectionPanel(
                 onClick = midi::refresh,
                 modifier = Modifier.weight(1f).heightIn(min = 48.dp),
             ) {
-                Text("Actualizar USB")
+                Text("↻ USB")
             }
             Button(
                 onClick = if (state.scanning) midi::cancelScan else onScan,
                 modifier = Modifier.weight(1f).heightIn(min = 48.dp),
             ) {
-                Text(if (state.scanning) "Detener BLE" else "Buscar BLE")
+                Text(if (state.scanning) "■ Detener BLE" else "⌕ Buscar BLE")
             }
         }
         Choice(
             "Dispositivo",
-            state.devices.firstOrNull { it.key == state.selectedKey }?.label ?: "Seleccionar",
-            state.devices.map { it.key to it.label },
+            state.devices.firstOrNull { it.key == state.selectedKey }?.label?.let(::instrumentLabel)
+                ?: "Seleccionar instrumento",
+            state.devices.map { it.key to instrumentLabel(it.label) },
             midi::select,
         )
         if (state.devices.isEmpty())
@@ -231,7 +245,7 @@ private fun ConnectionPanel(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         Choice(
-            "Puerto de envío",
+            "↑ TX · al instrumento",
             state.ports.firstOrNull { it.number == state.selectedPort }?.label
                 ?: "Seleccionar entrada",
             state.ports.map { it.number to it.label },
@@ -239,7 +253,7 @@ private fun ConnectionPanel(
         )
         if (state.receivePorts.isNotEmpty()) {
             Choice(
-                "Monitor de entrada",
+                "↓ RX · desde el instrumento",
                 state.receivePorts.firstOrNull { it.number == state.receivePort }?.label
                     ?: "Desactivado",
                 listOf<Int?>(null).map { it to "Desactivado" } +
@@ -253,6 +267,13 @@ private fun ConnectionPanel(
         }
     }
 }
+
+private fun instrumentLabel(label: String): String =
+    when {
+        label.startsWith("USB ", ignoreCase = true) -> "⎓ $label"
+        label.startsWith("BLE ", ignoreCase = true) -> "◈ $label"
+        else -> "♪ $label"
+    }
 
 @Composable
 private fun <T> Choice(
@@ -356,44 +377,75 @@ private fun NotePanel(state: ProbeState, midi: AndroidMidiController, help: (Str
 
 @Composable
 private fun MonitorPanel(state: ProbeState, midi: AndroidMidiController, help: (String) -> Unit) {
+    var filter by rememberSaveable { mutableStateOf("Todo") }
+    var direction by rememberSaveable { mutableStateOf("RX + TX") }
+    var advanced by rememberSaveable { mutableStateOf(false) }
+    val decoded = remember(state.events) { state.events.map { it to describeProbeEvent(it) } }
+    val rows = remember(decoded, advanced) { groupProbeClock(decoded, advanced) }
+    val visible = remember(rows, filter, direction) {
+        rows.mapNotNull { (event, lines) ->
+            // Safety and link diagnostics stay available regardless of the MIDI filters.
+            val technical = (event.kind != "RX" && event.kind != "TX") ||
+                (event.kind == "RX" && !isProbeHexFragment(event.detail))
+            val selected = lines.filter { technical || filter == "Todo" || it.kind.label == filter }
+            if ((!technical && direction != "RX + TX" && event.kind != direction) || selected.isEmpty())
+                null
+            else event to selected
+        }.asReversed()
+    }
+    val rx = remember(decoded) { decoded.count { (event, _) -> event.kind == "RX" && isProbeHexFragment(event.detail) } }
+    val tx = remember(decoded) { decoded.count { it.first.kind == "TX" } }
     Panel(
         "Monitor MIDI",
         {
             help(
-                "TX registra bytes aceptados por la API Android; confirma sonido y liberación en el instrumento. RX muestra fragmentos de bytes recibidos, hasta 64 por fragmento. El tiempo es monotónico relativo al evento más antiguo visible. Se conservan 200 eventos. Los registros usan alias de sesión y no incluyen MAC ni números de serie."
+                "RX recibe desde el instrumento; TX indica que la API aceptó el envío, no confirma sonido. Los filtros no afectan al MIDI ni ocultan PANIC o los avisos de conexión. El modo avanzado muestra el registro original. Se interpretan mensajes completos de cada fragmento; si falta contexto no se adivina. Los F8 consecutivos del mismo puerto se agrupan sin calcular BPM."
             )
         },
     ) {
-        TextButton(onClick = midi::clearMonitor) { Text("Limpiar monitor") }
+        Text("Registro: ↓ RX $rx fragmentos · ↑ TX $tx envíos", style = MaterialTheme.typography.labelMedium)
+        Choice("Mensajes", filter, listOf("Todo", "Notas", "Reloj", "Control", "Otros").map { it to it }) {
+            filter = it
+        }
+        Choice("Dirección del monitor", direction, listOf("RX + TX", "RX", "TX").map { it to it }) {
+            direction = it
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(selected = advanced, onClick = { advanced = !advanced }, label = { Text("Avanzado") })
+            TextButton(onClick = midi::clearMonitor) { Text("Limpiar monitor") }
+        }
+        if (advanced && state.capabilities.isNotBlank())
+            Text(state.capabilities, style = MaterialTheme.typography.labelSmall)
         val origin = state.events.firstOrNull()?.timeNs ?: 0L
         Column(
             Modifier.fillMaxWidth()
-                .heightIn(min = 160.dp, max = 420.dp)
+                .heightIn(min = 128.dp, max = 420.dp)
                 .background(Color(0xFF080F12), RoundedCornerShape(12.dp))
                 .verticalScroll(rememberScrollState())
                 .padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            if (state.events.isEmpty())
+            if (visible.isEmpty())
                 Text(
-                    "Los eventos de conexión y los mensajes MIDI aparecerán aquí.",
+                    if (state.events.isEmpty()) "Aún no hay mensajes MIDI." else "No hay mensajes con estos filtros.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-            state.events.asReversed().forEach { event ->
+            visible.forEach { (event, lines) ->
                 Column {
+                    val heading = when (event.kind) {
+                        "RX" -> "↓ RX"
+                        "TX" -> "↑ TX"
+                        else -> event.kind
+                    }
+                    val time = if (advanced) String.format(Locale.ROOT, "+%.3fs · ", (event.timeNs - origin) / 1e9) else ""
                     Text(
-                        String.format(
-                            Locale.ROOT,
-                            "+%.3fs · %s · %s",
-                            (event.timeNs - origin) / 1e9,
-                            event.kind,
-                            event.route,
-                        ),
-                        color = if (event.kind == "ERROR") Orange else Turquoise,
-                        fontSize = 11.sp,
-                        fontFamily = FontFamily.Monospace,
+                        "$time$heading · ${event.route}",
+                        color = if (event.kind == "ERROR" || event.kind == "PANIC") Orange else Turquoise,
+                        style = MaterialTheme.typography.labelMedium,
                     )
-                    Text(event.detail, fontSize = 12.sp, fontFamily = FontFamily.Monospace)
+                    lines.forEach { Text(it.text, style = MaterialTheme.typography.bodyMedium) }
+                    if (advanced && (event.kind == "TX" || event.kind == "RX"))
+                        Text(event.detail, style = MaterialTheme.typography.labelSmall, fontFamily = FontFamily.Monospace)
                 }
             }
         }
