@@ -83,7 +83,7 @@ fun ProjectPanel(
             Text("Borrador: ${draft.bars} compás(es) · ${draft.notes.size} notas")
             BoxWithConstraints(Modifier.fillMaxWidth()) {
                 val columns = if (maxWidth >= 520.dp) 4 else 2
-                val tileWidth = (maxWidth - (columns - 1) * 6.dp) / columns
+                val tileWidth = (maxWidth - 6.dp * (columns - 1)) / columns
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp), maxItemsInEachRow = columns) {
                     configuration.heads.forEachIndexed { i, h ->
@@ -185,7 +185,7 @@ fun ProjectPanel(
             val phase = head.phase.floorLong().toInt()
             BoxWithConstraints(Modifier.fillMaxWidth()) {
                 val columns = if (maxWidth >= 420.dp) 2 else 1
-                val controlWidth = (maxWidth - (columns - 1) * 8.dp) / columns
+                val controlWidth = (maxWidth - 8.dp * (columns - 1)) / columns
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp), maxItemsInEachRow = columns) {
                     Box(Modifier.width(controlWidth)) {
