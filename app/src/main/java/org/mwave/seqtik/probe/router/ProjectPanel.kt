@@ -1,6 +1,11 @@
 package org.mwave.seqtik.probe.router
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -64,6 +69,10 @@ fun ProjectPanel(
     var rateMenu by remember { mutableStateOf(false) }
     var directionMenu by remember { mutableStateOf(false) }
     var help by remember { mutableStateOf(false) }
+    fun selectHead(i: Int) {
+        routeMenu = false; rateMenu = false; directionMenu = false
+        configuration.select(i)
+    }
 
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -72,23 +81,56 @@ fun ProjectPanel(
                 TextButton(onClick = { help = true }) { Text("ⓘ") }
             }
             Text("Borrador: ${draft.bars} compás(es) · ${draft.notes.size} notas")
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                configuration.heads.forEachIndexed { i, h ->
-                    FilterChip(
-                        selected = i == index,
-                        onClick = { configuration.select(i) },
-                        label = { Text(h.id + if (h.enabled && !h.mute) " ●" else " ○", color = headColors[i]) },
-                        modifier = Modifier.weight(1f).testTag("head-${h.id}"),
-                    )
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val columns = if (maxWidth >= 520.dp) 4 else 2
+                val tileWidth = (maxWidth - (columns - 1) * 6.dp) / columns
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp), maxItemsInEachRow = columns) {
+                    configuration.heads.forEachIndexed { i, h ->
+                        val destination = eligibleRows.find { it.id == h.route && it.channel == h.channel }
+                        val activeNow = h in active
+                        val selection = i == index
+                        val summary = when {
+                            !h.enabled -> "Apagado"
+                            h.mute -> "Silenciado"
+                            !activeNow -> "En espera (solo)"
+                            ready(h) -> "Preparado"
+                            else -> "Sin preparar"
+                        }
+                        Surface(
+                            modifier = Modifier.width(tileWidth).heightIn(min = 88.dp)
+                                .testTag("head-${h.id}")
+                                .selectable(selected = selection, onClick = { selectHead(i) }, role = Role.Tab)
+                                .semantics { stateDescription = summary },
+                            shape = MaterialTheme.shapes.medium,
+                            color = if (selection) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.surface,
+                            border = BorderStroke(if (selection) 2.dp else 1.dp, headColors[i]),
+                        ) {
+                            Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(h.id, color = headColors[i], style = MaterialTheme.typography.titleLarge)
+                                    Spacer(Modifier.weight(1f))
+                                    Text(if (activeNow) "●" else "○", color = headColors[i])
+                                }
+                                Text(destination?.routeLabel ?: "Sin destino", maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelMedium)
+                                Text("${rateLabels[Multihead.alphaRates.indexOf(h.rate)]}×  ${directionSymbol(h.direction)}",
+                                    style = MaterialTheme.typography.bodyMedium)
+                                Text(summary, style = MaterialTheme.typography.labelSmall,
+                                    modifier = Modifier.testTag("head-state-${h.id}"))
+                            }
+                        }
+                    }
                 }
             }
+            Text("Cabezal ${head.id}", color = headColors[index], style = MaterialTheme.typography.titleSmall)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 FilterChip(head.enabled, { configuration.change(head.copy(enabled = !head.enabled)) },
-                    { Text("ON") }, enabled = editable, modifier = Modifier.testTag("head-enabled"))
+                    { Text("Activo") }, enabled = editable, modifier = Modifier.testTag("head-enabled"))
                 FilterChip(head.mute, { configuration.change(head.copy(mute = !head.mute)) },
-                    { Text("MUTE") }, enabled = editable)
+                    { Text("Silenciar") }, enabled = editable)
                 FilterChip(head.solo, { configuration.change(head.copy(solo = !head.solo)) },
-                    { Text("SOLO") }, enabled = editable)
+                    { Text("Solo") }, enabled = editable)
             }
             Box {
                 OutlinedButton(
@@ -116,12 +158,12 @@ fun ProjectPanel(
             )
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Box {
-                    OutlinedButton(onClick = { rateMenu = true }, enabled = editable) {
-                        Text("Rate ${rateLabels[Multihead.alphaRates.indexOf(head.rate)]}")
+                    OutlinedButton(onClick = { rateMenu = true }, enabled = editable, modifier = Modifier.testTag("head-rate")) {
+                        Text("Vel. ${rateLabels[Multihead.alphaRates.indexOf(head.rate)]}×")
                     }
                     DropdownMenu(expanded = rateMenu, onDismissRequest = { rateMenu = false }) {
                         Multihead.alphaRates.forEachIndexed { i, rate ->
-                            DropdownMenuItem(text = { Text("Rate ${rateLabels[i]}") }, onClick = {
+                            DropdownMenuItem(text = { Text("${rateLabels[i]}×") }, modifier = Modifier.testTag("rate-${rateLabels[i]}"), onClick = {
                                 rateMenu = false
                                 if (editable) configuration.change(head.copy(rate = rate))
                             })
@@ -129,10 +171,10 @@ fun ProjectPanel(
                     }
                 }
                 Box {
-                    OutlinedButton(onClick = { directionMenu = true }, enabled = editable) { Text(head.direction.name) }
+                    OutlinedButton(onClick = { directionMenu = true }, enabled = editable) { Text("${directionSymbol(head.direction)} ${directionLabel(head.direction)}") }
                     DropdownMenu(expanded = directionMenu, onDismissRequest = { directionMenu = false }) {
                         Direction.entries.forEach { direction ->
-                            DropdownMenuItem(text = { Text(direction.name) }, onClick = {
+                            DropdownMenuItem(text = { Text("${directionSymbol(direction)} ${directionLabel(direction)}") }, onClick = {
                                 directionMenu = false
                                 if (editable) configuration.change(head.copy(direction = direction))
                             })
@@ -141,17 +183,32 @@ fun ProjectPanel(
                 }
             }
             val phase = head.phase.floorLong().toInt()
-            StepControl("Fase (ticks)", phase, 0, (draft.bars * 3840 - 240).coerceAtLeast(0), 240, editable) {
-                configuration.change(head.copy(phase = Rational.of(it.toLong())))
-            }
-            StepControl("Transposición", head.transpose, -127, 127, 1, editable) {
-                configuration.change(head.copy(transpose = it))
-            }
-            StepControl("Gate %", head.gatePercent, 1, 100, 10, editable) {
-                configuration.change(head.copy(gatePercent = it))
-            }
-            StepControl("Nivel %", head.levelPercent, 1, 100, 10, editable) {
-                configuration.change(head.copy(levelPercent = it))
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val columns = if (maxWidth >= 420.dp) 2 else 1
+                val controlWidth = (maxWidth - (columns - 1) * 8.dp) / columns
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp), maxItemsInEachRow = columns) {
+                    Box(Modifier.width(controlWidth)) {
+                        StepControl("Fase (ticks)", phase, 0, (draft.bars * 3840 - 240).coerceAtLeast(0), 240, editable) {
+                            configuration.change(head.copy(phase = Rational.of(it.toLong())))
+                        }
+                    }
+                    Box(Modifier.width(controlWidth)) {
+                        StepControl("Transposición", head.transpose, -127, 127, 1, editable) {
+                            configuration.change(head.copy(transpose = it))
+                        }
+                    }
+                    Box(Modifier.width(controlWidth)) {
+                        StepControl("Duración %", head.gatePercent, 1, 100, 10, editable) {
+                            configuration.change(head.copy(gatePercent = it))
+                        }
+                    }
+                    Box(Modifier.width(controlWidth)) {
+                        StepControl("Intensidad %", head.levelPercent, 1, 100, 10, editable) {
+                            configuration.change(head.copy(levelPercent = it))
+                        }
+                    }
+                }
             }
             Button(
                 onClick = { if (canApply) onApply(draft.copy(notes = draft.notes.toList()), active.toList()) },
@@ -166,27 +223,42 @@ fun ProjectPanel(
     if (help) AlertDialog(
         onDismissRequest = { help = false },
         title = { Text("Cuatro cabezales") },
-        text = { Text("Selecciona A–D, activa ON y elige una ruta TX armada. El canal se configura en la ficha de la ruta. MUTE excluye el cabezal; SOLO prioriza los activos marcados. Ajusta dirección, velocidad racional, fase, transposición, gate y nivel. Aplicar carga sin reproducir; Play es separado. Stop o Pause invalidan la carga provisional. Los destinos no se guardan tras cerrar el proceso.") },
+        text = { Text("Selecciona A–D y activa un cabezal. Elige una salida MIDI preparada. Silenciar excluye un cabezal; Solo prioriza los activos marcados. Velocidad ½× va a la mitad, 2× al doble. Fase desplaza el inicio en el ciclo; transposición cambia la altura; duración e intensidad ajustan las notas. Aplicar carga sin reproducir; Play es separado. Stop o Pause invalidan la carga provisional. Los destinos no se guardan tras cerrar el proceso.") },
         confirmButton = { TextButton(onClick = { help = false }) { Text("Entendido") } },
     )
 }
 
 @Composable
 private fun StepControl(label: String, value: Int, min: Int, max: Int, step: Int, enabled: Boolean, change: (Int) -> Unit) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text("$label: $value", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+    Column(Modifier.fillMaxWidth()) {
+        Text(label, style = MaterialTheme.typography.labelMedium)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(value.toString(), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
         OutlinedButton(
             onClick = { change((value - step).coerceIn(min, max)) },
             enabled = enabled && value > min,
-            modifier = Modifier.widthIn(min = 48.dp).semantics { contentDescription = "Reducir $label" },
+            modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).semantics { contentDescription = "Reducir $label" },
             contentPadding = PaddingValues(horizontal = 12.dp),
         ) { Text("−") }
         Spacer(Modifier.width(4.dp))
         OutlinedButton(
             onClick = { change((value + step).coerceIn(min, max)) },
             enabled = enabled && value < max,
-            modifier = Modifier.widthIn(min = 48.dp).semantics { contentDescription = "Aumentar $label" },
+            modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).semantics { contentDescription = "Aumentar $label" },
             contentPadding = PaddingValues(horizontal = 12.dp),
         ) { Text("+") }
+        }
     }
+}
+
+private fun directionSymbol(direction: Direction): String = when (direction) {
+    Direction.FWD -> "→"
+    Direction.REV -> "←"
+    Direction.PING -> "↔"
+}
+
+private fun directionLabel(direction: Direction): String = when (direction) {
+    Direction.FWD -> "Normal"
+    Direction.REV -> "Inversa"
+    Direction.PING -> "Ida/vuelta"
 }
