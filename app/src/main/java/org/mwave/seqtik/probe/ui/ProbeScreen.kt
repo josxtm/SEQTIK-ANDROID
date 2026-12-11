@@ -58,27 +58,26 @@ fun ProbeScreen(
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
             Surface(tonalElevation = 4.dp) {
-                Column(
+                BoxWithConstraints(
                     Modifier.fillMaxWidth()
                         .navigationBarsPadding()
-                        .padding(horizontal = 20.dp, vertical = 10.dp)
+                        .padding(horizontal = 12.dp, vertical = 4.dp)
                 ) {
-                    Button(
-                        onClick = midi::panic,
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-                        colors =
-                            ButtonDefaults.buttonColors(
-                                containerColor = Orange,
-                                contentColor = Color(0xFF342000),
-                            ),
-                    ) {
-                        Text("PANIC · liberar canal ${state.channel}", fontWeight = FontWeight.Bold)
+                    if (maxWidth >= 600.dp) {
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            PanicWarning(Modifier.weight(1f))
+                            ProbePanicButton(state.channel, midi::panic)
+                        }
+                    } else {
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            ProbePanicButton(state.channel, midi::panic, Modifier.fillMaxWidth())
+                            PanicWarning(Modifier.fillMaxWidth())
+                        }
                     }
-                    Text(
-                        "Puede silenciar otras apps en el mismo canal.",
-                        Modifier.padding(top = 5.dp),
-                        style = MaterialTheme.typography.labelSmall,
-                    )
                 }
             }
         },
@@ -86,27 +85,27 @@ fun ProbeScreen(
         BoxWithConstraints(Modifier.fillMaxSize().padding(padding)) {
             val wide = maxWidth >= 760.dp
             Column(
-                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(20.dp),
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Image(
                         painterResource(R.drawable.seqtik_original),
                         contentDescription = "Icono oficial SEQTIK",
-                        modifier = Modifier.size(64.dp),
+                        modifier = Modifier.size(40.dp),
                     )
                     Column(Modifier.weight(1f)) {
                         Text(
                             "SEQTIK",
-                            fontSize = 26.sp,
+                            fontSize = 20.sp,
                             fontWeight = FontWeight.Bold,
-                            letterSpacing = 3.sp,
+                            letterSpacing = 2.sp,
                         )
                         Text(
-                            "CONNECT / MIDI PROBE",
+                            "Diagnóstico MIDI",
                             color = Turquoise,
                             style = MaterialTheme.typography.labelMedium,
                         )
@@ -124,7 +123,7 @@ fun ProbeScreen(
                     shape = RoundedCornerShape(16.dp),
                     color = MaterialTheme.colorScheme.surfaceVariant,
                 ) {
-                    Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(10.dp)) {
                         Text(
                             if (state.ready) "PUERTO ABIERTO" else "CONEXIÓN",
                             color = if (state.ready) Turquoise else Orange,
@@ -132,7 +131,7 @@ fun ProbeScreen(
                         )
                         Text(
                             state.status,
-                            Modifier.padding(top = 6.dp),
+                            Modifier.padding(top = 2.dp),
                             style = MaterialTheme.typography.bodyLarge,
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -153,10 +152,10 @@ fun ProbeScreen(
                     }
                 }
                 if (wide) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Column(
                             Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(20.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             ConnectionPanel(state, midi, onScan, onSettings) { help = it }
                             NotePanel(state, midi) { help = it }
@@ -169,7 +168,7 @@ fun ProbeScreen(
                     MonitorPanel(state, midi) { help = it }
                 }
                 Text(
-                    "F01 · diagnóstico 0.1.0 · Android 12+ provisional",
+                    "Diagnóstico MIDI · Android 12+",
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.labelSmall,
                 )
@@ -187,14 +186,37 @@ fun ProbeScreen(
 }
 
 @Composable
+private fun PanicWarning(modifier: Modifier) {
+    Text(
+        "Puede silenciar otras apps en el mismo canal.",
+        modifier,
+        style = MaterialTheme.typography.labelSmall,
+    )
+}
+
+@Composable
+private fun ProbePanicButton(channel: Int, onPanic: () -> Unit, modifier: Modifier = Modifier) {
+    Button(
+        onClick = onPanic,
+        modifier = modifier.heightIn(min = 48.dp),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = Orange,
+            contentColor = Color(0xFF342000),
+        ),
+    ) {
+        Text("PANIC · liberar canal $channel", fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable
 private fun Panel(title: String, onHelp: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surface) {
         Column(
-            Modifier.fillMaxWidth().padding(18.dp),
+            Modifier.fillMaxWidth().padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                 TextButton(onClick = onHelp, modifier = Modifier.semantics { contentDescription = "Ayuda: $title" }) { Text("ⓘ") }
             }
             content()
