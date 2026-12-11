@@ -50,6 +50,25 @@ class ProjectPanelUiTest {
         compose.onNodeWithTag("project-route-option-R1").assertTextContains("Ruta R1 · Instrumento A · ch3").performClick()
     }
 
+    @Test fun routeDiagramDistinguishesAssignmentsFromPreparedTx() {
+        val displayed = mutableStateOf(row.copy(txPort = null, view = null))
+        compose.setContent {
+            SeqtikTheme { RouteDiagram(displayed.value) }
+        }
+        compose.onNodeWithTag("route-tx-R1").assertTextEquals("TX sin asignar")
+        compose.onNodeWithTag("route-rx-R1").assertTextEquals("RX sin asignar")
+        compose.runOnIdle { displayed.value = row.copy(rxPort = 1, view = null) }
+        compose.onNodeWithTag("route-tx-R1").assertTextEquals("TX 1 · Sin preparar")
+        compose.onNodeWithTag("route-rx-R1").assertTextEquals("RX 2 · Asignado")
+        compose.runOnIdle { displayed.value = row.copy(rxPort = 1) }
+        compose.onNodeWithTag("route-tx-R1").assertTextEquals("TX 1 · Preparado")
+        compose.onNodeWithTag("route-rx-R1").assertTextEquals("RX 2 · Asignado")
+        compose.runOnIdle {
+            displayed.value = row.copy(view = row.view!!.copy(connected = false))
+        }
+        compose.onNodeWithTag("route-tx-R1").assertTextEquals("TX 1 · Sin preparar")
+    }
+
     @Test fun explicitHeadRouteAndApplySubmitSnapshotNotPlay() {
         show()
         tag("apply-musical-project").assertIsNotEnabled()
