@@ -4,6 +4,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.lifecycle.Lifecycle
 import org.junit.Rule
@@ -13,7 +14,7 @@ class RouterVisualLifecycleTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
 
     @Test fun routerControlsRemainReachableAfterBackgroundAndRecreation() {
-        compose.onNodeWithText("Abrir Router F03").performClick()
+        compose.onNodeWithTag("nav-connections").performClick()
         compose.waitUntil(5000) {
             compose.onAllNodesWithText("PANIC GLOBAL · todas las rutas").fetchSemanticsNodes().isNotEmpty()
         }
