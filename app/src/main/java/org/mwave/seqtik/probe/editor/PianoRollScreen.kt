@@ -397,7 +397,7 @@ private fun Roll(model: EditorViewModel, modifier: Modifier) {
                     Offset(key, y),
                     Size(size.width - key, row),
                 )
-                drawLine(Color(0xFF314854), Offset(key, y), Offset(size.width, y))
+                drawLine(Color(0xFF6A8490), Offset(key, y), Offset(size.width, y))
                 drawRect(Color(0xFFE2EBED), Offset(0f, y), Size(key - 2, row - 1))
                 if (black) drawRect(Color(0xFF18252D), Offset(0f, y), Size(key * .78f, row - 1))
                 if (pitch == model.cursorPitch)
@@ -418,7 +418,7 @@ private fun Roll(model: EditorViewModel, modifier: Modifier) {
                     )) {
                 val x = key + (s - model.firstStep) * cell
                 drawLine(
-                    if (s % 4 == 0) Color(0xFF68818C) else Color(0xFF354D59),
+                    if (s % 4 == 0) Color(0xFF68818C) else Color(0xFF6A8490),
                     Offset(x, ruler),
                     Offset(x, size.height),
                     if (s % 16 == 0) 2 * density else 1f,
