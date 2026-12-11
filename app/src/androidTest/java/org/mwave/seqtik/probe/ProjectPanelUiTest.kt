@@ -57,8 +57,8 @@ class ProjectPanelUiTest {
         tag("head-B").performClick()
         tag("head-enabled").performClick()
         route()
-        compose.onNodeWithText("Rate 1", substring = false).performScrollTo().performClick()
-        compose.onNodeWithText("Rate 1/2", substring = false).performClick()
+        tag("head-rate").performClick()
+        compose.onNodeWithTag("rate-1/2").performClick()
         tag("apply-musical-project").assertIsEnabled().performClick()
         compose.runOnIdle {
             assertEquals(1, submitted.size)
@@ -125,5 +125,29 @@ class ProjectPanelUiTest {
         }
         tag("apply-musical-project").assertIsNotEnabled()
         compose.runOnIdle { assertTrue(submitted.isEmpty()) }
+    }
+    @Test fun compactCardsExposeIndependentHeadStateAndKeepApplyExplicit() {
+        show()
+        tag("head-state-A").assertTextContains("Sin preparar")
+        tag("head-state-B").assertTextContains("Apagado")
+        route()
+        tag("head-state-A").assertTextContains("Preparado")
+        tag("head-B").performClick()
+        tag("head-enabled").performClick()
+        tag("head-state-B").assertTextContains("Sin preparar")
+        route()
+        tag("head-rate").performClick()
+        compose.onNodeWithTag("rate-2").performClick()
+        tag("head-A").performClick()
+        tag("head-rate").assertTextContains("Vel. 1×")
+        tag("head-B").performClick()
+        tag("head-rate").assertTextContains("Vel. 2×")
+        compose.runOnIdle {
+            assertEquals(Rational.ONE, config.heads[0].rate)
+            assertEquals(Rational.of(2), config.heads[1].rate)
+            assertTrue(submitted.isEmpty())
+        }
+        tag("apply-musical-project").assertIsEnabled().performClick()
+        compose.runOnIdle { assertEquals(1, submitted.size) }
     }
 }
