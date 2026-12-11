@@ -13,13 +13,13 @@ class RouterUiTest {
 
     @Test
     fun routerOpensDisarmedAndExplainsPhysicalLimits() {
-        compose.onNodeWithText("Abrir Router F03").performClick()
+        compose.onNodeWithTag("nav-connections").performClick()
         compose.waitUntil(5000) {
-            compose.onAllNodesWithText("Router F03").fetchSemanticsNodes().isNotEmpty()
+            compose.onAllNodesWithText("Conexiones MIDI").fetchSemanticsNodes().isNotEmpty()
         }
-        compose.onNodeWithText("PANIC GLOBAL · todas las rutas").assertIsDisplayed().performClick()
-        compose.onNodeWithText("Ayuda router").performClick()
-        compose.onNodeWithText("Ayuda router F03").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Emergencia MIDI: todas las rutas").assertIsDisplayed().performClick()
+        compose.onNodeWithText("Ayuda ⓘ").performClick()
+        compose.onNodeWithText("Ayuda conexiones MIDI").assertIsDisplayed()
         compose.onNodeWithText("Entendido").performClick()
         val directory = File(compose.activity.filesDir, "probe-evidence").apply { mkdirs() }
         File(directory, "router-f03.png").outputStream().use {
@@ -28,7 +28,7 @@ class RouterUiTest {
                 .takeScreenshot()
                 .compress(Bitmap.CompressFormat.PNG, 100, it)
         }
-        compose.onNodeWithText("Play", substring = false).performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Reproducir diagnóstico C4").assertIsDisplayed().performClick()
         compose.waitUntil(5000) {
             compose.onAllNodesWithText("Conecta al menos un TX").fetchSemanticsNodes().isNotEmpty()
         }

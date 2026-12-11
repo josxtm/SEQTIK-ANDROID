@@ -13,6 +13,8 @@ jobs:
   build:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    outputs:
+      utp_cache_key: ${{ steps.utp-key.outputs.key }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -21,6 +23,28 @@ jobs:
         with:
           distribution: temurin
           java-version: '21.0.7+6.0.LTS'
+      - name: Compute immutable UTP cache key from tracked inputs
+        id: utp-key
+        shell: bash
+        run: |
+          set -euo pipefail
+          inputs="$(git ls-files --stage -- '*.gradle' '*.gradle.kts' 'gradle.properties' '*/gradle.properties' 'gradle/**' 'versions.properties' '*/versions.properties' 'buildSrc/**' '.github/workflows/router.yml')"
+          test -n "$inputs"
+          digest="$(printf '%s\n' "$inputs" | sha256sum | cut -d ' ' -f 1)"
+          key="seqtik-utp-v2-${RUNNER_OS}-${RUNNER_ARCH}-$digest"
+          printf 'key=%s\n' "$key" >> "$GITHUB_OUTPUT"
+          printf 'UTP_CACHE_KEY=%s\n' "$key"
+      - name: Restore Gradle cache (including previous build cache)
+        id: gradle-cache
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: |
+            /home/runner/.gradle/caches
+            /home/runner/.gradle/wrapper
+          key: ${{ steps.utp-key.outputs.key }}
+          restore-keys: |
+            seqtik-utp-v1-Linux-X64-ad72c16ac123d8b5b75f3bb107fb24a60610e59098a4f6a72a6d5e636b7e5b75
+            setup-java-Linux-x64-gradle-699e8b9dc3ae80b3cd2e762c6cf160af93347c1ccbdaa556ece6e44aa44adb7f
       - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407
         with:
           cmdline-tools-version: '11076708'
@@ -39,6 +63,42 @@ jobs:
           sha256sum delivery/*.apk | tee delivery/SHA256SUMS
           git rev-parse HEAD > delivery/COMMIT.txt
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs delivery/*.apk | tee delivery/signature.txt
+      - name: Resolve Android instrumentation host dependencies
+        run: |
+          cat > "$RUNNER_TEMP/seqtik-warm-utp.gradle" <<'GRADLE'
+          gradle.projectsEvaluated {
+              def app = gradle.rootProject.project(':app')
+              // AGP creates UTP configurations when the connected test task is realized.
+              app.tasks.named('connectedDebugAndroidTest').get()
+              app.tasks.register('warmSeqtikUtp') {
+                  doLast {
+                      def targets = app.configurations.findAll {
+                          it.canBeResolved && it.name.startsWith('_internal-unified-test-platform-')
+                      }.sort { it.name }
+                      def required = '_internal-unified-test-platform-android-test-plugin-host-additional-test-output'
+                      if (!targets.any { it.name == required }) {
+                          throw new GradleException('Expected AGP UTP configuration not found: ' + required)
+                      }
+                      targets.each { cfg ->
+                          def resolved = cfg.resolve()
+                          if (resolved.isEmpty()) throw new GradleException('Empty UTP configuration: ' + cfg.name)
+                          println("UTP_RESOLVED ${cfg.name} files=${resolved.size()}")
+                      }
+                      println("UTP_PREFETCH_OK configurations=${targets.size()}")
+                  }
+              }
+          }
+          GRADLE
+          ./gradlew --no-daemon --no-configuration-cache -I "$RUNNER_TEMP/seqtik-warm-utp.gradle" :app:warmSeqtikUtp
+          ./gradlew --offline --no-daemon --no-configuration-cache -I "$RUNNER_TEMP/seqtik-warm-utp.gradle" :app:warmSeqtikUtp
+      - name: Save complete Gradle and UTP dependency cache
+        if: steps.gradle-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: |
+            /home/runner/.gradle/caches
+            /home/runner/.gradle/wrapper
+          key: ${{ steps.utp-key.outputs.key }}
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
@@ -56,6 +116,7 @@ jobs:
             app/build/outputs/apk/androidTest/
           retention-days: 30
   emulator:
+    needs: build
     strategy:
       fail-fast: false
       matrix:
@@ -74,6 +135,14 @@ jobs:
         with:
           distribution: temurin
           java-version: '21.0.7+6.0.LTS'
+      - name: Restore verified UTP dependency cache
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: |
+            /home/runner/.gradle/caches
+            /home/runner/.gradle/wrapper
+          key: ${{ needs.build.outputs.utp_cache_key }}
+          fail-on-cache-miss: true
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -87,7 +156,7 @@ jobs:
           profile: ${{ matrix.profile }}
           disable-animations: true
           script: |
-            ./gradlew --no-daemon -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true :app:connectedDebugAndroidTest
+            ./gradlew --offline --no-daemon -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true :app:connectedDebugAndroidTest
             mkdir -p app/build/outputs/ui-evidence
             adb exec-out run-as org.mwave.seqtik.probe tar -cf - files/probe-evidence | tar -xf - -C app/build/outputs/ui-evidence
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
