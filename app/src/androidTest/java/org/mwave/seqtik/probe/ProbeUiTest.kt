@@ -10,11 +10,17 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 
 class ProbeUiTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
+
+    @Before fun openDiagnostic() {
+        compose.onNodeWithTag("nav-diagnostic").performClick()
+        compose.onNodeWithTag("nav-diagnostic").assertIsSelected()
+    }
 
     @Test
     fun disconnectedScreenHasSafeControlsAndHelp() {
