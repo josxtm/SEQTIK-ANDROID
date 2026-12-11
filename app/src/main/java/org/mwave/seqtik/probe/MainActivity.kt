@@ -36,6 +36,7 @@ import org.mwave.seqtik.probe.project.ProjectFilesViewModel
 import org.mwave.seqtik.probe.project.ProjectFilesDialog
 import org.mwave.seqtik.probe.ui.ProbeScreen
 import org.mwave.seqtik.probe.ui.SeqtikTheme
+import org.mwave.seqtik.probe.ui.ShellTransport
 
 class ProbeViewModel(application: Application) :
     AndroidViewModel(application), DefaultLifecycleObserver {
@@ -159,6 +160,10 @@ class MainActivity : ComponentActivity() {
                     if (model.routerMode && !model.switching) {
                         TextButton(onClick = { filesOpen = true }) { Text("Proyecto JSON local") }
                     }
+                    }
+                    if (model.routerMode && !model.switching) {
+                        ShellTransport(routerState, model.router::play, model.router::pause,
+                            model.router::stop, model.router::panicAll)
                     }
                     if (model.routerMode)
                         RouterScreen(
