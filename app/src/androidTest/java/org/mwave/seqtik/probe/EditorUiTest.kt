@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.*
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -72,6 +73,32 @@ class EditorUiTest {
         } catch (e: ComposeTimeoutException) {
             compose.onRoot().printToLog("SEQTIK_EDITOR_TIMEOUT")
             throw AssertionError("Expected editor text: $text", e)
+        }
+    }
+
+    @Test
+    fun editorProjectsAndInstalledIdentityDoNotChangeModeOrDraft() {
+        openEditor()
+        val before = compose.runOnIdle { model().draft }
+        compose.onNodeWithTag("nav-projects").performScrollTo().performClick()
+        compose.onNodeWithText("Proyecto JSON local").assertIsDisplayed()
+        compose.onNodeWithText("Cerrar", substring = false).performClick()
+        compose.onNodeWithTag("nav-editor").assertIsSelected()
+        compose.onNodeWithTag("nav-build-info").performScrollTo().performClick()
+        compose.onNodeWithText("Información de la APK").assertIsDisplayed()
+        compose.waitUntil(15000) {
+            compose.onAllNodes(hasText("SHA-256 APK base: ", substring = true))
+                .fetchSemanticsNodes().any { node ->
+                    node.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)
+                        ?.any { Regex("SHA-256 APK base: [0-9a-f]{64}").matches(it.text) } == true
+                }
+        }
+        compose.onNodeWithTag("installed-signer-sha").assertExists()
+        compose.onNodeWithText("Cerrar información").performClick()
+        compose.onNodeWithTag("nav-editor").assertIsSelected()
+        compose.runOnIdle {
+            assertEquals(before, model().draft)
+            assertFalse(ViewModelProvider(compose.activity)[ProbeViewModel::class.java].routerMode)
         }
     }
 
