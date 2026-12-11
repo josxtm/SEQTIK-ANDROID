@@ -91,7 +91,7 @@ class EditorUiTest {
         click("Recuperar")
         awaitText("Borrador recuperado")
         awaitText("Notas: 1")
-        compose.onNodeWithText("Volver", substring = false).performClick()
+        compose.onNodeWithContentDescription("Volver").performClick()
         compose.onNodeWithText("Abrir Router F03").assertIsDisplayed()
     }
 
