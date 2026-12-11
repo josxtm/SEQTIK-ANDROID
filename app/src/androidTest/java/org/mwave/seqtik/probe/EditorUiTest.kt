@@ -33,7 +33,7 @@ class EditorUiTest {
     }
 
     @Test fun editUndoRedoSaveRestoreAndReturn() {
-        compose.onNodeWithText("Abrir Piano roll F04").performClick()
+        compose.onNodeWithTag("nav-editor").assertIsSelected()
         awaitText("PIANO ROLL")
         compose.onNodeWithText("PANIC").assertIsDisplayed()
         click("Añadir nota")
@@ -51,11 +51,11 @@ class EditorUiTest {
         awaitText("Borrador recuperado")
         awaitText("Notas: 1")
         compose.onNodeWithText("Volver", substring = false).performClick()
-        compose.onNodeWithText("Abrir Router F03").assertIsDisplayed()
+        compose.onNodeWithTag("nav-diagnostic").assertIsSelected()
     }
 
     @Test fun scalePreviewCancelApplyAndUndoAreExplicit() {
-        compose.onNodeWithText("Abrir Piano roll F04").performClick()
+        compose.onNodeWithTag("nav-editor").assertIsSelected()
         awaitText("PIANO ROLL")
         click("Nota +")
         click("Añadir nota")
@@ -76,7 +76,7 @@ class EditorUiTest {
     }
 
     @Test fun recreationPreservesDraftAndEditorNavigation() {
-        compose.onNodeWithText("Abrir Piano roll F04").performClick()
+        compose.onNodeWithTag("nav-editor").assertIsSelected()
         click("Añadir nota")
         awaitText("Notas: 1")
         compose.activityRule.scenario.recreate()
