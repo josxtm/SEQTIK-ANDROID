@@ -163,50 +163,54 @@ fun PianoRollScreen(
                         action()
                         details = false
                     }
-                    Action("Añadir nota", enabled) { invoke(model::add) }
-                    Action("Mover aquí", enabled && selected != null) { invoke(model::move) }
-                    Action("Borrar", enabled && selected != null) { invoke(model::delete) }
-                    Action("Siguiente nota", enabled && model.draft.notes.isNotEmpty()) {
+                    val actions = mutableListOf<EditorMenuAction>()
+                    fun addAction(label: String, allowed: Boolean, run: () -> Unit) {
+                        actions.add(EditorMenuAction(label, allowed, run))
+                    }
+                    addAction("Añadir nota", enabled) { invoke(model::add) }
+                    addAction("Mover aquí", enabled && selected != null) { invoke(model::move) }
+                    addAction("Borrar", enabled && selected != null) { invoke(model::delete) }
+                    addAction("Siguiente nota", enabled && model.draft.notes.isNotEmpty()) {
                         invoke(model::selectNext)
                     }
-                    Action("Paso −", enabled && model.cursorStep > 0) {
+                    addAction("Paso −", enabled && model.cursorStep > 0) {
                         invoke { model.cursor(model.cursorStep - 1, model.cursorPitch) }
                     }
-                    Action("Paso +", enabled && model.cursorStep < model.draft.bars * 16 - 1) {
+                    addAction("Paso +", enabled && model.cursorStep < model.draft.bars * 16 - 1) {
                         invoke { model.cursor(model.cursorStep + 1, model.cursorPitch) }
                     }
-                    Action("Nota −", enabled && model.cursorPitch > 0) {
+                    addAction("Nota −", enabled && model.cursorPitch > 0) {
                         invoke { model.cursor(model.cursorStep, model.cursorPitch - 1) }
                     }
-                    Action("Nota +", enabled && model.cursorPitch < 127) {
+                    addAction("Nota +", enabled && model.cursorPitch < 127) {
                         invoke { model.cursor(model.cursorStep, model.cursorPitch + 1) }
                     }
-                    Action("Octava −", enabled && model.cursorPitch > 0) {
+                    addAction("Octava −", enabled && model.cursorPitch > 0) {
                         invoke {
                             model.cursor(model.cursorStep, model.cursorPitch - 12)
                             model.viewport(model.firstStep, (127 - model.cursorPitch - 4).toFloat())
                         }
                     }
-                    Action("Octava +", enabled && model.cursorPitch < 127) {
+                    addAction("Octava +", enabled && model.cursorPitch < 127) {
                         invoke {
                             model.cursor(model.cursorStep, model.cursorPitch + 12)
                             model.viewport(model.firstStep, (127 - model.cursorPitch - 4).toFloat())
                         }
                     }
-                    Action("Duración −", enabled && selected != null) {
+                    addAction("Duración −", enabled && selected != null) {
                         invoke { model.resize(-1) }
                     }
-                    Action("Duración +", enabled && selected != null) { invoke { model.resize(1) } }
-                    Action("Vel −", enabled && selected != null) { invoke { model.velocity(-8) } }
-                    Action("Vel +", enabled && selected != null) { invoke { model.velocity(8) } }
-                    Action("Cuantizar", enabled && model.draft.notes.isNotEmpty()) {
+                    addAction("Duración +", enabled && selected != null) { invoke { model.resize(1) } }
+                    addAction("Vel −", enabled && selected != null) { invoke { model.velocity(-8) } }
+                    addAction("Vel +", enabled && selected != null) { invoke { model.velocity(8) } }
+                    addAction("Cuantizar", enabled && model.draft.notes.isNotEmpty()) {
                         invoke(model::quantize)
                     }
-                    Action("Compás −", enabled && model.draft.bars > 1) {
+                    addAction("Compás −", enabled && model.draft.bars > 1) {
                         invoke { model.bars(-1) }
                     }
-                    Action("Compás +", enabled && model.draft.bars < 8) { invoke { model.bars(1) } }
-                    Action("Zoom −", model.cellDp > 24) {
+                    addAction("Compás +", enabled && model.draft.bars < 8) { invoke { model.bars(1) } }
+                    addAction("Zoom −", model.cellDp > 24) {
                         invoke {
                             model.viewport(
                                 model.firstStep,
@@ -216,7 +220,7 @@ fun PianoRollScreen(
                             )
                         }
                     }
-                    Action("Zoom +", model.cellDp < 100) {
+                    addAction("Zoom +", model.cellDp < 100) {
                         invoke {
                             model.viewport(
                                 model.firstStep,
@@ -226,8 +230,40 @@ fun PianoRollScreen(
                             )
                         }
                     }
-                    Action("Guardar", enabled) { invoke(model::save) }
-                    Action("Recuperar", enabled) { invoke(model::load) }
+                    addAction("Guardar", enabled) { invoke(model::save) }
+                    addAction("Recuperar", enabled) { invoke(model::load) }
+                    val groups = listOf(
+                        "Edición" to actions.subList(0, 4),
+                        "Posición" to actions.subList(4, 10),
+                        "Nota" to actions.subList(10, 15),
+                        "Vista" to actions.subList(15, 19),
+                        "Proyecto" to actions.subList(19, 21),
+                    )
+                    BoxWithConstraints(Modifier.fillMaxWidth()) {
+                        val columns = if (maxWidth >= 280.dp) 2 else 1
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            groups.forEachIndexed { index, (heading, items) ->
+                                if (index > 0) HorizontalDivider()
+                                Text(
+                                    heading,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(top = 4.dp),
+                                )
+                                items.chunked(columns).forEach { row ->
+                                    Row(
+                                        Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                    ) {
+                                        row.forEach { action ->
+                                            Action(action.label, action.enabled, Modifier.weight(1f), action.run)
+                                        }
+                                        repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             },
             confirmButton = {
@@ -499,12 +535,15 @@ private fun Tool(
     }
 }
 
+private data class EditorMenuAction(val label: String, val enabled: Boolean, val run: () -> Unit)
+
 @Composable
-private fun Action(text: String, enabled: Boolean, onClick: () -> Unit) {
+private fun Action(text: String, enabled: Boolean, modifier: Modifier, onClick: () -> Unit) {
     TextButton(
         onClick = onClick,
         enabled = enabled,
-        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+        modifier = modifier.heightIn(min = 48.dp),
+        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
     ) {
         Text(text)
     }
