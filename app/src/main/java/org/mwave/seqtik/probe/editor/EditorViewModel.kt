@@ -128,8 +128,10 @@ class EditorViewModel(application: Application) : AndroidViewModel(application) 
     fun updateGesture(deltaSteps: Int, deltaPitch: Int) {
         val g = gesture ?: return
         val n = g.original
-        if (deltaSteps == 0 && (g.resize || g.create || deltaPitch == 0)) {
-            previewNote = n
+        if (deltaSteps == 0) {
+            // A vertical move (including horizontal drift below half a cell) keeps exact timing.
+            previewNote =
+                if (g.resize || g.create) n else n.copy(pitch = (n.pitch + deltaPitch).coerceIn(0, 127))
             return
         }
         val length = draft.bars * PhraseEditor.BAR

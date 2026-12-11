@@ -14,7 +14,10 @@ import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mwave.seqtik.editor.DraftCodec
+import org.mwave.seqtik.editor.EditorDraft
 import org.mwave.seqtik.probe.editor.EditorViewModel
+import org.mwave.seqtik.tik.Note
 
 @RunWith(AndroidJUnit4::class)
 class EditorUiTest {
@@ -168,6 +171,58 @@ class EditorUiTest {
         awaitText("Notas: 0")
         click("Rehacer")
         awaitText("Notas: 1")
+    }
+
+    @Test
+    fun offGridPitchDragPreservesExactTimingAndUndoWhileHorizontalDragSnaps() {
+        openEditor()
+        val original = Note("off-grid", 119, 439, 63, 83)
+        val file = File(compose.activity.filesDir, "seqtik-editor-f04.sqd")
+        val previous = file.takeIf { it.isFile }?.readBytes()
+        try {
+            file.writeBytes(DraftCodec.encode(EditorDraft(1, listOf(original))))
+            click("Recuperar")
+            awaitText("Borrador recuperado")
+        } finally {
+            if (previous == null) file.delete() else file.writeBytes(previous)
+        }
+        click("Seleccionar y mover")
+        val start = point(.75f, 63)
+        val vertical = point(.75f, 64)
+        grid().performTouchInput {
+            down(start)
+            moveTo(vertical)
+        }
+        compose.runOnIdle {
+            assertEquals(original, model().draft.notes.single())
+            assertEquals(original.copy(pitch = 64), model().previewNote)
+        }
+        grid().performTouchInput { cancel() }
+        compose.runOnIdle {
+            assertEquals(original, model().draft.notes.single())
+            assertNull(model().previewNote)
+        }
+        val drift = point(.95f, 64)
+        grid().performTouchInput {
+            down(start)
+            moveTo(drift)
+            up()
+        }
+        compose.runOnIdle { assertEquals(original.copy(pitch = 64), model().draft.notes.single()) }
+        click("Deshacer")
+        compose.runOnIdle { assertEquals(original, model().draft.notes.single()) }
+
+        val horizontal = point(1.75f, 63)
+        grid().performTouchInput {
+            down(start)
+            moveTo(horizontal)
+            up()
+        }
+        compose.runOnIdle {
+            assertEquals(original.copy(startTick = 240, endTick = 560), model().draft.notes.single())
+        }
+        click("Deshacer")
+        compose.runOnIdle { assertEquals(original, model().draft.notes.single()) }
     }
 
     @Test
