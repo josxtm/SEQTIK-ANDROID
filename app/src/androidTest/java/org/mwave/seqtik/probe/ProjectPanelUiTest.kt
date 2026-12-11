@@ -128,13 +128,13 @@ class ProjectPanelUiTest {
     }
     @Test fun compactCardsExposeIndependentHeadStateAndKeepApplyExplicit() {
         show()
-        tag("head-state-A").assertTextContains("Sin preparar")
-        tag("head-state-B").assertTextContains("Apagado")
+        compose.onNodeWithTag("head-state-A", useUnmergedTree = true).performScrollTo().assertTextContains("Sin preparar")
+        compose.onNodeWithTag("head-state-B", useUnmergedTree = true).performScrollTo().assertTextContains("Apagado")
         route()
-        tag("head-state-A").assertTextContains("Preparado")
+        compose.onNodeWithTag("head-state-A", useUnmergedTree = true).performScrollTo().assertTextContains("Preparado")
         tag("head-B").performClick()
         tag("head-enabled").performClick()
-        tag("head-state-B").assertTextContains("Sin preparar")
+        compose.onNodeWithTag("head-state-B", useUnmergedTree = true).performScrollTo().assertTextContains("Sin preparar")
         route()
         tag("head-rate").performClick()
         compose.onNodeWithTag("rate-2").performClick()
