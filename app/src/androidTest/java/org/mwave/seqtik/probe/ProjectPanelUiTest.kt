@@ -47,7 +47,7 @@ class ProjectPanelUiTest {
     private fun tag(id: String) = compose.onNodeWithTag(id).performScrollTo()
     private fun route() {
         tag("select-project-route").performClick()
-        compose.onNodeWithText("Ruta R1 · Instrumento A · ch3", substring = false).performClick()
+        compose.onNodeWithTag("project-route-option-R1").assertTextContains("Ruta R1 · Instrumento A · ch3").performClick()
     }
 
     @Test fun explicitHeadRouteAndApplySubmitSnapshotNotPlay() {
@@ -79,8 +79,8 @@ class ProjectPanelUiTest {
         show()
 
         tag("select-project-route").performClick()
-        compose.onNodeWithText("Ruta R1 · Instrumento A · ch3").assertIsDisplayed()
-        compose.onNodeWithText("Ruta R2 · Instrumento A · ch3").assertIsDisplayed().performClick()
+        compose.onNodeWithTag("project-route-option-R1").assertTextContains("Ruta R1 · Instrumento A · ch3").assertIsDisplayed()
+        compose.onNodeWithTag("project-route-option-R2").assertTextContains("Ruta R2 · Instrumento A · ch3").assertIsDisplayed().performClick()
         tag("select-project-route").assertTextContains("Ruta R2 · Instrumento A · ch3")
         tag("apply-musical-project").assertIsEnabled().performClick()
 
