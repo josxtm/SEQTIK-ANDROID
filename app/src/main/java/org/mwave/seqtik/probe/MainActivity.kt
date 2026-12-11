@@ -8,12 +8,15 @@ import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -91,7 +94,11 @@ class ProbeViewModel(application: Application) :
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        // The app always uses a dark scheme; system bars must keep light foreground icons.
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+        )
         setContent {
             val model: ProbeViewModel = viewModel()
             val editor: EditorViewModel = viewModel()
@@ -115,6 +122,12 @@ class MainActivity : ComponentActivity() {
                     ProjectFilesDialog(files, editor.draft, model.headConfiguration.heads,
                         routerState, editor.busy) { filesOpen = false }
                 }
+                // MaterialTheme alone does not provide a matching root content color.
+                Surface(
+                    modifier = Modifier.fillMaxSize(),
+                    color = MaterialTheme.colorScheme.background,
+                    contentColor = MaterialTheme.colorScheme.onBackground,
+                ) {
                 Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
                     if (editorMode && !model.switching) {
                         PianoRollScreen(
@@ -124,6 +137,7 @@ class MainActivity : ComponentActivity() {
                             { if (model.routerMode) model.router.panicAll() else model.midi.panic() },
                         )
                     } else {
+                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
                     if (!model.switching) {
                         TextButton(onClick = {
                             // Editing is offline. Revoke the loaded snapshot before entering.
@@ -144,6 +158,7 @@ class MainActivity : ComponentActivity() {
                     }
                     if (model.routerMode && !model.switching) {
                         TextButton(onClick = { filesOpen = true }) { Text("Proyecto JSON local") }
+                    }
                     }
                     if (model.routerMode)
                         RouterScreen(
@@ -197,6 +212,7 @@ class MainActivity : ComponentActivity() {
                             },
                         )
                     }
+                }
                 }
             }
         }
