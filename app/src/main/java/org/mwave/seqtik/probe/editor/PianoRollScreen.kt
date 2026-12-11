@@ -537,6 +537,32 @@ private fun Tool(
 
 private data class EditorMenuAction(val label: String, val enabled: Boolean, val run: () -> Unit)
 
+// Decorative symbols only; the original action label remains visible and accessible.
+private fun editorActionGlyph(label: String): String = when (label) {
+    "Añadir nota" -> "＋"
+    "Mover aquí" -> "↔"
+    "Borrar" -> "×"
+    "Siguiente nota" -> "⇥"
+    "Paso −" -> "←"
+    "Paso +" -> "→"
+    "Nota −" -> "↓"
+    "Nota +" -> "↑"
+    "Octava −" -> "⇊"
+    "Octava +" -> "⇈"
+    "Duración −" -> "↤"
+    "Duración +" -> "↦"
+    "Vel −" -> "−"
+    "Vel +" -> "＋"
+    "Cuantizar" -> "▦"
+    "Compás −" -> "−"
+    "Compás +" -> "＋"
+    "Zoom −" -> "⊖"
+    "Zoom +" -> "⊕"
+    "Guardar" -> "↓"
+    "Recuperar" -> "↑"
+    else -> "·"
+}
+
 @Composable
 private fun Action(text: String, enabled: Boolean, modifier: Modifier, onClick: () -> Unit) {
     TextButton(
@@ -545,6 +571,13 @@ private fun Action(text: String, enabled: Boolean, modifier: Modifier, onClick: 
         modifier = modifier.heightIn(min = 48.dp),
         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
     ) {
-        Text(text)
+        Text(
+            editorActionGlyph(text),
+            modifier = Modifier.clearAndSetSemantics { }.width(20.dp),
+            style = MaterialTheme.typography.titleMedium,
+            color = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = .38f),
+        )
+        Spacer(Modifier.width(4.dp))
+        Text(text, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
     }
 }
