@@ -1,8 +1,8 @@
 package org.mwave.seqtik.probe.editor
 
+import android.graphics.Paint
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.*
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -16,15 +16,20 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.input.pointer.*
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import kotlin.math.*
 import org.mwave.seqtik.editor.PhraseEditor
 
-private val pitchNames = listOf("C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B")
-private fun pitchLabel(pitch: Int) = "${pitchNames[pitch % 12]}${pitch / 12 - 1}"
+internal val pitchNames = listOf("C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B")
+
+internal fun pitchLabel(pitch: Int) = "${pitchNames[pitch % 12]}${pitch / 12 - 1}"
 
 @Composable
 fun PianoRollScreen(
@@ -33,205 +38,474 @@ fun PianoRollScreen(
     onBack: () -> Unit,
     onPanic: () -> Unit,
 ) {
-    var zoom by rememberSaveable { mutableStateOf(36) }
     var help by rememberSaveable { mutableStateOf(false) }
-    var scaleOpen by rememberSaveable { mutableStateOf(false) }
-    val draft = model.draft
-    val selected = model.selected
+    var details by rememberSaveable { mutableStateOf(false) }
+    var scale by rememberSaveable { mutableStateOf(false) }
     val enabled = !model.busy
-    val topPitch = ((model.cursorPitch / 12) * 12 + 11).coerceIn(11, 127)
-    val bottomPitch = (topPitch - 11).coerceAtLeast(0)
-    val steps = draft.bars * 16
-    val scroll = rememberScrollState()
-    val accent = MaterialTheme.colorScheme.primary
-
+    val selected = model.selected
+    DisposableEffect(model) { onDispose { model.cancelGesture() } }
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
+        contentColor = MaterialTheme.colorScheme.onBackground,
         topBar = {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = onBack) { Text("Volver") }
-                    Column(Modifier.weight(1f)) {
-                        Text("PIANO ROLL", fontWeight = FontWeight.Bold)
-                        Text("CREATE · F04", color = accent, style = MaterialTheme.typography.labelSmall)
-                    }
-                    TextButton(onClick = { help = true }) { Text("ⓘ Ayuda") }
-                }
-                // History stays visible, independent of the canvas and body scroll.
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Action("Deshacer", enabled && model.canUndo, Modifier.weight(1f)) { model.undo() }
-                    Action("Rehacer", enabled && model.canRedo, Modifier.weight(1f)) { model.redo() }
-                }
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Tool(
+                    "‹",
+                    "Volver",
+                    onClick = {
+                        model.cancelGesture()
+                        onBack()
+                    },
+                )
+                Text("PIANO ROLL", Modifier.weight(1f), fontWeight = FontWeight.Bold)
+                Tool("ⓘ", "Ayuda Piano roll", onClick = { help = true })
             }
         },
         bottomBar = {
             Surface(tonalElevation = 4.dp) {
-                Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     Column(Modifier.weight(1f)) {
-                        Text("Edición sin reproducción", style = MaterialTheme.typography.labelMedium)
-                        Text(midiStatus, maxLines = 2, style = MaterialTheme.typography.labelSmall)
+                        Text(
+                            "Edición · sin salida MIDI",
+                            style = MaterialTheme.typography.labelMedium,
+                        )
+                        Text(midiStatus, maxLines = 1, style = MaterialTheme.typography.labelSmall)
                     }
-                    Button(
-                        onClick = onPanic,
-                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary),
-                        modifier = Modifier.heightIn(min = 48.dp),
-                    ) { Text("PANIC") }
+                    OutlinedButton(onClick = onPanic, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text("PANIC")
+                    }
                 }
             }
         },
     ) { padding ->
-        Column(
-            Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Notas: ${draft.notes.size}", Modifier.weight(1f), fontWeight = FontWeight.Bold)
-                Text("${draft.bars} compás(es) · 4/4")
-            }
-            Controls {
-                Action("Compás −", enabled && draft.bars > 1) { model.bars(-1) }
-                Action("Compás +", enabled && draft.bars < 8) { model.bars(1) }
-                Action("Zoom −", zoom > 24) { zoom = (zoom - 12).coerceAtLeast(24) }
-                Action("Zoom +", zoom < 60) { zoom = (zoom + 12).coerceAtMost(60) }
-            }
-            Controls {
-                Action("Octava −", enabled && model.cursorPitch > 0) { model.cursor(model.cursorStep, model.cursorPitch - 12) }
-                Action("Octava +", enabled && model.cursorPitch < 127) { model.cursor(model.cursorStep, model.cursorPitch + 12) }
-                Text("Paso ${model.cursorStep + 1} · ${pitchLabel(model.cursorPitch)}", fontWeight = FontWeight.Bold)
-            }
-            Surface(color = MaterialTheme.colorScheme.surface, shape = MaterialTheme.shapes.medium) {
-                Row(Modifier.fillMaxWidth().padding(4.dp)) {
-                    Column(Modifier.width(42.dp)) {
-                        Spacer(Modifier.height(20.dp))
-                        for (pitch in topPitch downTo bottomPitch) {
-                            Box(
-                                Modifier.fillMaxWidth().height(24.dp).background(
-                                    if (pitch == model.cursorPitch) accent.copy(alpha = .30f)
-                                    else Color.Transparent
-                                ),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Text(pitchLabel(pitch), style = MaterialTheme.typography.labelSmall)
-                            }
-                        }
-                    }
-                    Column(Modifier.weight(1f).horizontalScroll(scroll)) {
-                        Row {
-                            for (step in 0 until steps) {
-                                Box(Modifier.width(zoom.dp).height(20.dp), contentAlignment = Alignment.Center) {
-                                    Text(
-                                        if (step % 16 == 0) "${step / 16 + 1}.1" else "${step % 16 + 1}",
-                                        style = MaterialTheme.typography.labelSmall,
-                                    )
-                                }
-                            }
-                        }
-                        Canvas(
-                            Modifier.width((steps * zoom).dp).height(((topPitch - bottomPitch + 1) * 24).dp)
-                                .semantics { contentDescription = "Rejilla musical. Usa los controles de paso y altura como alternativa accesible." }
-                                .pointerInput(steps, topPitch, bottomPitch, enabled, zoom) {
-                                    detectTapGestures { point ->
-                                        if (enabled) {
-                                            val step = (point.x / (size.width.toFloat() / steps)).toInt().coerceIn(0, steps - 1)
-                                            val row = (point.y / (size.height.toFloat() / (topPitch - bottomPitch + 1))).toInt()
-                                            model.tap(step, (topPitch - row).coerceIn(bottomPitch, topPitch))
-                                        }
-                                    }
-                                },
-                        ) {
-                            val cell = size.width / steps
-                            val row = size.height / (topPitch - bottomPitch + 1)
-                            for (p in topPitch downTo bottomPitch) {
-                                val y = (topPitch - p) * row
-                                drawRect(
-                                    if (p % 12 in listOf(1, 3, 6, 8, 10)) Color(0xFF132126) else Color(0xFF203238),
-                                    Offset(0f, y), Size(size.width, row),
-                                )
-                                drawLine(Color(0xFF43565B), Offset(0f, y), Offset(size.width, y), 1f)
-                            }
-                            for (i in 0..steps) {
-                                val x = i * cell
-                                drawLine(
-                                    if (i % 16 == 0) Color(0xFF86BDB6) else Color(0xFF43565B),
-                                    Offset(x, 0f), Offset(x, size.height), if (i % 4 == 0) 2f else 1f,
-                                )
-                            }
-                            val cursorY = (topPitch - model.cursorPitch) * row
-                            drawRect(accent.copy(alpha = .26f), Offset(model.cursorStep * cell, cursorY), Size(cell, row))
-                            draft.notes.filter { it.pitch in bottomPitch..topPitch }.forEach { n ->
-                                val x = n.startTick.toFloat() / PhraseEditor.STEP * cell
-                                val width = ((n.endTick - n.startTick).toFloat() / PhraseEditor.STEP * cell).coerceAtLeast(1f)
-                                val y = (topPitch - n.pitch) * row + 2f
-                                val height = (row - 4f).coerceAtLeast(1f)
-                                drawRect(accent.copy(alpha = .35f + .65f * n.velocity / 127f), Offset(x, y), Size(width, height))
-                                if (n.id == model.selectedId) drawRect(Color.White, Offset(x, y), Size(width, height), style = Stroke(2f))
-                            }
-                        }
-                    }
+        Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 8.dp)) {
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Tool("✎", "Lápiz: añadir notas", enabled, model.tool == EditorViewModel.Tool.DRAW) {
+                    model.tool(EditorViewModel.Tool.DRAW)
                 }
+                Tool(
+                    "↖",
+                    "Seleccionar y mover",
+                    enabled,
+                    model.tool == EditorViewModel.Tool.SELECT,
+                ) {
+                    model.tool(EditorViewModel.Tool.SELECT)
+                }
+                Tool("↔", "Cambiar duración", enabled, model.tool == EditorViewModel.Tool.RESIZE) {
+                    model.tool(EditorViewModel.Tool.RESIZE)
+                }
+                Tool("✥", "Desplazar rejilla", enabled, model.tool == EditorViewModel.Tool.PAN) {
+                    model.tool(EditorViewModel.Tool.PAN)
+                }
+                Tool("↶", "Deshacer", enabled && model.canUndo) { model.undo() }
+                Tool("↷", "Rehacer", enabled && model.canRedo) { model.redo() }
+                Tool("♬", "SMART SCALE", enabled && model.draft.notes.isNotEmpty()) { scale = true }
+                Tool("⋯", "Más herramientas", enabled) { details = true }
             }
-            Controls {
-                Action("Paso −", enabled && model.cursorStep > 0) { model.cursor(model.cursorStep - 1, model.cursorPitch) }
-                Action("Paso +", enabled && model.cursorStep < steps - 1) { model.cursor(model.cursorStep + 1, model.cursorPitch) }
-                Action("Nota −", enabled && model.cursorPitch > 0) { model.cursor(model.cursorStep, model.cursorPitch - 1) }
-                Action("Nota +", enabled && model.cursorPitch < 127) { model.cursor(model.cursorStep, model.cursorPitch + 1) }
-            }
-            Controls {
-                Action("Añadir nota", enabled) { model.add() }
-                Action("Mover aquí", enabled && selected != null) { model.move() }
-                Action("Borrar", enabled && selected != null) { model.delete() }
-                Action("Siguiente nota", enabled && draft.notes.isNotEmpty()) { model.selectNext() }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "Notas: ${model.draft.notes.size}",
+                    Modifier.weight(1f),
+                    style = MaterialTheme.typography.labelMedium,
+                )
+                Text(
+                    "${model.draft.bars} compás(es) · 1/16",
+                    style = MaterialTheme.typography.labelMedium,
+                )
             }
             Text(
-                selected?.let { "${pitchLabel(it.pitch)} · ${it.endTick - it.startTick} ticks · Vel ${it.velocity}" }
-                    ?: "Sin nota seleccionada",
-                style = MaterialTheme.typography.bodyMedium,
+                when (model.tool) {
+                    EditorViewModel.Tool.DRAW -> "Lápiz · toca para crear; arrastra para alargar"
+                    EditorViewModel.Tool.SELECT ->
+                        "Selección · arrastra una nota; borde derecho para duración"
+                    EditorViewModel.Tool.RESIZE -> "Duración · arrastra una nota hacia los lados"
+                    EditorViewModel.Tool.PAN -> "Mano · desplaza; pellizca con dos dedos para zoom"
+                },
+                style = MaterialTheme.typography.labelSmall,
+                maxLines = 1,
             )
-            Controls {
-                Action("Duración −", enabled && selected != null) { model.resize(-1) }
-                Action("Duración +", enabled && selected != null) { model.resize(1) }
-                Action("Vel −", enabled && selected != null) { model.velocity(-8) }
-                Action("Vel +", enabled && selected != null) { model.velocity(8) }
-            }
-            Controls {
-                Action("Cuantizar", enabled && draft.notes.isNotEmpty()) { model.quantize() }
-                Action("SMART SCALE", enabled && draft.notes.isNotEmpty()) { scaleOpen = true }
-            }
-            Controls {
-                Action("Guardar", enabled) { model.save() }
-                Action("Recuperar", enabled) { model.load() }
-                if (model.busy) CircularProgressIndicator(Modifier.size(24.dp))
-            }
-            Text(model.status, style = MaterialTheme.typography.labelMedium, color = accent)
+            Roll(model, Modifier.fillMaxWidth().weight(1f))
+            Text(
+                selected?.let {
+                    "${pitchLabel(it.pitch)} · ${it.endTick-it.startTick} ticks · Vel ${it.velocity}"
+                } ?: "Sin nota seleccionada",
+                style = MaterialTheme.typography.labelMedium,
+                maxLines = 1,
+            )
+            Text(
+                model.status,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.primary,
+                maxLines = 1,
+            )
         }
     }
-    if (scaleOpen && !model.busy) {
-        ScaleDialog(draft, model.selectedId, { scaleOpen = false }, model::applyScale)
-    }
-    if (help) {
+    if (details)
+        AlertDialog(
+            onDismissRequest = { details = false },
+            title = { Text("Herramientas del editor") },
+            text = {
+                Column(
+                    Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text("Paso ${model.cursorStep+1} · ${pitchLabel(model.cursorPitch)}")
+                    fun invoke(action: () -> Unit) {
+                        action()
+                        details = false
+                    }
+                    Action("Añadir nota", enabled) { invoke(model::add) }
+                    Action("Mover aquí", enabled && selected != null) { invoke(model::move) }
+                    Action("Borrar", enabled && selected != null) { invoke(model::delete) }
+                    Action("Siguiente nota", enabled && model.draft.notes.isNotEmpty()) {
+                        invoke(model::selectNext)
+                    }
+                    Action("Paso −", enabled && model.cursorStep > 0) {
+                        invoke { model.cursor(model.cursorStep - 1, model.cursorPitch) }
+                    }
+                    Action("Paso +", enabled && model.cursorStep < model.draft.bars * 16 - 1) {
+                        invoke { model.cursor(model.cursorStep + 1, model.cursorPitch) }
+                    }
+                    Action("Nota −", enabled && model.cursorPitch > 0) {
+                        invoke { model.cursor(model.cursorStep, model.cursorPitch - 1) }
+                    }
+                    Action("Nota +", enabled && model.cursorPitch < 127) {
+                        invoke { model.cursor(model.cursorStep, model.cursorPitch + 1) }
+                    }
+                    Action("Octava −", enabled && model.cursorPitch > 0) {
+                        invoke {
+                            model.cursor(model.cursorStep, model.cursorPitch - 12)
+                            model.viewport(model.firstStep, (127 - model.cursorPitch - 4).toFloat())
+                        }
+                    }
+                    Action("Octava +", enabled && model.cursorPitch < 127) {
+                        invoke {
+                            model.cursor(model.cursorStep, model.cursorPitch + 12)
+                            model.viewport(model.firstStep, (127 - model.cursorPitch - 4).toFloat())
+                        }
+                    }
+                    Action("Duración −", enabled && selected != null) {
+                        invoke { model.resize(-1) }
+                    }
+                    Action("Duración +", enabled && selected != null) { invoke { model.resize(1) } }
+                    Action("Vel −", enabled && selected != null) { invoke { model.velocity(-8) } }
+                    Action("Vel +", enabled && selected != null) { invoke { model.velocity(8) } }
+                    Action("Cuantizar", enabled && model.draft.notes.isNotEmpty()) {
+                        invoke(model::quantize)
+                    }
+                    Action("Compás −", enabled && model.draft.bars > 1) {
+                        invoke { model.bars(-1) }
+                    }
+                    Action("Compás +", enabled && model.draft.bars < 8) { invoke { model.bars(1) } }
+                    Action("Zoom −", model.cellDp > 24) {
+                        invoke {
+                            model.viewport(
+                                model.firstStep,
+                                model.firstRow,
+                                model.cellDp / 1.25f,
+                                model.rowDp / 1.1f,
+                            )
+                        }
+                    }
+                    Action("Zoom +", model.cellDp < 100) {
+                        invoke {
+                            model.viewport(
+                                model.firstStep,
+                                model.firstRow,
+                                model.cellDp * 1.25f,
+                                model.rowDp * 1.1f,
+                            )
+                        }
+                    }
+                    Action("Guardar", enabled) { invoke(model::save) }
+                    Action("Recuperar", enabled) { invoke(model::load) }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { details = false }) { Text("Cerrar herramientas") }
+            },
+        )
+    if (scale && !model.busy)
+        ScaleDialog(model.draft, model.selectedId, { scale = false }, model::applyScale)
+    if (help)
         AlertDialog(
             onDismissRequest = { help = false },
             title = { Text("Ayuda Piano roll") },
-            text = { Text("Toca una celda para situar el cursor o seleccionar una nota. Añadir crea una nota de un paso; Mover aquí cambia la posición de la seleccionada. Usa los controles de duración e intensidad, zoom y desplazamiento. SMART SCALE permite previsualizar y aplicar una escala con Deshacer. Guardar sustituye el borrador local; Recuperar lo valida antes de cargarlo. Este editor todavía no envía MIDI.") },
+            text = {
+                Text(
+                    "✎ Lápiz: toca una celda vacía para añadir; arrastra para elegir duración. ↖ Selección: toca y arrastra notas; el asa derecha cambia duración. ↔ Duración: toda la nota funciona como asa. ✥ Mano: desplaza sin editar. Dos dedos desplazan y hacen zoom en cualquier modo; cancelan una edición pendiente.\n\nLa silueta es una previsualización: al soltar se confirma en una sola operación de Deshacer. Límites MIDI y frase, rejilla 1/16. El teclado visual no envía notas. ⋯ conserva controles precisos, intensidad, compases y guardado. ♬ SMART SCALE ajusta alturas con vista previa y alcance explícito. No inicia reproducción ni transmite MIDI."
+                )
+            },
             confirmButton = { TextButton(onClick = { help = false }) { Text("Entendido") } },
+        )
+}
+
+@Composable
+private fun Roll(model: EditorViewModel, modifier: Modifier) {
+    val density = LocalDensity.current.density
+    val key = 52f * density
+    val ruler = 24f * density
+    val accent = MaterialTheme.colorScheme.primary
+    val paint = remember {
+        Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = android.graphics.Typeface.DEFAULT_BOLD }
+    }
+    Canvas(
+        modifier
+            .testTag("piano-grid")
+            .semantics {
+                contentDescription =
+                    "Piano roll táctil; teclado visual sin MIDI. Controles alternativos en Más herramientas."
+                stateDescription =
+                    "${model.draft.notes.size} notas; paso ${model.firstStep}; fila ${model.firstRow}; zoom ${model.cellDp}"
+            }
+            .pointerInput(model, density) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    if (model.busy) return@awaitEachGesture
+                    val origin = down.position
+                    val cell = model.cellDp * density
+                    val row = model.rowDp * density
+                    val step = floor((origin.x - key) / cell + model.firstStep).toInt()
+                    val pitch = 127 - floor((origin.y - ruler) / row + model.firstRow).toInt()
+                    val onGrid =
+                        origin.x >= key &&
+                            origin.y >= ruler &&
+                            step in 0 until model.draft.bars * 16 &&
+                            pitch in 0..127
+                    val hits =
+                        if (onGrid)
+                            model.draft.notes.filter {
+                                it.pitch == pitch &&
+                                    (origin.x - key) / cell + model.firstStep >=
+                                        it.startTick.toFloat() / PhraseEditor.STEP &&
+                                    (origin.x - key) / cell + model.firstStep <
+                                        it.endTick.toFloat() / PhraseEditor.STEP
+                            }
+                        else emptyList()
+                    val hit = hits.find { it.id == model.selectedId } ?: hits.lastOrNull()
+                    val right =
+                        hit?.let {
+                            key +
+                                (it.endTick.toFloat() / PhraseEditor.STEP - model.firstStep) * cell
+                        }
+                    val resize = right != null && right - origin.x <= min(12 * density, cell * .3f)
+                    var navigating = model.tool == EditorViewModel.Tool.PAN
+                    if (onGrid && !navigating) model.beginGesture(step, pitch, hit?.id, resize)
+                    else if (origin.x < key && origin.y >= ruler)
+                        model.cursor(model.cursorStep, pitch.coerceIn(0, 127))
+                    down.consume()
+                    try {
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            if (event.changes.any { it.isConsumed }) {
+                                model.cancelGesture()
+                                break
+                            }
+                            val pressed = event.changes.count { it.pressed }
+                            if (pressed == 0) {
+                                if (!navigating) model.commitGesture()
+                                break
+                            }
+                            if (pressed > 1) {
+                                model.cancelGesture()
+                                navigating = true
+                            }
+                            if (navigating) {
+                                val pan = event.calculatePan()
+                                val zoom = if (pressed > 1) event.calculateZoom() else 1f
+                                val center = event.calculateCentroid(useCurrent = false)
+                                if (center.x.isFinite() && center.y.isFinite()) {
+                                    val oldCell = model.cellDp * density
+                                    val oldRow = model.rowDp * density
+                                    val newCell = (model.cellDp * zoom).coerceIn(24f, 100f)
+                                    val newRow = (model.rowDp * zoom).coerceIn(20f, 48f)
+                                    val anchorX = (center.x - key).coerceAtLeast(0f)
+                                    val anchorY = (center.y - ruler).coerceAtLeast(0f)
+                                    val nextX =
+                                        model.firstStep + anchorX / oldCell -
+                                            (anchorX + pan.x) / (newCell * density)
+                                    val nextY =
+                                        model.firstRow + anchorY / oldRow -
+                                            (anchorY + pan.y) / (newRow * density)
+                                    model.viewport(
+                                        nextX.coerceIn(
+                                            0f,
+                                            max(
+                                                0f,
+                                                model.draft.bars * 16 -
+                                                    (size.width - key) / (newCell * density),
+                                            ),
+                                        ),
+                                        nextY.coerceIn(
+                                            0f,
+                                            max(
+                                                0f,
+                                                128 - (size.height - ruler) / (newRow * density),
+                                            ),
+                                        ),
+                                        newCell,
+                                        newRow,
+                                    )
+                                }
+                            } else if (onGrid) {
+                                val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                                model.updateGesture(
+                                    ((change.position.x - origin.x) / cell).roundToInt(),
+                                    -((change.position.y - origin.y) / row).roundToInt(),
+                                )
+                            }
+                            event.changes.forEach { it.consume() }
+                        }
+                    } finally {
+                        model.cancelGesture()
+                    }
+                }
+            }
+    ) {
+        val cell = model.cellDp * density
+        val row = model.rowDp * density
+        val rows = ceil((size.height - ruler) / row).toInt() + 1
+        val startRow = floor(model.firstRow).toInt()
+        fun label(text: String, x: Float, y: Float, color: Color = Color.White, font: Float = 11f) {
+            paint.textSize = font * density
+            paint.color =
+                android.graphics.Color.argb(
+                    (color.alpha * 255).toInt(),
+                    (color.red * 255).toInt(),
+                    (color.green * 255).toInt(),
+                    (color.blue * 255).toInt(),
+                )
+            drawContext.canvas.nativeCanvas.drawText(text, x, y, paint)
+        }
+        drawRect(Color(0xFF101D27))
+        clipRect(top = ruler) {
+            for (r in startRow..min(127, startRow + rows)) {
+                val pitch = 127 - r
+                val y = ruler + (r - model.firstRow) * row
+                val black = pitch % 12 in listOf(1, 3, 6, 8, 10)
+                drawRect(
+                    if (black) Color(0xFF14232D) else Color(0xFF1E323E),
+                    Offset(key, y),
+                    Size(size.width - key, row),
+                )
+                drawLine(Color(0xFF314854), Offset(key, y), Offset(size.width, y))
+                drawRect(Color(0xFFE2EBED), Offset(0f, y), Size(key - 2, row - 1))
+                if (black) drawRect(Color(0xFF18252D), Offset(0f, y), Size(key * .78f, row - 1))
+                if (pitch == model.cursorPitch)
+                    drawRect(accent.copy(alpha = .45f), Offset(0f, y), Size(key - 2, row - 1))
+                label(
+                    pitchLabel(pitch),
+                    3 * density,
+                    y + row * .68f,
+                    if (black) Color.White else Color(0xFF11232C),
+                )
+            }
+        }
+        clipRect(left = key, top = 0f) {
+            for (s in
+                floor(model.firstStep).toInt()..min(
+                        model.draft.bars * 16,
+                        ceil(model.firstStep + (size.width - key) / cell).toInt(),
+                    )) {
+                val x = key + (s - model.firstStep) * cell
+                drawLine(
+                    if (s % 4 == 0) Color(0xFF68818C) else Color(0xFF354D59),
+                    Offset(x, ruler),
+                    Offset(x, size.height),
+                    if (s % 16 == 0) 2 * density else 1f,
+                )
+                if (s % 4 == 0 && s < model.draft.bars * 16)
+                    label("${s/16+1}.${s%16/4+1}", x + 4 * density, 16 * density, Color(0xFFBCD2D8))
+            }
+        }
+        clipRect(left = key, top = ruler) {
+            val preview = model.previewNote
+            (model.draft.notes.filter { it.id != preview?.id } + listOfNotNull(preview)).forEach { n
+                ->
+                val x = key + (n.startTick.toFloat() / PhraseEditor.STEP - model.firstStep) * cell
+                val y = ruler + (127 - n.pitch - model.firstRow) * row + 2 * density
+                val width = (n.endTick - n.startTick).toFloat() / PhraseEditor.STEP * cell
+                val h = row - 4 * density
+                if (x + width >= key && x <= size.width && y + h >= ruler && y <= size.height) {
+                    drawRoundRect(
+                        if (n == preview) accent.copy(alpha = .55f) else accent,
+                        Offset(x + 1, y),
+                        Size(max(1f, width - 2), h),
+                        androidx.compose.ui.geometry.CornerRadius(4 * density),
+                    )
+                    if (n.id == model.selectedId || n == preview) {
+                        drawRoundRect(
+                            Color.White,
+                            Offset(x + 1, y),
+                            Size(max(1f, width - 2), h),
+                            androidx.compose.ui.geometry.CornerRadius(4 * density),
+                            style = Stroke(2 * density),
+                        )
+                        drawLine(
+                            Color.White,
+                            Offset(x + width - 6 * density, y + 4 * density),
+                            Offset(x + width - 6 * density, y + h - 4 * density),
+                            2 * density,
+                        )
+                    }
+                    if (width > 32 * density)
+                        label(
+                            pitchLabel(n.pitch),
+                            x + 5 * density,
+                            y + h * .7f,
+                            Color(0xFF071F28),
+                            10f,
+                        )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Tool(
+    glyph: String,
+    label: String,
+    enabled: Boolean = true,
+    selected: Boolean = false,
+    onClick: () -> Unit,
+) {
+    IconButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier =
+            Modifier.size(48.dp).semantics {
+                contentDescription = label
+                this.selected = selected
+            },
+    ) {
+        Text(
+            glyph,
+            style = MaterialTheme.typography.headlineSmall,
+            color =
+                if (!enabled) MaterialTheme.colorScheme.onSurface.copy(alpha = .38f)
+                else if (selected) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.onSurface,
         )
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Controls(content: @Composable FlowRowScope.() -> Unit) {
-    FlowRow(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-        content = content,
-    )
-}
-
-@Composable
-private fun Action(text: String, enabled: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    OutlinedButton(onClick = onClick, enabled = enabled, modifier = modifier.heightIn(min = 48.dp)) {
-        Text(text, maxLines = 1)
+private fun Action(text: String, enabled: Boolean, onClick: () -> Unit) {
+    TextButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+    ) {
+        Text(text)
     }
 }
