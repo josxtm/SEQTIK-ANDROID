@@ -74,6 +74,12 @@ internal fun RouterCapturePanel(state: RouterCaptureState, controller: RouterCon
                             }
                         }
                     }
+                    if (selected?.requiresTimestamp == true) {
+                        Text(
+                            "ⓘ Esta toma requiere marcas de tiempo. Para admitir eventos sin marca, usa Recuperar RX.",
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
                     Button(
                         onClick = { selected?.let { controller.armCapture(it, bars) } },
                         enabled = selected != null && state.canArm,

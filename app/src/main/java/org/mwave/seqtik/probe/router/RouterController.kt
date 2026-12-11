@@ -148,6 +148,7 @@ class RouterController internal constructor(
         @Volatile var token = 0L
         @Volatile var take: Take? = null
         var connected = false
+        var usedForCapture = false
     }
 
     private class Take(
@@ -172,7 +173,11 @@ class RouterController internal constructor(
     }
 
     private fun captureSource(s: Session, rx: Rx) =
-        RouterCaptureSource(s.id, rx.id, s.channel, "${sessionRouteLabel(s.id, s.label, s.channel)} · RX ${rx.number + 1}")
+        RouterCaptureSource(
+            s.id, rx.id, s.channel,
+            "${sessionRouteLabel(s.id, s.label, s.channel)} · RX ${rx.number + 1}",
+            requiresTimestamp = rx.usedForCapture,
+        )
 
     private fun canArmCapture(): Boolean = active && recording == null && captureReview == null &&
         capturedDraft == null && !projectBusy && pendingRoute == null &&
@@ -206,6 +211,7 @@ class RouterController internal constructor(
         take.parser.recover()
         captureSerial = id
         recording = take
+        rx.usedForCapture = true
         rx.take = take
     }
 
@@ -258,8 +264,14 @@ class RouterController internal constructor(
             return
         }
         for (fragment in batch.fragments) {
-            if (fragment.timestampNs < take.fragmentNs) continue
-            take.fragmentNs = fragment.timestampNs
+            val stamp = fragment.timestampNs
+            if (stamp == null) {
+                // A skipped fragment breaks continuity for partial messages and running status.
+                take.parser.recover()
+                continue
+            }
+            if (stamp < take.fragmentNs) continue
+            take.fragmentNs = stamp
             take.parser.offer(take.parser.generation, fragment.bytes, 0, fragment.bytes.size)
             take.parser.drain(take.parser.generation)
             if (captureTiming.review(take.identity) != null) {
@@ -720,10 +732,14 @@ class RouterController internal constructor(
                                 if (disposed.get()) return
                                 val monitoring = parser.offer(token, msg, offset, count)
                                 if (take != null && receipt != null && monitoring) {
-                                    val timestampNs = if (timestamp == 0L) receipt else timestamp
-                                    // Only stamp in the same time domain; never reinterpret future events as receipt time.
-                                    if (timestampNs in take.startedNs..receipt &&
-                                        take.ingress.offer(timestampNs, msg, offset, count)) {
+                                    // Receipt time cannot establish which take an unstamped event belongs to on reused RX.
+                                    val stamp = when {
+                                        timestamp != 0L -> timestamp
+                                        !take.view.source.requiresTimestamp -> receipt
+                                        else -> null
+                                    }
+                                    if ((stamp == null || stamp in take.startedNs..receipt) &&
+                                        take.ingress.offer(stamp, msg, offset, count)) {
                                         post { drainCapture(take) }
                                     }
                                 }

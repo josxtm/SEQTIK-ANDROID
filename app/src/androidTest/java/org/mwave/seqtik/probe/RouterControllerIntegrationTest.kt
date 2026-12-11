@@ -611,6 +611,45 @@ class RouterControllerIntegrationTest {
         assertTrue(a.sent.isEmpty())
     }
 
+    @Test fun consecutiveTakesOnSameRxRejectUnstampedNotesAndResetFragmentContinuity() {
+        val source = captureSource(a)
+        val input = checkNotNull(a.receiver)
+        val first = take(source)
+        input.fragment(0x90, 60, 82)
+        captureNs.addAndGet(125_000_000)
+        input.fragment(0x80, 60, 0)
+        controller.stopCapture(first.id)
+        barrier()
+        assertNull(latestReview().result.notes.single().synthesizedBy)
+        controller.discardCaptureReview(first.id)
+        barrier()
+
+        val reused = controller.state.value.capture.sources.single()
+        assertEquals(source.rxSession, reused.rxSession)
+        assertTrue(reused.requiresTimestamp)
+        val second = take(reused)
+        assertNotEquals(first.id, second.id)
+        assertSame(input, a.receiver)
+        input.fragment(0x90, 63, 94, timestampNs = captureNs.get())
+        // Late On and Off from the previous stream must not add or close notes.
+        captureNs.addAndGet(125_000_000)
+        input.fragment(0x90, 60, 80)
+        input.fragment(0x80, 63, 0)
+        // Do not complete a partial stamped message across a dropped unstamped fragment.
+        input.fragment(0x90, 67, timestampNs = captureNs.get())
+        input.fragment(77)
+        input.fragment(90, timestampNs = captureNs.get())
+        captureNs.addAndGet(125_000_000)
+        input.fragment(0x80, 63, 0, timestampNs = captureNs.get())
+        controller.stopCapture(second.id)
+        barrier()
+        val note = latestReview().result.notes.single()
+        assertNull(note.synthesizedBy)
+        assertEquals(63, note.note.pitch)
+        assertEquals(480L, note.note.endTick)
+        assertTrue(a.sent.isEmpty())
+    }
+
     @Test fun captureTimeoutKeepsOffAtPhraseEndAndSynthesizesLaterRelease() {
         val source = captureSource(a)
         val input = checkNotNull(a.receiver)
@@ -644,8 +683,8 @@ class RouterControllerIntegrationTest {
         controller.discardCaptureReview(panic.id)
         barrier()
 
-        val removed = take(source)
-        input.fragment(0x90, 61, 84)
+        val removed = take(controller.state.value.capture.sources.single())
+        input.fragment(0x90, 61, 84, timestampNs = captureNs.get())
         captureNs.addAndGet(125_000_000)
         service.remove(a)
         barrier()
