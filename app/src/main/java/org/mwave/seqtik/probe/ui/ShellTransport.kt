@@ -37,10 +37,10 @@ fun ShellTransport(
                 TransportKey("■", "Detener transporte", true, onStop)
                 Button(
                     onClick = onPanic,
-                    modifier = Modifier.size(48.dp).semantics { contentDescription = "Emergencia MIDI: todas las rutas" },
+                    modifier = Modifier.height(48.dp).widthIn(min = 72.dp).semantics { contentDescription = "Emergencia MIDI: todas las rutas" },
                     contentPadding = PaddingValues(0.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
-                ) { Text("!", style = MaterialTheme.typography.titleLarge) }
+                ) { Text("PANIC", style = MaterialTheme.typography.labelLarge) }
             }
             Column(Modifier.padding(horizontal = 6.dp)) {
                 Text(if (state.projectMode) "Proyecto" else "Diagnóstico C4",
