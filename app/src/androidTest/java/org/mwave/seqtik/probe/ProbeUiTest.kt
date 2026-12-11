@@ -9,7 +9,12 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.mwave.seqtik.probe.core.ProbeEvent
+import org.mwave.seqtik.probe.ui.MonitorKind
+import org.mwave.seqtik.probe.ui.describeProbeEvent
+import org.mwave.seqtik.probe.ui.groupProbeClock
 import org.junit.Rule
 import org.junit.Test
 
@@ -20,7 +25,7 @@ class ProbeUiTest {
     fun disconnectedScreenHasSafeControlsAndHelp() {
         compose.onNodeWithText("SEQTIK").assertIsDisplayed()
         compose.onNodeWithText("PANIC · liberar canal 1").assertIsDisplayed().performClick()
-        compose.onNodeWithText("Ayuda", substring = false).performClick()
+        compose.onNodeWithText("Ayuda ⓘ", substring = false).performClick()
         compose.onNodeWithText("Ayuda MIDI Probe").assertIsDisplayed()
         compose.onNodeWithText("Volver al probe").performClick()
         compose.onNodeWithText("Probar C4 · 350 ms").performScrollTo().assertIsNotEnabled()
@@ -35,6 +40,57 @@ class ProbeUiTest {
         }
         compose.activityRule.scenario.recreate()
         compose.onNodeWithText("PANIC · liberar canal 4").assertIsDisplayed()
+    }
+
+    @Test
+    fun noteNamesRunningStatusAndRealtimeUseActualBytes() {
+        val lines = describeProbeEvent(ProbeEvent(0, "USB 1", "RX", "92 3C F8 64 3D 00 F8"))
+        assertEquals(
+            listOf("Do4 On · canal 3 · vel 100", "Do♯4 Off · canal 3 · vel 0"),
+            lines.filter { it.kind == MonitorKind.NOTES }.map { it.text },
+        )
+        assertEquals("Pulso MIDI ×2", lines.single { it.kind == MonitorKind.CLOCK }.text)
+        val tx = describeProbeEvent(ProbeEvent(1, "USB 1", "TX", "PANIC · B2 7B 00"))
+        assertEquals("CC 123 = 0 · canal 3", tx.single().text)
+    }
+
+    @Test
+    fun partialOrLostCallbackCannotInventNotes() {
+        fun decode(hex: String) = describeProbeEvent(ProbeEvent(0, "USB 1", "RX", hex))
+        for (fragment in listOf("90 3C", "64", "3C 64 … (66 bytes)", "90 3C F1 00 64", "F0 3C F8 64 F7")) {
+            assertTrue(decode(fragment).none { it.kind == MonitorKind.NOTES })
+        }
+        assertEquals(1, decode("F0 3C F8 64 F7").count { it.kind == MonitorKind.CLOCK })
+        assertTrue(decode("2 fragmentos omitidos por límite de monitor").single().text.contains("omitidos"))
+    }
+
+    @Test
+    fun onlyAdjacentClockRecordsFromSameRouteAreGrouped() {
+        val events = listOf(
+            ProbeEvent(0, "USB 1", "RX", "F8"),
+            ProbeEvent(1, "USB 1", "RX", "F8 F8"),
+            ProbeEvent(2, "USB 2", "RX", "F8"),
+            ProbeEvent(3, "USB 2", "RX", "FA"),
+            ProbeEvent(4, "USB 2", "RX", "F8"),
+        ).map { it to describeProbeEvent(it) }
+        assertEquals(listOf(3, 1, 0, 1), groupProbeClock(events, false).map { it.second.single().pulses })
+        assertEquals(events, groupProbeClock(events, true))
+    }
+
+    @Test
+    fun monitorFiltersDoNotHidePanicOrPretendAConnection() {
+        compose.onNodeWithText("↓ RX —").assertIsDisplayed()
+        compose.onNodeWithText("↑ TX —").assertIsDisplayed()
+        compose.onNodeWithText("Todo", substring = false).performScrollTo().performClick()
+        compose.onNodeWithText("Reloj", substring = false).performClick()
+        compose.onNodeWithText("RX + TX", substring = false).performScrollTo().performClick()
+        compose.onNodeWithText("RX", substring = false).performClick()
+        compose.onNodeWithText("Avanzado").performScrollTo().performClick()
+        compose.onNodeWithText("PANIC · liberar canal 1").performClick()
+        compose.waitUntil(5000) {
+            compose.onAllNodesWithText("Sin puerto. Silencio físico sin confirmar").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithText("Sin puerto. Silencio físico sin confirmar").assertExists()
     }
 
     private fun save(name: String, bitmap: Bitmap) {
