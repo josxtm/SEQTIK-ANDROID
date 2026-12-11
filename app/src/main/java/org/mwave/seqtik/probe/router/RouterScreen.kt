@@ -6,6 +6,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import org.mwave.seqtik.editor.EditorDraft
 import org.mwave.seqtik.router.RouteRole
@@ -35,19 +38,19 @@ fun RouterScreen(
             dismissButton = { TextButton(onClick = { controller.cancelRoute(proposal.id) }) { Text("Cancelar") } },
         )
     }
-    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+    Column(Modifier.fillMaxSize().padding(horizontal = 10.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 "Conexiones MIDI",
-                style = MaterialTheme.typography.headlineSmall,
+                style = MaterialTheme.typography.titleLarge,
                 modifier = Modifier.weight(1f),
             )
             TextButton(onClick = { help = true }) { Text("Ayuda ⓘ") }
         }
         Text(state.status, style = MaterialTheme.typography.bodySmall)
         LazyColumn(
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            contentPadding = PaddingValues(vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding = PaddingValues(vertical = 8.dp),
         ) {
             item {
                 Card {
@@ -107,6 +110,7 @@ fun RouterScreen(
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         Text(row.routeLabel, style = MaterialTheme.typography.titleMedium)
+                        RouteDiagram(row)
                         var profileMenu by remember { mutableStateOf(false) }
                         Box {
                             OutlinedButton(
@@ -263,6 +267,64 @@ fun RouterScreen(
             },
             confirmButton = { TextButton(onClick = { help = false }) { Text("Entendido") } },
         )
+}
+
+
+/** Read-only view of the current session, not a cable or physical sound verification. */
+@Composable
+internal fun RouteDiagram(row: RouterRow) {
+    val view = row.view
+    val txPrepared = row.txPort != null && view != null && view.connected &&
+        row.channel in view.armed && view.queued == 0 && !view.inFlight &&
+        view.pendingCleanup == 0 && view.possible.isEmpty()
+    val txColor = when {
+        row.txPort == null -> MaterialTheme.colorScheme.onSurfaceVariant
+        txPrepared -> MaterialTheme.colorScheme.primary
+        else -> MaterialTheme.colorScheme.secondary
+    }
+    val rxColor = if (row.rxPort == null) MaterialTheme.colorScheme.onSurfaceVariant
+        else MaterialTheme.colorScheme.secondary
+    val txLabel = row.txPort?.let { "TX ${it + 1} · ${if (txPrepared) "Preparado" else "Sin preparar"}" }
+        ?: "TX sin asignar"
+    // The presence of rxPort is an assignment, not a guarantee of valid input or activity.
+    val rxLabel = row.rxPort?.let { "RX ${it + 1} · Asignado" } ?: "RX sin asignar"
+    Surface(
+        modifier = Modifier.fillMaxWidth().testTag("route-diagram-${row.id}"),
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        shape = MaterialTheme.shapes.medium,
+    ) {
+        Column(Modifier.padding(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                RouteEndpoint("SEQTIK", Modifier.weight(1f))
+                Column(Modifier.weight(1.7f), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("→", color = txColor, style = MaterialTheme.typography.titleMedium)
+                    Text(txLabel, color = txColor, textAlign = TextAlign.Center,
+                        style = MaterialTheme.typography.labelSmall,
+                        modifier = Modifier.testTag("route-tx-${row.id}"))
+                    Text("←", color = rxColor, style = MaterialTheme.typography.titleMedium)
+                    Text(rxLabel, color = rxColor, textAlign = TextAlign.Center,
+                        style = MaterialTheme.typography.labelSmall,
+                        modifier = Modifier.testTag("route-rx-${row.id}"))
+                }
+                RouteEndpoint(row.id, Modifier.weight(1f))
+            }
+            Text("Ruta lógica · estado de sesión", style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
+private fun RouteEndpoint(label: String, modifier: Modifier) {
+    Surface(modifier = modifier, shape = MaterialTheme.shapes.small,
+        color = MaterialTheme.colorScheme.surface) {
+        Text(label, Modifier.padding(4.dp), textAlign = TextAlign.Center,
+            style = MaterialTheme.typography.labelMedium)
+    }
 }
 
 private fun roleLabel(role: RouteRole): String = when (role) {
