@@ -142,6 +142,7 @@ fun ProjectPanel(
                     eligibleRows.forEach { row ->
                         DropdownMenuItem(
                             text = { Text(row.routeLabel) },
+                            modifier = Modifier.testTag("project-route-option-${row.id}"),
                             onClick = {
                                 routeMenu = false
                                 if (editable) configuration.change(head.copy(route = row.id, channel = row.channel))
