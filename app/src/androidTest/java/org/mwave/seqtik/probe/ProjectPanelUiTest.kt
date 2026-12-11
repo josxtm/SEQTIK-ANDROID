@@ -47,7 +47,7 @@ class ProjectPanelUiTest {
     private fun tag(id: String) = compose.onNodeWithTag(id).performScrollTo()
     private fun route() {
         tag("select-project-route").performClick()
-        compose.onNodeWithText("Ruta R1 · Instrumento A · ch3", substring = false).performClick()
+        compose.onNodeWithTag("project-route-option-R1").assertTextContains("Ruta R1 · Instrumento A · ch3").performClick()
     }
 
     @Test fun explicitHeadRouteAndApplySubmitSnapshotNotPlay() {
@@ -57,8 +57,8 @@ class ProjectPanelUiTest {
         tag("head-B").performClick()
         tag("head-enabled").performClick()
         route()
-        compose.onNodeWithText("Rate 1", substring = false).performScrollTo().performClick()
-        compose.onNodeWithText("Rate 1/2", substring = false).performClick()
+        tag("head-rate").performClick()
+        compose.onNodeWithTag("rate-1/2").performClick()
         tag("apply-musical-project").assertIsEnabled().performClick()
         compose.runOnIdle {
             assertEquals(1, submitted.size)
@@ -79,8 +79,8 @@ class ProjectPanelUiTest {
         show()
 
         tag("select-project-route").performClick()
-        compose.onNodeWithText("Ruta R1 · Instrumento A · ch3").assertIsDisplayed()
-        compose.onNodeWithText("Ruta R2 · Instrumento A · ch3").assertIsDisplayed().performClick()
+        compose.onNodeWithTag("project-route-option-R1").assertTextContains("Ruta R1 · Instrumento A · ch3").assertIsDisplayed()
+        compose.onNodeWithTag("project-route-option-R2").assertTextContains("Ruta R2 · Instrumento A · ch3").assertIsDisplayed().performClick()
         tag("select-project-route").assertTextContains("Ruta R2 · Instrumento A · ch3")
         tag("apply-musical-project").assertIsEnabled().performClick()
 
@@ -125,5 +125,29 @@ class ProjectPanelUiTest {
         }
         tag("apply-musical-project").assertIsNotEnabled()
         compose.runOnIdle { assertTrue(submitted.isEmpty()) }
+    }
+    @Test fun compactCardsExposeIndependentHeadStateAndKeepApplyExplicit() {
+        show()
+        compose.onNodeWithTag("head-state-A", useUnmergedTree = true).performScrollTo().assertTextContains("Sin preparar")
+        compose.onNodeWithTag("head-state-B", useUnmergedTree = true).performScrollTo().assertTextContains("Apagado")
+        route()
+        compose.onNodeWithTag("head-state-A", useUnmergedTree = true).performScrollTo().assertTextContains("Preparado")
+        tag("head-B").performClick()
+        tag("head-enabled").performClick()
+        compose.onNodeWithTag("head-state-B", useUnmergedTree = true).performScrollTo().assertTextContains("Sin preparar")
+        route()
+        tag("head-rate").performClick()
+        compose.onNodeWithTag("rate-2").performClick()
+        tag("head-A").performClick()
+        tag("head-rate").assertTextContains("Vel. 1×")
+        tag("head-B").performClick()
+        tag("head-rate").assertTextContains("Vel. 2×")
+        compose.runOnIdle {
+            assertEquals(Rational.ONE, config.heads[0].rate)
+            assertEquals(Rational.of(2), config.heads[1].rate)
+            assertTrue(submitted.isEmpty())
+        }
+        tag("apply-musical-project").assertIsEnabled().performClick()
+        compose.runOnIdle { assertEquals(1, submitted.size) }
     }
 }
