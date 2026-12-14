@@ -1,5 +1,8 @@
 # SEQTIK VIRTUAL LAB — Guion maestro v1.0
 
+> **SUPERSEDIDO EN ALCANCE — decisión de Jose.** El diseño de laboratorio se transfiere como referencia al proyecto transversal del universo FM1: conector APK ↔ emuladores (nombre provisional FM1 APK BRIDGE). SEQTIK continúa su estabilización independiente. Las directivas SQVL-CJ-001 y SQVL-DJ-001 quedan sin ejecución bajo este guion, pendientes de reasignación en el proyecto transversal; no se presume que agentes activos hayan recibido orden de parada. No es requisito para compilar ni depurar SEQTIK. Se conserva el contenido original para trazabilidad, no como plan vigente de implementación en este repositorio.
+
+
 ID SQVL-MASTER-001 · Dirección · 14/12/2026
 Estado: PLAN PREPARADO / IMPLEMENTACIÓN NO INICIADA / QA NO EJECUTADA.
 
