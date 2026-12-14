@@ -1,0 +1,113 @@
+# REVIEW ONLY: not installed or executed. Install at .github/workflows/seqtik-cache-seed.yml on main only after approval.
+# Trust gate: DOTJOS must approve immutable source 8186d2151d834e1224e1138d2af5b98001383902 before any run.
+# No PR source, dynamic input, secrets, or write token. Cache scope must be refs/heads/main.
+name: SEQTIK trusted dependency cache seed
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: seqtik-trusted-cache-seed
+  cancel-in-progress: false
+jobs:
+  seed:
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 8186d2151d834e1224e1138d2af5b98001383902
+          persist-credentials: false
+      - name: Verify fixed source
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "8186d2151d834e1224e1138d2af5b98001383902"
+          test "$(git rev-parse HEAD:.github/workflows/router.yml)" = "a069b3f71730d6d43de74c4100d70c22889c759c"
+          test "$GITHUB_REF" = refs/heads/main
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        with:
+          distribution: temurin
+          java-version: '21.0.7+6.0.LTS'
+      - name: Compute immutable UTP cache key from tracked inputs
+        id: utp-key
+        shell: bash
+        run: |
+          set -euo pipefail
+          inputs="$(git ls-files --stage -- '*.gradle' '*.gradle.kts' 'gradle.properties' '*/gradle.properties' 'gradle/**' 'versions.properties' '*/versions.properties' 'buildSrc/**' '.github/workflows/router.yml')"
+          test -n "$inputs"
+          digest="$(printf '%s\n' "$inputs" | sha256sum | cut -d ' ' -f 1)"
+          key="seqtik-utp-v2-${RUNNER_OS}-${RUNNER_ARCH}-$digest"
+          test "$key" = "seqtik-utp-v2-Linux-X64-69884f6875de22e33f78387d8631bb8a9c17bc2b494a4ebf5d76190bc9c66a0d"
+          printf 'key=%s\n' "$key" >> "$GITHUB_OUTPUT"
+          printf 'UTP_CACHE_KEY=%s\n' "$key"
+      - name: Restore Gradle cache (including previous build cache)
+        id: gradle-cache
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: |
+            /home/runner/.gradle/caches
+            /home/runner/.gradle/wrapper
+          key: ${{ steps.utp-key.outputs.key }}
+      - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407
+        with:
+          cmdline-tools-version: '11076708'
+          packages: platform-tools
+          log-accepted-android-sdk-licenses: false
+      - name: Install pinned Android SDK
+        run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Verify preserved icon
+        run: python3 scripts/verify_icon.py
+      - name: Warm complete build only on cache miss
+        if: steps.gradle-cache.outputs.cache-hit != 'true'
+        run: ./gradlew --no-daemon :probe-core:test :tik-core:test :router-core:test :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest
+      - name: Resolve Android instrumentation host dependencies
+        run: |
+          cat > "$RUNNER_TEMP/seqtik-warm-utp.gradle" <<'GRADLE'
+          gradle.projectsEvaluated {
+              def app = gradle.rootProject.project(':app')
+              // AGP creates UTP configurations when the connected test task is realized.
+              app.tasks.named('connectedDebugAndroidTest').get()
+              app.tasks.register('warmSeqtikUtp') {
+                  doLast {
+                      def targets = app.configurations.findAll {
+                          it.canBeResolved && it.name.startsWith('_internal-unified-test-platform-')
+                      }.sort { it.name }
+                      def required = '_internal-unified-test-platform-android-test-plugin-host-additional-test-output'
+                      if (!targets.any { it.name == required }) {
+                          throw new GradleException('Expected AGP UTP configuration not found: ' + required)
+                      }
+                      targets.each { cfg ->
+                          def resolved = cfg.resolve()
+                          if (resolved.isEmpty()) throw new GradleException('Empty UTP configuration: ' + cfg.name)
+                          println("UTP_RESOLVED ${cfg.name} files=${resolved.size()}")
+                      }
+                      println("UTP_PREFETCH_OK configurations=${targets.size()}")
+                  }
+              }
+          }
+          GRADLE
+      - name: Warm UTP on cache miss
+        if: steps.gradle-cache.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./gradlew --no-daemon --no-configuration-cache -I "$RUNNER_TEMP/seqtik-warm-utp.gradle" :app:warmSeqtikUtp | tee "$RUNNER_TEMP/utp-online.log"
+          grep -Fx 'UTP_PREFETCH_OK configurations=14' "$RUNNER_TEMP/utp-online.log"
+      - name: Verify entire build offline
+        run: ./gradlew --offline --no-daemon --rerun-tasks :probe-core:test :tik-core:test :router-core:test :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest
+      - name: Verify UTP offline
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./gradlew --offline --no-daemon --no-configuration-cache -I "$RUNNER_TEMP/seqtik-warm-utp.gradle" :app:warmSeqtikUtp | tee "$RUNNER_TEMP/utp-offline.log"
+          grep -Fx 'UTP_PREFETCH_OK configurations=14' "$RUNNER_TEMP/utp-offline.log"
+      - name: Save complete Gradle and UTP dependency cache
+        if: steps.gradle-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: |
+            /home/runner/.gradle/caches
+            /home/runner/.gradle/wrapper
+          key: ${{ steps.utp-key.outputs.key }}
