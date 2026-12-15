@@ -1,0 +1,33 @@
+{
+  "oracle": {
+    "commit": "c3a5a05b45b61b552c0b15e5ba41511702701cb4",
+    "blob": "641b41c805763ffa13cceebce06a3775e45b5501",
+    "baseline": 30
+  },
+  "execution": "Isolated JavaScript; ESM import/export translated for the runner; candidate and audit function bodies unchanged",
+  "synthetic_fixture": {
+    "bars": 128,
+    "tracks": 8,
+    "notes": 3200
+  },
+  "independent": {
+    "checks": 2456,
+    "gaps": [
+      "NONCANONICAL_ORDER_NOT_GUARDED",
+      "NULL_CONFIDENCE_REQUIRES_ANALYSIS_SIDECAR",
+      "REDUNDANT_TEMPO_MARKER_REJECTED_FAIL_CLOSED",
+      "STRICT_RAW_PARSER_NOT_IMPLEMENTED"
+    ]
+  },
+  "excluded": [
+    "Node CLI",
+    "CI",
+    "Android build",
+    "Kotlin ProjectJson codec",
+    "upstream builds",
+    "real media",
+    "emulator/hardware/USB",
+    "protocol activation",
+    "permissions"
+  ]
+}
