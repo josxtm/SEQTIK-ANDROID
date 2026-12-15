@@ -1,0 +1,29 @@
+
+> seqtik-track-studio-lab@0.2.0 build
+> node build.mjs
+
+TS02 fixture SHA256 fea4dbe61ca41c73c4631f49c62c71a64c8510a33d4e7814437347a4a3c51521
+dist/track-studio.html SHA256 36fdc12e20da527856e2e81cd52bbbbbe01f398b652b823733b654c7f40d02a6
+dist/track-studio.html: OK
+
+> seqtik-track-studio-lab@0.2.0 test
+> node tests/browser.cjs
+
+Node v24.22.3 Playwright 1.62.1 Chromium 156.0.8078.79
+HTML SHA256 36fdc12e20da527856e2e81cd52bbbbbe01f398b652b823733b654c7f40d02a6
+1440×900 CJ01 PASS · cold start, pinned frozen snapshot, 128/8/3200
+1440×900 CJ02 PASS · touch cycle, 5760, ID, ruler, 32 notes, 8 onsets
+1440×900 CJ03 PASS · zoom, pan, recenter, tempo boundary and exclusive FIN
+1440×900 CJ04 PASS · test-only clone +0/+1, empty cell, both hashes unchanged
+1440×900 CJ05 PASS · stem selection retained, no fictitious notes/channel/route
+1440×900 CJ06 PASS · channel 10 independent IDs, mute precedence, cross-view gain and reset
+1440×900 CJ07 PASS · keyboard and emulated touch, focus, layout, 44px cells
+1440×900 Network PASS · 4 in-memory documents, 0 other requests, 0 console/dialog/API events
+1024×768 CJ01 PASS · cold start, pinned frozen snapshot, 128/8/3200
+1024×768 CJ02 PASS · touch cycle, 5760, ID, ruler, 32 notes, 8 onsets
+1024×768 CJ03 PASS · zoom, pan, recenter, tempo boundary and exclusive FIN
+1024×768 CJ04 PASS · test-only clone +0/+1, empty cell, both hashes unchanged
+1024×768 CJ05 PASS · stem selection retained, no fictitious notes/channel/route
+1024×768 CJ06 PASS · channel 10 independent IDs, mute precedence, cross-view gain and reset
+1024×768 CJ07 PASS · keyboard and emulated touch, focus, layout, 44px cells
+1024×768 Network PASS · 4 in-memory documents, 0 other requests, 0 console/dialog/API events
