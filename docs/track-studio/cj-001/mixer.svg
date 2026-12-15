@@ -1,0 +1,222 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="900" viewBox="0 0 1440 900"><title>TRACK STUDIO V0.2 · Mixer · Maqueta estática</title>
+<rect x="0" y="0" width="1440" height="900" fill="#0c1017" rx="0" opacity="1"/>
+<rect x="32" y="33.5" width="4" height="11" fill="#67f5c2" rx="2" opacity="1"/>
+<rect x="38" y="27.5" width="4" height="23" fill="#67f5c2" rx="2" opacity="1"/>
+<rect x="44" y="22.5" width="4" height="33" fill="#67f5c2" rx="2" opacity="1"/>
+<rect x="50" y="29.5" width="4" height="19" fill="#67f5c2" rx="2" opacity="1"/>
+<rect x="56" y="25.5" width="4" height="27" fill="#67f5c2" rx="2" opacity="1"/>
+<text x="77" y="46" fill="#f3f6fa" font-family="Liberation Sans,Arial,sans-serif" font-size="21" font-weight="700" text-anchor="start">SEQTIK</text>
+<text x="169" y="46" fill="#a8b6c8" font-family="Liberation Sans,Arial,sans-serif" font-size="17" font-weight="700" text-anchor="start">TRACK STUDIO</text>
+<text x="1408" y="45" fill="#a8b6c8" font-family="Liberation Sans,Arial,sans-serif" font-size="14" font-weight="700" text-anchor="end">V0.2    /    MAQUETA ESTÁTICA</text>
+<rect x="32" y="78" width="1376" height="78" fill="#161c26" rx="12" opacity="1"/>
+<text x="56" y="105" fill="#a8b6c8" font-family="Liberation Sans,Arial,sans-serif" font-size="12" font-weight="700" text-anchor="start">POSICIÓN</text>
+<text x="56" y="136" fill="#ffcf73" font-family="DejaVu Sans Mono,monospace" font-size="20" font-weight="700" text-anchor="start">002 . 03 . 000</text>
+<text x="321" y="105" fill="#a8b6c8" font-family="Liberation Sans,Arial,sans-serif" font-size="12" font-weight="700" text-anchor="start">TEMPO</text>
+<text x="321" y="136" fill="#f3f6fa" font-family="DejaVu Sans Mono,monospace" font-size="20" font-weight="700" text-anchor="start">141 BPM</text>
+<text x="506" y="105" fill="#a8b6c8" font-family="Liberation Sans,Arial,sans-serif" font-size="12" font-weight="700" text-anchor="start">COMPÁS</text>
+<text x="506" y="136" fill="#f3f6fa" font-family="DejaVu Sans Mono,monospace" font-size="20" font-weight="700" text-anchor="start">4 / 4</text>
+<text x="650" y="105" fill="#a8b6c8" font-family="Liberation Sans,Arial,sans-serif" font-size="12" font-weight="700" text-anchor="start">PISTA  04</text>
+<text x="650" y="136" fill="#67f5c2" font-family="DejaVu Sans Mono,monospace" font-size="20" font-weight="700" text-anchor="start">ACID BASS</text>
+<text x="1207" y="105" fill="#a8b6c8" font-family="Liberation Sans,Arial,sans-serif" font-size="12" font-weight="700" text-anchor="start">FM1</text>
+<text x="1207" y="136" fill="#a8b6c8" font-family="DejaVu Sans Mono,monospace" font-size="20" font-weight="700" text-anchor="start">DISCONNECTED</text>
+<text x="896" y="105" fill="#a8b6c8" font-family="Liberation Sans,Arial,sans-serif" font-size="12" font-weight="700" text-anchor="start">PROYECTO</text>
+<text x="896" y="136" fill="#f3f6fa" font-family="Liberation Sans,Arial,sans-serif" font-size="18" font-weight="700" text-anchor="start">TS02  /  128 compases</text>
+<rect x="32" y="178" width="114" height="46" fill="#161c26" rx="8" opacity="1"/>
+<text x="89" y="207" fill="#a8b6c8" font-family="Liberation Sans,Arial,sans-serif" font-size="17" font-weight="700" text-anchor="middle">Arrange</text>
+<rect x="154" y="178" width="114" height="46" fill="#161c26" rx="8" opacity="1"/>
+<text x="211" y="207" fill="#a8b6c8" font-family="Liberation Sans,Arial,sans-serif" font-size="17" font-weight="700" text-anchor="middle">Piano</text>
+<rect x="276" y="178" width="114" height="46" fill="#161c26" rx="8" opacity="1"/>
+<text x="333" y="207" fill="#a8b6c8" font-family="Liberation Sans,Arial,sans-serif" font-size="17" font-weight="700" text-anchor="middle">Steps</text>
+<rect x="398" y="178" width="114" height="46" fill="#67f5c2" rx="8" opacity="1"/>
+<text x="455" y="207" fill="#0c1017" font-family="Liberation Sans,Arial,sans-serif" font-size="17" font-weight="700" text-anchor="middle">Mixer</text>
+<rect x="520" y="178" width="114" height="46" fill="#161c26" rx="8" opacity="1"/>
+<text x="577" y="207" fill="#a8b6c8" font-family="Liberation Sans,Arial,sans-serif" font-size="17" font-weight="700" text-anchor="middle">FM1</text>
+<text x="1408" y="206" fill="#a8b6c8" font-family="Liberation Sans,Arial,sans-serif" font-size="16" font-weight="700" text-anchor="end">Mezcla visual    /    Solo local</text>
+<rect x="32" y="246" width="1376" height="574" fill="#161c26" rx="12" opacity="1"/>
+<rect x="48" y="264" width="158" height="536" fill="#0c1017" rx="9" opacity="1"/>
+<rect x="60" y="281" width="134" height="4" fill="#fa887d" rx="2" opacity="1"/>
+<text x="127" y="323" fill="#fa887d" font-family="Liberation Sans,Arial,sans-serif" font-size="16" font-weight="700" text-anchor="middle">KICK</text>
+<text x="127" y="351" fill="#a8b6c8" font-family="Liberation Sans,Arial,sans-serif" font-size="12" font-weight="700" text-anchor="middle">MIDI</text>
+<rect x="90" y="389" width="74" height="1" fill="#334051" rx="0" opacity="1"/>
+<rect x="90" y="412" width="74" height="1" fill="#334051" rx="0" opacity="1"/>
+<rect x="90" y="435" width="74" height="1" fill="#334051" rx="0" opacity="1"/>
+<rect x="90" y="458" width="74" height="1" fill="#334051" rx="0" opacity="1"/>
+<rect x="90" y="481" width="74" height="1" fill="#334051" rx="0" opacity="1"/>
+<rect x="90" y="504" width="74" height="1" fill="#334051" rx="0" opacity="1"/>
+<rect x="90" y="527" width="74" height="1" fill="#334051" rx="0" opacity="1"/>
+<rect x="90" y="550" width="74" height="1" fill="#334051" rx="0" opacity="1"/>
+<rect x="90" y="573" width="74" height="1" fill="#334051" rx="0" opacity="1"/>
+<rect x="90" y="596" width="74" height="1" fill="#334051" rx="0" opacity="1"/>
+<rect x="90" y="619" width="74" height="1" fill="#334051" rx="0" opacity="1"/>
+<rect x="123" y="380" width="8" height="248" fill="#161c26" rx="4" opacity="1"/>
+<rect x="125" y="449" width="4" height="177" fill="#fa887d" rx="0" opacity="1"/>
+<rect x="99" y="441" width="56" height="16" fill="#fa887d" rx="4" opacity="1"/>
+<text x="127" y="668" fill="#f3f6fa" font-family="Liberation Sans,Arial,sans-serif" font-size="18" font-weight="700" text-anchor="middle">0.0 dB</text>
+<rect x="71" y="706" width="52" height="52" fill="#334051" rx="6" opacity="1"/>
+<text x="97" y="738" fill="#f3f6fa" font-family="Liberation Sans,Arial,sans-serif" font-size="15" font-weight="700" text-anchor="middle">M</text>
+<rect x="131" y="706" width="52" height="52" fill="#334051" rx="6" opacity="1"/>
+<text x="157" y="738" fill="#f3f6fa" font-family="Liberation Sans,Arial,sans-serif" font-size="15" font-weight="700" text-anchor="middle">S</text>
+<rect x="217" y="264" width="158" height="536" fill="#0c1017" rx="9" opacity="1"/>
+<rect x="229" y="281" width="134" height="4" fill="#ffc673" rx="2" opacity="1"/>
+<text x="296" y="323" fill="#ffc673" font-family="Liberation Sans,Arial,sans-serif" font-size="16" font-weight="700" text-anchor="middle">HI-HAT</text>
+<text x="296" y="351" fill="#a8b6c8" font-family="Liberation Sans,Arial,sans-serif" font-size="12" font-weight="700" text-anchor="middle">MIDI</text>
+<rect x="259" y="389" width="74" height="1" fill="#334051" rx="0" opacity="1"/>
+<rect x="259" y="412" width="74" height="1" fill="#334051" rx="0" opacity="1"/>
+<rect x="259" y="435" width="74" height="1" fill="#334051" rx="0" opacity="1"/>
+<rect x="259" y="458" width="74" height="1" fill="#334051" rx="0" opacity="1"/>
+<rect x="259" y="481" width="74" height="1" fill="#334051" rx="0" opacity="1"/>
+<rect x="259" y="504" width="74" height="1" fill="#334051" rx="0" opacity="1"/>
+<rect x="259" y="527" width="74" height="1" fill="#334051" rx="0" opacity="1"/>
+<rect x="259" y="550" width="74" height="1" fill="#334051" rx="0" opacity="1"/>
+<rect x="259" y="573" width="74" height="1" fill="#334051" rx="0" opacity="1"/>
+<rect x="259" y="596" width="74" height="1" fill="#334051" rx="0" opacity="1"/>
+<rect x="259" y="619" width="74" height="1" fill="#334051" rx="0" opacity="1"/>
+<rect x="292" y="380" width="8" height="248" fill="#161c26" rx="4" opacity="1"/>
+<rect x="294" y="449" width="4" height="177" fill="#ffc673" rx="0" opacity="1"/>
+<rect x="268" y="441" width="56" height="16" fill="#ffc673" rx="4" opacity="1"/>
+<text x="296" y="668" fill="#f3f6fa" font-family="Liberation Sans,Arial,sans-serif" font-size="18" font-weight="700" text-anchor="middle">0.0 dB</text>
+<rect x="240" y="706" width="52" height="52" fill="#334051" rx="6" opacity="1"/>
+<text x="266" y="738" fill="#f3f6fa" font-family="Liberation Sans,Arial,sans-serif" font-size="15" font-weight="700" text-anchor="middle">M</text>
+<rect x="300" y="706" width="52" height="52" fill="#334051" rx="6" opacity="1"/>
+<text x="326" y="738" fill="#f3f6fa" font-family="Liberation Sans,Arial,sans-serif" font-size="15" font-weight="700" text-anchor="middle">S</text>
+<rect x="386" y="264" width="158" height="536" fill="#0c1017" rx="9" opacity="1"/>
+<rect x="398" y="281" width="134" height="4" fill="#f0a1cc" rx="2" opacity="1"/>
+<text x="465" y="323" fill="#f0a1cc" font-family="Liberation Sans,Arial,sans-serif" font-size="16" font-weight="700" text-anchor="middle">CLAP</text>
+<text x="465" y="351" fill="#a8b6c8" font-family="Liberation Sans,Arial,sans-serif" font-size="12" font-weight="700" text-anchor="middle">MIDI</text>
+<rect x="428" y="389" width="74" height="1" fill="#334051" rx="0" opacity="1"/>
+<rect x="428" y="412" width="74" height="1" fill="#334051" rx="0" opacity="1"/>
+<rect x="428" y="435" width="74" height="1" fill="#334051" rx="0" opacity="1"/>
+<rect x="428" y="458" width="74" height="1" fill="#334051" rx="0" opacity="1"/>
+<rect x="428" y="481" width="74" height="1" fill="#334051" rx="0" opacity="1"/>
+<rect x="428" y="504" width="74" height="1" fill="#334051" rx="0" opacity="1"/>
+<rect x="428" y="527" width="74" height="1" fill="#334051" rx="0" opacity="1"/>
+<rect x="428" y="550" width="74" height="1" fill="#334051" rx="0" opacity="1"/>
+<rect x="428" y="573" width="74" height="1" fill="#334051" rx="0" opacity="1"/>
+<rect x="428" y="596" width="74" height="1" fill="#334051" rx="0" opacity="1"/>
+<rect x="428" y="619" width="74" height="1" fill="#334051" rx="0" opacity="1"/>
+<rect x="461" y="380" width="8" height="248" fill="#161c26" rx="4" opacity="1"/>
+<rect x="463" y="449" width="4" height="177" fill="#f0a1cc" rx="0" opacity="1"/>
+<rect x="437" y="441" width="56" height="16" fill="#f0a1cc" rx="4" opacity="1"/>
+<text x="465" y="668" fill="#f3f6fa" font-family="Liberation Sans,Arial,sans-serif" font-size="18" font-weight="700" text-anchor="middle">0.0 dB</text>
+<rect x="409" y="706" width="52" height="52" fill="#334051" rx="6" opacity="1"/>
+<text x="435" y="738" fill="#f3f6fa" font-family="Liberation Sans,Arial,sans-serif" font-size="15" font-weight="700" text-anchor="middle">M</text>
+<rect x="469" y="706" width="52" height="52" fill="#334051" rx="6" opacity="1"/>
+<text x="495" y="738" fill="#f3f6fa" font-family="Liberation Sans,Arial,sans-serif" font-size="15" font-weight="700" text-anchor="middle">S</text>
+<rect x="555" y="264" width="158" height="536" fill="#222c3a" rx="9" opacity="1"/>
+<rect x="567" y="281" width="134" height="4" fill="#67f5c2" rx="2" opacity="1"/>
+<text x="634" y="323" fill="#67f5c2" font-family="Liberation Sans,Arial,sans-serif" font-size="16" font-weight="700" text-anchor="middle">ACID BASS</text>
+<text x="634" y="351" fill="#a8b6c8" font-family="Liberation Sans,Arial,sans-serif" font-size="12" font-weight="700" text-anchor="middle">MIDI</text>
+<rect x="597" y="389" width="74" height="1" fill="#334051" rx="0" opacity="1"/>
+<rect x="597" y="412" width="74" height="1" fill="#334051" rx="0" opacity="1"/>
+<rect x="597" y="435" width="74" height="1" fill="#334051" rx="0" opacity="1"/>
+<rect x="597" y="458" width="74" height="1" fill="#334051" rx="0" opacity="1"/>
+<rect x="597" y="481" width="74" height="1" fill="#334051" rx="0" opacity="1"/>
+<rect x="597" y="504" width="74" height="1" fill="#334051" rx="0" opacity="1"/>
+<rect x="597" y="527" width="74" height="1" fill="#334051" rx="0" opacity="1"/>
+<rect x="597" y="550" width="74" height="1" fill="#334051" rx="0" opacity="1"/>
+<rect x="597" y="573" width="74" height="1" fill="#334051" rx="0" opacity="1"/>
+<rect x="597" y="596" width="74" height="1" fill="#334051" rx="0" opacity="1"/>
+<rect x="597" y="619" width="74" height="1" fill="#334051" rx="0" opacity="1"/>
+<rect x="630" y="380" width="8" height="248" fill="#161c26" rx="4" opacity="1"/>
+<rect x="632" y="449" width="4" height="177" fill="#67f5c2" rx="0" opacity="1"/>
+<rect x="606" y="441" width="56" height="16" fill="#67f5c2" rx="4" opacity="1"/>
+<text x="634" y="668" fill="#f3f6fa" font-family="Liberation Sans,Arial,sans-serif" font-size="18" font-weight="700" text-anchor="middle">0.0 dB</text>
+<rect x="578" y="706" width="52" height="52" fill="#334051" rx="6" opacity="1"/>
+<text x="604" y="738" fill="#f3f6fa" font-family="Liberation Sans,Arial,sans-serif" font-size="15" font-weight="700" text-anchor="middle">M</text>
+<rect x="638" y="706" width="52" height="52" fill="#334051" rx="6" opacity="1"/>
+<text x="664" y="738" fill="#f3f6fa" font-family="Liberation Sans,Arial,sans-serif" font-size="15" font-weight="700" text-anchor="middle">S</text>
+<rect x="724" y="264" width="158" height="536" fill="#0c1017" rx="9" opacity="1"/>
+<rect x="736" y="281" width="134" height="4" fill="#8ed5ff" rx="2" opacity="1"/>
+<text x="803" y="323" fill="#8ed5ff" font-family="Liberation Sans,Arial,sans-serif" font-size="16" font-weight="700" text-anchor="middle">SYNTH 01</text>
+<text x="803" y="351" fill="#a8b6c8" font-family="Liberation Sans,Arial,sans-serif" font-size="12" font-weight="700" text-anchor="middle">MIDI</text>
+<rect x="766" y="389" width="74" height="1" fill="#334051" rx="0" opacity="1"/>
+<rect x="766" y="412" width="74" height="1" fill="#334051" rx="0" opacity="1"/>
+<rect x="766" y="435" width="74" height="1" fill="#334051" rx="0" opacity="1"/>
+<rect x="766" y="458" width="74" height="1" fill="#334051" rx="0" opacity="1"/>
+<rect x="766" y="481" width="74" height="1" fill="#334051" rx="0" opacity="1"/>
+<rect x="766" y="504" width="74" height="1" fill="#334051" rx="0" opacity="1"/>
+<rect x="766" y="527" width="74" height="1" fill="#334051" rx="0" opacity="1"/>
+<rect x="766" y="550" width="74" height="1" fill="#334051" rx="0" opacity="1"/>
+<rect x="766" y="573" width="74" height="1" fill="#334051" rx="0" opacity="1"/>
+<rect x="766" y="596" width="74" height="1" fill="#334051" rx="0" opacity="1"/>
+<rect x="766" y="619" width="74" height="1" fill="#334051" rx="0" opacity="1"/>
+<rect x="799" y="380" width="8" height="248" fill="#161c26" rx="4" opacity="1"/>
+<rect x="801" y="449" width="4" height="177" fill="#8ed5ff" rx="0" opacity="1"/>
+<rect x="775" y="441" width="56" height="16" fill="#8ed5ff" rx="4" opacity="1"/>
+<text x="803" y="668" fill="#f3f6fa" font-family="Liberation Sans,Arial,sans-serif" font-size="18" font-weight="700" text-anchor="middle">0.0 dB</text>
+<rect x="747" y="706" width="52" height="52" fill="#334051" rx="6" opacity="1"/>
+<text x="773" y="738" fill="#f3f6fa" font-family="Liberation Sans,Arial,sans-serif" font-size="15" font-weight="700" text-anchor="middle">M</text>
+<rect x="807" y="706" width="52" height="52" fill="#334051" rx="6" opacity="1"/>
+<text x="833" y="738" fill="#f3f6fa" font-family="Liberation Sans,Arial,sans-serif" font-size="15" font-weight="700" text-anchor="middle">S</text>
+<rect x="893" y="264" width="158" height="536" fill="#0c1017" rx="9" opacity="1"/>
+<rect x="905" y="281" width="134" height="4" fill="#b3a5ff" rx="2" opacity="1"/>
+<text x="972" y="323" fill="#b3a5ff" font-family="Liberation Sans,Arial,sans-serif" font-size="16" font-weight="700" text-anchor="middle">SYNTH 02</text>
+<text x="972" y="351" fill="#a8b6c8" font-family="Liberation Sans,Arial,sans-serif" font-size="12" font-weight="700" text-anchor="middle">MIDI</text>
+<rect x="935" y="389" width="74" height="1" fill="#334051" rx="0" opacity="1"/>
+<rect x="935" y="412" width="74" height="1" fill="#334051" rx="0" opacity="1"/>
+<rect x="935" y="435" width="74" height="1" fill="#334051" rx="0" opacity="1"/>
+<rect x="935" y="458" width="74" height="1" fill="#334051" rx="0" opacity="1"/>
+<rect x="935" y="481" width="74" height="1" fill="#334051" rx="0" opacity="1"/>
+<rect x="935" y="504" width="74" height="1" fill="#334051" rx="0" opacity="1"/>
+<rect x="935" y="527" width="74" height="1" fill="#334051" rx="0" opacity="1"/>
+<rect x="935" y="550" width="74" height="1" fill="#334051" rx="0" opacity="1"/>
+<rect x="935" y="573" width="74" height="1" fill="#334051" rx="0" opacity="1"/>
+<rect x="935" y="596" width="74" height="1" fill="#334051" rx="0" opacity="1"/>
+<rect x="935" y="619" width="74" height="1" fill="#334051" rx="0" opacity="1"/>
+<rect x="968" y="380" width="8" height="248" fill="#161c26" rx="4" opacity="1"/>
+<rect x="970" y="449" width="4" height="177" fill="#b3a5ff" rx="0" opacity="1"/>
+<rect x="944" y="441" width="56" height="16" fill="#b3a5ff" rx="4" opacity="1"/>
+<text x="972" y="668" fill="#f3f6fa" font-family="Liberation Sans,Arial,sans-serif" font-size="18" font-weight="700" text-anchor="middle">0.0 dB</text>
+<rect x="916" y="706" width="52" height="52" fill="#334051" rx="6" opacity="1"/>
+<text x="942" y="738" fill="#f3f6fa" font-family="Liberation Sans,Arial,sans-serif" font-size="15" font-weight="700" text-anchor="middle">M</text>
+<rect x="976" y="706" width="52" height="52" fill="#334051" rx="6" opacity="1"/>
+<text x="1002" y="738" fill="#f3f6fa" font-family="Liberation Sans,Arial,sans-serif" font-size="15" font-weight="700" text-anchor="middle">S</text>
+<rect x="1062" y="264" width="158" height="536" fill="#0c1017" rx="9" opacity="1"/>
+<rect x="1074" y="281" width="134" height="4" fill="#75afcf" rx="2" opacity="1"/>
+<text x="1141" y="323" fill="#75afcf" font-family="Liberation Sans,Arial,sans-serif" font-size="16" font-weight="700" text-anchor="middle">BASS STEM</text>
+<text x="1141" y="351" fill="#a8b6c8" font-family="Liberation Sans,Arial,sans-serif" font-size="12" font-weight="700" text-anchor="middle">PLACEHOLDER</text>
+<rect x="1104" y="389" width="74" height="1" fill="#334051" rx="0" opacity="1"/>
+<rect x="1104" y="412" width="74" height="1" fill="#334051" rx="0" opacity="1"/>
+<rect x="1104" y="435" width="74" height="1" fill="#334051" rx="0" opacity="1"/>
+<rect x="1104" y="458" width="74" height="1" fill="#334051" rx="0" opacity="1"/>
+<rect x="1104" y="481" width="74" height="1" fill="#334051" rx="0" opacity="1"/>
+<rect x="1104" y="504" width="74" height="1" fill="#334051" rx="0" opacity="1"/>
+<rect x="1104" y="527" width="74" height="1" fill="#334051" rx="0" opacity="1"/>
+<rect x="1104" y="550" width="74" height="1" fill="#334051" rx="0" opacity="1"/>
+<rect x="1104" y="573" width="74" height="1" fill="#334051" rx="0" opacity="1"/>
+<rect x="1104" y="596" width="74" height="1" fill="#334051" rx="0" opacity="1"/>
+<rect x="1104" y="619" width="74" height="1" fill="#334051" rx="0" opacity="1"/>
+<rect x="1137" y="380" width="8" height="248" fill="#161c26" rx="4" opacity="1"/>
+<rect x="1139" y="449" width="4" height="177" fill="#75afcf" rx="0" opacity="1"/>
+<rect x="1113" y="441" width="56" height="16" fill="#75afcf" rx="4" opacity="1"/>
+<text x="1141" y="668" fill="#f3f6fa" font-family="Liberation Sans,Arial,sans-serif" font-size="18" font-weight="700" text-anchor="middle">0.0 dB</text>
+<rect x="1085" y="706" width="52" height="52" fill="#334051" rx="6" opacity="1"/>
+<text x="1111" y="738" fill="#f3f6fa" font-family="Liberation Sans,Arial,sans-serif" font-size="15" font-weight="700" text-anchor="middle">M</text>
+<rect x="1145" y="706" width="52" height="52" fill="#334051" rx="6" opacity="1"/>
+<text x="1171" y="738" fill="#f3f6fa" font-family="Liberation Sans,Arial,sans-serif" font-size="15" font-weight="700" text-anchor="middle">S</text>
+<rect x="1231" y="264" width="158" height="536" fill="#0c1017" rx="9" opacity="1"/>
+<rect x="1243" y="281" width="134" height="4" fill="#909fce" rx="2" opacity="1"/>
+<text x="1310" y="323" fill="#909fce" font-family="Liberation Sans,Arial,sans-serif" font-size="16" font-weight="700" text-anchor="middle">SYNTH STEM</text>
+<text x="1310" y="351" fill="#a8b6c8" font-family="Liberation Sans,Arial,sans-serif" font-size="12" font-weight="700" text-anchor="middle">PLACEHOLDER</text>
+<rect x="1273" y="389" width="74" height="1" fill="#334051" rx="0" opacity="1"/>
+<rect x="1273" y="412" width="74" height="1" fill="#334051" rx="0" opacity="1"/>
+<rect x="1273" y="435" width="74" height="1" fill="#334051" rx="0" opacity="1"/>
+<rect x="1273" y="458" width="74" height="1" fill="#334051" rx="0" opacity="1"/>
+<rect x="1273" y="481" width="74" height="1" fill="#334051" rx="0" opacity="1"/>
+<rect x="1273" y="504" width="74" height="1" fill="#334051" rx="0" opacity="1"/>
+<rect x="1273" y="527" width="74" height="1" fill="#334051" rx="0" opacity="1"/>
+<rect x="1273" y="550" width="74" height="1" fill="#334051" rx="0" opacity="1"/>
+<rect x="1273" y="573" width="74" height="1" fill="#334051" rx="0" opacity="1"/>
+<rect x="1273" y="596" width="74" height="1" fill="#334051" rx="0" opacity="1"/>
+<rect x="1273" y="619" width="74" height="1" fill="#334051" rx="0" opacity="1"/>
+<rect x="1306" y="380" width="8" height="248" fill="#161c26" rx="4" opacity="1"/>
+<rect x="1308" y="449" width="4" height="177" fill="#909fce" rx="0" opacity="1"/>
+<rect x="1282" y="441" width="56" height="16" fill="#909fce" rx="4" opacity="1"/>
+<text x="1310" y="668" fill="#f3f6fa" font-family="Liberation Sans,Arial,sans-serif" font-size="18" font-weight="700" text-anchor="middle">0.0 dB</text>
+<rect x="1254" y="706" width="52" height="52" fill="#334051" rx="6" opacity="1"/>
+<text x="1280" y="738" fill="#f3f6fa" font-family="Liberation Sans,Arial,sans-serif" font-size="15" font-weight="700" text-anchor="middle">M</text>
+<rect x="1314" y="706" width="52" height="52" fill="#334051" rx="6" opacity="1"/>
+<text x="1340" y="738" fill="#f3f6fa" font-family="Liberation Sans,Arial,sans-serif" font-size="15" font-weight="700" text-anchor="middle">S</text>
+<text x="32" y="867" fill="#a8b6c8" font-family="Liberation Sans,Arial,sans-serif" font-size="14" font-weight="700" text-anchor="start">TS02   /   DATOS SINTÉTICOS</text>
+<text x="1408" y="867" fill="#a8b6c8" font-family="Liberation Sans,Arial,sans-serif" font-size="15" font-weight="400" text-anchor="end">Sin audio    /    Sin medición de señal</text>
+</svg>
