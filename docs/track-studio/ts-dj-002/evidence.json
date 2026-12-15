@@ -1,0 +1,21 @@
+{
+  "ts02": "641b41c805763ffa13cceebce06a3775e45b5501",
+  "preflight": "0238e73c0426afbe285ce672c2f446dfb799628a",
+  "exec": "isolated JS with syntactic entry point adaptation; existing suites not rerun",
+  "fixture": {
+    "CJ01": "FIXTURE_5_CHECKS_PASS__RUNTIME_PENDING",
+    "CJ02": "FIXTURE_6_CHECKS_PASS__RUNTIME_PENDING",
+    "CJ03": "FIXTURE_5_CHECKS_PASS__RUNTIME_PENDING",
+    "CJ04": "FIXTURE_2_CHECKS_PASS__RUNTIME_PENDING",
+    "CJ05": "FIXTURE_3_CHECKS_PASS__RUNTIME_PENDING",
+    "CJ06": "FIXTURE_2_CHECKS_PASS__RUNTIME_PENDING",
+    "CJ07": "RUNTIME_PENDING"
+  },
+  "preflightDelta": {
+    "checks": 807,
+    "pcmBytes": "1843200000",
+    "peakBytes": "9450048"
+  },
+  "parserOrderProvenance": "SPEC_ONLY",
+  "shell": "NOT_RUN_CANDIDATE_PENDING_AT_EXECUTION"
+}

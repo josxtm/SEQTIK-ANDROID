@@ -1,0 +1,159 @@
+{
+  "schema": "seqtik.ts-dj-002.future-ingress-vectors/v1",
+  "state": "SPEC_ONLY_NOT_EXECUTED_AGAINST_IMPORTER",
+  "note": "Fragments exercise parser-stage behavior; incorporate into otherwise valid manifests for schema tests. No production parser or producer assumed. Strict duplicate comparison on decoded key strings per object; no case-folding or Unicode normalization. Raw bytes hash for idempotency is distinct from canonical projection.",
+  "parser": [
+    [
+      "P01",
+      "{\"tracks\":[],\"tracks\":[]}",
+      "REJECT_DUPLICATE_KEY"
+    ],
+    [
+      "P02",
+      "{\"observation\":{\"id\":\"a\",\"\\u0069d\":\"b\"}}",
+      "REJECT_DUPLICATE_KEY"
+    ],
+    [
+      "P03",
+      "{\"observation\":{\"id\":\"a\"},\"asset\":{\"id\":\"b\"}}",
+      "PASS_DUPLICATE_KEY_STAGE_DISTINCT_SCOPES"
+    ],
+    [
+      "P04",
+      "{\"frameCount\":9007199254740993}",
+      "REJECT_UNSAFE_INTEGER_BEFORE_COERCION"
+    ],
+    [
+      "P05",
+      "{\"frameCount\":1e0}",
+      "REJECT_NON_INTEGER_TOKEN_FOR_FRAME_FIELD"
+    ],
+    [
+      "P06",
+      "{\"confidence\":1e999}",
+      "REJECT_NONFINITE_AFTER_NUMBER_PARSE"
+    ],
+    [
+      "P07",
+      "{\"id\":\"\\uD800\"}",
+      "REJECT_UNPAIRED_SURROGATE"
+    ],
+    [
+      "P08",
+      "{\"confidence\":NaN}",
+      "REJECT_JSON_SYNTAX"
+    ],
+    [
+      "P09",
+      "{\"assetUrl\":\"https://example.invalid/stem.wav\"}",
+      "REJECT_UNKNOWN_FIELD_NO_RESOLUTION"
+    ],
+    [
+      "P10",
+      "hex:7b2278223a22c328227d",
+      "REJECT_INVALID_UTF8_BEFORE_STRUCTURAL_PARSE"
+    ],
+    [
+      "P11",
+      "generated 16 levels of nesting with root depth 1 / then 17",
+      "BOUND_ACCEPT_AND_NEXT_REJECT_BEFORE_MATERIALIZATION"
+    ],
+    [
+      "P12",
+      "generated 16 MiB UTF-8 bytes / then plus one byte; independently enforce count caps",
+      "BOUND_ACCEPT_AND_NEXT_REJECT_BEFORE_MATERIALIZATION"
+    ]
+  ],
+  "order": [
+    {
+      "case": "O01",
+      "input": [
+        {
+          "id": "b",
+          "startTick": 240,
+          "pitch": 36
+        },
+        {
+          "id": "C",
+          "startTick": 0,
+          "pitch": 72
+        },
+        {
+          "id": "a",
+          "startTick": 240,
+          "pitch": 36
+        },
+        {
+          "id": "e",
+          "startTick": 240,
+          "pitch": 35
+        },
+        {
+          "id": "A",
+          "startTick": 240,
+          "pitch": 36
+        }
+      ],
+      "expectedIds": [
+        "C",
+        "e",
+        "A",
+        "a",
+        "b"
+      ],
+      "invariant": "numeric tick then numeric pitch then ASCII ID; no locale compare, no source mutation"
+    },
+    {
+      "case": "O02",
+      "input": "Same notes as O01 reversed",
+      "expected": "SAME_CANONICAL_VIEW_ORDER_DIFFERENT_SOURCE_DIGEST"
+    },
+    {
+      "case": "O03",
+      "input": "Two events map to same ms; Off from old note and On from next note exactly at shared original boundary",
+      "expected": "OFF_BEFORE_ON_WHEN_ORIGINAL_TICKS_EQUAL; BLOCK_IF_DISTINCT_SAME_PITCH_ATTACKS_COLLAPSE"
+    },
+    {
+      "case": "O04",
+      "input": "Duplicate note id in same track vs same note id on two different tracks",
+      "expected": "REJECT_SAME_TRACK; NAMESPACE_WITH_TRACK_ID_ACROSS_TRACKS"
+    }
+  ],
+  "provenance": [
+    {
+      "case": "V01",
+      "input": "Same authenticated producer/lote and exact bytes twice; then same key with changed whitespace bytes",
+      "expected": "DUPLICATE then CONFLICT; no double insert"
+    },
+    {
+      "case": "V02",
+      "input": "confidence:null, velocity:null, BLOCKED_FOR_SELECTION",
+      "expected": "PRESERVE_ALL_IN_SIDECAR; NO_NOTE_ON_OR_AUTOMATIC_SELECTION"
+    },
+    {
+      "case": "V03",
+      "input": "Asset manifest claims matching SHA but bytes or decoded header differ",
+      "expected": "BLOCKED_ASSET; NO_PARTIAL_IMPORT"
+    },
+    {
+      "case": "V04",
+      "input": "Two assets share content but anchor is missing on one ID; duplicate conflicting anchors on the other",
+      "expected": "BLOCKED_ALIGNMENT; NO_FALLBACK"
+    },
+    {
+      "case": "V05",
+      "input": "Overlay references stale base evidence or missing observation",
+      "expected": "CONFLICT; ORIGINAL_OBSERVATIONS_UNCHANGED"
+    },
+    {
+      "case": "V06",
+      "input": "Project tempo revision changes after import",
+      "expected": "INVALIDATE_TICK_VIEW; PRESERVE_SOURCE_FRAMES_AND_PROJECT_SAMPLES"
+    },
+    {
+      "case": "V07",
+      "input": "Receipt projection has matching profile but different request hash or lab commit",
+      "expected": "REJECT_RECEIPT_WITHOUT_OUTPUT_PROMOTION"
+    }
+  ]
+}

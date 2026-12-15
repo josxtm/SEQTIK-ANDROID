@@ -1,0 +1,26 @@
+{
+  "head": "00d076dfa2a9acb6d23bab35940f3afed63c6229",
+  "build": "BYTE_IDENTICAL",
+  "manifest": "20/20",
+  "packageTree": "EMPTY",
+  "browserIndependent": "NOT_RUN",
+  "logic": {
+    "scope": "JS DOM double, not browser",
+    "headlessBrowser": "NOT_RUN",
+    "partial": [
+      "CJ01",
+      "CJ02",
+      "CJ03",
+      "CJ04",
+      "CJ05",
+      "CJ06"
+    ],
+    "CJ07": "NOT_RUN",
+    "CJ04Extra": {
+      "tick": 5761,
+      "expectedNoteId": "audit-5761",
+      "detail": "n3-5760 · tick 5760 · altura 36 · 240 ticks · vel. 90",
+      "status": "FAIL_NOTE_ID"
+    }
+  }
+}
