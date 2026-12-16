@@ -1,0 +1,11 @@
+Chromium 156.0.8078.79 Playwright 1.62.1
+Base HTML SHA256 36fdc12e20da527856e2e81cd52bbbbbe01f398b652b823733b654c7f40d02a6
+Test-only copy SHA256 7a539d4c8036d4313284498cc608eaa821170e8530b95ac5dd63ae16d2d46457
+1440x900 Arrange {"id":"n3-5760","tracks":["midi-3","midi-4"]}
+1440x900 Piano {"target":"audit-5761","tick":"5761","context":"n3-5760 · tick 5760 · altura 36 · 240 ticks · vel. 90"}
+1440x900 Piano {"target":"audit-same-tick","tick":"5760","context":"n3-5760 · tick 5760 · altura 36 · 240 ticks · vel. 90"}
+1440x900 #52 FAIL identity × 2, FAIL DOM uniqueness × 1. Reproduced. Extra requests: 0.
+1024x768 Arrange {"id":"n3-5760","tracks":["midi-3","midi-4"]}
+1024x768 Piano {"target":"audit-5761","tick":"5761","context":"n3-5760 · tick 5760 · altura 36 · 240 ticks · vel. 90"}
+1024x768 Piano {"target":"audit-same-tick","tick":"5760","context":"n3-5760 · tick 5760 · altura 36 · 240 ticks · vel. 90"}
+1024x768 #52 FAIL identity × 2, FAIL DOM uniqueness × 1. Reproduced. Extra requests: 0.
