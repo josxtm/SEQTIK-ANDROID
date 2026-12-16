@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SCRIPT_HASH'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<title>SEQTIK · Track Studio V0.2</title>
+<style>/* STYLE */</style>
+</head>
+<body>
+<header>
+  <div class="brand"><svg width="35" height="32" viewBox="0 0 35 32" aria-hidden="true">
+    <path d="M3 13v6M10 7v18M17 3v26M24 10v12M31 6v20" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+  </svg>SEQTIK <span>TRACK STUDIO</span><small>V0.2</small></div>
+  <div class="status"><span>LAB · SINTÉTICO</span><b>FM1 &nbsp; DISCONNECTED</b></div>
+</header>
+<section class="transport" aria-label="Proyecto sintético">
+  <div><small>POSICIÓN</small><strong id="position"></strong></div>
+  <label><small>TICK</small><input type="number" id="tick" min="0" step="1" aria-label="Tick del cursor"></label>
+  <div><small>TEMPO</small><strong id="tempo"></strong></div>
+  <div><small>COMPÁS</small><strong>4 / 4</strong></div>
+  <label><small>PISTA SELECCIONADA</small><select id="track" aria-label="Pista seleccionada"></select></label>
+  <div id="project"><small>PROYECTO</small><strong>TS02 · 128 compases</strong></div>
+</section>
+<nav aria-label="Vistas y ventana">
+  <div id="tabs" role="tablist" aria-label="Vista"></div>
+  <div id="tools">
+    <button id="prev" aria-label="Desplazar un compás atrás">‹</button>
+    <button id="center" aria-label="Centrar cursor">Centrar</button>
+    <button id="next" aria-label="Desplazar un compás adelante">›</button>
+    <button id="out" aria-label="Alejar">−</button>
+    <button id="in" aria-label="Acercar">+</button>
+  </div>
+  <span id="hint"></span>
+</nav>
+<main id="panel" role="tabpanel"></main>
+<section class="overview" aria-label="Navegación global">
+  <button id="first" aria-label="Inicio">I‹</button>
+  <button id="back" aria-label="Paso anterior">‹</button>
+  <label class="rail">
+    <span id="window"></span>
+    <input id="seek" type="range" min="0" step="1" aria-label="Cursor global">
+    <span class="scale"><span>001</span><span>033</span><span>065 · 138,5 BPM</span><span>097</span><span>FIN</span></span>
+  </label>
+  <button id="forward" aria-label="Paso siguiente">›</button>
+  <button id="last" aria-label="Fin">›I</button>
+</section>
+<footer><span id="stats"></span><span id="context"></span></footer>
+<div class="sr" id="announcement" role="status"></div>
+<script id="snapshot" type="application/json">SNAPSHOT</script>
+<script id="bounds" type="application/json">CLIP_BOUNDS</script>
+<script type="module">/* SCRIPT */</script>
+</body>
+</html>
