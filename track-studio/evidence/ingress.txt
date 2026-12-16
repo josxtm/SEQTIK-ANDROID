@@ -1,0 +1,51 @@
+Node v24.22.3 · node --test tests/ingress.test.mjs
+✔ public entry: exact fixture bytes, independent SHA and #57 geometry (14.181554ms)
+✔ G03: deeply immutable provenance and a separate tempo-only refresh (5.720648ms)
+✔ G04 / V01: hash exact bytes before dedup; duplicate, conflict and receipt scope (4.00286ms)
+✔ snapshot exact bytes and context before await, without freezing caller objects (0.910031ms)
+✔ G01 startFrame: plain and escaped keys require lexical integers (4.296362ms)
+✔ G01 endFrame: plain and escaped keys require lexical integers (2.061786ms)
+✔ G01 anchorSourceFrame: plain and escaped keys require lexical integers (2.57547ms)
+✔ G01 anchorProjectSample: plain and escaped keys require lexical integers (1.680381ms)
+✔ P01 (0.435987ms)
+✔ P02 (0.20594ms)
+✔ P04 (0.127502ms)
+✔ P05 (0.064498ms)
+✔ P06 (0.064117ms)
+✔ P07 (0.074853ms)
+✔ P08 (0.045388ms)
+✔ P03, P09–P12: scopes, URLs, UTF-8, BOM, depth and byte bounds (40.49972ms)
+✔ G02 / rollback: extra producer (6.710258ms)
+✔ G02 / rollback: producer real (7.045159ms)
+✔ G02 / rollback: producer mismatch (1.830828ms)
+✔ G02 / rollback: declared hash not pinned (2.352895ms)
+✔ G02 / rollback: asset descriptor differs (1.627731ms)
+✔ G02 / rollback: asset mismatch type (0.893716ms)
+✔ G02 / rollback: extra asset (1.146497ms)
+✔ G02 / rollback: duplicate asset (1.10848ms)
+✔ G02 / rollback: untrusted anchor (1.305877ms)
+✔ G02 / rollback: missing anchor (1.276924ms)
+✔ G02 / rollback: duplicate anchor (1.984269ms)
+✔ G02 / rollback: unknown field (1.202787ms)
+✔ G02 / rollback: inert script-like ID rejected (1.730687ms)
+✔ G02 / rollback: non-ASCII ID (1.234069ms)
+✔ G02 / rollback: duplicate observation (1.085746ms)
+✔ G02 / rollback: wrong track (1.059526ms)
+✔ G02 / rollback: confidence wrong type (2.427783ms)
+✔ G02 / rollback: null cannot imply review candidate (18.659449ms)
+✔ G02 / rollback: end outside source (1.221149ms)
+✔ G02 / rollback: unsafe fake promotion (1.134329ms)
+✔ G02 / rollback: stale base (0.78282ms)
+✔ no projected sample clipping, no synthetic duration at collapse (35.408363ms)
+✔ O01/O02: canonical ASCII view with no mutation and raw-byte-sensitive identity (4.722614ms)
+✔ tempo mapping agrees with independent rational calculation near both segment edges (1.130252ms)
+✔ context errors, unknown fields of batches and known clock outside tempo view (3.166921ms)
+✔ duplicate scope includes the trusted synthetic principal and immutable state instance (1.30772ms)
+ℹ tests 42
+ℹ suites 0
+ℹ pass 42
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 274.811168

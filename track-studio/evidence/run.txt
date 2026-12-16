@@ -1,29 +1,12 @@
-
-> seqtik-track-studio-lab@0.2.0 build
+> seqtik-track-studio-lab@0.3.0 build
 > node build.mjs
 
 TS02 fixture SHA256 fea4dbe61ca41c73c4631f49c62c71a64c8510a33d4e7814437347a4a3c51521
-dist/track-studio.html SHA256 646e4b00e74d929f129f5cede667845a56f1f75602066ad0514c3c7d293b4b38
-../docs/track-studio/ts02/reference.mjs: OK
-build.mjs: OK
-package.json: OK
-package-lock.json: OK
-src/index.html: OK
-src/studio.js: OK
-src/studio.css: OK
-tests/browser.cjs: OK
-dist/track-studio.html: OK
-PASS snapshot SHA256 fea4dbe61ca41c73c4631f49c62c71a64c8510a33d4e7814437347a4a3c51521
-PASS patched module, root-only lock and CSP default-src 'none'; script-src 'sha256-DkP5rZloYpinGRgO8SmT11K8Hm4rV69raIYvuPCf0jU='; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; connect-src 'none'
-PASS patched build SHA256 646e4b00e74d929f129f5cede667845a56f1f75602066ad0514c3c7d293b4b38
-audit-plus-one JSON 1535baca4a4d4bc33e5a20c568a90eb616d72ce9a3293ec320e32bec8b15d15e base HTML 7995d631012e50690dc351f9d26a3ab5ed7f32528c17cff167f69c28e090e71f patched HTML f22808db6c4298ad2d23eb6c93a64440d4b86e87f4e27cb9c8940ff0d15f550a
-audit-5761 JSON 7a539d4c8036d4313284498cc608eaa821170e8530b95ac5dd63ae16d2d46457 base HTML ae3c8747aa67cbb6e7d65b065c0399524413e520ca747c893318df2fe7c8b87e patched HTML 9193d24610f6b73b2464550390dc21ce3aae686250640216b5b7e8e75d1e097c
+dist/track-studio.html SHA256 0291e35f50285fb049636abacce6dbb4d35d15a0abae497f73549500844e75a9
 
-> seqtik-track-studio-lab@0.2.0 test
-> node tests/browser.cjs
-
+$ node tests/browser.cjs
 Node v24.22.3 Playwright 1.62.1 Chromium 156.0.8078.79
-HTML SHA256 646e4b00e74d929f129f5cede667845a56f1f75602066ad0514c3c7d293b4b38
+HTML SHA256 0291e35f50285fb049636abacce6dbb4d35d15a0abae497f73549500844e75a9
 1440×900 CJ01 PASS · cold start, pinned frozen snapshot, 128/8/3200
 1440×900 CJ02 PASS · touch cycle, 5760, ID, ruler, 32 notes, 8 onsets
 1440×900 CJ03 PASS · zoom, pan, recenter, tempo boundary and exclusive FIN
@@ -39,7 +22,14 @@ HTML SHA256 646e4b00e74d929f129f5cede667845a56f1f75602066ad0514c3c7d293b4b38
 1440×900 CJ05 PASS · stem selection retained, no fictitious notes/channel/route
 1440×900 CJ06 PASS · channel 10 independent IDs, mute precedence, cross-view gain and reset
 1440×900 CJ07 PASS · keyboard and emulated touch, focus, layout, 44px cells
-1440×900 Network PASS · 6 in-memory documents, 0 other requests, 0 console/dialog/API events
+1440×900 V03-01 PASS · 128/128 pitches, pan, 8/24 rows, hidden counts, reveal and empty MIDI
+1440×900 V03-02 PASS · half-open [3840,7680), 4200-tick note clipped on both sides, source unchanged
+1440×900 V03-03 PASS · rejected before and after commit, serialized admission, duplicate and rollback
+1440×900 V03-04 PASS · anchors, frames, nulls, alternate 120 BPM projection, tempo boundary and tick collapse
+1440×900 V03-05 PASS · hostile labels remain inert in options, text, attributes and empty state
+1440×900 V03-06 PASS · aligned lanes, labelled synthetic peaks, stem offset and time zoom
+1440×900 V03-07 PASS · composite identity across views and pitch navigation, source frozen offline
+1440×900 Network PASS · 10 in-memory documents, 0 other requests, 0 console/dialog/API events
 1024×768 CJ01 PASS · cold start, pinned frozen snapshot, 128/8/3200
 1024×768 CJ02 PASS · touch cycle, 5760, ID, ruler, 32 notes, 8 onsets
 1024×768 CJ03 PASS · zoom, pan, recenter, tempo boundary and exclusive FIN
@@ -55,18 +45,11 @@ HTML SHA256 646e4b00e74d929f129f5cede667845a56f1f75602066ad0514c3c7d293b4b38
 1024×768 CJ05 PASS · stem selection retained, no fictitious notes/channel/route
 1024×768 CJ06 PASS · channel 10 independent IDs, mute precedence, cross-view gain and reset
 1024×768 CJ07 PASS · keyboard and emulated touch, focus, layout, 44px cells
-1024×768 Network PASS · 6 in-memory documents, 0 other requests, 0 console/dialog/API events
-evidence/1024-Arrange.png: OK
-evidence/1024-FM1.png: OK
-evidence/1024-Mixer.png: OK
-evidence/1024-Piano.png: OK
-evidence/1024-Steps.png: OK
-evidence/1024-audit-5761.png: OK
-evidence/1024-audit-same-tick.png: OK
-evidence/1440-Arrange.png: OK
-evidence/1440-FM1.png: OK
-evidence/1440-Mixer.png: OK
-evidence/1440-Piano.png: OK
-evidence/1440-Steps.png: OK
-evidence/1440-audit-5761.png: OK
-evidence/1440-audit-same-tick.png: OK
+1024×768 V03-01 PASS · 128/128 pitches, pan, 8/24 rows, hidden counts, reveal and empty MIDI
+1024×768 V03-02 PASS · half-open [3840,7680), 4200-tick note clipped on both sides, source unchanged
+1024×768 V03-03 PASS · rejected before and after commit, serialized admission, duplicate and rollback
+1024×768 V03-04 PASS · anchors, frames, nulls, alternate 120 BPM projection, tempo boundary and tick collapse
+1024×768 V03-05 PASS · hostile labels remain inert in options, text, attributes and empty state
+1024×768 V03-06 PASS · aligned lanes, labelled synthetic peaks, stem offset and time zoom
+1024×768 V03-07 PASS · composite identity across views and pitch navigation, source frozen offline
+1024×768 Network PASS · 10 in-memory documents, 0 other requests, 0 console/dialog/API events

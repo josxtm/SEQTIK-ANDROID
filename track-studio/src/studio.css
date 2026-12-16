@@ -44,7 +44,7 @@ header,nav,footer,.scale,.transport {justify-content:space-between}
 #tools #center {font-size:14px; width:94px}
 main {padding:0 14px 14px; min-height:0; overflow:auto}
 .timeline {height:100%; --label:244px; display:grid; grid-template-columns:var(--label) minmax(0,1fr);
-  grid-template-rows:48px repeat(8,minmax(0,1fr)); position:relative}
+  grid-template-rows:48px repeat(var(--rows),minmax(0,1fr)); position:relative}
 .timeline.piano {--label:130px}
 .head,#ruler,.stepRow b {font-weight:bold; color:var(--soft); font-size:13px; letter-spacing:1px}
 .head {padding-left:12px}
@@ -136,4 +136,63 @@ footer {color:var(--soft); white-space:pre-wrap; font-size:14px; border-top:1px 
   .transport strong,#position,#track {font-size:16px}
   #hint {font-size:13px}
   footer {white-space:normal; gap:20px}
+}
+
+#tabs svg {width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linejoin:round}
+.note[data-left=true] {box-shadow:inset 2px 0 white; border-radius:0 3px 3px 0}
+.note[data-right=true] {box-shadow:inset -2px 0 white; border-radius:3px 0 0 3px}
+.note {overflow:hidden; min-width:1px}
+.name,#track {overflow:hidden; text-overflow:ellipsis; max-width:210px}
+.track .name {min-width:0}
+.pitchView,.comparison {height:100%; display:grid; grid-template-rows:minmax(0,1fr) 56px}
+.pitchBar,.compareBar {display:flex; align-items:center; gap:12px; padding-top:12px}
+.pitchBar button,.compareBar button,.pitchBar select,.compareBar select {
+  font-size:14px; padding:0 14px; border-radius:8px; height:44px; border:1px solid var(--border); background:var(--tile)}
+#pitch {width:22%; height:44px; accent-color:var(--mint)}
+#range {color:var(--mint); font: bold 15px var(--mono); white-space:nowrap; min-width:84px}
+#hiddenNotes {color:var(--soft); margin-right:auto; white-space:pre}
+.piano .key {font-size:clamp(11px,1.55vh,16px)}
+.piano .lane {background-color:#101620}
+.piano .key.black + .lane {background-color:#0b0f16}
+.sourceLabel {display:flex; flex-direction:column; justify-content:center; padding-left:12px; gap:5px; border-top:1px solid var(--border)}
+.sourceLabel b {font-size:16px}
+.sourceLabel span,.unavailable {font-size:13px; color:var(--soft)}
+.unavailable {position:absolute; inset:12% 0; display:grid; place-items:center;
+  background:repeating-linear-gradient(120deg,#91afd109 0 4px,#91afd101 4px 9px); border:1px dashed #647c96}
+.peaks {position:absolute; inset:0}
+.peaks i {position:absolute; top:50%; transform:translateY(-50%); background:var(--ink); border-right:1px solid #101620}
+.compareBar [aria-pressed=true] {color:var(--mint); border-color:var(--mint)}
+.compareBar small {margin-left:auto}
+@media (max-width:1180px) {
+  #tabs button {padding:0 10px}
+  .pitchBar,.compareBar {gap:7px}
+}
+.loaded {grid-template-rows:minmax(0,1fr) 56px 66px}
+.loaded .sourceLabel {gap:2px}
+.loaded .sourceLabel b {font-size:15px}
+.inspector,.observation {display:flex; align-items:center; gap:7px}
+.inspector {justify-content:space-between; padding-top:10px}
+.observation select {height:44px; padding:0 10px; background:var(--tile); border-radius:8px; border:1px solid var(--border)}
+.fact {display:grid; gap:5px}
+.fact small {letter-spacing:.5px; text-transform:uppercase; font-size:11px}
+.fact b {font:bold 14px var(--mono)}
+#preview {position:absolute; top:24%; height:52%; background:var(--gold); border-radius:2px; min-width:2px}
+.previewEmpty {display:grid; place-items:center; height:100%; font-size:13px; color:var(--soft)}
+#result {color:var(--mint); font-weight:bold}
+#result[data-status=REJECTED],#result[data-status=CONFLICT] {color:var(--gold)}
+@media (max-width:1180px) {
+  .fact b,.observation select {font-size:13px}
+  .compareBar small {letter-spacing:.4px}
+  .loaded .sourceLabel b {font-size:14px}
+}
+
+.note[data-left=true][data-right=true] {box-shadow:inset 2px 0 white,inset -2px 0 white; border-radius:0}
+.peaks.dense i {border:none}
+.compareBar [aria-disabled=true] {opacity:.55; cursor:progress}
+@media (max-width:950px) {
+  #tabs button {padding:0 5px}
+  .compareBar small {display:none}
+  .pitchBar {gap:4px}
+  #pitch {width:15%}
+  .inspector {min-width:910px}
 }
