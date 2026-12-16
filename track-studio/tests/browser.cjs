@@ -13,6 +13,25 @@ const index = notes.findIndex(n => n.startTick === 5760);
 notes.splice(index+1, 0, {...notes[index], id:'offset-1', startTick:5761});
 const modified = JSON.stringify(clone);
 
+// Independent of the CJ04 offsets-only copy. Keep both track-local IDs.
+const vectors = [
+  {offset:'audit-plus-one', duplicateTick:0, hash:'1535baca4a4d4bc33e5a20c568a90eb616d72ce9a3293ec320e32bec8b15d15e'},
+  {offset:'audit-5761', duplicateTick:5760, hash:'7a539d4c8036d4313284498cc608eaa821170e8530b95ac5dd63ae16d2d46457'}
+];
+function identityFixture({offset, duplicateTick, hash}) {
+  const copy = JSON.parse(fixture);
+  const track = id => copy.tracks.find(t => t.id === id);
+  const bass = track('midi-3').notes;
+  const i = bass.findIndex(n => n.id === 'n3-5760');
+  bass.splice(i+1, 0, {...bass[i], id:'audit-same-tick', pitch:43},
+    {...bass[i], id:offset, startTick:5761, pitch:38});
+  track('midi-4').notes.find(n => n.startTick === duplicateTick).id = 'n3-5760';
+  const json = JSON.stringify(copy);
+  assert.equal(digest(json),hash);
+  return json;
+}
+const note = (track,id) => `.note[data-track="${track}"][data-note-id="${id}"]`;
+
 const url = 'http://127.0.0.1/';
 const views = ['Arrange','Piano','Steps','Mixer','FM1'];
 async function suite(browser, width, height) {
@@ -76,6 +95,94 @@ async function suite(browser, width, height) {
     await press('Enter');
     assert.equal(await input('#tick'), String(value));
   }
+  async function checkIdentity({offset, duplicateTick}) {
+    const current = page.locator('.note[aria-current=true]');
+    const same = 'audit-same-tick', shared = 'n3-5760';
+    const info = (id,tick,pitch) => `${id} · tick ${tick} · altura ${pitch} · 240 ticks · vel. 90`;
+    async function unique() {
+      const ids = await page.locator('[id]').evaluateAll(all => all.map(e => e.id));
+      assert.equal(new Set(ids).size,ids.length);
+    }
+    async function chosen(track,id,tick,pitch) {
+      assert.equal(await input('#track'),track);
+      assert.equal(await input('#tick'),String(tick));
+      assert.equal(await current.count(),1);
+      assert.equal(await current.getAttribute('data-track'),track);
+      assert.equal(await current.getAttribute('data-note-id'),id);
+      assert.equal(await current.getAttribute('tabindex'),'0');
+      assert.equal(await text('#context'),info(id,tick,pitch));
+    }
+    async function clear(label) {
+      assert.equal(await current.count(),0);
+      assert.equal(await text('#context'),label);
+    }
+    await unique();
+    assert.equal(await page.locator('.note[data-note-id="n3-5760"]').count(),2);
+    await tap('#Piano');
+    await unique();
+    await clear('2 notas bajo el cursor');
+    for (const [id,tick,pitch] of [[same,5760,43],[offset,5761,38]]) {
+      const key = (duplicateTick === 0) === (id === same);
+      const target = note('midi-3',id);
+      if (key) await page.locator(target).press('Enter');
+      else await tap(target);
+      await chosen('midi-3',id,tick,pitch);
+      if (key) {
+        assert.ok(await current.evaluate(el => el.matches(':focus-visible')
+          && parseFloat(getComputedStyle(el).outlineWidth)>0));
+        await page.screenshot({path:'evidence/'+width+'-'+id+'.png'});
+      }
+      log(`CJ04 ${key?'Enter':'touch'} PASS · ${await text('#context')}`);
+      await tap('#Mixer');
+      await tap('#Piano');
+      await chosen('midi-3',id,tick,pitch);
+      await tap('#in');
+      await tap('#next');
+      await tap('#next');
+      assert.equal(await page.locator('.cursor').count(),0);
+      assert.equal(await text('#context'),info(id,tick,pitch));
+      await tap('#center');
+      await tap('#out');
+      await chosen('midi-3',id,tick,pitch);
+    }
+    // A free seek clears even at the selected tick. Intervals end exclusively.
+    await setTick(5761);
+    await clear('3 notas bajo el cursor');
+    await setTick(6000);
+    await clear(info(offset,5761,38));
+    await setTick(6001);
+    await clear('Sin nota en el cursor');
+    await tap(note('midi-3',same));
+    await tap('#Steps');
+    await tap('#cell-midi-3-8');
+    await tap('#Piano');
+    await clear('2 notas bajo el cursor');
+    await tap(note('midi-3',same));
+    await page.selectOption('#track','audio-0');
+    await clear('Stem sin PCM');
+    await tap('#pick-midi-3');
+    await clear('2 notas bajo el cursor');
+    // Same ID on two tracks. Check the actual buttons, including focus after render.
+    await tap('#Arrange');
+    await tap(note('midi-4',shared));
+    await tap('#Piano');
+    await chosen('midi-4',shared,duplicateTick,duplicateTick === 0 ? 60 : 63);
+    await tap('#Arrange');
+    await page.locator(note('midi-3',shared)).press('Space');
+    assert.ok(await current.evaluate(el => el === document.activeElement));
+    await tap('#Piano');
+    await chosen('midi-3',shared,5760,36);
+    await tap('#Mixer');
+    await tap('#pick-midi-4');
+    await tap('#pick-midi-3');
+    await tap('#Piano');
+    await clear('2 notas bajo el cursor');
+    await tap(note('midi-3',offset));
+    await click('#last');
+    await clear('Sin nota en el cursor');
+    assert.equal(await text('#position'),'FIN');
+    log(`CJ04 PASS · unique DOM, shared ID midi-3/4 at 5760/${duplicateTick}, focus, tabs, zoom, seek, cells, tracks, FIN`);
+  }
   async function layout() {
     const issues = await page.evaluate(() => {
       const result = [];
@@ -103,9 +210,10 @@ async function suite(browser, width, height) {
     assert.match(await text('.status'),/DISCONNECTED/);
     if (view === 'Arrange' || view === 'Piano') {
       assert.equal(await page.locator('.note[data-track="midi-3"]').count(),32);
-      assert.match(await page.getAttribute('#n3-5760','title'),/altura 36 · 240 ticks · vel. 90/);
-      const delta = await page.evaluate(() => document.querySelector('.cursor').getBoundingClientRect().x
-        + 1 - document.getElementById('n3-5760').getBoundingClientRect().x);
+      const bass = page.locator(note('midi-3','n3-5760'));
+      assert.match(await bass.getAttribute('title'),/altura 36 · 240 ticks · vel. 90/);
+      const delta = await bass.evaluate(button => document.querySelector('.cursor').getBoundingClientRect().x
+        + 1 - button.getBoundingClientRect().x);
       assert.ok(Math.abs(delta)<1);
     }
     if (view === 'Steps') {
@@ -173,6 +281,14 @@ async function suite(browser, width, height) {
   assert.equal(await input('#tick'),'6000');
   await click('#Piano');
   await checkProject(digest(modified));
+  for (const vector of vectors) {
+    body = html.replace(fixture, () => identityFixture(vector));
+    await page.reload();
+    await checkProject(vector.hash);
+    await checkIdentity(vector);
+    await checkProject(vector.hash);
+    log('CJ04 identity PASS · copy SHA256 '+vector.hash);
+  }
   body = html;
   await page.reload();
   await checkProject(sourceHash);
@@ -241,10 +357,10 @@ async function suite(browser, width, height) {
   await press('Enter');
   assert.equal(await input('#tick'),'6000');
   await checkProject(sourceHash);
-  assert.deepEqual(requests,[url,url,url,url]);
+  assert.deepEqual(requests,Array(4+vectors.length).fill(url));
   assert.deepEqual(errors,[]);
   log('CJ07 PASS · keyboard and emulated touch, focus, layout, 44px cells');
-  log('Network PASS · 4 in-memory documents, 0 other requests, 0 console/dialog/API events');
+  log(`Network PASS · ${requests.length} in-memory documents, 0 other requests, 0 console/dialog/API events`);
   await context.close();
 }
 (async () => {

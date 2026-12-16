@@ -13,7 +13,8 @@ const bar = beat * 4, step = beat / 4;
 const midi = tracks.filter(t => t.kind === 'midi');
 const colors = ['#ff887d','#ffcb72','#fb99ca','#63efbe','#83cdff','#b3a0ff','#79b6d6','#a5b1e4'];
 const mix = new Map(tracks.map(t => [t.id, { mute: false, solo: false, gain: 0 }]));
-const state = { tick: 5760, id: 'midi-3', view: 'Arrange', start: 0, span: 4 * bar };
+// A note ID is scoped to state.id (the selected track), never to a tick.
+const state = { tick: 5760, id: 'midi-3', noteId: null, view: 'Arrange', start: 0, span: 4 * bar };
 const selected = () => tracks.find(t => t.id === state.id);
 const color = track => colors[tracks.indexOf(track)];
 const pad = (n, width = 3) => String(n).padStart(width, '0');
@@ -29,7 +30,12 @@ function position(tick) {
 function windowAt(start) {
   state.start = clamp(Math.round(start/bar)*bar, end-state.span);
 }
-function seek(tick) {
+function selectTrack(id) {
+  if (state.id !== id) state.noteId = null;
+  state.id = id;
+}
+function seek(tick, noteId = null) {
+  state.noteId = noteId;
   state.tick = clamp(Math.round(tick), end);
   if (outside()) windowAt(state.tick - state.span/2);
   render();
@@ -72,7 +78,7 @@ $('tabs').onkeydown = event => {
   event.preventDefault();
   changeView(views[(target + views.length) % views.length]);
 };
-$('track').onchange = () => { state.id = $('track').value; render(); };
+$('track').onchange = () => { selectTrack($('track').value); render(); };
 $('tick').onchange = () => seek($('tick').value === '' ? state.tick : $('tick').valueAsNumber);
 $('tick').onkeydown = event => {
   if (event.key === 'Enter') seek($('tick').value === '' ? state.tick : $('tick').valueAsNumber);
@@ -118,6 +124,14 @@ function interval(start, finish) {
 function noteInfo(n) {
   return `${n.id} · tick ${n.startTick} · altura ${n.pitch} · ${n.durationTicks} ticks · vel. ${n.velocity}`;
 }
+function pianoContext(t, tick) {
+  if (t.kind === 'audio') return 'Stem sin PCM';
+  const active = t.notes.filter(n => n.startTick <= tick && tick < n.startTick + n.durationTicks);
+  const chosen = active.find(n => n.id === state.noteId);
+  if (chosen) return noteInfo(chosen);
+  if (active.length > 1) return `${active.length} notas bajo el cursor`;
+  return active.length ? noteInfo(active[0]) : 'Sin nota en el cursor';
+}
 function notes(t, piano, events = t.notes) {
   if (t.kind === 'audio') {
     return t.clips.map(clip => {
@@ -131,7 +145,10 @@ function notes(t, piano, events = t.notes) {
     const style = interval(n.startTick, n.startTick+n.durationTicks);
     if (!style) return '';
     const top = piano ? 16 : 54-(n.pitch-low)*10;
-    return `<button id="${n.id}" class="note" title="${noteInfo(n)}" aria-label="${t.name} · ${noteInfo(n)}"
+    // Neither component may contain ':' in the TS02 contract.
+    const current = t.id === state.id && n.id === state.noteId;
+    return `<button id="note:${t.id}:${n.id}" class="note" title="${noteInfo(n)}" aria-label="${t.name} · ${noteInfo(n)}"
+      data-note-id="${n.id}" aria-current="${current}"
       data-note="${n.startTick}" data-track="${t.id}" style="${style};top:${top}%"></button>`;
   }).join('');
 }
@@ -229,15 +246,15 @@ panel.onclick = event => {
   }
   const button = event.target.closest('button');
   if (!button) return;
-  const { pick, toggle, track, note, cell } = button.dataset;
+  const { pick, toggle, track, note, noteId, cell } = button.dataset;
   if (toggle) {
     const m = mix.get(track);
     m[toggle] = !m[toggle];
   } else if (pick) {
-    state.id = pick;
+    selectTrack(pick);
   } else {
-    state.id = track;
-    seek(Number(note ?? cell));
+    selectTrack(track);
+    seek(Number(note ?? cell), noteId);
     return;
   }
   render();
@@ -286,10 +303,9 @@ function render() {
     Steps: tick===end ? 'FIN' : 'Compás '+(1+Math.floor(tick/bar))+'  /  1/16',
     Mixer:'Mezcla local · sin audio', FM1:'DISCONNECTED · solo lectura'
   }[view] ?? '';
-  const n = t.notes?.find(n => n.startTick <= tick && tick < n.startTick+n.durationTicks);
   $('context').textContent = {
     Arrange:'Original ausente   /   Stems sin PCM   /   Notas   /   Reconstrucción ausente',
-    Piano:n ? noteInfo(n) : t.kind==='audio' ? 'Stem sin PCM' : 'Sin nota en el cursor',
+    Piano:view === 'Piano' ? pianoContext(t, tick) : '',
     Steps:'Inicios sin cuantización', Mixer:'M · Silenciar    S · Solo    /    Se restablece al recargar',
     FM1:'Sin acceso a dispositivos ni envío MIDI'
   }[view];
@@ -303,7 +319,8 @@ function render() {
   // One tab stop per event group. Arrow keys move focus, Enter activates.
   for (const group of panel.querySelectorAll('.lane, .matrix')) {
     const items = group.querySelectorAll('.note,.cell');
-    const entry = group.querySelector('[aria-pressed=true].cell, [data-note="'+tick+'"]') ?? items[0];
+    const entry = group.querySelector('.note[aria-current=true]')
+      ?? group.querySelector('[aria-pressed=true].cell, [data-note="'+tick+'"]') ?? items[0];
     const retained = focus && $(focus)?.matches('.cell,.note') && group.contains($(focus)) ? $(focus) : null;
     for (const item of items) item.tabIndex = item === (retained ?? entry) ? 0 : -1;
   }
