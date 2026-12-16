@@ -1,0 +1,54 @@
+TS-DJ-003 · alcance: módulo sin I/O ni DOM
+Entorno: v24.24.0
+Comando: node --check track-studio/ingress.mjs (exit 0)
+Comando: node --test track-studio/tests/ingress.test.mjs (exit 0)
+✔ public entry: exact fixture bytes, independent SHA and #57 geometry
+✔ G03: deeply immutable provenance and a separate tempo-only refresh
+✔ G04 / V01: hash exact bytes before dedup; duplicate, conflict and receipt scope
+✔ snapshot exact bytes and context before await, without freezing caller objects
+✔ G01 startFrame: plain and escaped keys require lexical integers
+✔ G01 endFrame: plain and escaped keys require lexical integers
+✔ G01 anchorSourceFrame: plain and escaped keys require lexical integers
+✔ G01 anchorProjectSample: plain and escaped keys require lexical integers
+✔ P01
+✔ P02
+✔ P04
+✔ P05
+✔ P06
+✔ P07
+✔ P08
+✔ P03, P09–P12: scopes, URLs, UTF-8, BOM, depth and byte bounds
+✔ G02 / rollback: extra producer
+✔ G02 / rollback: producer real
+✔ G02 / rollback: producer mismatch
+✔ G02 / rollback: declared hash not pinned
+✔ G02 / rollback: asset descriptor differs
+✔ G02 / rollback: asset mismatch type
+✔ G02 / rollback: extra asset
+✔ G02 / rollback: duplicate asset
+✔ G02 / rollback: untrusted anchor
+✔ G02 / rollback: missing anchor
+✔ G02 / rollback: duplicate anchor
+✔ G02 / rollback: unknown field
+✔ G02 / rollback: inert script-like ID rejected
+✔ G02 / rollback: non-ASCII ID
+✔ G02 / rollback: duplicate observation
+✔ G02 / rollback: wrong track
+✔ G02 / rollback: confidence wrong type
+✔ G02 / rollback: null cannot imply review candidate
+✔ G02 / rollback: end outside source
+✔ G02 / rollback: unsafe fake promotion
+✔ G02 / rollback: stale base
+✔ no projected sample clipping, no synthetic duration at collapse
+✔ O01/O02: canonical ASCII view with no mutation and raw-byte-sensitive identity
+✔ tempo mapping agrees with independent rational calculation near both segment edges
+✔ context errors, unknown fields of batches and known clock outside tempo view
+✔ duplicate scope includes the trusted synthetic principal and immutable state instance
+ℹ tests 42
+ℹ suites 0
+ℹ pass 42
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+Navegador e integración V0.3: NOT_RUN en este corte; depende de la candidata de CODEXJAV.
