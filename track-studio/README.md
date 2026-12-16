@@ -1,77 +1,66 @@
-# SEQTIK TRACK STUDIO · V0.2
+# SEQTIK TRACK STUDIO · V0.3
 
-**TS-CJ-002 · Prototipo local sintético en revisión.** [Directiva GO](https://github.com/josxtm/SEQTIK-ANDROID/issues/5#issuecomment-7750384185) · [Diseño #49](../docs/track-studio/cj-001/README.md) · [Inventario](INVENTORY.md) · [Registro de ejecución](evidence/run.txt)
+**Candidata sintética en revisión** · [Directiva](https://github.com/josxtm/SEQTIK-ANDROID/issues/5#issuecomment-7783854154) · [HTML autónomo](evidence/track-studio.html) · [Ejecución en navegador](evidence/run.txt) · [Ingreso](evidence/ingress.txt) · [Inventario](INVENTORY.md) · [SHA-256](evidence/SHA256SUMS)
 
-[Descargar el HTML autónomo](evidence/track-studio.html) desde GitHub con **Download raw file**. Abrir la copia local en un navegador moderno que permita archivos locales. No necesita instalación ni acceso a Internet. Para reconstruirlo, usar la rama completa con el oracle fijado.
+Esta rama parte de la [V0.2 fijada](https://github.com/josxtm/SEQTIK-ANDROID/commit/1b8395b22e7fc1b328a999a2a9ec91bfc4c5e7ad). Reúne en un HTML el proyecto sintético #47, la geometría adaptada de #54 y el [módulo de DOTJAV #58](https://github.com/josxtm/SEQTIK-ANDROID/tree/070733fc898a97bc032d83c71b1bc0ada8d38ff8/docs/track-studio/ts-dj-003). El GO permite desarrollar y probar esta candidata mientras sigue pendiente la aceptación formal de V0.2. No es una release.
 
-![Arrange sobre la instantánea #47, en el tick 5760](evidence/1440-Arrange.png)
+![Comparar con tres observaciones admitidas y datos de origen desconocidos conservados](evidence/1440-admitted.png)
 
-## Recorrido
+## Recorrido de la candidata
 
-1. La sesión abre en ACID BASS, tick 5760, posición 002 . 03 . 000. Usa el selector de pista, su nombre o una nota. En Piano, la nota n3-5760 muestra altura 36, duración 240 y velocidad 90. Steps presenta los inicios del paso 09 sin cuantizar. Las celdas vacías solo mueven el cursor.
-2. En Arrange y Piano toca la regla para cambiar el tick. Los botones a los lados de **Centrar** desplazan la ventana por compases. **−** y **+** ajustan de 1 a 16 compases. El cursor no cambia con esas operaciones. La barra inferior sitúa el cursor global y muestra la ventana de la línea temporal.
-3. En **Tick**, confirma 245759 y luego 245760 para ver el paso de 141 a 138,5 BPM. En 491520 se muestra FIN sin compás ni paso nuevo. La ventana conserva el último compás como referencia.
-4. En Mixer, M silencia y S selecciona solo. M prevalece. Los ajustes y niveles son visuales, se guardan por ID de pista en memoria y se reinician al recargar. FM1 solo muestra canales del fixture y permanece DISCONNECTED. Los stems representan intervalos sin PCM. No hay ondas ni niveles de señal inventados.
+Descarga el [archivo HTML](evidence/track-studio.html) con **Download raw file** en GitHub. Usa un navegador moderno que permita HTML local y Web Crypto. La aplicación no requiere instalaciones ni conexiones. No hay acceso a ficheros del usuario, reproducción, audio, MIDI, hardware ni permisos.
 
-Con teclado, Tab recorre los controles. En las pestañas, las flechas cambian de vista. En regla y cursor global, las flechas mueven 240 ticks, Re Pág y Av Pág un compás e Inicio y Fin llevan a los extremos. Entre notas de la misma fila usa izquierda y derecha. En Steps usa las cuatro flechas y confirma con Intro o espacio. Las notas dibujadas a escala pueden ser pequeñas. El selector, los botones de paso y la matriz ofrecen alternativas táctiles.
+1. Abre **Piano**. Todas las vistas parten del tick 5760 en ACID BASS. Toca una nota para identificarla por pista e ID. Cambiar de vista, ampliar o desplazar conserva la selección. Buscar un tick, activar una celda o cambiar de pista la limpia. Si varias notas coinciden sin selección explícita, se indica cuántas hay.
+2. Usa la rueda, los botones de semitono o el control inferior de altura para recorrer 0–127. Elige entre 8 y 24 filas. Las flechas muestran cuántas notas en la ventana de tiempo quedan por encima y por debajo. **Centrar nota** vuelve a mostrar la selección o el rango inicial. La posición temporal no cambia.
+3. En **Arrange**, **Piano** y **Comparar**, usa la regla para situar el cursor. Los botones a los lados de **Centrar** desplazan la ventana por compases. El zoom abarca de 1 a 16 compases. Los extremos blancos marcan una nota que continúa fuera de la ventana. La duración original se conserva.
+4. En **Comparar**, alterna **Picos sintéticos** y elige un stem. Los trazos son patrones matemáticos de prueba sobre la misma regla. Original y stems carecen de PCM, y la reconstrucción está ausente. Pulsa **Cargar lote sintético** para verificar y visualizar las tres observaciones del único lote incluido. **Revalidar** conserva el lote existente.
+5. Elige **unknown** para ver frames 882–1764, muestras 1480–2440, velocidad y confianza `null`. **cross-tempo → Ir** sitúa el cursor en 245640, antes del cambio de 141 a 138,5 BPM en 245760. **120 BPM** calcula una segunda proyección de lectura para el inspector. Conserva la regla, las muestras y el tempo del proyecto. **tiny** conserva una muestra sin inventar una duración en ticks. Las observaciones no se insertan en las pistas ni se pueden exportar.
+6. En **Steps** se ven inicios y desplazamientos sin cuantización. En **Mixer**, M prevalece sobre S, los niveles son visuales y se guardan por pista solo durante la sesión. Al recargar se reinician los controles y el lote. **FM1** permanece DISCONNECTED.
 
-## Selección de notas en Piano y Arrange
+Con teclado, Tab recorre los controles y las flechas cambian de pestaña. En la regla y el cursor global, las flechas mueven 240 ticks, Re Pág y Av Pág un compás, e Inicio y Fin llevan a los extremos. En 491520 se muestra FIN. En el deslizador de altura, Inicio y Fin llevan al registro más grave y al más agudo. Usa las flechas entre notas de una misma fila o celdas y confirma con Intro o espacio.
 
-Al activar una nota, la selección guarda su pista y su identificador. El cursor sigue indicando el tick. Así se distinguen notas que empiezan juntas o se solapan y se evita confundir el mismo ID en dos pistas. La nota seleccionada tiene un borde interior y la marca de accesibilidad `aria-current`.
+## Verificación
 
-Cambiar de vista, ampliar o desplazar la ventana conserva la selección. Una búsqueda libre, un cambio de pista o la activación de una celda de Steps la borra. Si varias notas coinciden bajo el cursor sin selección explícita, Piano indica cuántas hay. Al llegar al final de una nota, deja de contarla.
-
-## Reproducción local
-
-Desde la raíz del checkout, con las herramientas del inventario disponibles. No ejecutar instalaciones. El arnés usa el Playwright externo resoluble por Node (en esta máquina mediante NODE_PATH) y Chromium en `/usr/bin/chromium`, configurable mediante `CHROMIUM`. La compilación por sí sola solo requiere Node.
+Desde la raíz del checkout, con las herramientas preexistentes del [inventario](INVENTORY.md). Solo se requiere Node para el build. Las pruebas de navegador requieren Playwright resoluble por Node y Chromium en `/usr/bin/chromium` o en la ruta indicada por `CHROMIUM`. No instalar paquetes. Comprobar las sumas antes de repetir la suite, ya que las pruebas reescriben los PNG y su aspecto depende del navegador y las fuentes.
 
 ```sh
 cd track-studio
+export npm_config_offline=true npm_config_update_notifier=false
 sha256sum -c evidence/SHA256SUMS
+npm ls --offline --all
 npm run build
 cmp dist/track-studio.html evidence/track-studio.html
 npm test
 ```
 
-El lock vacío se generó con `npm install --package-lock-only --offline --ignore-scripts --no-audit --no-fund`. Se comprobó el árbol vacío con `npm ls --offline --all`. Para la evidencia se ejecutó el build dos veces y se cotejó el SHA-256. Las pruebas regeneran los PNG en evidence. Verificar las sumas antes de repetirlas, pues fuentes o navegador distintos pueden cambiar los píxeles.
+El [registro del módulo](evidence/ingress.txt) recoge la ejecución de `node --test tests/ingress.test.mjs` dentro de `npm test` con los tres archivos de #58 verificados. Las 42 pruebas pasaron, incluidos enteros léxicos, esquema cerrado, procedencia inmutable, rechazo atómico, idempotencia, conflicto y digest previo a la deduplicación. Tras ampliar el recorrido de alturas y el zoom se repitió solo `node tests/browser.cjs` con el [build final](evidence/run.txt). Las suites de navegador usan la misma página y el mismo control de red.
 
-## Evidencia del candidato
+| Grupo | Resultado en 1440 × 900 y 1024 × 768 |
+| --- | --- |
+| CJ01–CJ07 | 14/14. Proyecto congelado de 128 compases, 8 pistas y 3200 notas, identidad compuesta, cursor, tempo, FIN, stems, mezcla por ID, recarga, foco, teclado y tacto emulado. |
+| V03-01 | 128 alturas, extremos visibles en Arrange, desplazamiento, cambio de filas, indicadores, pista vacía y recuperación de la selección. |
+| V03-02 | Nota de 4200 ticks que atraviesa ambos bordes de [3840, 7680), intersección semiabierta, tiempo original intacto. |
+| V03-03 | Alteración de un byte simulada solo en el arnés antes y después de admitir. Doble activación, lote único, repetición y rechazo sin mutación. |
+| V03-04 | Anclas de 44,1 a 48 kHz, valores desconocidos, proyección alternativa sin cambiar el proyecto, cruce de tempo y colapso en ticks. |
+| V03-05 | Etiquetas con comillas, cierre de script y fragmentos HTML/SVG permanecen como texto en las seis vistas. |
+| V03-06 | Cuatro capas alineadas, picos sintéticos conmutables, zoom a 16 compases y desplazamiento del segundo stem. |
+| V03-07 | Identidad por pista y nota al recorrer alturas y volver a Comparar. Proyecto intacto y contexto sin conexión. |
 
-| Vista | Escritorio | Tableta emulada |
+Se cumplieron los siete casos V03 en ambos tamaños (14/14). Playwright entregó el HTML en memoria con Chromium sin conexión. Por tamaño hubo diez cargas controladas del documento, cero solicitudes adicionales y cero eventos de consola, diálogos o llamadas a las API instrumentadas. Las copias de borde, identidad e inyección solo se usan en pruebas. La navegación directa a file:// quedó sin probar por la restricción del navegador gestionado. Sin tableta física, otras familias de navegador, lector de pantalla ni mediciones de rendimiento. La verificación de integridad no acredita autenticidad del productor. Quedan fuera el análisis real, PCM, persistencia de producción, CI, Android, emulación y conexiones.
+
+## Capturas
+
+| Vista o escenario | Escritorio | Tableta emulada |
 | --- | --- | --- |
 | Arrange | [1440 × 900](evidence/1440-Arrange.png) | [1024 × 768](evidence/1024-Arrange.png) |
 | Piano | [1440 × 900](evidence/1440-Piano.png) | [1024 × 768](evidence/1024-Piano.png) |
 | Steps | [1440 × 900](evidence/1440-Steps.png) | [1024 × 768](evidence/1024-Steps.png) |
 | Mixer | [1440 × 900](evidence/1440-Mixer.png) | [1024 × 768](evidence/1024-Mixer.png) |
 | FM1 | [1440 × 900](evidence/1440-FM1.png) | [1024 × 768](evidence/1024-FM1.png) |
-
-### Regresión NOTE-ID
-
-Se incorporó el [parche de CODEXJOS](https://github.com/josxtm/SEQTIK-ANDROID/blob/238eb0d68926998ecbd246ca0c495d1d60c43beb/docs/track-studio/ts-cjos-001/NOTE-ID.patch) sobre `00d076dfa2a9acb6d23bab35940f3afed63c6229` siguiendo la [directiva de incorporación](https://github.com/josxtm/SEQTIK-ANDROID/issues/5#issuecomment-7774877781). Antes de actualizar este documento y las evidencias, el árbol Git coincidió con el [auditado por DOTJOS](https://github.com/josxtm/SEQTIK-ANDROID/issues/5#issuecomment-7774715409), `933bc4fc9305e0defb23d3710336cd503e87392e`.
-
-El registro incluye las comprobaciones de [#53](https://github.com/josxtm/SEQTIK-ANDROID/tree/238eb0d68926998ecbd246ca0c495d1d60c43beb/docs/track-studio/ts-cjos-001) con `patched.sha256`, `check.cjs` y `screens.sha256`. El verificador se ejecutó antes de reemplazar el HTML histórico, pues compara ambas versiones. El HTML nuevo tiene SHA-256 `646e4b00e74d929f129f5cede667845a56f1f75602066ad0514c3c7d293b4b38`. Las 14 capturas coinciden byte a byte con las referencias de #53.
-
-Las cuatro capturas siguientes usan copias sintéticas de 3202 notas en memoria. El archivo descargable mantiene las 3200 notas originales. Las dos copias prueban inicio simultáneo y solapamiento, alternando Intro y toque en cada tamaño. Las ocho activaciones mostraron el ID, la pista, el tick, la altura, la duración y la velocidad esperados.
-
-| Selección con teclado | Escritorio | Tableta emulada |
-| --- | --- | --- |
-| A · Inicio simultáneo, tick 5760, altura 43 | [1440 × 900](evidence/1440-audit-same-tick.png) | [1024 × 768](evidence/1024-audit-same-tick.png) |
-| B · Solapamiento, tick 5761, altura 38 | [1440 × 900](evidence/1440-audit-5761.png) | [1024 × 768](evidence/1024-audit-5761.png) |
-
-### Pruebas de aceptación
-
-[Pruebas de navegador](tests/browser.cjs) contrastadas con los [vectores de DOTJAV #51](https://github.com/josxtm/SEQTIK-ANDROID/pull/51). Resultados propios para ambos tamaños.
-
-| Caso | Resultado | Comprobación |
-| --- | --- | --- |
-| CJ01 | PASS | Inicio limpio, 128 compases, 8 pistas, 3200 notas, proyecto congelado y digest fijado. |
-| CJ02 | PASS | Recorrido de las cinco vistas y vuelta, cursor alineado, selección midi-3, 32 notas en Piano y ocho inicios por compás en Steps. |
-| CJ03 | PASS | Zoom, desplazamiento, cursor fuera de ventana, centrado, frontera de tempo y extremos incluidos Inicio y FIN exclusivo. |
-| CJ04 | PASS | Desplazamientos +0 y +1, celda vacía, solapamiento, ID repetido entre pistas, foco, persistencia y limpieza de la selección, límites exclusivos y huellas intactas. |
-| CJ05 | PASS | audio-0 mantiene selección, sin notas, canal, destino ni salida. |
-| CJ06 | PASS | Tres ID del canal 10, mute sobre solo, mezcla compartida con Arrange, fader local y recarga limpia. |
-| CJ07 | PASS | Teclado y tacto emulado, foco visible en pestañas, etiquetas, centros de controles accesibles y celdas de al menos 44 × 44 px. |
-
-En la prueba de la versión original, Chromium gestionado bloqueó la navegación directa a file://. Se entregó el mismo HTML en memoria con Playwright en contexto sin conexión, sin iniciar servidor. Por tamaño se observaron seis cargas del documento (incluidas las tres copias de CJ04), cero peticiones adicionales, diálogos, errores de consola o llamadas a las API instrumentadas. El control de tráfico cubre la página bajo prueba. No se certifica el tráfico del sistema operativo.
-
-Quedan fuera de esta corrección la navegación por las 128 alturas, la visualización de notas fuera de carril y las pistas MIDI vacías. No se probó apertura del candidato por file://, tableta física, otras familias de navegador, lector de pantalla ni rendimiento. No se ejecutó CI, APK, reproducción, MIDI, conexiones ni emulación FM1. No abarca TS-04/05/06 ni supone aceptación de DOTJAV, DOTJOS o Dirección.
+| Comparar | [1440 × 900](evidence/1440-Comparar.png) | [1024 × 768](evidence/1024-Comparar.png) |
+| Lote admitido | [1440 × 900](evidence/1440-admitted.png) | [1024 × 768](evidence/1024-admitted.png) |
+| Cruce de tempo | [1440 × 900](evidence/1440-tempo.png) | [1024 × 768](evidence/1024-tempo.png) |
+| Copia de prueba · altura 127 | [1440 × 900](evidence/1440-127.png) | [1024 × 768](evidence/1024-127.png) |
+| Copia de prueba · pista vacía | [1440 × 900](evidence/1440-empty.png) | [1024 × 768](evidence/1024-empty.png) |
+| Copia de prueba · inicio simultáneo | [1440 × 900](evidence/1440-audit-same-tick.png) | [1024 × 768](evidence/1024-audit-same-tick.png) |
+| Copia de prueba · solapamiento | [1440 × 900](evidence/1440-audit-5761.png) | [1024 × 768](evidence/1024-audit-5761.png) |

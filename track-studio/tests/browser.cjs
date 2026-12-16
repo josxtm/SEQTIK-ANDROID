@@ -33,7 +33,7 @@ function identityFixture({offset, duplicateTick, hash}) {
 const note = (track,id) => `.note[data-track="${track}"][data-note-id="${id}"]`;
 
 const url = 'http://127.0.0.1/';
-const views = ['Arrange','Piano','Steps','Mixer','FM1'];
+const views = ['Arrange','Piano','Steps','Mixer','FM1','Comparar'];
 async function suite(browser, width, height) {
   const context = await browser.newContext({viewport:{width,height}, hasTouch:true,
     serviceWorkers:'block', offline:true});
@@ -360,6 +360,15 @@ async function suite(browser, width, height) {
   assert.deepEqual(requests,Array(4+vectors.length).fill(url));
   assert.deepEqual(errors,[]);
   log('CJ07 PASS · keyboard and emulated touch, focus, layout, 44px cells');
+  let loads = requests.length;
+  async function load(copy) {
+    body = html.replace(fixture,()=>JSON.stringify(copy).replaceAll('<','\\u003c'));
+    await page.reload();
+    loads++;
+  }
+  await require('./v03.cjs')({page,fixture,load,checkProject,digest,width,log,layout,setTick});
+  assert.deepEqual(requests,Array(loads).fill(url));
+  assert.deepEqual(errors,[]);
   log(`Network PASS · ${requests.length} in-memory documents, 0 other requests, 0 console/dialog/API events`);
   await context.close();
 }
