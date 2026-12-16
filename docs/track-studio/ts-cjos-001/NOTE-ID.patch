@@ -1,0 +1,285 @@
+diff --git a/track-studio/src/studio.css b/track-studio/src/studio.css
+index 8d9b7fb50d0047efa81b4a081a3f48fd48f290e9..5e3b13d250aabeb37bd6c713a186b9581906b472 100644
+--- a/track-studio/src/studio.css
++++ b/track-studio/src/studio.css
+@@ -64,6 +64,7 @@ main {padding:0 14px 14px; min-height:0; overflow:auto}
+   background-size:calc(100% / var(--bars)) 100%,calc(25% / var(--bars)) 100%,calc(200% / var(--bars)) 100%}
+ .lane.chosen,.track.chosen {box-shadow:inset 0 0 0 100vw color-mix(in srgb,var(--ink) 9%,transparent)}
+ .note,.clip {position:absolute; min-width:0; min-height:0; padding:0; border-radius:3px; background:var(--ink); height:18%}
++.note[aria-current=true]::after {content:""; position:absolute; inset:1px; border:2px solid var(--bg); border-radius:2px}
+ .note:hover,.note:focus-visible {box-shadow:0 0 0 2px white}
+ .quiet .note,.quiet .clip,.quiet .cell.on {opacity:.38}
+ .clip {display:flex; align-items:center; top:14%; height:72%; overflow:hidden; white-space:nowrap; color:var(--ink);
+diff --git a/track-studio/src/studio.js b/track-studio/src/studio.js
+index e91a920b99d266cde76030dd620e51b89f812107..07c8da875bb3308d8e82294068f5a8df6bbeddf8 100644
+--- a/track-studio/src/studio.js
++++ b/track-studio/src/studio.js
+@@ -13,7 +13,8 @@ const bar = beat * 4, step = beat / 4;
+ const midi = tracks.filter(t => t.kind === 'midi');
+ const colors = ['#ff887d','#ffcb72','#fb99ca','#63efbe','#83cdff','#b3a0ff','#79b6d6','#a5b1e4'];
+ const mix = new Map(tracks.map(t => [t.id, { mute: false, solo: false, gain: 0 }]));
+-const state = { tick: 5760, id: 'midi-3', view: 'Arrange', start: 0, span: 4 * bar };
++// A note ID is scoped to state.id (the selected track), never to a tick.
++const state = { tick: 5760, id: 'midi-3', noteId: null, view: 'Arrange', start: 0, span: 4 * bar };
+ const selected = () => tracks.find(t => t.id === state.id);
+ const color = track => colors[tracks.indexOf(track)];
+ const pad = (n, width = 3) => String(n).padStart(width, '0');
+@@ -29,7 +30,12 @@ function position(tick) {
+ function windowAt(start) {
+   state.start = clamp(Math.round(start/bar)*bar, end-state.span);
+ }
+-function seek(tick) {
++function selectTrack(id) {
++  if (state.id !== id) state.noteId = null;
++  state.id = id;
++}
++function seek(tick, noteId = null) {
++  state.noteId = noteId;
+   state.tick = clamp(Math.round(tick), end);
+   if (outside()) windowAt(state.tick - state.span/2);
+   render();
+@@ -72,7 +78,7 @@ $('tabs').onkeydown = event => {
+   event.preventDefault();
+   changeView(views[(target + views.length) % views.length]);
+ };
+-$('track').onchange = () => { state.id = $('track').value; render(); };
++$('track').onchange = () => { selectTrack($('track').value); render(); };
+ $('tick').onchange = () => seek($('tick').value === '' ? state.tick : $('tick').valueAsNumber);
+ $('tick').onkeydown = event => {
+   if (event.key === 'Enter') seek($('tick').value === '' ? state.tick : $('tick').valueAsNumber);
+@@ -118,6 +124,14 @@ function interval(start, finish) {
+ function noteInfo(n) {
+   return `${n.id} · tick ${n.startTick} · altura ${n.pitch} · ${n.durationTicks} ticks · vel. ${n.velocity}`;
+ }
++function pianoContext(t, tick) {
++  if (t.kind === 'audio') return 'Stem sin PCM';
++  const active = t.notes.filter(n => n.startTick <= tick && tick < n.startTick + n.durationTicks);
++  const chosen = active.find(n => n.id === state.noteId);
++  if (chosen) return noteInfo(chosen);
++  if (active.length > 1) return `${active.length} notas bajo el cursor`;
++  return active.length ? noteInfo(active[0]) : 'Sin nota en el cursor';
++}
+ function notes(t, piano, events = t.notes) {
+   if (t.kind === 'audio') {
+     return t.clips.map(clip => {
+@@ -131,7 +145,10 @@ function notes(t, piano, events = t.notes) {
+     const style = interval(n.startTick, n.startTick+n.durationTicks);
+     if (!style) return '';
+     const top = piano ? 16 : 54-(n.pitch-low)*10;
+-    return `<button id="${n.id}" class="note" title="${noteInfo(n)}" aria-label="${t.name} · ${noteInfo(n)}"
++    // Neither component may contain ':' in the TS02 contract.
++    const current = t.id === state.id && n.id === state.noteId;
++    return `<button id="note:${t.id}:${n.id}" class="note" title="${noteInfo(n)}" aria-label="${t.name} · ${noteInfo(n)}"
++      data-note-id="${n.id}" aria-current="${current}"
+       data-note="${n.startTick}" data-track="${t.id}" style="${style};top:${top}%"></button>`;
+   }).join('');
+ }
+@@ -229,15 +246,15 @@ panel.onclick = event => {
+   }
+   const button = event.target.closest('button');
+   if (!button) return;
+-  const { pick, toggle, track, note, cell } = button.dataset;
++  const { pick, toggle, track, note, noteId, cell } = button.dataset;
+   if (toggle) {
+     const m = mix.get(track);
+     m[toggle] = !m[toggle];
+   } else if (pick) {
+-    state.id = pick;
++    selectTrack(pick);
+   } else {
+-    state.id = track;
+-    seek(Number(note ?? cell));
++    selectTrack(track);
++    seek(Number(note ?? cell), noteId);
+     return;
+   }
+   render();
+@@ -286,10 +303,9 @@ function render() {
+     Steps: tick===end ? 'FIN' : 'Compás '+(1+Math.floor(tick/bar))+'  /  1/16',
+     Mixer:'Mezcla local · sin audio', FM1:'DISCONNECTED · solo lectura'
+   }[view] ?? '';
+-  const n = t.notes?.find(n => n.startTick <= tick && tick < n.startTick+n.durationTicks);
+   $('context').textContent = {
+     Arrange:'Original ausente   /   Stems sin PCM   /   Notas   /   Reconstrucción ausente',
+-    Piano:n ? noteInfo(n) : t.kind==='audio' ? 'Stem sin PCM' : 'Sin nota en el cursor',
++    Piano:view === 'Piano' ? pianoContext(t, tick) : '',
+     Steps:'Inicios sin cuantización', Mixer:'M · Silenciar    S · Solo    /    Se restablece al recargar',
+     FM1:'Sin acceso a dispositivos ni envío MIDI'
+   }[view];
+@@ -303,7 +319,8 @@ function render() {
+   // One tab stop per event group. Arrow keys move focus, Enter activates.
+   for (const group of panel.querySelectorAll('.lane, .matrix')) {
+     const items = group.querySelectorAll('.note,.cell');
+-    const entry = group.querySelector('[aria-pressed=true].cell, [data-note="'+tick+'"]') ?? items[0];
++    const entry = group.querySelector('.note[aria-current=true]')
++      ?? group.querySelector('[aria-pressed=true].cell, [data-note="'+tick+'"]') ?? items[0];
+     const retained = focus && $(focus)?.matches('.cell,.note') && group.contains($(focus)) ? $(focus) : null;
+     for (const item of items) item.tabIndex = item === (retained ?? entry) ? 0 : -1;
+   }
+diff --git a/track-studio/tests/browser.cjs b/track-studio/tests/browser.cjs
+index 1873848604d5aec6510f9b5fc48cd707a3bf1e97..8eb9fbfe627565f0b306326a61b8ea6ceb7dbda6 100644
+--- a/track-studio/tests/browser.cjs
++++ b/track-studio/tests/browser.cjs
+@@ -13,6 +13,25 @@ const index = notes.findIndex(n => n.startTick === 5760);
+ notes.splice(index+1, 0, {...notes[index], id:'offset-1', startTick:5761});
+ const modified = JSON.stringify(clone);
+
++// Independent of the CJ04 offsets-only copy. Keep both track-local IDs.
++const vectors = [
++  {offset:'audit-plus-one', duplicateTick:0, hash:'1535baca4a4d4bc33e5a20c568a90eb616d72ce9a3293ec320e32bec8b15d15e'},
++  {offset:'audit-5761', duplicateTick:5760, hash:'7a539d4c8036d4313284498cc608eaa821170e8530b95ac5dd63ae16d2d46457'}
++];
++function identityFixture({offset, duplicateTick, hash}) {
++  const copy = JSON.parse(fixture);
++  const track = id => copy.tracks.find(t => t.id === id);
++  const bass = track('midi-3').notes;
++  const i = bass.findIndex(n => n.id === 'n3-5760');
++  bass.splice(i+1, 0, {...bass[i], id:'audit-same-tick', pitch:43},
++    {...bass[i], id:offset, startTick:5761, pitch:38});
++  track('midi-4').notes.find(n => n.startTick === duplicateTick).id = 'n3-5760';
++  const json = JSON.stringify(copy);
++  assert.equal(digest(json),hash);
++  return json;
++}
++const note = (track,id) => `.note[data-track="${track}"][data-note-id="${id}"]`;
++
+ const url = 'http://127.0.0.1/';
+ const views = ['Arrange','Piano','Steps','Mixer','FM1'];
+ async function suite(browser, width, height) {
+@@ -76,6 +95,94 @@ async function suite(browser, width, height) {
+     await press('Enter');
+     assert.equal(await input('#tick'), String(value));
+   }
++  async function checkIdentity({offset, duplicateTick}) {
++    const current = page.locator('.note[aria-current=true]');
++    const same = 'audit-same-tick', shared = 'n3-5760';
++    const info = (id,tick,pitch) => `${id} · tick ${tick} · altura ${pitch} · 240 ticks · vel. 90`;
++    async function unique() {
++      const ids = await page.locator('[id]').evaluateAll(all => all.map(e => e.id));
++      assert.equal(new Set(ids).size,ids.length);
++    }
++    async function chosen(track,id,tick,pitch) {
++      assert.equal(await input('#track'),track);
++      assert.equal(await input('#tick'),String(tick));
++      assert.equal(await current.count(),1);
++      assert.equal(await current.getAttribute('data-track'),track);
++      assert.equal(await current.getAttribute('data-note-id'),id);
++      assert.equal(await current.getAttribute('tabindex'),'0');
++      assert.equal(await text('#context'),info(id,tick,pitch));
++    }
++    async function clear(label) {
++      assert.equal(await current.count(),0);
++      assert.equal(await text('#context'),label);
++    }
++    await unique();
++    assert.equal(await page.locator('.note[data-note-id="n3-5760"]').count(),2);
++    await tap('#Piano');
++    await unique();
++    await clear('2 notas bajo el cursor');
++    for (const [id,tick,pitch] of [[same,5760,43],[offset,5761,38]]) {
++      const key = (duplicateTick === 0) === (id === same);
++      const target = note('midi-3',id);
++      if (key) await page.locator(target).press('Enter');
++      else await tap(target);
++      await chosen('midi-3',id,tick,pitch);
++      if (key) {
++        assert.ok(await current.evaluate(el => el.matches(':focus-visible')
++          && parseFloat(getComputedStyle(el).outlineWidth)>0));
++        await page.screenshot({path:'evidence/'+width+'-'+id+'.png'});
++      }
++      log(`CJ04 ${key?'Enter':'touch'} PASS · ${await text('#context')}`);
++      await tap('#Mixer');
++      await tap('#Piano');
++      await chosen('midi-3',id,tick,pitch);
++      await tap('#in');
++      await tap('#next');
++      await tap('#next');
++      assert.equal(await page.locator('.cursor').count(),0);
++      assert.equal(await text('#context'),info(id,tick,pitch));
++      await tap('#center');
++      await tap('#out');
++      await chosen('midi-3',id,tick,pitch);
++    }
++    // A free seek clears even at the selected tick. Intervals end exclusively.
++    await setTick(5761);
++    await clear('3 notas bajo el cursor');
++    await setTick(6000);
++    await clear(info(offset,5761,38));
++    await setTick(6001);
++    await clear('Sin nota en el cursor');
++    await tap(note('midi-3',same));
++    await tap('#Steps');
++    await tap('#cell-midi-3-8');
++    await tap('#Piano');
++    await clear('2 notas bajo el cursor');
++    await tap(note('midi-3',same));
++    await page.selectOption('#track','audio-0');
++    await clear('Stem sin PCM');
++    await tap('#pick-midi-3');
++    await clear('2 notas bajo el cursor');
++    // Same ID on two tracks. Check the actual buttons, including focus after render.
++    await tap('#Arrange');
++    await tap(note('midi-4',shared));
++    await tap('#Piano');
++    await chosen('midi-4',shared,duplicateTick,duplicateTick === 0 ? 60 : 63);
++    await tap('#Arrange');
++    await page.locator(note('midi-3',shared)).press('Space');
++    assert.ok(await current.evaluate(el => el === document.activeElement));
++    await tap('#Piano');
++    await chosen('midi-3',shared,5760,36);
++    await tap('#Mixer');
++    await tap('#pick-midi-4');
++    await tap('#pick-midi-3');
++    await tap('#Piano');
++    await clear('2 notas bajo el cursor');
++    await tap(note('midi-3',offset));
++    await click('#last');
++    await clear('Sin nota en el cursor');
++    assert.equal(await text('#position'),'FIN');
++    log(`CJ04 PASS · unique DOM, shared ID midi-3/4 at 5760/${duplicateTick}, focus, tabs, zoom, seek, cells, tracks, FIN`);
++  }
+   async function layout() {
+     const issues = await page.evaluate(() => {
+       const result = [];
+@@ -103,9 +210,10 @@ async function suite(browser, width, height) {
+     assert.match(await text('.status'),/DISCONNECTED/);
+     if (view === 'Arrange' || view === 'Piano') {
+       assert.equal(await page.locator('.note[data-track="midi-3"]').count(),32);
+-      assert.match(await page.getAttribute('#n3-5760','title'),/altura 36 · 240 ticks · vel. 90/);
+-      const delta = await page.evaluate(() => document.querySelector('.cursor').getBoundingClientRect().x
+-        + 1 - document.getElementById('n3-5760').getBoundingClientRect().x);
++      const bass = page.locator(note('midi-3','n3-5760'));
++      assert.match(await bass.getAttribute('title'),/altura 36 · 240 ticks · vel. 90/);
++      const delta = await bass.evaluate(button => document.querySelector('.cursor').getBoundingClientRect().x
++        + 1 - button.getBoundingClientRect().x);
+       assert.ok(Math.abs(delta)<1);
+     }
+     if (view === 'Steps') {
+@@ -173,6 +281,14 @@ async function suite(browser, width, height) {
+   assert.equal(await input('#tick'),'6000');
+   await click('#Piano');
+   await checkProject(digest(modified));
++  for (const vector of vectors) {
++    body = html.replace(fixture, () => identityFixture(vector));
++    await page.reload();
++    await checkProject(vector.hash);
++    await checkIdentity(vector);
++    await checkProject(vector.hash);
++    log('CJ04 identity PASS · copy SHA256 '+vector.hash);
++  }
+   body = html;
+   await page.reload();
+   await checkProject(sourceHash);
+@@ -241,10 +357,10 @@ async function suite(browser, width, height) {
+   await press('Enter');
+   assert.equal(await input('#tick'),'6000');
+   await checkProject(sourceHash);
+-  assert.deepEqual(requests,[url,url,url,url]);
++  assert.deepEqual(requests,Array(4+vectors.length).fill(url));
+   assert.deepEqual(errors,[]);
+   log('CJ07 PASS · keyboard and emulated touch, focus, layout, 44px cells');
+-  log('Network PASS · 4 in-memory documents, 0 other requests, 0 console/dialog/API events');
++  log(`Network PASS · ${requests.length} in-memory documents, 0 other requests, 0 console/dialog/API events`);
+   await context.close();
+ }
+ (async () => {
