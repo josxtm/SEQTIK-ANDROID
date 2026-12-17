@@ -15,11 +15,12 @@ const colors = ['#ff887d','#ffcb72','#fb99ca','#63efbe','#83cdff','#b3a0ff','#79
 const pitchViews = new Map(midi.map(t => [t.id, initialViewport(t)]));
 const mix = new Map(tracks.map(t => [t.id, { mute: false, solo: false, gain: 0 }]));
 // A note ID is scoped to state.id (the selected track), never to a tick.
-const state = { tick: 5760, id: 'midi-3', noteId: null, view: 'Arrange', start: 0, span: 4 * bar };
+const maxSpan = Math.min(16 * bar, end);
+const state = { tick: Math.min(5760, end), id: (midi.find(t => t.id === 'midi-3') ?? midi[0] ?? tracks[0]).id, noteId: null, view: 'Arrange', start: 0, span: Math.min(4 * bar, maxSpan) };
 const selected = () => tracks.find(t => t.id === state.id);
 const color = track => colors[tracks.indexOf(track)];
 const pad = (n, width = 3) => String(n).padStart(width, '0');
-const clamp = (x, max) => Math.min(max, Math.max(0, x));
+const clamp = (x, max) => Math.min(Math.max(0, max), Math.max(0, x));
 const pct = n => (100 * n) + '%';
 const timeline = () => ['Arrange','Piano','Comparar'].includes(state.view);
 const outside = () => state.tick < state.start ||
@@ -47,7 +48,7 @@ function seek(tick, noteId = null) {
 }
 function zoom(factor) {
   const anchor = outside() ? 0.5 : (state.tick-state.start)/state.span;
-  state.span = Math.max(bar, Math.min(16*bar, state.span*factor));
+  state.span = Math.max(bar, Math.min(maxSpan, Math.round(state.span*factor/bar)*bar));
   windowAt(Math.floor((state.tick-anchor*state.span)/bar)*bar);
   if (outside()) windowAt(Math.floor(state.tick/bar)*bar);
   render();
@@ -367,7 +368,7 @@ function render() {
   $('prev').disabled = start === 0;
   $('next').disabled = start + span === end;
   $('in').disabled = span === bar;
-  $('out').disabled = span === 16*bar;
+  $('out').disabled = span >= maxSpan;
   $('hint').textContent = {
     Steps: tick===end ? 'FIN' : 'Compás '+(1+Math.floor(tick/bar))+'  /  1/16',
     Mixer:'Mezcla local · sin audio', FM1:'DISCONNECTED · solo lectura'
