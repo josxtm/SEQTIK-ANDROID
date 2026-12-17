@@ -48,7 +48,10 @@ for (const k of ['id','ppqn','sampleRate','durationTicks','tempoMap']) {
 }
 assert.equal(context.project.durationSamples,oracle.tickToSample(project,project.durationTicks));
 const sealed = embed({context,receipt,raw:Buffer.from(bytes).toString('base64')});
+const requireMa = process.argv.includes('--require-ma');
+if (requireMa && !process.env.MA_PILOT_DIR) throw new Error('BLOCKED_ACCESS_ORIGINALS: MA_PILOT_DIR required');
 const pilot = await loadPilot(process.env.MA_PILOT_DIR,oracle,embed);
+assert.ok(!requireMa || pilot,'BLOCKED_ACCESS_ORIGINALS: MA pilot required');
 const shell = ['dom','viewport','admission','compare','studio'].map(name => read('src/'+name+'.js')).join('\n');
 const script = ingress+'\n{\nconst pilot = freezeTree('+embed(pilot)+');\n'
   +'const isPilot = Boolean(pilot && location.hash === "#ma");\n'
