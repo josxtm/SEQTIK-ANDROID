@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { strict as assert } from 'node:assert';
+import { loadPilot } from './pilot-build.mjs';
 
 const read = file => readFileSync(file, 'utf8');
 const digest = (data, format = 'hex') => createHash('sha256').update(data).digest(format);
@@ -47,8 +48,12 @@ for (const k of ['id','ppqn','sampleRate','durationTicks','tempoMap']) {
 }
 assert.equal(context.project.durationSamples,oracle.tickToSample(project,project.durationTicks));
 const sealed = embed({context,receipt,raw:Buffer.from(bytes).toString('base64')});
+const pilot = await loadPilot(process.env.MA_PILOT_DIR,oracle,embed);
 const shell = ['dom','viewport','admission','compare','studio'].map(name => read('src/'+name+'.js')).join('\n');
-const script = ingress+'\n{\nconst sealed = freezeTree('+sealed+');\n'+shell+'\n}';
+const script = ingress+'\n{\nconst pilot = freezeTree('+embed(pilot)+');\n'
+  +'const isPilot = Boolean(pilot && location.hash === "#ma");\n'
+  +'const sealed = isPilot ? pilot.sealed : freezeTree('+sealed+');\n'
+  +shell+'\n}';
 assert.doesNotMatch(script, /<\/script/i);
 const html = read('src/index.html')
   .replace('SCRIPT_HASH', digest(script, 'base64'))
@@ -60,3 +65,4 @@ mkdirSync('dist', { recursive: true });
 writeFileSync('dist/track-studio.html', html);
 console.log('TS02 fixture SHA256', digest(snapshot));
 console.log('dist/track-studio.html SHA256', digest(html));
+console.log('MA scenario',pilot?'PINNED SYNTHETIC':'BLOCKED_ACCESS_ORIGINALS');

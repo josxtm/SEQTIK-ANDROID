@@ -33,13 +33,14 @@ function compareAction(action) {
   }
 }
 function compareView() {
-  const t = selected(), stem = tracks.find(item => item.id===comparison.stem);
-  const clip = bounds[stem.clips[0].id];
+  const t = selected(), audio = tracks.filter(item=>item.kind==='audio');
+  const stem = audio.find(item=>item.id===comparison.stem) ?? audio[0];
+  const clip = stem?.clips?.length ? bounds[stem.clips[0].id] : null;
   const label = (name,desc) => div('sourceLabel',el('b',{},name),el('span',{},desc));
   const placeholder = (ink, ...items) => el('div',{class:'lane placeholder',style:{'--ink':ink}},...items);
   const rows = [
-    label('Original','Referencia · sin PCM'),placeholder('#75c7fc',trace(1,0,end)),
-    label('Stem',stem.name+' · sin PCM'),placeholder(color(stem),trace(4,clip.start,clip.end)),
+    label('Original','Referencia · sin PCM'),placeholder('#75c7fc',isPilot?div('unavailable','PCM no disponible'):trace(1,0,end)),
+    label('Stem',stem?stem.name+' · sin PCM':'No disponible'),placeholder(stem?color(stem):'#94a3b8',clip?trace(4,clip.start,clip.end):div('unavailable','Sin stem ni clip')),
     label('Notas',t.kind==='midi'?t.name:'Elige pista MIDI'),row(t,'lane',...(t.kind==='midi'?notes(t,false):[])),
     label('Reconstrucción','Ausente · sin PCM'),placeholder('#c4a4ff',div('unavailable','Sin reconstrucción'))
   ];
@@ -51,12 +52,12 @@ function compareView() {
       div('previewEmpty',n ? 'Fuera de ventana' : 'Sin duración en ticks');
     rows.push(label('Observación',source.id+' · '+source.trackId),placeholder('#ffd078',marker));
   }
-  const stemPicker = el('select',{id:'stem','aria-label':'Stem de referencia'},
-    ...tracks.filter(a => a.kind==='audio').map(a =>
-      el('option',{value:a.id,selected:a===stem?'':null},a.name)));
+  const stemPicker = el('select',{id:'stem','aria-label':'Stem de referencia',disabled:audio.length?null:''},
+    ...(!audio.length?[el('option',{},'Sin stem')]:audio.map(a =>
+      el('option',{value:a.id,selected:a===stem?'':null},a.name))));
   const controls = div('compareBar',
-    button('Picos sintéticos',{id:'peaks','data-compare':'peaks','aria-pressed':comparison.peaks}),
-    stemPicker,...labControls(),el('small',{},lab.accepted?'SOLO LECTURA · SIN PCM':'PATRONES DE PRUEBA · SIN PCM'));
+    button('Picos sintéticos',{id:'peaks','data-compare':'peaks','aria-pressed':comparison.peaks&&!isPilot,disabled:isPilot?'':null}),
+    stemPicker,...labControls(),el('small',{},lab.accepted?'SOLO LECTURA · SIN PCM':isPilot?'SIN PCM · SIN STEM':'PATRONES DE PRUEBA · SIN PCM'));
   return div(lab.accepted?'comparison loaded':'comparison',timeGrid('compare','COMPARACIÓN',rows),
     controls,...(lab.accepted?[inspector()]:[]));
 }

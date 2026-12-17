@@ -1,6 +1,7 @@
 // Single writer. Only the pinned bytes embedded in the hash-protected script
 // may enter the module. Never materialize its opaque state from storage.
 const lab = {accepted:undefined, alternate:null, busy:false, index:0, status:'READY', code:''};
+const trialBpm = isPilot?'100':'120';
 async function admit() {
   if (lab.busy) return;
   lab.busy = true;
@@ -31,7 +32,7 @@ function compareTempo() {
     lab.alternate = null;
   } else {
     const {context} = sealed;
-    const trial = {...context,project:{...context.project,tempoRevision:'trial-120',tempoMap:[{tick:0,bpm:'120'}]}};
+    const trial = {...context,project:{...context.project,tempoRevision:'trial-'+trialBpm,tempoMap:[{tick:0,bpm:trialBpm}]}};
     const result = reprojectSyntheticState(lab.accepted,trial);
     if (result.ok && result.status==='REPROJECTED') lab.alternate = result.state;
     else {
@@ -55,8 +56,8 @@ function labControls() {
   const load = button(lab.accepted?'Revalidar':'Cargar lote sintético',{
     id:'admit','data-compare':'admit','aria-disabled':lab.busy});
   if (!lab.accepted) return [load,status];
-  return [load,status,button('120 BPM',{id:'trial','data-compare':'trial',title:'Comparar tiempos sin cambiar el proyecto',
-    'aria-pressed':!!lab.alternate,'aria-label':'Comparar proyección a 120 BPM',disabled:lab.busy?'':null})];
+  return [load,status,button(trialBpm+' BPM',{id:'trial','data-compare':'trial',title:'Comparar tiempos sin cambiar el proyecto',
+    'aria-pressed':!!lab.alternate,'aria-label':'Comparar proyección a '+trialBpm+' BPM',disabled:lab.busy?'':null})];
 }
 function inspector() {
   const batch = lab.accepted.batches[0];
@@ -72,5 +73,5 @@ function inspector() {
     fact('samples','Muestras · 48 kHz',projection.startProjectSample+'–'+projection.endProjectSample),
     fact('values','Vel. / confianza',String(source.velocity)+' / '+String(source.confidence)),
     fact('ticks','Ticks · original',sampleTicks(tickView)),
-    fact('trialTicks',trial?'Ticks · 120 BPM':'Altura / pista',trial?sampleTicks(trial):source.pitch+' / '+source.trackId));
+    fact('trialTicks',trial?'Ticks · '+trialBpm+' BPM':'Altura / pista',trial?sampleTicks(trial):source.pitch+' / '+source.trackId));
 }

@@ -6,8 +6,8 @@ function freezeTree(value) {
   }
   return value;
 }
-const project = freezeTree(JSON.parse($('snapshot').textContent));
-const bounds = freezeTree(JSON.parse($('bounds').textContent));
+const project = freezeTree(JSON.parse(isPilot ? pilot.snapshot : $('snapshot').textContent));
+const bounds = isPilot ? pilot.bounds : freezeTree(JSON.parse($('bounds').textContent));
 const { tracks, durationTicks: end, ppqn: beat } = project;
 const bar = beat * 4, step = beat / 4;
 const midi = tracks.filter(t => t.kind === 'midi');
@@ -16,7 +16,7 @@ const pitchViews = new Map(midi.map(t => [t.id, initialViewport(t)]));
 const mix = new Map(tracks.map(t => [t.id, { mute: false, solo: false, gain: 0 }]));
 // A note ID is scoped to state.id (the selected track), never to a tick.
 const maxSpan = Math.min(16 * bar, end);
-const state = { tick: Math.min(5760, end), id: (midi.find(t => t.id === 'midi-3') ?? midi[0] ?? tracks[0]).id, noteId: null, view: 'Arrange', start: 0, span: Math.min(4 * bar, maxSpan) };
+const state = { tick: Math.min(typeof isPilot !== 'undefined' && isPilot ? 0 : 5760, end), id: (midi.find(t => t.id === 'midi-3') ?? midi[0] ?? tracks[0]).id, noteId: null, view: 'Arrange', start: 0, span: Math.min(4 * bar, maxSpan) };
 const selected = () => tracks.find(t => t.id === state.id);
 const color = track => colors[tracks.indexOf(track)];
 const pad = (n, width = 3) => String(n).padStart(width, '0');
@@ -54,6 +54,13 @@ function zoom(factor) {
   render();
 }
 
+function projectMarks(p) {
+  const size=p.ppqn*4,total=p.durationTicks;
+  return [...new Set([0,...[1,2,3].map(i=>Math.round(total/size*i/4)*size),total])].sort((a,b)=>a-b).map(tick=>{
+    const change=p.tempoMap.find(s=>s.tick===tick&&tick!==0);
+    return {tick,label:tick===total?'FIN':pad(1+tick/size)+(change?' · '+change.bpm.replace('.',',')+' BPM':''),left:pct(tick/total)};
+  });
+}
 const icons = {
   Arrange: 'M3 4h11v3H3z M8 10h13v3H8z M3 16h13v3H3z',
   Piano: 'M3 4h18v16H3z M9 4v16 M15 4v16 M7 4v9h2 M13 4v9h2',
@@ -68,6 +75,16 @@ $('tabs').replaceChildren(...views.map(v => el('button',
 $('track').replaceChildren(...tracks.map((t,i) => el('option',{value:t.id}, pad(i+1,2)+' · '+t.name)));
 $('stats').textContent = `${tracks.length} pistas   /   ${midi.reduce((n,t) => n+t.notes.length,0)} notas   /   ${beat} PPQN`;
 $('tick').max = $('seek').max = end;
+const projectLabel = (isPilot?'MA':'TS02')+' · '+(end/bar)+' compases';
+$('project-name').textContent = projectLabel;
+$('scenario-label').textContent = 'LAB · '+projectLabel;
+$('scale').replaceChildren(...projectMarks(project).map(mark=>el('span',{style:{left:mark.left}},mark.label)));
+$('scenario-switch').hidden = !pilot;
+$('scenario-switch').textContent = isPilot?'Abrir TS02':'Abrir MA';
+$('scenario-switch').onclick = () => {if(pilot) location.hash = isPilot?'ts02':'ma';};
+window.addEventListener('hashchange',()=>{
+  if(Boolean(pilot && location.hash==='#ma')!==isPilot) location.reload();
+});
 function changeView(view) {
   state.view = view;
   render();
@@ -247,11 +264,11 @@ function stepsView() {
   });
   const head = div('stepRow',el('small',{},'INICIOS'),...indices.map(i =>
     el('b',{class:current===i?'now':''},pad(i+1,2))));
-  return div('steps',div('stepScroll',div('matrix',head,...rows)),div('detail',detail));
+  return div('steps',div('stepScroll',el('div',{class:'matrix',style:{'--midi-rows':midi.length}},head,...rows)),div('detail',detail));
 }
 function gainText(n) { return n.toFixed(1)+' dB'; }
 function mixerView() {
-  return div('mixer',...tracks.map(t => {
+  return el('div',{class:'mixer',style:{'--track-count':tracks.length}},...tracks.map(t => {
     const {gain} = mix.get(t.id);
     return row(t,'strip',trackButton(t),el('small',{},t.kind==='audio'?'SIN PCM':'MIDI'),
       el('input',{type:'range',min:-60,max:12,step:0.5,value:gain,id:'gain-'+t.id,'data-gain':t.id,
@@ -261,8 +278,8 @@ function mixerView() {
   }));
 }
 function fmView() {
-  return div('fm',div('',...['PISTA','CANAL DE ORIGEN','DESTINO','SALIDA'].map(label => el('small',{},label))),
-    ...tracks.map(t => row(t,'route',trackButton(t),el('span',{},t.channel ?? 'Sin canal · SIN PCM'),
+  return el('div',{class:'fm',style:{'--track-count':tracks.length}},div('',...['PISTA','CANAL DE ORIGEN','DESTINO','SALIDA'].map(label => el('small',{},label))),
+    ...tracks.map(t => row(t,'route',trackButton(t),el('span',{},isPilot?'Sin canal acreditado':t.channel ?? 'Sin canal · SIN PCM'),
       el('span',{},'Sin asignar'),el('span',{},'Desactivada'))));
 }
 const panel = $('panel');
@@ -374,7 +391,7 @@ function render() {
     Mixer:'Mezcla local · sin audio', FM1:'DISCONNECTED · solo lectura'
   }[view] ?? '';
   $('context').textContent = {
-    Comparar:lab.accepted?'Lote b1   /   Integridad SHA-256   /   Sin autenticar   /   Sin exportación':'Solo referencia visual   /   Sin PCM ni salida MIDI',
+    Comparar:lab.accepted?'Lote '+lab.accepted.batches[0].batchId+'   /   Integridad SHA-256   /   Sin autenticar   /   Sin exportación':'Solo referencia visual   /   Sin PCM ni salida MIDI',
     Arrange:'Original ausente   /   Stems sin PCM   /   Notas   /   Reconstrucción ausente',
     Piano:view === 'Piano' ? pianoContext(t, tick) : '',
     Steps:'Inicios sin cuantización', Mixer:'M · Silenciar    S · Solo    /    Se restablece al recargar',
