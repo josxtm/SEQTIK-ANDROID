@@ -73,8 +73,8 @@ const ts=mount(false,false);
 eq(ts.project.tracks.length,8,'TS02 tracks');eq(ts.state.tick,5760,'default cursor');eq(ts.get('scenario-switch').hidden,true,'no originals switch hidden');
 for(const v of ['Arrange','Piano','Steps','Mixer','FM1','Comparar']){ts.changeView(v);eq(ts.get(v).getAttribute('aria-selected'),'true','TS02 '+v)}
 await ts.admit();eq(ts.lab.status,'ADMITTED','original TS02 sealed fixture');const old=ts.lab.accepted;
-await ts.admit();eq(ts.lab.status,'DUPLICATE');eq(ts.lab.accepted,old,'TS02 duplicate retains identity');
-ts.corrupt();await ts.admit();eq(ts.lab.code,'BYTE_DIGEST_MISMATCH');eq(ts.lab.accepted,old,'TS02 rejection atomic');
+await ts.admit();eq(ts.lab.status,'DUPLICATE');ok(ts.lab.accepted===old,'TS02 duplicate retains identity');
+ts.corrupt();await ts.admit();eq(ts.lab.code,'BYTE_DIGEST_MISMATCH');ok(ts.lab.accepted===old,'TS02 rejection atomic');
 const ma=mount(true);eq(ma.project.durationTicks,7680);eq(ma.state.tick,0);eq(ma.state.span,7680);
 eq(ma.get('out').disabled,true);eq(ma.get('window').style.width,'100%');eq(ma.get('tempo').textContent,'120 BPM');
 for(const v of ['Arrange','Piano','Steps','Mixer','FM1','Comparar']){ma.changeView(v);eq(ma.get(v).getAttribute('aria-selected'),'true','QA '+v);eq(ma.get('panel').querySelectorAll('.note').length,0,'no canonical notes '+v)}
@@ -84,10 +84,10 @@ ma.seek(7680);eq(ma.get('position').textContent,'FIN');ma.zoom(.5);eq(ma.state.s
 await ma.admit();eq(ma.lab.status,'ADMITTED','QA-only data admitted');const accepted=ma.lab.accepted;
 eq(accepted.batches[0].rows.map(r=>r.tickView.note?[r.tickView.note.startTick,r.tickView.note.startTick+r.tickView.note.durationTicks]:null),[[240,720],[960,1440],null],'QA projections');
 ma.compareTempo();eq(ma.lab.alternate.batches[0].rows.map(r=>r.tickView.note?[r.tickView.note.startTick,r.tickView.note.startTick+r.tickView.note.durationTicks]:null),[[200,600],[800,1200],null],'QA alternate tempo');
-eq(ma.project.tempoMap[0].bpm,'120');eq(ma.lab.accepted,accepted,'clock comparison does not mutate');
+eq(ma.project.tempoMap[0].bpm,'120');ok(ma.lab.accepted===accepted,'clock comparison does not mutate');
 ma.lab.index=2;ma.render();eq(ma.get('locate').disabled,true,'collapsed interval cannot locate');
-ma.corrupt();await ma.admit();eq(ma.lab.code,'BYTE_DIGEST_MISMATCH');eq(ma.lab.accepted,accepted);
-await ma.admit();eq(ma.lab.status,'DUPLICATE');eq(ma.lab.accepted,accepted);
+ma.corrupt();await ma.admit();eq(ma.lab.code,'BYTE_DIGEST_MISMATCH');ok(ma.lab.accepted===accepted,'QA state reference retained');
+await ma.admit();eq(ma.lab.status,'DUPLICATE');ok(ma.lab.accepted===accepted,'QA state reference retained');
 ma.get('scenario-switch').onclick();eq(ma.location.hash,'ts02');ma.hashchange();eq(ma.reloads(),1,'reload requested');
 const reset=mount(false);eq(reset.lab.accepted,undefined);eq(reset.state.tick,5760);eq(reset.mix.get('midi-3').mute,false);
 eq(reset.project.tracks.length,8);eq(qaProject.tracks[0].notes.length,0);ok(Object.isFrozen(ma.project),'project frozen');

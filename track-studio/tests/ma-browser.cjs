@@ -63,7 +63,7 @@ async function run(browser,width,height){
    await switchTo('MA · 2 compases');
    assert.equal(await txt('tempo'),'120 BPM');assert.equal(await val('tick'),'0');assert.equal(await val('track'),'midi-3');
    assert.match(await txt('stats'),/1 pistas.*0 notas/);assert.equal(await page.locator('#out').isDisabled(),true);
-   assert.equal(await page.locator('#window').evaluate(n=>n.style.width),'100%');assert.equal(await txt('scale'),'001\n002\nFIN');
+   assert.equal(await page.locator('#window').evaluate(n=>n.style.width),'100%');assert.deepEqual(await page.locator('#scale span').allTextContents(),['001','002','FIN']);
    console.log(width+'x'+height+' MA-G01 identity PASS');
    await tap('last');assert.equal(await txt('position'),'FIN');await tap('in');assert.equal(await page.locator('#window').evaluate(n=>n.style.left),'50%');
    await tap('first');assert.equal(await page.locator('#window').evaluate(n=>n.style.left),'0%');await tap('out');assert.equal(await page.locator('#out').isDisabled(),true);
@@ -85,7 +85,8 @@ async function run(browser,width,height){
    await page.evaluate(()=>{const decode=window.atob;window.atob=s=>{window.atob=decode;return '!'+decode(s).slice(1)}});
    await tap('admit');await status('REJECTED');assert.equal(await page.locator('#result').getAttribute('data-code'),'BYTE_DIGEST_MISMATCH');assert.equal(await page.locator('.inspector').innerText(),inspector);
    await switchTo('TS02');await tap('Comparar');await status('READY');assert.equal(await page.locator('.inspector').count(),0);
-   await switchTo('MA · 2 compases');await tap('Comparar');await status('READY');
+   await tap('admit');await status('ADMITTED');await tap('last');await tap('Mixer');await tap('mute-midi-3');
+   await switchTo('MA · 2 compases');assert.equal(await val('tick'),'0');assert.equal(await page.locator('#mute-midi-3').getAttribute('aria-pressed'),'false');await tap('Comparar');await status('READY');
    await page.evaluate(()=>{window.holdDigest=true});await tap('admit');await page.waitForFunction(()=>window.digestWaiting);
    await switchTo('TS02');await tap('Comparar');await status('READY');assert.equal(await page.locator('.inspector').count(),0);
    await switchTo('MA · 2 compases');await tap('Comparar');await status('READY');assert.equal(await page.locator('.inspector').count(),0);
