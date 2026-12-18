@@ -1,0 +1,61 @@
+RP03 D02.1 · aa0fbf8835ccb43bb63874f8af5ecd9d1c4d496e · Node 24.22.3
+node --test rp/adapter.test.mjs (process 1)
+✔ A01 separate pins, provenance and read-only state (17.193624ms)
+✔ A02 bounded strict JSON and atomic failures with valid test digests (167.604974ms)
+✔ A03 reject crossed receipt, source, geometry, origin, counts, references (35.443555ms)
+✔ A04 duplicate, valid conflicts and digest precedence (6.056079ms)
+✔ A05 lexical endpoints and physical bounds precede rounding (47.671841ms)
+✔ A06 signed anchor rounding, drift, range and collapse (24.432588ms)
+✔ A07 tempo map boundaries, tie later, residuals and alternate isolation (94.661845ms)
+✔ A08 quarantine segregation, no pitch deduplication, no inferred score (5.374837ms)
+✔ A09 snapshot before await and discard stale completions (2.411061ms)
+snapshot SHA256 191f7d96c3174bb48b9afa49e7b6e91c379107b86d78f921fae5eeac08620bcf
+✔ A10 repeatable synthetic snapshot and independent pin set (8.326432ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 560.060888
+node --test rp/adapter.test.mjs (process 2)
+✔ A01 separate pins, provenance and read-only state (21.676455ms)
+✔ A02 bounded strict JSON and atomic failures with valid test digests (154.957588ms)
+✔ A03 reject crossed receipt, source, geometry, origin, counts, references (20.282646ms)
+✔ A04 duplicate, valid conflicts and digest precedence (5.517502ms)
+✔ A05 lexical endpoints and physical bounds precede rounding (149.297265ms)
+✔ A06 signed anchor rounding, drift, range and collapse (24.891705ms)
+✔ A07 tempo map boundaries, tie later, residuals and alternate isolation (78.644693ms)
+✔ A08 quarantine segregation, no pitch deduplication, no inferred score (3.782183ms)
+✔ A09 snapshot before await and discard stale completions (2.373304ms)
+snapshot SHA256 191f7d96c3174bb48b9afa49e7b6e91c379107b86d78f921fae5eeac08620bcf
+✔ A10 repeatable synthetic snapshot and independent pin set (7.750114ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 605.332309
+rp/fixtures.sha256 · 10/10 SHA-256 and sizes matched (cmp exit 0)
+node rp/build.mjs
+observations.html 35531 5fb9cc99e6a3e5d4b9cfcd389098ed57f74373446433f462457fa13790b26b47
+node rp/browser.cjs · offline memory · Playwright 1.62.1 · Chromium 156.0.8078.79
+1024x768 V01 PASS
+1024x768 V02 PASS
+1024x768 V03 PASS
+1024x768 V04 PASS
+1024x768 V05 PASS
+1024x768 V06 PASS
+1024x768 V07 memory · 0 extra requests / 0 monitored errors PASS
+1440x900 V01 PASS
+1440x900 V02 PASS
+1440x900 V03 PASS
+1440x900 V04 PASS
+1440x900 V05 PASS
+1440x900 V06 PASS
+1440x900 V07 memory · 0 extra requests / 0 monitored errors PASS
+V07 file:// NOT_RUN / BLOCKED_HOST · previous ERR_BLOCKED_BY_ADMINISTRATOR
+V08 NOT_RUN · no baseline-only rerun, independent browser pending

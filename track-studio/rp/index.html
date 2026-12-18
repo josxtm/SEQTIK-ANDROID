@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="es"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-@JS@'; style-src 'sha256-@CSS@'; base-uri 'none'; form-action 'none'">
+<title>TRACK STUDIO · Observaciones</title>
+<style>@STYLE@</style>
+<header><div class="brand"><i></i>SEQTIK <span>TRACK STUDIO</span></div>
+<span class="flag">SINTÉTICO · SOLO LECTURA</span></header>
+<main>
+<section class="top">
+<div><small>RP04 / REVISIÓN DE CANDIDATOS</small><h1>Observaciones</h1></div>
+<label>Proyecto de prueba<select id="scenario"></select></label>
+<button id="verify">Revalidar</button>
+</section>
+<div class="rail"><span id="identity"></span><output id="result" aria-live="polite"></output></div>
+<section class="timeline">
+<div class="tools"><strong>Posición en ticks</strong><span id="range"></span>
+<button id="left" aria-label="Desplazar atrás">←</button><button id="right" aria-label="Desplazar adelante">→</button>
+<button id="minus" aria-label="Alejar">−</button><button id="plus" aria-label="Ampliar">+</button>
+<button id="home">Inicio</button><button id="fin">FIN</button></div>
+<div id="ruler" aria-label="Proyecciones de vista previa"></div>
+<input id="cursor" type="range" min="0" value="0" aria-label="Cursor de proyecto" step="1">
+</section>
+<div class="workspace">
+<section class="panel">
+<div class="tabs" aria-label="Filtrar observaciones">
+<button data-group="all">Todas</button><button data-group="preview">Vista previa</button>
+<button data-group="blocked">Bloqueadas</button><button data-group="quarantine">Cuarentena</button>
+</div>
+<div class="columns"><span>Fila</span><span>Inicio · s</span><span>Altura</span><span>Estado</span></div>
+<div id="rows"></div>
+<div class="pages"><button id="prev" aria-label="Página anterior">‹</button><span id="page"></span><button id="next" aria-label="Página siguiente">›</button></div>
+</section>
+<aside class="panel">
+<div class="tools"><strong>Inspector</strong><button id="locate">Localizar</button></div>
+<div id="detail"></div>
+<label>Tempo del inspector<select id="tempo"><option value="0">t1 · 120 → 100 BPM</option><option value="1">alt · 100 BPM</option></select></label>
+<div id="projection"></div>
+</aside>
+</div>
+<footer>Contrato provisional v1-draft · Fin detectado (detected_end) · Sin importación real</footer>
+</main>
+<script>@SCRIPT@</script></html>
