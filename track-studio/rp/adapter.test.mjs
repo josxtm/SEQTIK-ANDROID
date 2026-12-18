@@ -88,25 +88,68 @@ test('A04 duplicate, valid conflicts and digest precedence',async()=>{
     assert.equal((await run(c=>change(c.project))).status,'CONFLICT');
 });
 test('A05 lexical endpoints and physical bounds precede rounding',async()=>{
-  const withTime = (a,b) => {
+  // Insert the original number tokens before sealing. JSON.stringify(-0) loses the sign.
+  const timed = (onset,end,duration='null') => {
     const f=fixture('single');
-    const s=JSON.stringify(f.raw).replace('"onset":0,"end":0.05','"onset":'+a+',"end":'+b);
-    return seal(f,s).then(p=>fresh().admit(...p));
+    const raw=JSON.stringify(f.raw).replace('"onset":0,"end":0.05,"duration":null',
+      `"onset":${onset},"end":${end},"duration":${duration}`);
+    return seal(f,raw);
   };
-  for(const [a,b] of [['-0','1'],['1','1'],['2','1'],['0','20.000000000000000001'],
-    ['0','1e-19'],['0','0.0000000000000000001'],['0','1000000000e-9']])
-    assert.equal((await withTime(a,b)).status,'REJECTED');
-  for(const end of [10.000022675737,10.000022675736]){
-    const out=await run((c,r)=>{c.assets[0].frameCount=441001;r.end=end;r.duration=10.0001});
-    if(end===10.000022675737) assert.equal(out.code,'INTERVAL');
-    else {
-      assert.equal(out.state.rows[0].frames[1],441001);
-      assert.equal(out.state.rows[0].exactEnd,false);
-    }
+  const withTime = async (...args) => fresh().admit(...await timed(...args));
+  const api=fresh(), prior=await api.admit(...one);
+  assert.equal(prior.status,'ADMITTED');
+  async function reject(packet,code) {
+    const result=await api.admit(...await packet);
+    rollback(result,prior.state);
+    assert.equal(api.state,prior.state);
+    assert.equal(result.code,code);
   }
+  const signedZeros=['-0','-0.0','-0e-07','-0.000000000000000000e+18'];
+  for(const onset of signedZeros) {
+    const result=await withTime(onset,'1');
+    assert.equal(result.status,'ADMITTED');
+    const row=result.state.rows[0];
+    assert.equal(row.source.onset.raw,onset);
+    assert.equal(row.source.duration,null);
+    assert.deepEqual(row.frames,[0,44100]);
+    await reject(timed('0',onset),'INTERVAL');
+  }
+  for(const duration of ['0.111','1e-18','1.2300e+01']) {
+    const result=await withTime('0','1',duration);
+    assert.equal(result.status,'ADMITTED');
+    const row=result.state.rows[0];
+    assert.equal(row.source.duration.raw,duration);
+    assert.equal(row.source.end.raw,'1');
+    assert.deepEqual(row.samples,[0,48000]);
+  }
+  for(const duration of ['0','0.0','0e+18',...signedZeros,'-0.0001','"0.111"','1e-19',
+    '1e-018','0.0000000000000000001','1000000000e-9'])
+    await reject(timed('0','1',duration),'DURATION');
+  await reject(timed('0','1','1e-'),'JSON');
+  const missing=fixture('single');
+  delete missing.raw.candidates[0].duration;
+  await reject(seal(missing),'FIELDS');
+  for(const onset of ['-0.0001','-1e-18','-0e-19','-0e-007'])
+    await reject(timed(onset,'1'),'SECONDS');
+  for(const end of ['-1','1e-19','0.0000000000000000001','1000000000e-9'])
+    await reject(timed('0',end),'SECONDS');
+  for(const [a,b] of [['1','1'],['2','1'],['0','20.000000000000000001']])
+    await reject(timed(a,b),'INTERVAL');
+  const periodic=fixture('single');
+  periodic.context.assets[0].frameCount=441001;
+  const event=periodic.raw.candidates[0];
+  event.duration=10.0001;
+  event.end=10.000022675737;
+  await reject(seal(periodic),'INTERVAL');
+  event.end=10.000022675736;
+  const inside=await fresh().admit(...await seal(periodic));
+  assert.equal(inside.status,'ADMITTED');
+  assert.equal(inside.state.rows[0].frames[1],441001);
+  assert.equal(inside.state.rows[0].exactEnd,false);
   assert.equal((await withTime('1e-07','1')).status,'ADMITTED');
   const r=(await withTime('1.2500e-1','20')).state.rows[0];
   assert.equal(r.source.onset.raw,'1.2500e-1');
+  assert.equal(r.exactEnd,true);
   assert.deepEqual(r.frames,[5513,882000]);
   assert.deepEqual(r.samples,[6001,960000]);
   assert.equal(r.views[0].ticks[1],32640);

@@ -4,13 +4,16 @@ export function nearest(n, d) {
   const remainder = ((n % d) + d) % d;
   return (n - remainder) / d + (2n * remainder >= d ? 1n : 0n);
 }
-function seconds(x) {
-  check(x instanceof Lexeme, 'SECONDS');
-  const m = /^(0|[1-9]\d{0,8})(?:\.(\d{1,18}))?(?:[eE]([+-]?\d{1,2}))?$/.exec(x.raw);
-  check(m && Math.abs(Number(m[3] || 0)) <= 18, 'SECONDS');
-  const fraction = m[2] || '';
-  const scale = fraction.length - Number(m[3] || 0);
-  return [BigInt(m[1] + fraction) * 10n ** BigInt(Math.max(0, -scale)), 10n ** BigInt(Math.max(0, scale))];
+function seconds(x, code = 'SECONDS') {
+  check(x instanceof Lexeme, code);
+  const m = /^(-?)(0|[1-9]\d{0,8})(?:\.(\d{1,18}))?(?:[eE]([+-]?\d{1,2}))?$/.exec(x.raw);
+  check(m, code);
+  const [, sign, whole, fraction = '', exponent = '0'] = m;
+  check(Math.abs(Number(exponent)) <= 18, code);
+  const magnitude = BigInt(whole + fraction);
+  check(!sign || magnitude === 0n, code);
+  const scale = fraction.length - Number(exponent);
+  return [magnitude * 10n ** BigInt(Math.max(0, -scale)), 10n ** BigInt(Math.max(0, scale))];
 }
 
 // Integrate without resetting the fractional sample at a tempo boundary.
@@ -74,7 +77,7 @@ export function projectRow(row, asset, project, clocks) {
   const [a,b] = seconds(row.onset), [c,d] = seconds(row.end);
   const rate = BigInt(asset.rate);
   check(a*d < b*c && c*rate <= BigInt(asset.frames)*d, 'INTERVAL');
-  if (row.duration !== null) seconds(row.duration);
+  if (row.duration !== null) check(seconds(row.duration, 'DURATION')[0] > 0n, 'DURATION');
   const frames = [Number(nearest(a*rate,b)), Number(nearest(c*rate,d))];
   const source = {frames, exactEnd:c*rate === BigInt(asset.frames)*d,
     frameErrors:[residual(a*rate-BigInt(frames[0])*b,b), residual(c*rate-BigInt(frames[1])*d,d)]};
