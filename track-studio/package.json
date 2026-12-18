@@ -5,6 +5,8 @@
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
+    "verify:ma": "node verify-ma.mjs",
+    "test:verify-ma": "node --test verify-ma.test.mjs",
     "test": "node --test tests/ingress.test.mjs && node tests/browser.cjs"
   }
 }

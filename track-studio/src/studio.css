@@ -83,7 +83,7 @@ main {padding:0 14px 14px; min-height:0; overflow:auto}
 .empty button {background:var(--tile); margin:4px}
 .steps {height:100%; display:grid; grid-template-rows:minmax(0,1fr) auto}
 .stepScroll,.mixer {overflow:auto}
-.matrix {height:100%; min-width:890px; display:grid; grid-template-rows:48px repeat(6,minmax(48px,1fr))}
+.matrix {height:100%; min-width:890px; display:grid; grid-template-rows:48px repeat(var(--midi-rows,6),minmax(48px,1fr))}
 .stepRow {display:grid; grid-template-columns:144px repeat(16,minmax(44px,1fr)); align-items:center; gap:5px; text-align:center}
 .stepRow .name,.stepRow small {position:sticky; left:0; z-index:1; background:var(--panel); height:100%}
 .stepRow b.now {color:var(--gold)}
@@ -92,7 +92,7 @@ main {padding:0 14px 14px; min-height:0; overflow:auto}
 .stepRow .cell.on {background:var(--ink); color:#101724}
 .cell[aria-pressed=true] {box-shadow:0 0 0 2px var(--gold),inset 0 0 0 3px var(--bg)}
 .detail {padding:14px 8px 4px; font: bold 14px/20px var(--mono); color:var(--gold)}
-.mixer {height:100%; display:grid; grid-template-columns:repeat(8,minmax(110px,1fr)); gap:8px; padding-top:14px}
+.mixer {height:100%; display:grid; grid-template-columns:repeat(var(--track-count,8),minmax(110px,1fr)); gap:8px; padding-top:14px}
 .strip {flex-direction:column; padding:10px 0 14px; gap:10px; background:var(--bg); border-radius:9px; border-top:4px solid var(--ink)}
 .strip.chosen {background:var(--tile)}
 .strip input {writing-mode:vertical-lr; direction:rtl; min-height:90px; width:58px; flex:1; accent-color:var(--ink);
@@ -100,7 +100,7 @@ main {padding:0 14px 14px; min-height:0; overflow:auto}
 .strip output {font: bold 16px var(--mono)}
 .strip div {gap:5px}
 .strip button:not(.name):not([aria-pressed=true]) {background:var(--border)}
-.fm {height:100%; display:grid; grid-template-rows:48px repeat(8,1fr)}
+.fm {height:100%; display:grid; grid-template-rows:48px repeat(var(--track-count,8),1fr)}
 .fm>div {display:grid; grid-template-columns:repeat(4,1fr); align-items:center; padding:0 12px; color:var(--soft)}
 .route {border-top:1px solid var(--border)}
 .route.chosen {background:var(--tile)}
@@ -110,10 +110,12 @@ main {padding:0 14px 14px; min-height:0; overflow:auto}
 #seek::-webkit-slider-runnable-track {height:6px; background:#41526a; border-radius:4px}
 #seek::-webkit-slider-thumb {margin-top:-5px}
 #window {position:absolute; background:#63efbe60; height:16px; top:14px; border:1px solid var(--mint); border-radius:3px}
-.scale {font:12px var(--mono); color:var(--soft); margin-top:-6px; pointer-events:none}
-.scale span {width:0; white-space:nowrap; display:flex; justify-content:center}
-.scale span:first-child {justify-content:start}
-.scale span:last-child {justify-content:end}
+.scale {font:12px var(--mono); color:var(--soft); margin-top:-6px; pointer-events:none; position:relative; height:15px}
+.scale span {position:absolute; top:0; white-space:nowrap; transform:translateX(-50%)}
+.scale span:first-child {transform:none}
+.scale span:last-child {transform:translateX(-100%)}
+#scenario-switch {padding:0 10px; white-space:nowrap; font-size:12px}
+#scenario-switch[hidden] {display:none}
 footer {color:var(--soft); white-space:pre-wrap; font-size:14px; border-top:1px solid var(--border)}
 #stats {color:var(--mint); font-weight:bold}
 .sr {position:absolute; height:1px; width:1px; overflow:hidden; clip-path:inset(100%)}
