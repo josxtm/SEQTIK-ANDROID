@@ -1,0 +1,105 @@
+observations.html 35366 ed46164c8701b75c94959d9f73352afc249b7081922a0e3a04b9d97677e90aa6
+✔ A01 separate pins, provenance and read-only state (12.311607ms)
+✔ A02 bounded strict JSON and atomic failures with valid test digests (131.247812ms)
+✔ A03 reject crossed receipt, source, geometry, origin, counts, references (23.750191ms)
+✔ A04 duplicate, valid conflicts and digest precedence (9.142823ms)
+✔ A05 lexical endpoints and physical bounds precede rounding (12.092591ms)
+✔ A06 signed anchor rounding, drift, range and collapse (16.775353ms)
+✔ A07 tempo map boundaries, tie later, residuals and alternate isolation (75.992986ms)
+✔ A08 quarantine segregation, no pitch deduplication, no inferred score (4.531637ms)
+✔ A09 snapshot before await and discard stale completions (3.216013ms)
+snapshot SHA256 191f7d96c3174bb48b9afa49e7b6e91c379107b86d78f921fae5eeac08620bcf
+✔ A10 repeatable synthetic snapshot and independent pin set (10.137804ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 422.035451
+1024x768 V01 PASS
+1024x768 V02 PASS
+1024x768 V03 PASS
+1024x768 V04 PASS
+1024x768 V05 PASS
+1024x768 V06 PASS
+1024x768 V07 memory · 0 extra requests / 0 monitored errors PASS
+1440x900 V01 PASS
+1440x900 V02 PASS
+1440x900 V03 PASS
+1440x900 V04 PASS
+1440x900 V05 PASS
+1440x900 V06 PASS
+1440x900 V07 memory · 0 extra requests / 0 monitored errors PASS
+1024x768 V07 file:// BLOCKED_BY_ADMINISTRATOR before app
+1440x900 V07 file:// BLOCKED_BY_ADMINISTRATOR before app
+Separate clean Node process
+snapshot SHA256 191f7d96c3174bb48b9afa49e7b6e91c379107b86d78f921fae5eeac08620bcf
+ℹ pass 10
+ℹ fail 0
+V08 / original runner (selected lines)
+TS02 fixture SHA256 fea4dbe61ca41c73c4631f49c62c71a64c8510a33d4e7814437347a4a3c51521
+dist/track-studio.html SHA256 8916050d369aaa3f5b55d109307f7cd0d093c4f906def8cf9f48b6dda291ea8d
+MA scenario PINNED SYNTHETIC
+BUILD PASS
+ℹ pass 42
+ℹ fail 0
+INGRESS PASS
+MA-G02 navigation: 2472/2472 checks PASS (shell logic only)
+NAVIGATION PASS
+MA scenario: 20/20 checks PASS (logic only)
+SCENARIO PASS
+MA shell emulated DOM: 54/54 PASS; QA-only pilot, not original producer or browser
+SHELL PASS
+1440×900 CJ01 PASS · cold start, pinned frozen snapshot, 128/8/3200
+1440×900 CJ02 PASS · touch cycle, 5760, ID, ruler, 32 notes, 8 onsets
+1440×900 CJ03 PASS · zoom, pan, recenter, tempo boundary and exclusive FIN
+1440×900 CJ04 PASS · unique DOM, shared ID midi-3/4 at 5760/0, focus, tabs, zoom, seek, cells, tracks, FIN
+1440×900 CJ04 PASS · unique DOM, shared ID midi-3/4 at 5760/5760, focus, tabs, zoom, seek, cells, tracks, FIN
+1440×900 CJ04 PASS · test-only clone +0/+1, empty cell, both hashes unchanged
+1440×900 CJ05 PASS · stem selection retained, no fictitious notes/channel/route
+1440×900 CJ06 PASS · channel 10 independent IDs, mute precedence, cross-view gain and reset
+1440×900 CJ07 PASS · keyboard and emulated touch, focus, layout, 44px cells
+1440×900 V03-01 PASS · 128/128 pitches, pan, 8/24 rows, hidden counts, reveal and empty MIDI
+1440×900 V03-02 PASS · half-open [3840,7680), 4200-tick note clipped on both sides, source unchanged
+1440×900 V03-03 PASS · rejected before and after commit, serialized admission, duplicate and rollback
+1440×900 V03-04 PASS · anchors, frames, nulls, alternate 120 BPM projection, tempo boundary and tick collapse
+1440×900 V03-05 PASS · hostile labels remain inert in options, text, attributes and empty state
+1440×900 V03-06 PASS · aligned lanes, labelled synthetic peaks, stem offset and time zoom
+1440×900 V03-07 PASS · composite identity across views and pitch navigation, source frozen offline
+1440×900 Network PASS · 10 in-memory documents, 0 other requests, 0 console/dialog/API events
+1024×768 CJ01 PASS · cold start, pinned frozen snapshot, 128/8/3200
+1024×768 CJ02 PASS · touch cycle, 5760, ID, ruler, 32 notes, 8 onsets
+1024×768 CJ03 PASS · zoom, pan, recenter, tempo boundary and exclusive FIN
+1024×768 CJ04 PASS · unique DOM, shared ID midi-3/4 at 5760/0, focus, tabs, zoom, seek, cells, tracks, FIN
+1024×768 CJ04 PASS · unique DOM, shared ID midi-3/4 at 5760/5760, focus, tabs, zoom, seek, cells, tracks, FIN
+1024×768 CJ04 PASS · test-only clone +0/+1, empty cell, both hashes unchanged
+1024×768 CJ05 PASS · stem selection retained, no fictitious notes/channel/route
+1024×768 CJ06 PASS · channel 10 independent IDs, mute precedence, cross-view gain and reset
+1024×768 CJ07 PASS · keyboard and emulated touch, focus, layout, 44px cells
+1024×768 V03-01 PASS · 128/128 pitches, pan, 8/24 rows, hidden counts, reveal and empty MIDI
+1024×768 V03-02 PASS · half-open [3840,7680), 4200-tick note clipped on both sides, source unchanged
+1024×768 V03-03 PASS · rejected before and after commit, serialized admission, duplicate and rollback
+1024×768 V03-04 PASS · anchors, frames, nulls, alternate 120 BPM projection, tempo boundary and tick collapse
+1024×768 V03-05 PASS · hostile labels remain inert in options, text, attributes and empty state
+1024×768 V03-06 PASS · aligned lanes, labelled synthetic peaks, stem offset and time zoom
+1024×768 V03-07 PASS · composite identity across views and pitch navigation, source frozen offline
+1024×768 Network PASS · 10 in-memory documents, 0 other requests, 0 console/dialog/API events
+MA ORIGINALS / 3 hashes + admitted + 3 rejection/rollback cases PASS
+MA_BROWSER FAIL_OR_NOT_RUN
+EXECUTION_INCOMPLETE MA_BROWSER
+MA_BROWSER original transport: ERR_BLOCKED_BY_ADMINISTRATOR
+V08 / alternate transport only (in-memory, offline)
+MA ORIGINALS / 3 hashes + admitted + 3 rejection/rollback cases PASS
+1024x768 MA-G01 identity PASS
+1024x768 MA-G02 navigation PASS
+1024x768 MA-G03 views PASS
+1024x768 MA-G04 observations PASS
+1024x768 MA-G05 duplicate/tamper/switch pending PASS
+1440x900 MA-G01 identity PASS
+1440x900 MA-G02 navigation PASS
+1440x900 MA-G03 views PASS
+1440x900 MA-G04 observations PASS
+1440x900 MA-G05 duplicate/tamper/switch pending PASS
+HTML SHA256 8916050d369aaa3f5b55d109307f7cd0d093c4f906def8cf9f48b6dda291ea8d
