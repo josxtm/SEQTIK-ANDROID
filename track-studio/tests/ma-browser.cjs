@@ -25,7 +25,10 @@ async function originalChecks(){
  const cross=structuredClone(context);cross.project.id='ts02-synthetic';
  for(const [r,c] of [[receipt,missing],[receipt,cross],[{...receipt,rawSha256:'bec41fc720ca9f6106488e75c3adc2b55c22bce8a178bf61fa5f163df0d3e452'},context]]){
    const result=await ingestSyntheticBatch(bytes,r,c,state);
-   assert.equal(result.status,'REJECTED');assert.equal(result.state,state);
+   // A destination revision mismatch is a conflict, not a generic rejection.
+   assert.equal(result.status,c===cross?'CONFLICT':'REJECTED');
+   if(c===cross)assert.equal(result.diagnostic.code,'DESTINATION_REVISION');
+   assert.equal(result.state,state);
  }
  console.log('MA ORIGINALS / 3 hashes + admitted + 3 rejection/rollback cases PASS');
 }
