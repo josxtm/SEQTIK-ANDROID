@@ -1,8 +1,8 @@
 // Run only on a trusted isolated QA host. Config is operator-owned, not importer input.
-import {readFileSync,writeFileSync,mkdtempSync,rmSync,realpathSync} from 'node:fs';
+import {readFileSync,writeFileSync,mkdtempSync,rmSync,realpathSync,mkdirSync,renameSync,lstatSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import {createHash,sign,createPrivateKey} from 'node:crypto';
-import {join,resolve} from 'node:path';
+import {join,resolve,dirname,basename} from 'node:path';
 import {tmpdir} from 'node:os';
 const pin='d5cf7cb66f4b8f38c4ca704c723fcdf9ff820721';
 const schema='FM1-CANDIDATE-EXPORT-PROPOSAL/0';
@@ -33,5 +33,13 @@ try{
  const receipt=Buffer.from(JSON.stringify({issuer:'RP01-QA-PROVIDER',execution:'observed-exact-time',scope:'synthetic-review',authorized:true,principal:c.principal,runId:c.runId,batchId:c.batchId,projectId:c.project.id,revision:c.project.revision,tempoRevision:c.project.tempo.revision,producerCommit:pin,emissionProfile:'exact-time',exportSchema:schema,rawHash:hash(raw),contextHash:hash(ctx),validFrom:now,expiresAt:now+300000}));
  const key=createPrivateKey(readFileSync(cfg.privateKey));check(key.asymmetricKeyType==='ed25519','key type');
  const signature=sign(null,receipt,key);
- for(const [name,bytes] of [['observations.json',raw],['context.json',ctx],['receipt.json',receipt],['receipt.sig',signature]])writeFileSync(resolve(cfg.outputDir,name),bytes,{flag:'wx',mode:0o600});
+ const dest=resolve(cfg.outputDir),parent=realpathSync(dirname(dest)),target=join(parent,basename(dest)),lock=target+'.rp01-lock';
+ mkdirSync(lock,{mode:0o700});
+ let stage;
+ try {
+  try {lstatSync(target);throw Error('destination exists');}catch(e){if(e.code!=='ENOENT')throw e;}
+  stage=mkdtempSync(join(parent,'.rp01-envelope-'));
+  for(const [name,bytes] of [['observations.json',raw],['context.json',ctx],['receipt.json',receipt],['receipt.sig',signature]])writeFileSync(join(stage,name),bytes,{flag:'wx',mode:0o600});
+  renameSync(stage,target);stage=undefined;
+ }finally{if(stage)rmSync(stage,{recursive:true,force:true});rmSync(lock,{recursive:true,force:true});}
 }finally{rmSync(dir,{recursive:true,force:true});}
