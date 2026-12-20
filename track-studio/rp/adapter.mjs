@@ -159,5 +159,5 @@ export function review(destination) {
       return result('REJECTED',code);
     }
   }
-  return {admit, reset, get state() { return state; }};
+  return {admit, reset, invalidate(){epoch++;}, get state() { return state; }};
 }
