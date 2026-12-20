@@ -11,6 +11,7 @@ export function verifiedReview(destination, publicKey) {
     get state(){return slot.state;},
     async admit(raw,context,receiptBytes,signature){
       const ticket=++epoch;
+      slot.invalidate();
       try {
         if (![raw,context,receiptBytes,signature].every(x=>x instanceof Uint8Array && x.buffer instanceof ArrayBuffer) ||
             raw.length+context.length>16*1024*1024 || receiptBytes.length>8192 || signature.length!==64) return rejected();
