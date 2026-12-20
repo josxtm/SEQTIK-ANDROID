@@ -4,6 +4,8 @@ import { grid, projectRow } from './clock.mjs';
 export const schema = 'seqtik.analysis-observations/v1-draft';
 export const proposal = 'FM1-CANDIDATE-EXPORT-PROPOSAL/0';
 export const producer = 'd847b6ffaa1d00c8c5c41b30c3fd21a18c1c6f53';
+export const exactProducer = 'd5cf7cb66f4b8f38c4ca704c723fcdf9ff820721';
+export const exactProfile = 'exact-time';
 export const disclaimer = 'propuesta de ingeniería; no es contrato científico aceptado ni etiqueta de verdad';
 const id = s => typeof s === 'string' && /^[a-zA-Z0-9._:-]{1,160}$/.test(s);
 const hash = s => typeof s === 'string' && /^[a-f0-9]{64}$/.test(s);
@@ -55,7 +57,14 @@ function geometry(c) {
 }
 function validate(raw, c, auth, rawHash) {
   fields(c, 'schema kind principal runId batchId producerCommit exportSchema candidateExportSha256 archiveSha256 wavSha256 engine modelSha256 configSha256 unit endSemantics accepted quarantine assets bindings project');
-  check(c.schema === schema && c.kind === 'synthetic' && c.producerCommit === producer && c.exportSchema === proposal);
+  check(c.schema === schema && c.kind === 'synthetic' && (c.producerCommit === producer || c.producerCommit === exactProducer) && c.exportSchema === proposal);
+  if (c.producerCommit === exactProducer) {
+    check(auth.producerCommit === exactProducer && auth.emissionProfile === exactProfile && auth.exportSchema === proposal, 'PROFILE');
+  } else {
+    check(auth.producerCommit === undefined || auth.producerCommit === producer, 'PROFILE');
+    check(auth.emissionProfile === undefined, 'PROFILE');
+    check(auth.exportSchema === undefined || auth.exportSchema === proposal, 'PROFILE');
+  }
   check(id(c.batchId) && c.batchId === auth.batchId && id(c.runId) && id(c.principal) && c.runId === auth.runId && c.principal === auth.principal);
   check(hash(c.archiveSha256) && hash(c.wavSha256) && c.candidateExportSha256 === rawHash);
   check(id(c.engine) && (c.modelSha256 === null || hash(c.modelSha256)) &&
@@ -95,6 +104,7 @@ function validate(raw, c, auth, rawHash) {
     }
     check(index < accepted && source.reason === null);
     admitted++;
+    if (c.producerCommit === exactProducer) check(source.duration instanceof Lexeme, 'DURATION');
     integer(source.pitch,0,127);
     for (const item of [source.model_family,source.model_id,source.model_revision,source.role,source.track_id])
       check(item === null || label(item));
@@ -123,8 +133,9 @@ export function review(destination) {
       check(bytes.buffer instanceof ArrayBuffer && contextBytes.buffer instanceof ArrayBuffer, 'BUFFER');
       const raw = new Uint8Array(bytes), context = new Uint8Array(contextBytes);
       const {scope,authorized,principal,runId,batchId,projectId,revision,tempoRevision,
-        rawHash:expectedRaw,contextHash:expectedContext,validFrom,expiresAt} = receipt;
-      const auth = {principal,runId,batchId};
+        rawHash:expectedRaw,contextHash:expectedContext,validFrom,expiresAt,
+        producerCommit,emissionProfile,exportSchema} = receipt;
+      const auth = {principal,runId,batchId,producerCommit,emissionProfile,exportSchema};
       const current = () => Date.now() >= validFrom && Date.now() < expiresAt;
       check(scope === 'synthetic-review' && authorized === true && Number.isSafeInteger(validFrom) &&
         Number.isSafeInteger(expiresAt) && current(), 'AUTHORIZATION');
