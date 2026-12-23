@@ -1,0 +1,13 @@
+import './overlay.mjs';
+import {readFileSync,writeFileSync} from 'node:fs';import {execFileSync} from 'node:child_process';
+import {dirname,resolve} from 'node:path';import {fileURLToPath} from 'node:url';import assert from 'node:assert/strict';
+const root=dirname(fileURLToPath(import.meta.url));
+let s=readFileSync(resolve(root,'../transfer-v2/build.mjs'),'utf8');
+const replace=(a,b)=>{assert.equal(s.split(a).length,2,'build drift '+a);s=s.replace(a,b);};
+replace("dirname(fileURLToPath(import.meta.url)),'..'","dirname(fileURLToPath(import.meta.url)),'../..'");
+replace("'transfer-v2/project.mjs'","'transfer-v3/generated/project.mjs'");
+replace("'transfer-v2/midi.mjs'","'transfer-v3/generated/midi.mjs'");
+replace("'transfer-v2/panel.js'","'transfer-v3/generated/panel.js'");
+replace("'dist/track-studio-fm1-transfer-v2.html'","'dist/track-studio-fm1-transfer-v3.html'");
+replace("FM1 Transfer Lab V0.2</title>","FM1 Transfer Lab V0.3</title>");
+const p=resolve(root,'generated/build.mjs');writeFileSync(p,s);execFileSync(process.execPath,[p],{stdio:'inherit'});
