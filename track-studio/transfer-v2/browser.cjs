@@ -1,0 +1,37 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const {chromium}=require('playwright'),{pathToFileURL}=require('node:url'),{createHash}=require('node:crypto');
+const out=path.resolve(process.env.QA_OUT),html=path.resolve('dist/track-studio-fm1-transfer-v2.html');
+const sha=x=>createHash('sha256').update(x).digest('hex');
+async function run(b,w,h){
+ const c=await b.newContext({viewport:{width:w,height:h},offline:true,serviceWorkers:'block',acceptDownloads:true});
+ const p=await c.newPage(),errors=[],requests=[];p.on('pageerror',e=>errors.push(String(e)));p.on('console',m=>{if(m.type()==='error')errors.push(m.text())});p.on('request',r=>requests.push(r.url()));
+ await p.addInitScript(()=>{window.denied=[];for(const [o,k] of [[navigator,'requestMIDIAccess'],[navigator.usb,'requestDevice'],[navigator.bluetooth,'requestDevice'],[window,'fetch'],[window,'WebSocket'],[window,'XMLHttpRequest']])if(o?.[k])o[k]=()=>{window.denied.push(k);throw Error('forbidden')};});
+ await p.goto(pathToFileURL(html).href);const original=await p.locator('#snapshot').textContent();
+ const click=id=>p.locator('#'+id).click(),select=(id,v)=>p.locator('#'+id).selectOption(String(v));
+ const text=()=>p.locator('#transfer-result').innerText();
+ const waitText=re=>p.waitForFunction(re=>new RegExp(re).test(document.querySelector('#transfer-result')?.textContent),re.source);
+ const download=async(id,name)=>{const a=p.waitForEvent('download');await click(id);const d=await a;const file=path.join(out,w+'-'+name);await d.saveAs(file);return JSON.parse(fs.readFileSync(file,'utf8'));};
+ await click('Comparar');await click('admit');await p.waitForFunction(()=>document.querySelector('#context').textContent.includes('Sin exportación'));
+ await click('FM1');await click('transfer-open');
+ await select('transfer-length',64);await click('transfer-demo');assert.equal(await p.locator('.transfer-grid button').count(),64);
+ await click('transfer-preview');await waitText(/PREVIEW_ONLY/);
+ assert.ok(await p.locator('#transfer-send').isDisabled());
+ const demo=await download('transfer-download','demo64.json');assert.equal(demo.sha256,sha(JSON.stringify(demo.plan)));assert.equal(demo.plan.preview.noteCount,56);
+ await click('transfer-save-project');await waitText(/guardado y releído/);
+ await p.reload();await click('FM1');await click('transfer-open');await click('transfer-load-project');await waitText(/recuperado/);assert.equal(await p.locator('.transfer-grid button').count(),64);
+ await select('transfer-length',16);await waitText(/SHRINK_WOULD_LOSE_NOTES/);assert.equal(await p.locator('.transfer-grid button').count(),64);
+ const e=await download('transfer-export-project','project.json');assert.equal(e.sha256,sha(JSON.stringify(e.project)));
+ await click('transfer-clear');await p.locator('#transfer-import-project').setInputFiles(path.join(out,w+'-project.json'));await waitText(/verificado y abierto/);
+ assert.equal(await p.locator('.transfer-grid button').count(),64);
+ await p.locator('#transfer-owner-midi').check();await p.locator('#transfer-import-midi').setInputFiles(path.join(out,'owner-fixture.mid'));await waitText(/MIDI importado/);
+ await click('transfer-preview');await waitText(/ACEPTAR_LIMITACIONES/);assert.ok(await p.locator('#transfer-download').isDisabled());
+ await p.locator('#transfer-accept-loss').check();await click('transfer-preview');await waitText(/PREVIEW_ONLY/);
+ const m=await download('transfer-download','midi64.json');assert.equal(m.plan.preview.noteCount,48);assert.equal(m.plan.preview.loss.durations,48);assert.equal(m.plan.project.origin,'owner-midi');assert.equal(m.plan.preview.bpm,126);assert.equal(m.sha256,sha(JSON.stringify(m.plan)));
+ await p.screenshot({path:path.join(out,w+'-editor.png'),fullPage:true});
+ await p.locator('#transfer-pitches').fill('64');assert.ok(await p.locator('#transfer-download').isDisabled());await click('transfer-apply');await click('transfer-preview');await waitText(/ACEPTAR_LIMITACIONES/);
+ await click('transfer-back');await click('Arrange');assert.equal(await p.locator('#snapshot').textContent(),original);
+ assert.deepEqual(errors,[]);assert.deepEqual(await p.evaluate(()=>window.denied),[]);assert.ok(requests.every(x=>x.startsWith('file:')||x.startsWith('blob:')));
+ console.log(w,h,'PASS 64-step, JSON/local persistence, MIDI original identities and loss gate, stale invalidation, no network/physical, baseline unchanged');
+ await c.close();
+}
+(async()=>{const b=await chromium.launch({executablePath:process.env.CHROMIUM,args:['--no-sandbox']});try{console.log(b.version(),sha(fs.readFileSync(html)));for(const [w,h] of [[1024,768],[1440,900]])await run(b,w,h)}finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1});
