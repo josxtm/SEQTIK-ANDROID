@@ -1,0 +1,13 @@
+import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import path from 'node:path';import {createHash} from 'node:crypto';
+import {inspectReceipt} from './receipt.mjs';
+const q=path.resolve(process.env.QA_OUT),plan=JSON.parse(fs.readFileSync(path.join(q,'felucca-plan.json'))),res=JSON.parse(fs.readFileSync(path.join(q,'felucca-result.json')));
+const tx=path.join(q,'targets/felucca/transactions',res.rollback.id),j=JSON.parse(fs.readFileSync(path.join(tx,'journal.json'))),proof=fs.readFileSync(path.join(tx,'stage-receipt.json'));
+const H=async b=>createHash('sha256').update(b).digest('hex');
+test('real rolled-back receipt matches plan',async()=>{const r=await inspectReceipt(plan,j,proof,H);assert.equal(r.status,'CONSISTENT_UNAUTHENTICATED_VIRTUAL');assert.equal(r.state,'ROLLED_BACK');assert.equal(r.generation,2);assert.equal(r.notes,14)});
+test('real committed journal matches stage',async()=>assert.equal((await inspectReceipt(plan,res.commit,proof,H)).state,'COMMITTED'));
+test('changed plan rejected',async()=>await assert.rejects(inspectReceipt({...plan,sha256:'f'.repeat(64)},j,proof,H),/PLAN_MISMATCH/));
+test('changed target generation rejected',async()=>await assert.rejects(inspectReceipt(plan,{...j,after:{...j.after,generation:99}},proof,H),/GENERATION/));
+test('changed proof rejected',async()=>await assert.rejects(inspectReceipt(plan,j,Buffer.concat([proof,Buffer.from('x')]),H),/STAGE_HASH/));
+test('rehashed invalid proof rejected',async()=>{const r=JSON.parse(proof);r.verifiedReopen=false;const b=Buffer.from(JSON.stringify(r));await assert.rejects(inspectReceipt(plan,{...j,stageReceiptSha256:await H(b)},b,H),/STAGE_MISMATCH/)});
+test('physical scope refused',async()=>await assert.rejects(inspectReceipt({...plan,plan:{...plan.plan,physicalTxAllowed:true}},j,proof,H),/PLAN_NOT_SEALED/));
+test('aborted not committed',async()=>assert.equal((await inspectReceipt(plan,{...j,state:'ABORTED'},null,H)).status,'NOT_COMMITTED'));
