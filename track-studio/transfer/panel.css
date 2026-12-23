@@ -1,0 +1,23 @@
+/* Only loaded in the opt-in lab HTML. */
+.fm-transfer-wrap {display:grid;grid-template-columns:minmax(0,1fr);gap:18px;padding:12px 0}
+.fm-transfer-wrap .fm {height:auto;grid-template-rows:48px repeat(var(--track-count,8),minmax(48px,auto))}
+#fm1-transfer-lab {background:#101620;border:1px solid var(--border);border-radius:12px;padding:16px;min-width:0}
+#fm1-transfer-lab h2 {margin:0;color:var(--mint);font-size:21px}
+.transfer-state {color:var(--gold);font-weight:bold;font-size:13px}
+.transfer-muted {color:var(--soft);font-size:13px;line-height:1.45}
+.transfer-error {color:#ffb1a7;font-weight:bold}
+.transfer-controls {display:flex;gap:8px;align-items:end;flex-wrap:wrap;margin:10px 0}
+.transfer-controls label {display:grid;gap:3px;flex:1 1 144px;min-width:0}
+.transfer-controls input,.transfer-controls select {min-height:44px;background:var(--tile);border:1px solid var(--border);border-radius:6px;padding:6px;max-width:100%;width:100%}
+.transfer-controls button {padding:8px 12px}
+.transfer-grid {display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px}
+.transfer-grid button {font-size:12px;min-width:0;min-height:46px;padding:3px;overflow-wrap:anywhere}
+.transfer-grid .transfer-on {background:#234d42}
+.transfer-grid [aria-pressed=true] {outline:2px solid var(--gold);outline-offset:-2px}
+#transfer-result {overflow-wrap:anywhere}
+#transfer-result p {margin:5px 0}
+#transfer-preview {background:var(--mint);color:var(--bg)}
+@media(max-width:600px){.transfer-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.transfer-launch {display:flex;align-items:center;gap:7px;min-width:0}
+#transfer-open {font-size:12px;padding:3px 8px;white-space:nowrap;min-height:44px;background:var(--mint);color:var(--bg)}
+#transfer-back {justify-self:start;padding:0 12px}

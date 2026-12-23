@@ -1,0 +1,82 @@
+{
+  "mission": "TS-FM1-TRANSFER-001",
+  "base": "7366ca8ea87b704603ef0763cb8ad879f2b0a073",
+  "status": "GO_LAB_ONLY_NO_PHYSICAL_TX",
+  "candidate_html_sha256": "204d5fa045fd3425e5827b5ddd25ab24cfd0ac4c23696d1028abb467ed13c4ce",
+  "baseline_html_sha256": "c6a0b473ac04c2b252740d736373af8dd80b6070eba14e19559bf861bff89a36",
+  "unit": 19,
+  "ingress": 42,
+  "rp01_exact_groups": 8,
+  "native": {
+    "felucca": {
+      "status": "PASS",
+      "input": "browser HTML file:// download",
+      "plan_sha256": "fc700e1bb3ce4bb734a11ce781744504c22edabdc91927d39c170de4ab9c5661",
+      "firmware_sha256": "fdc33af18a8af69a5c4a490afe94e116a5b486608ebb0a17ecb6e539ee3c4ebe",
+      "engine_sha256": "83ce9f97758d795c629aceef2340d4816d60c78accb6bc212fc8ba86c6fa308a",
+      "identities": 28,
+      "cells": 64,
+      "bpm": 126,
+      "virtual_requests": 155,
+      "seconds": 24.962,
+      "arrangement": "readback",
+      "receipt_sha256": "f58e0772896e10452622011eb94563cc1277bc86e6e47f1814119bedb809b519"
+    },
+    "skiff": {
+      "status": "PASS",
+      "input": "candidate planner Node",
+      "plan_sha256": "424bf178216468cd30edec07b8d16e403bdfe113c37423f60b78967e71fa7f02",
+      "firmware_sha256": "a1823a4dc42b130fb7b29272fc093610a21dca7dead790c1bfa387c8852a1d8e",
+      "engine_sha256": "83ce9f97758d795c629aceef2340d4816d60c78accb6bc212fc8ba86c6fa308a",
+      "identities": 28,
+      "cells": 64,
+      "bpm": 126,
+      "virtual_requests": 168,
+      "seconds": 27.572,
+      "arrangement": "readback",
+      "receipt_sha256": "1a6ca528a0f60b8e985b4eb590b5d6dd3fb417f6216a2b97531cc513e9214197"
+    },
+    "sloop": {
+      "status": "PASS",
+      "input": "candidate planner Node",
+      "plan_sha256": "82dabb4b8f1eb3e029f0db5a6377b0dd315b0b71ccf45e74e9c67385191070a3",
+      "firmware_sha256": "b0446effb840740a3aa5c386ce004e79334e4f833d48d82a9eb5edbfde92ae67",
+      "engine_sha256": "83ce9f97758d795c629aceef2340d4816d60c78accb6bc212fc8ba86c6fa308a",
+      "identities": 28,
+      "cells": 64,
+      "bpm": 126,
+      "virtual_requests": 153,
+      "seconds": 34.537,
+      "arrangement": "host C only; original binary sections read back",
+      "receipt_sha256": "d53338ab0f9d9fa6c214c88d342784bb4fb0c3ddac3c62b756e15d8a42614a39"
+    },
+    "jiant": {
+      "status": "PASS",
+      "scope": "official WASM, virtual selective project transfer, not original native USB",
+      "planSha256": "65e634774975873606e76e6da61c11a45558a23a21eac494cc575a460d17fc36",
+      "identities": 8,
+      "cells": 16,
+      "bpm": 126,
+      "objects": 5,
+      "otherObjectsChanged": 0,
+      "wasmSha256": "dbb9ab9d99fddad6e7a0401b475c500bfdf676688111bed0f3133055a21d0f9a",
+      "receipt_sha256": "ffa8acc9e8aebc1167d6f15593b0b779cd2738cbbaa1f0fe9db5637cf0c3cb68",
+      "input": "candidate planner Node",
+      "virtual_requests": 291
+    }
+  },
+  "notes": 92,
+  "no_actual_device": true,
+  "rp05": "BLOCKED_CONDITIONS",
+  "separate_authored_draft": true,
+  "confidence": null,
+  "selection": "BLOCKED_FOR_SELECTION",
+  "gui_regression_final": 28,
+  "new_gui_file_offline_resolutions": [
+    "1024x768",
+    "1440x900"
+  ],
+  "gui_regression_sha256": "5817fab21a07b1447c94e321a7cff21e0c81ee56f6bd78be08c5513d4723ee9a",
+  "final_browser_sha256": "3209178ce23f3025774168bdf4c6857472360300cd4d404edb58657948d16512",
+  "gui_download_replay_identical": true
+}
