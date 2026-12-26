@@ -7,8 +7,6 @@ import android.media.AudioFormat
 import android.media.AudioTrack
 import android.os.Debug
 import android.os.SystemClock
-import java.nio.ByteBuffer
-import java.nio.ByteOrder
 import java.util.ArrayDeque
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
@@ -118,7 +116,9 @@ internal class Output(val gen: Long, private val block: Int, private val report:
             check(audio.state == AudioTrack.STATE_INITIALIZED && audio.sampleRate == RATE &&
                 audio.channelCount == 2 && audio.audioFormat == AudioFormat.ENCODING_PCM_FLOAT &&
                 audio.bufferSizeInFrames in 1..32768) { "Formato Android rechazado" }
-            val buffer = ByteBuffer.allocate(block * 8).order(ByteOrder.LITTLE_ENDIAN)
+            val timing = Timing(block)
+            var gain = Float.NaN
+            var underruns = audio.underrunCount
             val pcm = FloatArray(block * 2)
             val result = RenderReport()
             val queue = Playout()
@@ -154,9 +154,9 @@ internal class Output(val gen: Long, private val block: Int, private val report:
                         lastEvent = frames
                     }
                 }
-                buffer.clear()
+                if (frames >= RATE && timing.samples == 0L) underruns = audio.underrunCount
                 val t = System.nanoTime()
-                session.render(frames, block, buffer, result)
+                session.renderAudio(frames, block, pcm, result)
                 val elapsed = System.nanoTime() - t
                 if (stop.get()) break
                 val d = session.counters()
@@ -173,12 +173,12 @@ internal class Output(val gen: Long, private val block: Int, private val report:
                 renders++
                 if (previous != 0L) jitterNs = max(jitterNs, abs(t - previous - block * 1000000000L / RATE))
                 previous = t
-                buffer.flip()
-                for (i in pcm.indices) {
-                    pcm[i] = buffer.float
-                    meter.sample(pcm[i])
+                for (value in pcm) meter.sample(value)
+                val desired = volume.coerceIn(0f, 1f)
+                if (gain != desired) {
+                    check(audio.setVolume(desired) == AudioTrack.SUCCESS)
+                    gain = desired
                 }
-                check(audio.setVolume(volume.coerceIn(0f, 1f)) == AudioTrack.SUCCESS)
                 var pos = 0
                 val deadline = SystemClock.elapsedRealtime() + 1000
                 while (pos < pcm.size && !stop.get()) {
@@ -196,8 +196,10 @@ internal class Output(val gen: Long, private val block: Int, private val report:
                     priming = false
                 }
                 queue.write(pos / 2)
+                if (pos == pcm.size) timing.record(frames, t, elapsed, System.nanoTime(), d, underruns)
                 frames += pos / 2
                 if (now >= nextReport || frames + block > limit) {
+                    underruns = audio.underrunCount
                     val ms = max(1L, SystemClock.elapsedRealtime() - start)
                     val cpuPct = (Debug.threadCpuTimeNanos() - cpu) / (ms * 10000.0)
                     val ram = Runtime.getRuntime()
@@ -209,11 +211,12 @@ internal class Output(val gen: Long, private val block: Int, private val report:
                         "CPU hilo %.1f%% · heap JVM %d MiB · nativo %d MiB\n" +
                         "MIDI %d @ %d · panic %d · descartes %d",
                         RATE, block, frames, frames * 1000 / ms, meter.rms, meter.peak, meter.rails,
-                        gaps, audio.underrunCount, d[1], d[0], totalNs / renders / 1e6,
+                        gaps, underruns, d[1], d[0], totalNs / renders / 1e6,
                         worstNs / 1e6, jitterNs / 1e6, cpuPct, (ram.totalMemory()-ram.freeMemory()) shr 20,
                         Debug.getNativeHeapAllocatedSize() shr 20, sent, lastEvent, panicCount, commands.lost)
+                    last += "\n" + timing.summary(System.nanoTime(), underruns)
                     report(last)
-                    nextReport = now + 250
+                    nextReport = now + 500
                 }
             }
             // Natural completion only. Stop and cancellation always take the fast path.

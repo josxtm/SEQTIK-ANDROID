@@ -1,0 +1,4 @@
+128 frames, median 263 ns/render+diag
+256 frames, median 389 ns/render+diag
+512 frames, median 462 ns/render+diag
+1024 frames, median 625 ns/render+diag

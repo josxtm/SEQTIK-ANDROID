@@ -1,0 +1,72 @@
+Starting a Gradle Daemon, 1 incompatible Daemon could not be reused, use --status for details
+Checking the license for package Android SDK Platform-Tools in ANDROID_HOME/licenses
+Warning: License for package Android SDK Platform-Tools not accepted.
+WARNING: platform-tools package is not installed. Please accept the installation licence to continue
+> Task :preBuild UP-TO-DATE
+> Task :preDebugBuild UP-TO-DATE
+> Task :mergeDebugNativeDebugMetadata NO-SOURCE
+> Task :checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :generateDebugResValues
+> Task :checkDebugAarMetadata
+> Task :mapDebugSourceSetPaths
+> Task :generateDebugResources
+> Task :mergeDebugResources
+> Task :packageDebugResources
+> Task :createDebugCompatibleScreenManifests
+> Task :extractDeepLinksDebug
+> Task :parseDebugLocalResources
+> Task :processDebugMainManifest
+> Task :processDebugManifest
+> Task :processDebugManifestForPackage
+> Task :javaPreCompileDebug
+> Task :mergeDebugShaders
+> Task :compileDebugShaders NO-SOURCE
+> Task :generateDebugAssets UP-TO-DATE
+> Task :mergeDebugAssets
+> Task :compressDebugAssets
+> Task :desugarDebugFileDependencies
+> Task :processDebugResources
+> Task :checkDebugDuplicateClasses
+> Task :compileDebugKotlin
+> Task :mergeExtDexDebug
+> Task :mergeLibDexDebug
+> Task :mergeDebugJniLibFolders
+> Task :mergeDebugNativeLibs
+> Task :stripDebugDebugSymbols
+> Task :validateSigningDebug
+> Task :writeDebugAppMetadata
+> Task :writeDebugSigningConfigVersions
+> Task :preDebugUnitTestBuild UP-TO-DATE
+> Task :javaPreCompileDebugUnitTest
+> Task :preDebugAndroidTestBuild SKIPPED
+> Task :generateDebugAndroidTestResValues
+> Task :extractProguardFiles
+> Task :compileDebugJavaWithJavac
+> Task :dexBuilderDebug
+> Task :mergeDebugGlobalSynthetics
+> Task :processDebugJavaRes
+> Task :mergeProjectDexDebug
+> Task :bundleDebugClassesToRuntimeJar
+> Task :bundleDebugClassesToCompileJar
+> Task :mergeDebugJavaResource
+> Task :packageDebug
+> Task :createDebugApkListingFileRedirect
+> Task :assembleDebug
+> Task :generateDebugAndroidTestLintModel
+> Task :generateDebugLintReportModel
+> Task :generateDebugUnitTestLintModel
+> Task :compileDebugUnitTestKotlin
+> Task :compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :processDebugUnitTestJavaRes
+> Task :lintAnalyzeDebug
+> Task :testDebugUnitTest
+> Task :lintAnalyzeDebugAndroidTest
+> Task :lintAnalyzeDebugUnitTest
+
+> Task :lintReportDebug
+Wrote HTML report to file://build/reports/lint-results-debug.html
+
+> Task :lintDebug
+
+BUILD SUCCESSFUL in 5m 15s
+52 actionable tasks: 52 executed

@@ -1,3 +1,9 @@
+# SEQTIK STUDIO — PERF 011
+
+Usar [compilación, informe y resultados SQST-011](perf/README.md) y el [protocolo comparativo](perf/PROTOCOL.md) para esta rama. El procedimiento inferior corresponde exclusivamente al [checkout histórico H16](https://github.com/josxtm/SEQTIK-ANDROID/tree/8d607070c59ffb42c08b629740c6e5bcc4ca7c15/research/sqst-cj-004).
+
+---
+
 # SEQTIK STUDIO — INSTRUMENT LAB 0.1.0-alpha
 
 SQST-CJ-004 · Experimento F03 para **una tablet Android ARM64**, API 31 o posterior.

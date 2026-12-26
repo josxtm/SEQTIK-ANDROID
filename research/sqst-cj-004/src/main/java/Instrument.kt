@@ -132,20 +132,30 @@ internal class NativeSession(
         send(0xb0, 123, 0)
     }
     override fun render(frameStart: Long, requestedFrames: Int, interleaved: ByteBuffer, report: RenderReport) {
+        renderInto(frameStart, requestedFrames, interleaved, scratch, report)
+    }
+    fun renderAudio(frameStart: Long, n: Int, pcm: FloatArray, report: RenderReport) {
+        renderInto(frameStart, n, null, pcm, report)
+    }
+    private fun renderInto(frameStart: Long, requestedFrames: Int, interleaved: ByteBuffer?,
+                           target: FloatArray, report: RenderReport) {
         live()
         require(frameStart == cursor && requestedFrames == requested && requested > 0)
-        require(!interleaved.isReadOnly && interleaved.remaining() >= requested * 8)
+        require(target.size >= requested * 2)
+        if (interleaved != null) require(!interleaved.isReadOnly && interleaved.remaining() >= requested * 8)
         report.validFrames = 0
         report.discontinuities = 0
-        val valid = bridge.render(requested, scratch)
+        val valid = bridge.render(requested, target)
         check(valid in 0..requested) { "Render JNI $valid" }
         // Start-up may consume cycles without any audio. Do not advance the PCM clock.
         if (valid == 0 && cursor == 0L) return
         report.validFrames = valid
         if (valid != requested) { gaps++; report.discontinuities = 1 }
         window.finish(valid, report.discontinuities)
-        interleaved.order(ByteOrder.LITTLE_ENDIAN)
-        for (i in 0 until 2 * valid) interleaved.putFloat(scratch[i])
+        if (interleaved != null) {
+            interleaved.order(ByteOrder.LITTLE_ENDIAN)
+            for (i in 0 until 2 * valid) interleaved.putFloat(target[i])
+        }
         cursor += valid
         requested = 0
     }

@@ -1,0 +1,57 @@
+--- bridge.rs
++++ bridge.rs
+@@ -5,7 +5,7 @@
+ const FW_LEN: usize=610286;
+ const MAX_FRAMES: usize=1024;
+ const MAX_SAMPLES: usize=16384;
+-struct Session { machine: Machine, queue: VecDeque<i16>, fault: bool }
++struct Session { machine: Machine, queue: VecDeque<i16>, fault: bool, times: [u64;3] }
+ // Java verifies the exact SHA; admission remains external and mandatory. This ABI is not a security boundary.
+ #[no_mangle]
+ pub unsafe extern "C" fn sqst_engine_create(data:*const u8,len:usize)->*mut std::ffi::c_void {
+@@ -13,7 +13,7 @@
+  catch_unwind(AssertUnwindSafe(||{
+   let img=unsafe{slice::from_raw_parts(data,len)};
+   let options=Options{mhz:240,jit:false,..Default::default()};
+-  match Machine::from_package(img,None,&options){Ok(machine)=>Box::into_raw(Box::new(Session{machine,queue:VecDeque::new(),fault:false})).cast(),Err(_)=>ptr::null_mut()}
++  match Machine::from_package(img,None,&options){Ok(machine)=>Box::into_raw(Box::new(Session{machine,queue:VecDeque::with_capacity(MAX_SAMPLES),fault:false,times:[0;3]})).cast(),Err(_)=>ptr::null_mut()}
+  })).unwrap_or(ptr::null_mut())
+ }
+ #[no_mangle]
+@@ -27,26 +27,30 @@
+  let n=frames as usize;if handle.is_null()||out.is_null()||n==0||n>MAX_FRAMES||capacity<n*2{return -1}
+  let s=unsafe{&mut *handle.cast::<Session>()};if s.fault{return -2}
+  let result=catch_unwind(AssertUnwindSafe(||{
++  let start=std::time::Instant::now();
+   let mut spent=0u32;
++  let mut run_ns=0;
+   while s.queue.len()<2*n && spent<20_000_000 {
++   let before=std::time::Instant::now();
+    if s.machine.run(20_000).is_err(){return -3}
++   run_ns+=before.elapsed().as_nanos() as u64;
+    spent+=20_000;
+    let incoming=&mut s.machine.soc.periph.audio;
+    if incoming.len()%2!=0||s.queue.len()+incoming.len()>MAX_SAMPLES{return -4}
+    s.queue.extend(incoming.drain(..));
+   }
+-  let real=n.min(s.queue.len()/2);
+   let dst=unsafe{slice::from_raw_parts_mut(out,n*2)};
+-  for x in dst.iter_mut().take(real*2){*x=s.queue.pop_front().unwrap_or(0) as f32/32768.0}
+-  // Tail is explicitly zeroed but not counted as real frames.
+-  dst[real*2..].fill(0.0);real as i32
++  let real=convert(&mut s.queue,dst);
++  s.times=[run_ns,start.elapsed().as_nanos() as u64,spent as u64/20_000];
++  real as i32
+  }));
+  match result{Ok(v) if v>=0=>v,Ok(v)=>{s.fault=true;v},Err(_)=>{s.fault=true;-5}}
+ }
+ #[no_mangle]
+ pub unsafe extern "C" fn sqst_engine_diag(handle:*mut std::ffi::c_void,out:*mut u64,capacity:usize)->i32{
+- if handle.is_null()||out.is_null()||capacity<3{return -1}
+- let s=unsafe{&mut *handle.cast::<Session>()};let d=unsafe{slice::from_raw_parts_mut(out,3)};
++ if handle.is_null()||out.is_null()||capacity<6{return -1}
++ let s=unsafe{&mut *handle.cast::<Session>()};let d=unsafe{slice::from_raw_parts_mut(out,6)};
++ d[3..].copy_from_slice(&s.times);
+  d[0]=s.machine.soc.periph.ms();d[1]=s.machine.soc.refill.starved;d[2]=(s.fault||s.machine.halted().is_some()) as u64;0
+ }
+ #[no_mangle]

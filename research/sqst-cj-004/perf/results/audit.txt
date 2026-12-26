@@ -1,0 +1,57 @@
+rustc 1.100.1 (20ddd0171 2026-11-25)
+binary: rustc
+commit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf
+commit-date: 2026-11-25
+host: x86_64-unknown-linux-gnu
+release: 1.100.1
+LLVM version: 23.1.5
+target_feature="neon"
+Android (12470979, +pgo, +bolt, +lto, +mlgo, based on r522817c) clang version 18.0.3 (https://android.googlesource.com/toolchain/llvm-project d8003a456d14a3deb8054cdaa529ffbf02d9b262)
+ref
+6771b107d0683eff681bdc18152eeacfc28c0d1625adea4efb25f43cba368d6b  generated/ref/target/aarch64-linux-android/release/libsqst_bridge.a
+generated/ref/target/aarch64-linux-android/release/libsqst_bridge.a: OK
+-C opt-level=3
+-C embed-bitcode=no
+-C metadata=e1f93b13068f8f7c
+-C extra-filename=-e3a12d4661b25e5a
+-C strip=debuginfo
+56bc73fa1b3fdb16def03b3167bcb1e5fa15e8b4ff93de8361cc42ca753bf4e0  generated/ref.so
+   text	   data	    bss	    dec	    hex	filename
+3087478	 430328	   5000	3522806	 35c0f6	generated/ref.so
+lto
+1a4f0cffb7fd11fd1001bb1a1a5016350ceb40c6cd12df1f5dd45a9a9ad6f74d  generated/lto/target/aarch64-linux-android/release/libsqst_bridge.a
+-C opt-level=3
+-C lto
+-C codegen-units=1
+-C metadata=c48890c9fd7935b8
+-C extra-filename=-1a303dcef70a2311
+-C strip=debuginfo
+b295fa9b9b8166745b2dc323d23557ca18ee1b01606e61134606b620d6d42115  generated/lto.so
+   text	   data	    bss	    dec	    hex	filename
+3008155	 422816	   5728	3436699	 34709b	generated/lto.so
+perf
+cb58e7170f0a07e740b2c091ad9d7c506ad759cafa07011a42f7d0a257e3242f  generated/perf/target/aarch64-linux-android/release/libsqst_bridge.a
+-C opt-level=3
+-C lto
+-C codegen-units=1
+-C metadata=c48890c9fd7935b8
+-C extra-filename=-1a303dcef70a2311
+-C strip=debuginfo
+78d59e7b32a10a816908493a8cf97a5e695ec61b477a9163115842b44a5e55c8  generated/perf.so
+   text	   data	    bss	    dec	    hex	filename
+2828627	 421552	   6288	3256467	 31b093	generated/perf.so
+generated/ref.so: OK
+
+generated/libs/arm64-v8a/libsqst.so:	file format elf64-littleaarch64
+
+Disassembly of section .text:
+
+00000000001bcd60 <Java_org_mwave_seqtik_lab_Bridge_nClose>:
+  1bfc20: 4f10a402     	sshll2	v2.4s, v0.8h, #0x0
+  1bfc24: 0f10a400     	sshll	v0.4s, v0.4h, #0x0
+  1bfc28: 4f10a423     	sshll2	v3.4s, v1.8h, #0x0
+  1bfc2c: 0f10a421     	sshll	v1.4s, v1.4h, #0x0
+  1bfc30: 4f31e442     	scvtf	v2.4s, v2.4s, #0xf
+  1bfc34: 4f31e400     	scvtf	v0.4s, v0.4s, #0xf
+  1bfc38: 4f31e463     	scvtf	v3.4s, v3.4s, #0xf
+  1bfc3c: 4f31e421     	scvtf	v1.4s, v1.4s, #0xf

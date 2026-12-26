@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.mwave.seqtik.lab.TimingTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-26T11:19:36" time="0.015">
+  <properties/>
+  <testcase name="startupAndSteadyCounters" classname="org.mwave.seqtik.lab.TimingTest" time="0.009"/>
+  <testcase name="sustainedDeficitDoesNotLookRealtime" classname="org.mwave.seqtik.lab.TimingTest" time="0.005"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
