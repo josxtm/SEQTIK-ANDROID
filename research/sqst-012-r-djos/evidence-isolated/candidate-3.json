@@ -1,0 +1,10 @@
+{
+  "exit": 0,
+  "wall_s": 1.7893598379999958,
+  "user_s": 1.097181,
+  "sys_s": 0.6867989999999999,
+  "child_peak_rss_kib_cumulative": 63172,
+  "cpu": 0,
+  "rss_scope": "one child in fresh wrapper",
+  "stderr": ""
+}

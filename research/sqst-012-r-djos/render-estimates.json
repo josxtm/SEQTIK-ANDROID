@@ -1,0 +1,18 @@
+{
+  "mode": "ESTIMATE_ONLY_NO_AUDIO",
+  "assumed_rate": 44100,
+  "assumed_speed_relative_to_realtime": 0.14285714285714285,
+  "pilot": {
+    "clips": 24,
+    "audio_seconds": 48.0,
+    "pcm_bytes": 8467200,
+    "wall_seconds_ESTIMATE": 336.0
+  },
+  "illustrative_bulk": {
+    "clips": 4608,
+    "audio_seconds": 9216.0,
+    "pcm_bytes": 1625702400,
+    "wall_seconds_ESTIMATE": 64512.0
+  },
+  "bytes_per_min_PCM16_stereo": 10584000
+}
