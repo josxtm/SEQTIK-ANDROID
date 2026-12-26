@@ -1,0 +1,24 @@
+openjdk version "21.0.13" 2026-10-20
+OpenJDK Runtime Environment (build 21.0.13+9-1-deb13u2-Debian)
+OpenJDK 64-Bit Server VM (build 21.0.13+9-1-deb13u2-Debian, mixed mode, sharing)
+8186d2151d834e1224e1138d2af5b98001383902
+e73238ac628b2afcaaaaa186b24b2175e953f8f6
+2aa278e427a755a03cc51e3f75437139190eb9e8
+2aa278e427a755a03cc51e3f75437139190eb9e8
+ .../java/org/mwave/seqtik/probe/EditorUiTest.kt    |  27 +++++
+ .../org/mwave/seqtik/probe/ProjectPanelUiTest.kt   |  19 ++++
+ .../java/org/mwave/seqtik/probe/MainActivity.kt    |  86 ++++++++++++++-
+ .../mwave/seqtik/probe/editor/PianoRollScreen.kt   | 120 ++++++++++++++++-----
+ .../org/mwave/seqtik/probe/router/ProjectPanel.kt  |  18 ++--
+ .../org/mwave/seqtik/probe/router/RouterScreen.kt  |  70 +++++++++++-
+ .../java/org/mwave/seqtik/probe/ui/ProbeScreen.kt  |  84 +++++++++------
+ 7 files changed, 356 insertions(+), 68 deletions(-)
+ .../kotlin/org/mwave/seqtik/project/SmfExport.kt   | 148 +++++++++++++++++++++
+ .../org/mwave/seqtik/project/SmfExportTest.kt      |  93 +++++++++++++
+ 2 files changed, 241 insertions(+)
+9a2ab65608160fb4c580f573c32c60328043dd14
+8218e1b01eeedc0565438bb66096540ae410f09e
+e51736608fed94dcd09b2fe8b0afbac0717c1e33
+Downloading https://services.gradle.org/distributions/gradle-8.11.1-bin.zip
+
+Exception in thread "main" java.net.ConnectException: Connection refused (connect failed)
