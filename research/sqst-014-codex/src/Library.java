@@ -27,6 +27,8 @@ final class Library {
         Policy.owner(Build.PRODUCT,android.os.Process.is64Bit()&&Build.SUPPORTED_64_BIT_ABIS.length>0
                 &&Build.SUPPORTED_64_BIT_ABIS[0].equals("arm64-v8a"),
             (int)Os.sysconf(OsConstants._SC_PAGESIZE),owner);
+    }
+    static void storage(Context c){
         PackageManager pm=c.getPackageManager();
         ProviderInfo pi=pm.resolveContentProvider(LOCAL_AUTHORITY,0);
         req(pi!=null&&pm.checkSignatures("android",pi.packageName)==PackageManager.SIGNATURE_MATCH,
@@ -41,20 +43,22 @@ final class Library {
             byte[] buf=new byte[32768];
             int n;
             while((n=in.read(buf))!=-1){
-                req(n>0&&n<=max-data.size(),"Tamaño excedido");
+                req(n>0,"Lectura interrumpida");
+                req(n<=max-data.size(),"Más de "+max+" bytes · tamaño rechazado");
                 data.write(buf,0,n);
             }
             return data.toByteArray();
         }
     }
     static byte[] firmware(Context c,Uri uri)throws IOException{
-        req(uri!=null&&"content".equals(uri.getScheme())&&LOCAL_AUTHORITY.equals(uri.getAuthority())
-            &&isDocumentUri(c,uri),"Selecciona un documento local");
+        req(uri!=null&&"content".equals(uri.getScheme())&&isDocumentUri(c,uri),"Selecciona un documento SAF local");
         String id=getDocumentId(uri);
         Policy.file(uri.getAuthority(),id);
-        req(uri.equals(buildDocumentUri(LOCAL_AUTHORITY,id)),"URI no canónica");
-        byte[] fw=read(c.getContentResolver(),uri,610286);
-        req(fw.length==610286&&FIRMWARE_SHA.equals(hash(fw)),"Felucca 1.8.4 · tamaño o SHA incorrecto");
+        req(uri.equals(buildDocumentUri(uri.getAuthority(),id)),"URI de documento no canónica");
+        ProviderInfo pi=c.getPackageManager().resolveContentProvider(uri.getAuthority(),0);
+        req(pi!=null&&(pi.applicationInfo.flags&ApplicationInfo.FLAG_SYSTEM)!=0,"Proveedor local del sistema no disponible");
+        byte[] fw=read(c.getContentResolver(),uri,Policy.SIZE);
+        Policy.verifyFirmware(fw);
         return fw;
     }
     Library(Context c,boolean owner){
@@ -62,7 +66,7 @@ final class Library {
         grant=validate(owner);
     }
     LocalGrant validate(boolean owner){
-        admit(ctx,owner);
+        admit(ctx,owner);storage(ctx);
         boolean rw=false;
         for(UriPermission p:resolver.getPersistedUriPermissions())
             if(tree.equals(p.getUri())&&p.isReadPermission()&&p.isWritePermission())rw=true;

@@ -1,0 +1,38 @@
+SEQTIK-SOUND-LAB-R1-arm64.apk: OK
+warning: [options] system modules path not set in conjunction with -source 17
+1 warning
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): false
+Verified using v3 scheme (APK Signature Scheme v3): true
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+Signer #1 certificate DN: CN=SEQTIK Sound Lab R2 Experimental
+Signer #1 certificate SHA-256 digest: f7ac22078f3c8d7cc9186ae8b98812234ed4bb636cc4f1a6a44c249bea81cabc
+Signer #1 certificate SHA-1 digest: 89b0311e50acc1eca7bcba025ca3fbfe438400aa
+Signer #1 certificate MD5 digest: 6f1eee988f28957e3973243ea47b77c4
+Signer #1 key algorithm: RSA
+Signer #1 key size (bits): 3072
+Signer #1 public key SHA-256 digest: af9d06bcf03bad0ab1d254f16b5f50d49598604d3df61e0c638e432da2e3d43e
+Signer #1 public key SHA-1 digest: c9c676aa95f2be4f0e425c5e2006db8d8ce088d9
+Signer #1 public key MD5 digest: e958686b4e1d0d530604bbe03183adbe
+package: name='org.mwave.seqtik.soundlab.r2' versionCode='2' versionName='2.0-pilot' platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36' compileSdkVersionCodename='16'
+sdkVersion:'31'
+targetSdkVersion:'36'
+application-label:'SEQTIK · Sound Lab R2'
+application: label='SEQTIK · Sound Lab R2' icon=''
+launchable-activity: name='org.mwave.seqtik.soundlab.Lab'  label='' icon=''
+feature-group: label=''
+  uses-feature: name='android.hardware.faketouch'
+  uses-implied-feature: name='android.hardware.faketouch' reason='default feature for all apps'
+  uses-feature: name='android.hardware.screen.landscape'
+  uses-implied-feature: name='android.hardware.screen.landscape' reason='one or more activities have specified a landscape orientation'
+main
+other-services
+supports-screens: 'small' 'normal' 'large' 'xlarge'
+supports-any-density: 'true'
+locales: '--_--'
+densities: '160'
+native-code: 'arm64-v8a'

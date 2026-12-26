@@ -4,8 +4,9 @@
 
 1. Solo FM1-TABLET-REF-001, T60 Pro, producto T60_Pro_EEA, Android API 31 o superior, proceso ARM64 y páginas de 4 o 16 KiB. Comprobar SELinux enforcing, derechos de uso privado, RAM disponible superior a 256 MiB, espacio libre superior a 32 MiB y batería suficiente. Si hay dudas, detenerse.
 2. Desactivar sincronización y copias de Documents y de audio, transferencia OEM, duplicación de pantalla y conexión de datos. Comprobar las aplicaciones con acceso a archivos y la salida de audio local. Mantener la carpeta fuera de cualquier sincronización también después de la prueba. El modo avión por sí solo no impide copias posteriores.
-3. Verificar el SHA-256 del APK frente al fichero publicado y el certificado con huella ec28b9089058e7d8656433164854e80c4ebc7772d3a325fdc50a4c29aa5026fc. Instalar exclusivamente org.mwave.seqtik.soundlab. No sustituir otros laboratorios. No conectar el FM-1.
-4. Abrir en horizontal, marcar la declaración solo tras comprobarla. Seleccionar o crear exactamente **almacenamiento interno → Documents → SEQTIK-SOUND-LAB**. Una carpeta hermana, SD o proveedor cloud debe fallar. No conceder acceso amplio. Seleccionar FWSC local original. Un archivo distinto debe fallar antes del arranque.
+3. Verificar la huella del APK R2 y el certificado f7ac22078f3c8d7cc9186ae8b98812234ed4bb636cc4f1a6a44c249bea81cabc. Instalar org.mwave.seqtik.soundlab.r2 sin borrar R1. No ejecutar las dos versiones al mismo tiempo. No conectar el FM-1.
+4. Abrir **SEQTIK · Sound Lab R2**. Sin marcar la casilla y sin elegir carpeta, pulsar **Seleccionar FWSC**. Elegir el original Felucca 1.8.4 de Descargas, Documents u otra carpeta interna. Debe mostrar **610286 bytes · SHA-256 correcto**. Un archivo diferente debe fallar antes del arranque. Si el fabricante no muestra el archivo en Recientes, abrir Almacenamiento interno → Download.
+5. Marcar la declaración solo tras comprobarla. Analizar sin carpeta. Antes de extraer o abrir biblioteca, pulsar **Carpeta · Documents** y seleccionar o crear exactamente **almacenamiento interno → Documents → SEQTIK-SOUND-LAB**. Una carpeta hermana, SD o proveedor cloud debe fallar. No conceder acceso amplio.
 
 ## P2 · piloto
 

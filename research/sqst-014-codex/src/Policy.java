@@ -7,13 +7,34 @@ import java.util.*;
 final class Policy {
     static String digest(String s){return hash(s.getBytes(StandardCharsets.UTF_8));}
     static void owner(String product,boolean arm64,int page,boolean declared){
-        req("T60_Pro_EEA".equalsIgnoreCase(product)&&arm64&&(page==4096||page==16384)
-            &&declared,"Solo T60 Pro del propietario, local y sin sincronización");
+        req(declared,"Confirma primero la declaración del propietario, SELinux y ausencia de sincronización");
+        req("T60_Pro_EEA".equalsIgnoreCase(product),"Producto "+product+" · se requiere T60_Pro_EEA");
+        req(arm64,"Se requiere proceso ARM64");
+        req(page==4096||page==16384,"Página no admitida: "+page+" bytes");
     }
+    static final String DOWNLOADS="com.android.providers.downloads.documents";
+    static final int SIZE=610286;
     static void file(String authority,String id){
+        req(id!=null&&!id.contains("..")&&!id.contains("\\")&&!id.contains("//"),"Ruta de firmware no válida");
+        if(DOWNLOADS.equals(authority)){
+            req(id.matches("(msf:)?[0-9]+") ||
+                id.matches("raw:/storage/emulated/[0-9]+/Download/.+"),
+                "Descarga no localizable · abre Almacenamiento interno → Download");
+            return;
+        }
         req(LOCAL_AUTHORITY.equals(authority)&&id.startsWith("primary:")
-            &&!id.contains("..")&&!id.contains("\\")&&!id.contains("//")
-            &&!id.startsWith("primary:/")&&id.length()>8,"Origen interno obligatorio");
+            &&!id.startsWith("primary:/")&&id.length()>8,"Elige un archivo en la memoria interna, sin nube ni SD");
+    }
+    static void verifyFirmware(byte[] fw){
+        req(fw.length==SIZE,fw.length+" bytes · tamaño inválido, se esperan "+SIZE+" · SHA-256 sin evaluar");
+        req(FIRMWARE_SHA.equals(hash(fw)),SIZE+" bytes · SHA-256 incorrecto · selecciona Felucca 1.8.4 original");
+    }
+    static boolean needsTree(String action){
+        return switch(action){
+            case "import","analyze" -> false;
+            case "capture","scan","play" -> true;
+            default -> throw new IllegalArgumentException("Operación desconocida");
+        };
     }
     static String observedId(String witness){
         sha(witness);

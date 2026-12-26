@@ -28,7 +28,13 @@ public final class Worker extends Service {
     private void update(String text){Bundle b=new Bundle();b.putString("text",text);send(2,b);}
     private synchronized boolean receive(Message msg){
         if(msg.what==0){stop();return true;}
-        if(running||msg.replyTo==null)return true;
+        if(msg.replyTo==null)return true;
+        if(running){
+            Message error=Message.obtain(null,3);
+            error.getData().putString("text","Servicio ocupado · vuelve a intentarlo");
+            try{msg.replyTo.send(error);}catch(RemoteException ignored){}
+            return true;
+        }
         running=true;sealing=false;
         reply=msg.replyTo;
         Bundle job=msg.getData();
@@ -44,8 +50,8 @@ public final class Worker extends Service {
             answer=perform(job);
         }catch(Throwable e){
             answer=new Bundle();
-            String reason=e instanceof IllegalArgumentException?e.getMessage():e.getClass().getSimpleName();
-            answer.putString("text","Detenido · "+reason+" · recuperar para verificar");
+            String reason=Lab.reason(e);
+            answer.putString("text","Detenido · "+reason);
         }
         synchronized(this){
             main.removeCallbacks(kill);running=false;
@@ -54,9 +60,17 @@ public final class Worker extends Service {
     }
     private Bundle perform(Bundle j)throws Exception{
         boolean owner=j.getBoolean("owner");
-        Library lab=new Library(this,owner);
         String action=j.getString("action");
         Bundle result=new Bundle();
+        if("import".equals(action)){
+            update("Importación · leyendo FWSC y comprobando SHA-256…");
+            Library.firmware(this,Uri.parse(j.getString("fw")));
+            result.putBoolean("verified",true);
+            result.putString("text","Firmware válido · confirma la declaración y pulsa Analizar. No hace falta carpeta.");
+            return result;
+        }
+        Library.admit(this,owner);
+        Library lab=Policy.needsTree(action)?new Library(this,owner):null;
         if("scan".equals(action)||"play".equals(action)){
             update("Releyendo biblioteca…");
             lab.scan();
@@ -78,8 +92,10 @@ public final class Worker extends Service {
         ActivityManager.MemoryInfo mem=new ActivityManager.MemoryInfo();
         getSystemService(ActivityManager.class).getMemoryInfo(mem);
         req(!mem.lowMemory&&mem.availMem>268435456L&&Library.free()>33554432L,"RAM o almacenamiento insuficiente");
+        update("Verificando de nuevo FWSC y motor JNI…");
         byte[] fw=Library.firmware(this,Uri.parse(j.getString("fw")));
         File lib=new File(getApplicationInfo().nativeLibraryDir,"liblab.so");
+        req(lib.isFile(),"Falta liblab.so ARM64 en la instalación");
         req(lib.length()<16777216&&Pin.LIB.equals(hash(java.nio.file.Files.readAllBytes(lib.toPath()))),"Motor alterado");
         System.load(lib.getAbsolutePath());
         if("analyze".equals(action)){
@@ -102,6 +118,7 @@ public final class Worker extends Service {
         update("2/2 · nuevo arranque limpio");
         b.execute(fw);
         update("Comparando PCM, ciclos y relectura SAF…");
+        update("Almacenamiento · escritura y relectura en la carpeta local…");
         lab.commit(r,a,b,this::seal);
         result.putString("text","Dos tomas coinciden · abre Biblioteca para escuchar");
         result.putBoolean("committed",true);

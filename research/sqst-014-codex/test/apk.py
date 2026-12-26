@@ -1,6 +1,6 @@
 import hashlib, pathlib, re, subprocess, zipfile
 from pathlib import Path
-apk="SEQTIK-SOUND-LAB-R1-arm64.apk"
+apk="SEQTIK-SOUND-LAB-R2-arm64.apk"
 def ok(label,value):
     if not value: raise ValueError(label)
     print("PASS",label)
@@ -31,3 +31,8 @@ with zipfile.ZipFile(apk) as z:
     ok("puente y callback DEX",all(s in dex for s in [b"Engine;",b"accept",b"run",b"Worker;",b"Preview;"]))
     ok("sin envío ni red declarados",not any(s in dex for s in [b"android.permission.INTERNET",b"android.intent.action.SEND",b"Ljava/net/Socket;"]))
     ok("DEX y SO corresponden al build",z.read(lib)==Path("out",lib).read_bytes() and dex==Path("out/dex/classes.dex").read_bytes())
+    with zipfile.ZipFile("SEQTIK-SOUND-LAB-R1-arm64.apk") as original:
+        ok("motor R1 idéntico",z.read(lib)==original.read(lib))
+badging=dump("aapt","dump","badging",apk)
+ok("Android 16 API 36","targetSdkVersion:'36'" in badging and "compileSdkVersion='36'" in badging)
+ok("instalación independiente R2","name='org.mwave.seqtik.soundlab.r2'" in badging and "versionCode='2'" in badging)

@@ -14,7 +14,12 @@ import java.util.*;
 import static org.mwave.seqtik.soundlab.SoundContract.*;
 
 public final class Lab extends Activity implements ServiceConnection {
-    private TextView status,space;
+    private TextView status,space,firmware,folder;
+    private String verifiedUri;
+    private final Handler timer=new Handler(Looper.getMainLooper());
+    private final Runnable timeout=()->{
+        if(this.busy&&this.service==null){release();status.setText("Sin respuesta del servicio local · vuelve a intentarlo");}
+    };
     private CheckBox owner,confirm;
     private EditText name,note,vel,duration;
     private ImageView lcd;
@@ -41,8 +46,16 @@ public final class Lab extends Activity implements ServiceConnection {
     }
     interface Task {void run()throws Exception;}
     void safe(Task task){
-        try{task.run();}catch(Exception e){status.setText(e instanceof IllegalArgumentException?
-            e.getMessage():"Revisa los permisos y la selección local");}
+        try{task.run();}catch(Exception e){status.setText(reason(e));}
+    }
+    static String reason(Throwable e){
+        if(e instanceof ActivityNotFoundException)return "No hay selector de documentos SAF · habilita Archivos del sistema";
+        if(e instanceof NumberFormatException)return "Nota, velocidad y duración deben ser números enteros";
+        if(e instanceof SecurityException)return "Permiso denegado o caducado · vuelve a seleccionar el documento o carpeta local";
+        if(e instanceof java.io.FileNotFoundException)return "No se encuentra el archivo local · vuelve a seleccionarlo";
+        if(e instanceof UnsatisfiedLinkError)return "JNI ARM64 no se pudo cargar · revisa la instalación";
+        if(e instanceof IllegalArgumentException&&e.getMessage()!=null)return e.getMessage();
+        return "Fallo local ("+e.getClass().getSimpleName()+") · revisa el origen y el espacio disponible";
     }
     Button button(String label,Task task){
         Button b=new Button(this);b.setText(label);b.setTextSize(15);b.setAllCaps(false);
@@ -70,22 +83,25 @@ public final class Lab extends Activity implements ServiceConnection {
             v.setPadding(a.left+dp(14),a.top+dp(6),a.right+dp(14),a.bottom);return i;
         });
         screen.addView(head);
-        add(head,text("SEQTIK   /   SOUND LAB   R1",0xff70ead1,21),2);
+        add(head,text("SEQTIK   /   SOUND LAB   R2",0xff70ead1,21),2);
         space=text("",Color.WHITE,16);space.setGravity(Gravity.END);add(head,space,1);
-        status=text("Selecciona la carpeta local y el firmware",0xffffd78d,17);
+        status=text("Selecciona FWSC · la carpeta solo se necesita para guardar o abrir sonidos",0xffffd78d,17);
         status.setMinHeight(dp(32));screen.addView(status);
         owner=new CheckBox(this);owner.setSaveEnabled(false);
         owner.setText("Soy el propietario de esta T60 Pro · SELinux activo · sin copias ni sincronización · uso local autorizado");
-        owner.setOnCheckedChangeListener((v,checked)->{if(!checked){cancel();clear();approved="";heard="";}});
+        owner.setOnCheckedChangeListener((v,checked)->{if(!checked){if(busy&&!"import".equals(pending.getString("action")))cancel();clear();approved="";heard="";}
+            if(!busy)status.setText(checked?"Declaración confirmada · "+(verifiedUri==null?"selecciona FWSC":"pulsa Analizar"):"Puedes seleccionar FWSC · confirma la declaración antes de analizar");});
         screen.addView(owner);
         ScrollView scroll=new ScrollView(this);scroll.addView(cols);
         screen.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         LinearLayout left=group(false),mid=group(false),right=group(false);
         for(LinearLayout col:new LinearLayout[]{left,mid,right}){col.setPadding(dp(6),0,dp(6),0);add(cols,col,1);}
         left.addView(text("01    ORIGEN LOCAL",0xff70ead1,16));
-        left.addView(button("Carpeta · Documents",()->pick(true)));
         left.addView(button("Seleccionar FWSC",()->pick(false)));
+        firmware=text("Sin validar · Felucca 1.8.4 · 610286 bytes",0xffc2cddd,14);left.addView(firmware);
         left.addView(button("Analizar Felucca 1.8.4",()->start("analyze")));
+        left.addView(button("Carpeta · Documents",()->pick(true)));
+        folder=text("",0xffc2cddd,14);left.addView(folder);
         left.addView(button("Recuperar trabajo",this::recover));
         left.addView(button("Cerrar diario parcial",()->{
             req(!busy,"Trabajo en curso");
@@ -111,40 +127,60 @@ public final class Lab extends Activity implements ServiceConnection {
         right.addView(button("Validar piloto escuchado",this::approve));
         Button stop=button("■     Cancelar trabajo / escucha",this::cancel);
         stop.setTextColor(0xffffb19f);screen.addView(stop);setContentView(screen);
-        if(prefs.contains("job"))status.setText("Trabajo guardado · pulsa Recuperar");
+        if(prefs.contains("job"))status.setText("Diario pendiente · confirma la declaración y recupera, o selecciona FWSC");
     }
     @Override protected void onResume(){
         super.onResume();refresh();
-        if(owner.isChecked()&&prefs.contains("tree"))safe(()->new Library(this,true));
+        safe(this::showFolder);
     }
-    void refresh(){space.setText((Library.free()/1048576)+" MiB libres");}
-    void pick(boolean folder){
-        req(!busy,"Trabajo en curso");
-        Intent i=new Intent(folder?Intent.ACTION_OPEN_DOCUMENT_TREE:Intent.ACTION_OPEN_DOCUMENT);
-        Library.admit(this,owner.isChecked());
-        if(!folder)i.addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
-        i.putExtra(Intent.EXTRA_LOCAL_ONLY,true).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION|(folder?Intent.FLAG_GRANT_WRITE_URI_PERMISSION:0));
-        i.putExtra(DocumentsContract.EXTRA_INITIAL_URI,DocumentsContract.buildDocumentUri(LOCAL_AUTHORITY,"primary:Documents"));
-        startActivityForResult(i,folder?1:2);
+    void showFolder(){
+        boolean rw=false;
+        for(UriPermission p:getContentResolver().getPersistedUriPermissions())
+            if(Library.root().equals(p.getUri())&&p.isReadPermission()&&p.isWritePermission())rw=true;
+        folder.setText(rw?"Carpeta · permiso local de lectura y escritura":"Sin carpeta · puedes importar y analizar");
+    }
+    void refresh(){
+        try{space.setText((Library.free()/1048576)+" MiB libres");}
+        catch(RuntimeException e){space.setText("Espacio no disponible");}
+    }
+    void pick(boolean tree){
+        req(!busy,"Trabajo en curso · espera o cancela");
+        Intent i=new Intent(tree?Intent.ACTION_OPEN_DOCUMENT_TREE:Intent.ACTION_OPEN_DOCUMENT);
+        if(tree){
+            i.putExtra(DocumentsContract.EXTRA_INITIAL_URI,DocumentsContract.buildDocumentUri(LOCAL_AUTHORITY,"primary:Documents"));
+            i.addFlags(Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+        }else i.addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
+        i.putExtra(Intent.EXTRA_LOCAL_ONLY,true).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        status.setText(tree?"Elige Documents/SEQTIK-SOUND-LAB en memoria interna":"Elige Felucca 1.8.4 en Descargas o memoria interna");
+        startActivityForResult(i,tree?1:2);
     }
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
-        if(result!=RESULT_OK||data==null)return;
+        if(request!=1&&request!=2)return;
+        if(result!=RESULT_OK){status.setText("Selección cancelada · se conserva el estado anterior");return;}
         safe(()->{
-            Library.admit(this,owner.isChecked());
-            Uri u=Objects.requireNonNull(data.getData());
-            int mask=request==1?3:1;
-            req((data.getFlags()&mask)==mask,"Faltan permisos SAF");
-            if(request==1)req(Library.root().equals(u),"Elige Documents/SEQTIK-SOUND-LAB en memoria interna");
-            else{
-                req(DocumentsContract.isDocumentUri(this,u),"Documento local obligatorio");
+            req(!busy,"Trabajo en curso · espera o cancela");
+            req(data!=null&&data.getData()!=null,"El selector no devolvió un documento · repite la selección");
+            Uri u=data.getData();
+            int mask=Intent.FLAG_GRANT_READ_URI_PERMISSION;
+            if(request==1){
+                mask|=Intent.FLAG_GRANT_WRITE_URI_PERMISSION;
+                req(Library.root().equals(u),"Elige Documents/SEQTIK-SOUND-LAB en memoria interna");
+                Library.storage(this);
+                req((data.getFlags()&mask)==mask,"Autoriza lectura y escritura de la carpeta");
+                getContentResolver().takePersistableUriPermission(u,mask);
+                showFolder();
+                status.setText("Carpeta local autorizada · no cambia el firmware");
+            }else{
+                verifiedUri=null;clear();heard="";approved="";
+                firmware.setText("FWSC pendiente de validación");
+                req((data.getFlags()&mask)!=0||checkCallingOrSelfUriPermission(u,mask)==android.content.pm.PackageManager.PERMISSION_GRANTED,
+                    "Falta permiso de lectura · elige el archivo en Archivos");
+                req("content".equals(u.getScheme())&&DocumentsContract.isDocumentUri(this,u),"Elige un archivo local mediante Archivos");
                 Policy.file(u.getAuthority(),DocumentsContract.getDocumentId(u));
-                req(u.equals(DocumentsContract.buildDocumentUri(LOCAL_AUTHORITY,DocumentsContract.getDocumentId(u))),"URI inválida");
-                clear();
+                Bundle j=new Bundle();j.putString("action","import");j.putString("fw",u.toString());
+                submit(j);
             }
-            getContentResolver().takePersistableUriPermission(u,mask);
-            prefs.edit().putString(request==1?"tree":"fw",u.toString()).apply();
-            status.setText(request==1?"Carpeta local autorizada":"Firmware seleccionado · pulsa Analizar");
         });
     }
     Recipe selected(){
@@ -171,11 +207,13 @@ public final class Lab extends Activity implements ServiceConnection {
     }
     void start(String action){
         req(!busy,"Trabajo en curso");
-        new Library(this,owner.isChecked());
+        if(action.equals("capture")||action.equals("analyze"))
+            req(verifiedUri!=null,"Selecciona y valida primero el firmware FWSC");
+        Library.admit(this,owner.isChecked());
+        if(Policy.needsTree(action))new Library(this,owner.isChecked());
         Bundle j=new Bundle();j.putString("action",action);j.putBoolean("owner",owner.isChecked());
         if(action.equals("capture")||action.equals("analyze")){
-            req(prefs.contains("fw"),"Selecciona el firmware");
-            j.putString("fw",prefs.getString("fw",""));
+            j.putString("fw",verifiedUri);
             if(action.equals("analyze"))clear();
             else{
                 Recipe r=selected();
@@ -192,37 +230,53 @@ public final class Lab extends Activity implements ServiceConnection {
             req(list.getSelectedItemPosition()>=0,"Verifica la biblioteca y elige una toma");
             j.putString("key",keys.get(list.getSelectedItemPosition()));heard="";
         }
+        submit(j);
+    }
+    void submit(Bundle j){
         pending=j;
         bound=bindService(new Intent(this,Worker.class),this,BIND_AUTO_CREATE);
         req(bound,"Proceso privado no disponible");
-        busy=true;status.setText("Preparando…");getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        busy=true;timer.postDelayed(timeout,12000);status.setText("Conectando al servicio local…");getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
     }
     @Override public void onServiceConnected(ComponentName n,IBinder binder){
         if(!busy)return;
+        if(binder==null){lost();return;}
         service=new Messenger(binder);
         Message m=Message.obtain(null,1);m.replyTo=client;m.setData(pending);
         try{service.send(m);}catch(RemoteException e){lost();}
     }
     @Override public void onServiceDisconnected(ComponentName n){lost();}
     @Override public void onBindingDied(ComponentName n){lost();}
-    void lost(){release();status.setText("Proceso detenido · recupera y verifica los marcadores");}
+    @Override public void onNullBinding(ComponentName n){lost();}
+    void lost(){
+        if(!busy)return;
+        release();status.setText("Servicio detenido o cancelado · vuelve a intentar la operación; si extrajiste, verifica la biblioteca");
+    }
     void release(){
+        timer.removeCallbacks(timeout);
         if(bound)unbindService(this);
         bound=false;busy=false;service=null;
         getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);refresh();
     }
     void cancel(){
+        if(!busy){status.setText("No hay trabajo activo");return;}
         if(service!=null){
             try{service.send(Message.obtain(null,0));}catch(RemoteException e){lost();}
         }else if(busy)lost();
     }
-    @Override protected void onStop(){cancel();super.onStop();}
+    @Override protected void onStop(){if(busy)cancel();super.onStop();}
     @Override protected void onDestroy(){release();super.onDestroy();}
     boolean receive(Message msg){
         if(!busy)return true;
         Bundle b=msg.getData();status.setText(b.getString("text"));
         if(msg.what!=3)return true;
         release();
+        if("import".equals(pending.getString("action"))){
+            if(b.getBoolean("verified")){
+                verifiedUri=pending.getString("fw");
+                firmware.setText("Felucca 1.8.4 · "+Policy.SIZE+" bytes · SHA-256 correcto");
+            }else firmware.setText("Firmware no validado · vuelve a seleccionar");
+        }
         if(b.containsKey("lcd")){
             evidence=b;name.setText(Policy.observedId(b.getString("witness")));
             Bitmap image=Bitmap.createBitmap(240,240,Bitmap.Config.RGB_565);

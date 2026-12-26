@@ -2,3 +2,6 @@
 *.jks
 *.apk
 *.idsig
+/test/out/
+/test/.gradle/
+/test/build/

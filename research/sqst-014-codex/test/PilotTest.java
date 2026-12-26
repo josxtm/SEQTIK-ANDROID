@@ -27,6 +27,16 @@ public final class PilotTest {
         reject("SD",()->file(LOCAL_AUTHORITY,"card:Documents/a"));
         reject("alias",()->file(LOCAL_AUTHORITY,"primary:Documents/../x"));
         reject("absoluta",()->file(LOCAL_AUTHORITY,"primary:/x"));
+        pass("importar sin árbol",!needsTree("import"));
+        pass("analizar sin árbol",!needsTree("analyze"));
+        pass("captura y biblioteca exigen árbol",needsTree("capture")&&needsTree("scan")&&needsTree("play"));
+        reject("operación desconocida",()->needsTree("other"));
+        file(DOWNLOADS,"123");file(DOWNLOADS,"msf:123");file(DOWNLOADS,"raw:/storage/emulated/0/Download/test.fwsc");
+        pass("tres formas de Descargas",true);
+        reject("Descargas SD",()->file(DOWNLOADS,"raw:/storage/abcd/Download/file.fwsc"));
+        reject("Descargas alias",()->file(DOWNLOADS,"raw:/storage/emulated/0/Download/../f"));
+        reject("fw truncado",()->verifyFirmware(new byte[SIZE-1]));
+        reject("fw alterado",()->verifyFirmware(new byte[SIZE]));
         String w=digest("neutral witness"),f=digest("neutral flash"),id=observedId(w);
         Recipe p=recipe(f,w,id,60,64,1000);
         pilot(p,false);
