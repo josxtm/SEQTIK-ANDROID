@@ -1,0 +1,107 @@
+[
+  {
+    "id": "knowledge",
+    "repository": "josxtm/FM1-USB-MULTIBOOT-",
+    "revision": "f432f2bd7682add037942f3df5c9d7558334daa8",
+    "path": "fm1-practice/knowledge-base/catalogue/latest.json",
+    "sha256": "0609f851da6ef886aa2b3503ee08d019865faee2ef25a3809cbc7654abfe95a9"
+  },
+  {
+    "id": "knowledge-contract",
+    "repository": "josxtm/FM1-USB-MULTIBOOT-",
+    "revision": "546d62636617ca40149a8f4b8712712b0778e850",
+    "path": "fm1-practice/knowledge-base/CONTRACT.md",
+    "sha256": "c01163708b0caaa39ca9717cc3ed3ea215705663ecb41e648971de3e1676a9bf"
+  },
+  {
+    "id": "emulator-lab",
+    "repository": "josxtm/FM1-USB-MULTIBOOT-",
+    "revision": "ec7ea14f3c18e4c8ec4b75cd1da2f06454b3bbee",
+    "path": "fm1-practice/knowledge-base/emulator/headless/evidence/EMU-CJ-004/profiles.json",
+    "sha256": "8f729221f42339732be127b4b271fe656cc6c7ce17793fab5aee5df456f13838"
+  },
+  {
+    "id": "f03-64",
+    "repository": "josxtm/SEQTIK-ANDROID",
+    "revision": "7693f46a8a9d93b9a24e25ad1b893c478660c983",
+    "path": "docs/seqtik-studio/SQST-DJ-001-F03-R1.md",
+    "sha256": "9a513212b5ef608a0ea46fd5ad311f903055aa5a29f1eac33a99bc1e8c90c8e7"
+  },
+  {
+    "id": "f03-66",
+    "repository": "josxtm/SEQTIK-ANDROID",
+    "revision": "bacbf3814ec29d29a88e6cbe94ed96fc069bb406",
+    "path": "docs/seqtik-studio/SQST-DJ-002-F03-R1.md",
+    "sha256": "aa543cabf981f4587d3618a5871c1e36ee0ce68f5bafcef5a838fee78b0cc7ab"
+  },
+  {
+    "id": "track-studio",
+    "repository": "josxtm/SEQTIK-ANDROID",
+    "revision": "b65a6e702845014ca455ca89df6a1b015e0be561",
+    "path": "track-studio/README.md",
+    "sha256": "de24908362d1f5c14180dd4963ff626e3e6b6de388c114cf1af653cba2415521"
+  },
+  {
+    "id": "chords",
+    "repository": "josxtm/FM1-USB-MULTIBOOT-",
+    "revision": "207cafc5d40f6f6a1acd7fa87fa4649610aaa148",
+    "path": "fm1-chords/README.md",
+    "sha256": "16bec1a0f7e51425505995df2a05e083581626371145333635d09a3963405b00"
+  },
+  {
+    "id": "storage",
+    "repository": "josxtm/FM1-USB-MULTIBOOT-",
+    "revision": "1d9084e5faa34d4d0a4d25d2ca6ae6a0c69ffca2",
+    "path": "docs/module-coordination/fm1-storage-native-notice-002.md",
+    "sha256": "faafd26e4333bd4059bb6672f0ab9c8b661bf4e9c0ebacefb0ec1898941103b0"
+  },
+  {
+    "id": "transfer",
+    "repository": "josxtm/SEQTIK-ANDROID",
+    "revision": "205dd3b3bdaf16496254d78339c87264d747cd9c",
+    "path": "track-studio/transfer-v4/RESULTS.json",
+    "sha256": "f5545acbee57b1e599f383fe5a51ad1bbb73a220a191ac482c007a55b0815c59"
+  },
+  {
+    "id": "core",
+    "repository": "josxtm/SEQTIK-ANDROID",
+    "revision": "a8f8f67092aefa6eba46ce3488ef19b515074471",
+    "path": "research/sqst/Core.kt",
+    "sha256": "b8a941777d5171fc837ef65fdc5f7e9d5ac0bf9ed0f18561902c593f4ef22a64"
+  },
+  {
+    "id": "runtime",
+    "repository": "josxtm/SEQTIK-ANDROID",
+    "revision": "b56de23c445e8ea62d856882b1abe1ed15654f84",
+    "path": "research/multi/Runtime.kt",
+    "sha256": "49a927993459910294069ecd7fe39544bcb430414afb318f24edafb8db3bebe7"
+  },
+  {
+    "id": "score",
+    "repository": "josxtm/SEQTIK-ANDROID",
+    "revision": "b56de23c445e8ea62d856882b1abe1ed15654f84",
+    "path": "research/multi/Multi.kt",
+    "sha256": "7e9ac63c0fb887bb969add0d6d28660a889b84aac8f2be91d0ccd3b9938ef5b8"
+  },
+  {
+    "id": "store",
+    "repository": "josxtm/SEQTIK-ANDROID",
+    "revision": "b56de23c445e8ea62d856882b1abe1ed15654f84",
+    "path": "research/multi/Store.kt",
+    "sha256": "90ef14ae5a4ff1726a75e1770797e7d07f0caa5571128ca94e916577a0d22501"
+  },
+  {
+    "id": "fixture-2",
+    "repository": "josxtm/SEQTIK-ANDROID",
+    "revision": "b56de23c445e8ea62d856882b1abe1ed15654f84",
+    "path": "research/multi/fixture-2.json",
+    "sha256": "7d3da2f1ef5bc5c476ec25553750ad37261600a39d01dd4c2c0775ee106317c1"
+  },
+  {
+    "id": "fixture-4",
+    "repository": "josxtm/SEQTIK-ANDROID",
+    "revision": "b56de23c445e8ea62d856882b1abe1ed15654f84",
+    "path": "research/multi/fixture-4.json",
+    "sha256": "8fc5f008eab39942186e004398b0579d4d17f0705cd10c69916640100fa0af22"
+  }
+]

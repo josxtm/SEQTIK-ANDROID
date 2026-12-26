@@ -1,0 +1,1095 @@
+{
+  "schema": "sqst.catalog-projection/v1",
+  "scope": "DOCUMENTARY_ONLY",
+  "revision": 1,
+  "sources": [
+    {
+      "id": "knowledge",
+      "revision": "f432f2bd7682add037942f3df5c9d7558334daa8",
+      "sha256": "0609f851da6ef886aa2b3503ee08d019865faee2ef25a3809cbc7654abfe95a9"
+    },
+    {
+      "id": "knowledge-contract",
+      "revision": "546d62636617ca40149a8f4b8712712b0778e850",
+      "sha256": "c01163708b0caaa39ca9717cc3ed3ea215705663ecb41e648971de3e1676a9bf"
+    },
+    {
+      "id": "emulator-lab",
+      "revision": "ec7ea14f3c18e4c8ec4b75cd1da2f06454b3bbee",
+      "sha256": "8f729221f42339732be127b4b271fe656cc6c7ce17793fab5aee5df456f13838"
+    },
+    {
+      "id": "f03-64",
+      "revision": "7693f46a8a9d93b9a24e25ad1b893c478660c983",
+      "sha256": "9a513212b5ef608a0ea46fd5ad311f903055aa5a29f1eac33a99bc1e8c90c8e7"
+    },
+    {
+      "id": "f03-66",
+      "revision": "bacbf3814ec29d29a88e6cbe94ed96fc069bb406",
+      "sha256": "aa543cabf981f4587d3618a5871c1e36ee0ce68f5bafcef5a838fee78b0cc7ab"
+    },
+    {
+      "id": "track-studio",
+      "revision": "b65a6e702845014ca455ca89df6a1b015e0be561",
+      "sha256": "de24908362d1f5c14180dd4963ff626e3e6b6de388c114cf1af653cba2415521"
+    },
+    {
+      "id": "chords",
+      "revision": "207cafc5d40f6f6a1acd7fa87fa4649610aaa148",
+      "sha256": "16bec1a0f7e51425505995df2a05e083581626371145333635d09a3963405b00"
+    },
+    {
+      "id": "storage",
+      "revision": "1d9084e5faa34d4d0a4d25d2ca6ae6a0c69ffca2",
+      "sha256": "faafd26e4333bd4059bb6672f0ab9c8b661bf4e9c0ebacefb0ec1898941103b0"
+    },
+    {
+      "id": "transfer",
+      "revision": "205dd3b3bdaf16496254d78339c87264d747cd9c",
+      "sha256": "f5545acbee57b1e599f383fe5a51ad1bbb73a220a191ac482c007a55b0815c59"
+    },
+    {
+      "id": "core",
+      "revision": "a8f8f67092aefa6eba46ce3488ef19b515074471",
+      "sha256": "b8a941777d5171fc837ef65fdc5f7e9d5ac0bf9ed0f18561902c593f4ef22a64"
+    },
+    {
+      "id": "runtime",
+      "revision": "b56de23c445e8ea62d856882b1abe1ed15654f84",
+      "sha256": "49a927993459910294069ecd7fe39544bcb430414afb318f24edafb8db3bebe7"
+    },
+    {
+      "id": "score",
+      "revision": "b56de23c445e8ea62d856882b1abe1ed15654f84",
+      "sha256": "7e9ac63c0fb887bb969add0d6d28660a889b84aac8f2be91d0ccd3b9938ef5b8"
+    },
+    {
+      "id": "store",
+      "revision": "b56de23c445e8ea62d856882b1abe1ed15654f84",
+      "sha256": "90ef14ae5a4ff1726a75e1770797e7d07f0caa5571128ca94e916577a0d22501"
+    },
+    {
+      "id": "fixture-2",
+      "revision": "b56de23c445e8ea62d856882b1abe1ed15654f84",
+      "sha256": "7d3da2f1ef5bc5c476ec25553750ad37261600a39d01dd4c2c0775ee106317c1"
+    },
+    {
+      "id": "fixture-4",
+      "revision": "b56de23c445e8ea62d856882b1abe1ed15654f84",
+      "sha256": "8fc5f008eab39942186e004398b0579d4d17f0705cd10c69916640100fa0af22"
+    }
+  ],
+  "records": [
+    {
+      "id": "felucca",
+      "namespace": "hugelton",
+      "upstreamId": "felucca",
+      "name": "Felucca",
+      "version": "1.8.4",
+      "imageKind": "FWSC",
+      "imageSha256": "fdc33af18a8af69a5c4a490afe94e116a5b486608ebb0a17ecb6e539ee3c4ebe",
+      "rights": {
+        "code": {
+          "state": "DOCUMENTED",
+          "license": "GPL-3.0-only"
+        },
+        "firmware": {
+          "state": "REVIEW_REQUIRED",
+          "license": null
+        },
+        "banks": {
+          "state": "REVIEW_REQUIRED",
+          "license": null
+        },
+        "patch": {
+          "state": "REVIEW_REQUIRED",
+          "license": null
+        }
+      },
+      "evidence": [
+        {
+          "source": "knowledge",
+          "scope": "SOURCE",
+          "feature": "identity",
+          "detail": "Fila hub:felucca de la publicación de Knowledge."
+        },
+        {
+          "source": "emulator-lab",
+          "scope": "SOURCE",
+          "feature": "identity",
+          "detail": "Dos perfiles FULL_SYSTEM comparten la huella FWSC."
+        },
+        {
+          "source": "f03-66",
+          "scope": "SOURCE",
+          "feature": "polyphony",
+          "detail": "Cuatro partes y ocho voces compartidas según fuente."
+        },
+        {
+          "source": "transfer",
+          "scope": "SOURCE",
+          "feature": "transfer",
+          "detail": "Perfil virtual histórico. La portabilidad depende del perfil y de las pérdidas del destino."
+        }
+      ],
+      "capabilities": {
+        "PRESET": "UNVERIFIED",
+        "SNAPSHOT": "UNVERIFIED",
+        "FRAME_OFFSET": "UNVERIFIED",
+        "STEM": "UNVERIFIED"
+      },
+      "format": null,
+      "effectiveRate": null,
+      "transferProfile": "felucca",
+      "sounds": [
+        {
+          "id": "drum",
+          "label": "DRUM",
+          "family": "drum",
+          "state": "SOURCE_ONLY",
+          "presetId": null,
+          "parameters": [],
+          "patchRef": null,
+          "snapshotRef": null,
+          "evidence": [
+            {
+              "source": "f03-64",
+              "scope": "SOURCE",
+              "feature": "family",
+              "detail": "Candidato citado en #64. Preset y audio específicos sin acreditar."
+            }
+          ]
+        },
+        {
+          "id": "tine-ep",
+          "label": "FM6 TINE EP",
+          "family": "keys",
+          "state": "SOURCE_ONLY",
+          "presetId": null,
+          "parameters": [],
+          "patchRef": null,
+          "snapshotRef": null,
+          "evidence": [
+            {
+              "source": "f03-64",
+              "scope": "SOURCE",
+              "feature": "family",
+              "detail": "Candidato citado en #64. Preset y audio específicos sin acreditar."
+            }
+          ]
+        },
+        {
+          "id": "brass",
+          "label": "FM6 BRASS",
+          "family": "lead",
+          "state": "SOURCE_ONLY",
+          "presetId": null,
+          "parameters": [],
+          "patchRef": null,
+          "snapshotRef": null,
+          "evidence": [
+            {
+              "source": "f03-64",
+              "scope": "SOURCE",
+              "feature": "family",
+              "detail": "Candidato citado en #64. Preset y audio específicos sin acreditar."
+            }
+          ]
+        },
+        {
+          "id": "fm-bass",
+          "label": "FM6 FM BASS",
+          "family": "bass",
+          "state": "SOURCE_ONLY",
+          "presetId": null,
+          "parameters": [],
+          "patchRef": null,
+          "snapshotRef": null,
+          "evidence": [
+            {
+              "source": "f03-64",
+              "scope": "SOURCE",
+              "feature": "family",
+              "detail": "Candidato citado en #64. Preset y audio específicos sin acreditar."
+            }
+          ]
+        },
+        {
+          "id": "organ",
+          "label": "FM6 ORGAN",
+          "family": "keys",
+          "state": "SOURCE_ONLY",
+          "presetId": null,
+          "parameters": [],
+          "patchRef": null,
+          "snapshotRef": null,
+          "evidence": [
+            {
+              "source": "f03-64",
+              "scope": "SOURCE",
+              "feature": "family",
+              "detail": "Candidato citado en #64. Preset y audio específicos sin acreditar."
+            }
+          ]
+        },
+        {
+          "id": "pad",
+          "label": "FM6 PAD",
+          "family": "pad",
+          "state": "SOURCE_ONLY",
+          "presetId": null,
+          "parameters": [],
+          "patchRef": null,
+          "snapshotRef": null,
+          "evidence": [
+            {
+              "source": "f03-64",
+              "scope": "SOURCE",
+              "feature": "family",
+              "detail": "Candidato citado en #64. Preset y audio específicos sin acreditar."
+            }
+          ]
+        },
+        {
+          "id": "pluck",
+          "label": "FM6 PLUCK",
+          "family": "pluck",
+          "state": "SOURCE_ONLY",
+          "presetId": null,
+          "parameters": [],
+          "patchRef": null,
+          "snapshotRef": null,
+          "evidence": [
+            {
+              "source": "f03-64",
+              "scope": "SOURCE",
+              "feature": "family",
+              "detail": "Candidato citado en #64. Preset y audio específicos sin acreditar."
+            }
+          ]
+        },
+        {
+          "id": "drone-string",
+          "label": "PHYS DRONE STRING",
+          "family": "strings",
+          "state": "SOURCE_ONLY",
+          "presetId": null,
+          "parameters": [],
+          "patchRef": null,
+          "snapshotRef": null,
+          "evidence": [
+            {
+              "source": "f03-64",
+              "scope": "SOURCE",
+              "feature": "family",
+              "detail": "Candidato citado en #64. Preset y audio específicos sin acreditar."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "melodee",
+      "namespace": "keremimo",
+      "upstreamId": "melodee",
+      "name": "Melodee",
+      "version": "1.6.1",
+      "imageKind": "UNKNOWN",
+      "imageSha256": null,
+      "rights": {
+        "code": {
+          "state": "DOCUMENTED",
+          "license": "GPL-3.0-only"
+        },
+        "firmware": {
+          "state": "REVIEW_REQUIRED",
+          "license": null
+        },
+        "banks": {
+          "state": "RESTRICTED",
+          "license": "CZ-1 y Sequential Prophet: licencia sin verificar"
+        },
+        "patch": {
+          "state": "REVIEW_REQUIRED",
+          "license": null
+        }
+      },
+      "evidence": [
+        {
+          "source": "knowledge",
+          "scope": "SOURCE",
+          "feature": "identity",
+          "detail": "Fila hub:melodee de la publicación de Knowledge."
+        },
+        {
+          "source": "f03-64",
+          "scope": "SOURCE",
+          "feature": "tracks",
+          "detail": "Cuatro pistas sonoras y cuatro MIDI-only según la documentación."
+        },
+        {
+          "source": "transfer",
+          "scope": "SOURCE",
+          "feature": "transfer",
+          "detail": "Perfil virtual histórico. La portabilidad depende del perfil y de las pérdidas del destino."
+        }
+      ],
+      "capabilities": {
+        "PRESET": "UNVERIFIED",
+        "SNAPSHOT": "UNVERIFIED",
+        "FRAME_OFFSET": "UNVERIFIED",
+        "STEM": "UNVERIFIED"
+      },
+      "format": null,
+      "effectiveRate": null,
+      "transferProfile": "melodee",
+      "sounds": [
+        {
+          "id": "flute",
+          "label": "FLUTE",
+          "family": "wind",
+          "state": "SOURCE_ONLY",
+          "presetId": null,
+          "parameters": [],
+          "patchRef": null,
+          "snapshotRef": null,
+          "evidence": [
+            {
+              "source": "f03-64",
+              "scope": "SOURCE",
+              "feature": "family",
+              "detail": "Candidato citado en #64. Preset y audio específicos sin acreditar."
+            }
+          ]
+        },
+        {
+          "id": "strings",
+          "label": "STRINGS",
+          "family": "strings",
+          "state": "SOURCE_ONLY",
+          "presetId": null,
+          "parameters": [],
+          "patchRef": null,
+          "snapshotRef": null,
+          "evidence": [
+            {
+              "source": "f03-64",
+              "scope": "SOURCE",
+              "feature": "family",
+              "detail": "Candidato citado en #64. Preset y audio específicos sin acreditar."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "jiant",
+      "namespace": "juanjiant-bit",
+      "upstreamId": "jiant",
+      "name": "JIANT FM",
+      "version": "V10.8.99",
+      "imageKind": "UNKNOWN",
+      "imageSha256": null,
+      "rights": {
+        "code": {
+          "state": "DOCUMENTED",
+          "license": "GPL-3.0-only"
+        },
+        "firmware": {
+          "state": "REVIEW_REQUIRED",
+          "license": null
+        },
+        "banks": {
+          "state": "REVIEW_REQUIRED",
+          "license": null
+        },
+        "patch": {
+          "state": "REVIEW_REQUIRED",
+          "license": null
+        }
+      },
+      "evidence": [
+        {
+          "source": "knowledge",
+          "scope": "SOURCE",
+          "feature": "identity",
+          "detail": "Fila hub:jiant de la publicación de Knowledge."
+        },
+        {
+          "source": "f03-64",
+          "scope": "SOURCE",
+          "feature": "identity",
+          "detail": "Candidatos de fuente sin binario identificado para esta release."
+        }
+      ],
+      "capabilities": {
+        "PRESET": "UNVERIFIED",
+        "SNAPSHOT": "UNVERIFIED",
+        "FRAME_OFFSET": "UNVERIFIED",
+        "STEM": "UNVERIFIED"
+      },
+      "format": null,
+      "effectiveRate": null,
+      "transferProfile": null,
+      "sounds": []
+    },
+    {
+      "id": "jiant-source",
+      "namespace": "juanjiant-bit",
+      "upstreamId": "jiant",
+      "name": "JIANT · fuente",
+      "version": null,
+      "imageKind": "UNKNOWN",
+      "imageSha256": null,
+      "rights": {
+        "code": {
+          "state": "DOCUMENTED",
+          "license": "GPL-3.0-only"
+        },
+        "firmware": {
+          "state": "REVIEW_REQUIRED",
+          "license": null
+        },
+        "banks": {
+          "state": "REVIEW_REQUIRED",
+          "license": null
+        },
+        "patch": {
+          "state": "REVIEW_REQUIRED",
+          "license": null
+        }
+      },
+      "evidence": [
+        {
+          "source": "f03-64",
+          "scope": "SOURCE",
+          "feature": "identity",
+          "detail": "Release binaria de estos candidatos sin identificar."
+        }
+      ],
+      "capabilities": {
+        "PRESET": "UNVERIFIED",
+        "SNAPSHOT": "UNVERIFIED",
+        "FRAME_OFFSET": "UNVERIFIED",
+        "STEM": "UNVERIFIED"
+      },
+      "format": null,
+      "effectiveRate": null,
+      "transferProfile": null,
+      "sounds": [
+        {
+          "id": "cello",
+          "label": "CELLO",
+          "family": "strings",
+          "state": "SOURCE_ONLY",
+          "presetId": null,
+          "parameters": [],
+          "patchRef": null,
+          "snapshotRef": null,
+          "evidence": [
+            {
+              "source": "f03-64",
+              "scope": "SOURCE",
+              "feature": "family",
+              "detail": "Candidato citado en #64. Preset y audio específicos sin acreditar."
+            }
+          ]
+        },
+        {
+          "id": "fm-strings",
+          "label": "FM STRINGS",
+          "family": "strings",
+          "state": "SOURCE_ONLY",
+          "presetId": null,
+          "parameters": [],
+          "patchRef": null,
+          "snapshotRef": null,
+          "evidence": [
+            {
+              "source": "f03-64",
+              "scope": "SOURCE",
+              "feature": "family",
+              "detail": "Candidato citado en #64. Preset y audio específicos sin acreditar."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "frodhes",
+      "namespace": "leonardomirabal",
+      "upstreamId": "frodhes",
+      "name": "Frodhes",
+      "version": "0.9.17",
+      "imageKind": "UNKNOWN",
+      "imageSha256": null,
+      "rights": {
+        "code": {
+          "state": "DOCUMENTED",
+          "license": "GPL-3.0-only"
+        },
+        "firmware": {
+          "state": "REVIEW_REQUIRED",
+          "license": null
+        },
+        "banks": {
+          "state": "REVIEW_REQUIRED",
+          "license": null
+        },
+        "patch": {
+          "state": "REVIEW_REQUIRED",
+          "license": null
+        }
+      },
+      "evidence": [
+        {
+          "source": "knowledge",
+          "scope": "SOURCE",
+          "feature": "identity",
+          "detail": "Fila hub:frodhes de la publicación de Knowledge."
+        },
+        {
+          "source": "f03-64",
+          "scope": "SOURCE",
+          "feature": "identity",
+          "detail": "Modelado citado documentalmente; preset exacto sin identificar."
+        }
+      ],
+      "capabilities": {
+        "PRESET": "UNVERIFIED",
+        "SNAPSHOT": "UNVERIFIED",
+        "FRAME_OFFSET": "UNVERIFIED",
+        "STEM": "UNVERIFIED"
+      },
+      "format": null,
+      "effectiveRate": null,
+      "transferProfile": null,
+      "sounds": []
+    },
+    {
+      "id": "skiff",
+      "namespace": "illuminus5",
+      "upstreamId": "skiff",
+      "name": "Skiff",
+      "version": "2.7.2",
+      "imageKind": "UNKNOWN",
+      "imageSha256": null,
+      "rights": {
+        "code": {
+          "state": "REVIEW_REQUIRED",
+          "license": null
+        },
+        "firmware": {
+          "state": "REVIEW_REQUIRED",
+          "license": null
+        },
+        "banks": {
+          "state": "REVIEW_REQUIRED",
+          "license": null
+        },
+        "patch": {
+          "state": "REVIEW_REQUIRED",
+          "license": null
+        }
+      },
+      "evidence": [
+        {
+          "source": "knowledge",
+          "scope": "SOURCE",
+          "feature": "identity",
+          "detail": "Fila hub:skiff de la publicación de Knowledge."
+        },
+        {
+          "source": "transfer",
+          "scope": "SOURCE",
+          "feature": "transfer",
+          "detail": "Perfil virtual histórico. La portabilidad depende del perfil y de las pérdidas del destino."
+        }
+      ],
+      "capabilities": {
+        "PRESET": "UNVERIFIED",
+        "SNAPSHOT": "UNVERIFIED",
+        "FRAME_OFFSET": "UNVERIFIED",
+        "STEM": "UNVERIFIED"
+      },
+      "format": null,
+      "effectiveRate": null,
+      "transferProfile": "skiff",
+      "sounds": []
+    },
+    {
+      "id": "sloop",
+      "namespace": "isod89",
+      "upstreamId": "sloop-fm1",
+      "name": "SLOOP",
+      "version": "2.8.5",
+      "imageKind": "UNKNOWN",
+      "imageSha256": null,
+      "rights": {
+        "code": {
+          "state": "REVIEW_REQUIRED",
+          "license": null
+        },
+        "firmware": {
+          "state": "REVIEW_REQUIRED",
+          "license": null
+        },
+        "banks": {
+          "state": "REVIEW_REQUIRED",
+          "license": null
+        },
+        "patch": {
+          "state": "REVIEW_REQUIRED",
+          "license": null
+        }
+      },
+      "evidence": [
+        {
+          "source": "knowledge",
+          "scope": "SOURCE",
+          "feature": "identity",
+          "detail": "Fila hub:sloop de la publicación de Knowledge."
+        },
+        {
+          "source": "transfer",
+          "scope": "SOURCE",
+          "feature": "transfer",
+          "detail": "Perfil virtual histórico. La portabilidad depende del perfil y de las pérdidas del destino."
+        }
+      ],
+      "capabilities": {
+        "PRESET": "UNVERIFIED",
+        "SNAPSHOT": "UNVERIFIED",
+        "FRAME_OFFSET": "UNVERIFIED",
+        "STEM": "UNVERIFIED"
+      },
+      "format": null,
+      "effectiveRate": null,
+      "transferProfile": "sloop",
+      "sounds": []
+    },
+    {
+      "id": "x0x",
+      "namespace": "charlesvestal",
+      "upstreamId": "fm1-x0x",
+      "name": "X0X",
+      "version": "1.3.1",
+      "imageKind": "UNKNOWN",
+      "imageSha256": null,
+      "rights": {
+        "code": {
+          "state": "REVIEW_REQUIRED",
+          "license": null
+        },
+        "firmware": {
+          "state": "REVIEW_REQUIRED",
+          "license": null
+        },
+        "banks": {
+          "state": "REVIEW_REQUIRED",
+          "license": null
+        },
+        "patch": {
+          "state": "REVIEW_REQUIRED",
+          "license": null
+        }
+      },
+      "evidence": [
+        {
+          "source": "knowledge",
+          "scope": "SOURCE",
+          "feature": "identity",
+          "detail": "Fila hub:x0x de la publicación de Knowledge."
+        },
+        {
+          "source": "transfer",
+          "scope": "SOURCE",
+          "feature": "transfer",
+          "detail": "Perfil virtual histórico. La portabilidad depende del perfil y de las pérdidas del destino."
+        }
+      ],
+      "capabilities": {
+        "PRESET": "UNVERIFIED",
+        "SNAPSHOT": "UNVERIFIED",
+        "FRAME_OFFSET": "UNVERIFIED",
+        "STEM": "UNVERIFIED"
+      },
+      "format": null,
+      "effectiveRate": null,
+      "transferProfile": "x0x",
+      "sounds": []
+    },
+    {
+      "id": "tether",
+      "namespace": "utopick",
+      "upstreamId": "fm1-pocket",
+      "name": "Tether",
+      "version": "1.0",
+      "imageKind": "UNKNOWN",
+      "imageSha256": null,
+      "rights": {
+        "code": {
+          "state": "REVIEW_REQUIRED",
+          "license": null
+        },
+        "firmware": {
+          "state": "REVIEW_REQUIRED",
+          "license": null
+        },
+        "banks": {
+          "state": "REVIEW_REQUIRED",
+          "license": null
+        },
+        "patch": {
+          "state": "REVIEW_REQUIRED",
+          "license": null
+        }
+      },
+      "evidence": [
+        {
+          "source": "knowledge",
+          "scope": "SOURCE",
+          "feature": "identity",
+          "detail": "Fila hub:tether de la publicación de Knowledge."
+        }
+      ],
+      "capabilities": {
+        "PRESET": "UNVERIFIED",
+        "SNAPSHOT": "UNVERIFIED",
+        "FRAME_OFFSET": "UNVERIFIED",
+        "STEM": "UNVERIFIED"
+      },
+      "format": null,
+      "effectiveRate": null,
+      "transferProfile": null,
+      "sounds": []
+    },
+    {
+      "id": "felucca-wasm",
+      "namespace": "hugelton",
+      "upstreamId": "felucca",
+      "name": "Felucca · HOST_WASM",
+      "version": null,
+      "imageKind": "APP_WASM",
+      "imageSha256": "b6918fca8fa30bb70bb2038f6aeed3f586f74e169f0a8b49c4dd0467a8d2a5c2",
+      "rights": {
+        "code": {
+          "state": "REVIEW_REQUIRED",
+          "license": null
+        },
+        "firmware": {
+          "state": "REVIEW_REQUIRED",
+          "license": null
+        },
+        "banks": {
+          "state": "REVIEW_REQUIRED",
+          "license": null
+        },
+        "patch": {
+          "state": "REVIEW_REQUIRED",
+          "license": null
+        }
+      },
+      "evidence": [
+        {
+          "source": "emulator-lab",
+          "scope": "SOURCE",
+          "feature": "identity",
+          "detail": "Perfil felucca-wasm, modo HOST_WASM. La huella corresponde al sujeto y no al motor."
+        }
+      ],
+      "capabilities": {
+        "PRESET": "UNVERIFIED",
+        "SNAPSHOT": "UNVERIFIED",
+        "FRAME_OFFSET": "UNVERIFIED",
+        "STEM": "UNVERIFIED"
+      },
+      "format": null,
+      "effectiveRate": null,
+      "transferProfile": null,
+      "sounds": []
+    },
+    {
+      "id": "sloop-wasm",
+      "namespace": "isod89",
+      "upstreamId": "sloop-fm1",
+      "name": "SLOOP · HOST_WASM",
+      "version": null,
+      "imageKind": "APP_WASM",
+      "imageSha256": "51e59fe254602733d2fce4b78a3464351997026db0a4004a27bcbde7e2f7373f",
+      "rights": {
+        "code": {
+          "state": "REVIEW_REQUIRED",
+          "license": null
+        },
+        "firmware": {
+          "state": "REVIEW_REQUIRED",
+          "license": null
+        },
+        "banks": {
+          "state": "REVIEW_REQUIRED",
+          "license": null
+        },
+        "patch": {
+          "state": "REVIEW_REQUIRED",
+          "license": null
+        }
+      },
+      "evidence": [
+        {
+          "source": "emulator-lab",
+          "scope": "SOURCE",
+          "feature": "identity",
+          "detail": "Perfil sloop-wasm, modo HOST_WASM. La huella corresponde al sujeto y no al motor."
+        }
+      ],
+      "capabilities": {
+        "PRESET": "UNVERIFIED",
+        "SNAPSHOT": "UNVERIFIED",
+        "FRAME_OFFSET": "UNVERIFIED",
+        "STEM": "UNVERIFIED"
+      },
+      "format": null,
+      "effectiveRate": null,
+      "transferProfile": null,
+      "sounds": []
+    },
+    {
+      "id": "workbench-v14",
+      "namespace": "emulator-lab",
+      "upstreamId": "workbench",
+      "name": "Workbench · HOST_WASM",
+      "version": "V14",
+      "imageKind": "APP_WASM",
+      "imageSha256": "a62ea3c162750815e8b18b5760ba24c4b5e12fdcd690ce69c038c3c76f3c9b80",
+      "rights": {
+        "code": {
+          "state": "REVIEW_REQUIRED",
+          "license": null
+        },
+        "firmware": {
+          "state": "REVIEW_REQUIRED",
+          "license": null
+        },
+        "banks": {
+          "state": "REVIEW_REQUIRED",
+          "license": null
+        },
+        "patch": {
+          "state": "REVIEW_REQUIRED",
+          "license": null
+        }
+      },
+      "evidence": [
+        {
+          "source": "emulator-lab",
+          "scope": "SOURCE",
+          "feature": "identity",
+          "detail": "Perfil workbench-v14, modo HOST_WASM. La huella corresponde al sujeto y no al motor."
+        }
+      ],
+      "capabilities": {
+        "PRESET": "UNVERIFIED",
+        "SNAPSHOT": "UNVERIFIED",
+        "FRAME_OFFSET": "UNVERIFIED",
+        "STEM": "UNVERIFIED"
+      },
+      "format": null,
+      "effectiveRate": null,
+      "transferProfile": null,
+      "sounds": []
+    },
+    {
+      "id": "native-v15",
+      "namespace": "emulator-lab",
+      "upstreamId": "stock-v15",
+      "name": "Firmware v15 · FULL_SYSTEM",
+      "version": "v15",
+      "imageKind": "FWSC",
+      "imageSha256": "db1642b2b6fa5c2cccb11ffd13878068bb28601678d3644049f99dc40e7edb8a",
+      "rights": {
+        "code": {
+          "state": "REVIEW_REQUIRED",
+          "license": null
+        },
+        "firmware": {
+          "state": "REVIEW_REQUIRED",
+          "license": null
+        },
+        "banks": {
+          "state": "REVIEW_REQUIRED",
+          "license": null
+        },
+        "patch": {
+          "state": "REVIEW_REQUIRED",
+          "license": null
+        }
+      },
+      "evidence": [
+        {
+          "source": "emulator-lab",
+          "scope": "SOURCE",
+          "feature": "identity",
+          "detail": "Perfil native-v15, modo FULL_SYSTEM. La huella corresponde al sujeto y no al motor."
+        }
+      ],
+      "capabilities": {
+        "PRESET": "UNVERIFIED",
+        "SNAPSHOT": "UNVERIFIED",
+        "FRAME_OFFSET": "UNVERIFIED",
+        "STEM": "UNVERIFIED"
+      },
+      "format": null,
+      "effectiveRate": null,
+      "transferProfile": null,
+      "sounds": []
+    },
+    {
+      "id": "native-tether-12",
+      "namespace": "utopick",
+      "upstreamId": "fm1-pocket",
+      "name": "Tether · FULL_SYSTEM",
+      "version": "1.2",
+      "imageKind": "FWSC",
+      "imageSha256": "3fbd019be5619e9498a149a38137df98323ea4e66143acdff24cde44e4d274f7",
+      "rights": {
+        "code": {
+          "state": "REVIEW_REQUIRED",
+          "license": null
+        },
+        "firmware": {
+          "state": "REVIEW_REQUIRED",
+          "license": null
+        },
+        "banks": {
+          "state": "REVIEW_REQUIRED",
+          "license": null
+        },
+        "patch": {
+          "state": "REVIEW_REQUIRED",
+          "license": null
+        }
+      },
+      "evidence": [
+        {
+          "source": "emulator-lab",
+          "scope": "SOURCE",
+          "feature": "identity",
+          "detail": "Perfil native-tether-12, modo FULL_SYSTEM. La huella corresponde al sujeto y no al motor."
+        }
+      ],
+      "capabilities": {
+        "PRESET": "UNVERIFIED",
+        "SNAPSHOT": "UNVERIFIED",
+        "FRAME_OFFSET": "UNVERIFIED",
+        "STEM": "UNVERIFIED"
+      },
+      "format": null,
+      "effectiveRate": null,
+      "transferProfile": null,
+      "sounds": []
+    },
+    {
+      "id": "jiant-wasm",
+      "namespace": "juanjiant-bit",
+      "upstreamId": "jiant",
+      "name": "JIANT · TRANSFER WASM",
+      "version": "V10.9.61",
+      "imageKind": "APP_WASM",
+      "imageSha256": null,
+      "rights": {
+        "code": {
+          "state": "REVIEW_REQUIRED",
+          "license": null
+        },
+        "firmware": {
+          "state": "REVIEW_REQUIRED",
+          "license": null
+        },
+        "banks": {
+          "state": "REVIEW_REQUIRED",
+          "license": null
+        },
+        "patch": {
+          "state": "REVIEW_REQUIRED",
+          "license": null
+        }
+      },
+      "evidence": [
+        {
+          "source": "transfer",
+          "scope": "SOURCE",
+          "feature": "identity",
+          "detail": "Adaptador WASM específico; protocolo distinto de X0X virtual."
+        },
+        {
+          "source": "transfer",
+          "scope": "SOURCE",
+          "feature": "transfer",
+          "detail": "Perfil virtual histórico. La portabilidad depende del perfil y de las pérdidas del destino."
+        }
+      ],
+      "capabilities": {
+        "PRESET": "UNVERIFIED",
+        "SNAPSHOT": "UNVERIFIED",
+        "FRAME_OFFSET": "UNVERIFIED",
+        "STEM": "UNVERIFIED"
+      },
+      "format": null,
+      "effectiveRate": null,
+      "transferProfile": "jiant",
+      "sounds": []
+    },
+    {
+      "id": "sloopdx",
+      "namespace": "transfer",
+      "upstreamId": "sloopdx",
+      "name": "sloopDX · TRANSFER",
+      "version": null,
+      "imageKind": "UNKNOWN",
+      "imageSha256": null,
+      "rights": {
+        "code": {
+          "state": "REVIEW_REQUIRED",
+          "license": null
+        },
+        "firmware": {
+          "state": "REVIEW_REQUIRED",
+          "license": null
+        },
+        "banks": {
+          "state": "REVIEW_REQUIRED",
+          "license": null
+        },
+        "patch": {
+          "state": "REVIEW_REQUIRED",
+          "license": null
+        }
+      },
+      "evidence": [
+        {
+          "source": "transfer",
+          "scope": "SOURCE",
+          "feature": "identity",
+          "detail": "Perfil histórico sin release binaria acreditada aquí."
+        },
+        {
+          "source": "transfer",
+          "scope": "SOURCE",
+          "feature": "transfer",
+          "detail": "Perfil virtual histórico. La portabilidad depende del perfil y de las pérdidas del destino."
+        }
+      ],
+      "capabilities": {
+        "PRESET": "UNVERIFIED",
+        "SNAPSHOT": "UNVERIFIED",
+        "FRAME_OFFSET": "UNVERIFIED",
+        "STEM": "UNVERIFIED"
+      },
+      "format": null,
+      "effectiveRate": null,
+      "transferProfile": "dxsloop",
+      "sounds": []
+    }
+  ]
+}

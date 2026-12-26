@@ -1,0 +1,832 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>SEQTIK Studio · Selector</title>
+<style>
+:root { color-scheme: dark; font: 16px system-ui, sans-serif; background: #10191e; color: #e9f4f4; --panel:#17262e; --line:#3a525c; --sub:#b0c5cc; --mint:#82efcc; --amber:#ffd58b }
+* { box-sizing:border-box }
+body { margin:0; min-width: 290px }
+.shell { height:100vh; height:100dvh; display:grid; grid-template-rows:auto auto minmax(0,1fr) auto; gap:.75rem; padding: 1rem clamp(.8rem,2vw,2rem); max-width:1920px; margin:auto }
+header,.context,footer { display:flex; align-items:center; gap:1rem; flex-wrap:wrap }
+header { justify-content:space-between }
+h1,h2,h3,p { margin:0 }
+h1 { font-size:clamp(1.35rem,2.4vw,2rem); letter-spacing:-.03em }
+h2 { font-size:1.04rem }
+small, .muted { color:var(--sub) }
+.mark { color:var(--mint); font-weight:750; font-size:.8rem; letter-spacing:.12em }
+.badge { color:var(--amber); border:1px solid #795f38; background:#33291b; border-radius:999px; padding:.38rem .75rem; font-size:.82rem }
+.context { padding:.65rem .8rem; background:var(--panel); border:1px solid var(--line); border-radius:12px; align-items:end }
+label { display:grid; gap:.32rem; font-size:.83rem; font-weight:650; color:var(--sub); min-width:0 }
+.context label { min-width:min(100%, 12rem); flex:1 }
+#revision { align-self:center; font-variant-numeric:tabular-nums }
+button,input,select,summary { font:inherit; min-height:46px; color:inherit; border:1px solid var(--line); border-radius:8px; background:#101e26; padding:.55rem .65rem }
+input,select { width:100%; min-width:0 }
+button,summary { cursor:pointer }
+button:disabled { opacity:.48; cursor:default }
+button[aria-pressed=true], button.primary { color:#102820; background:var(--mint); border-color:var(--mint); font-weight:750 }
+:focus-visible { outline:3px solid #ffd58b; outline-offset:2px }
+main { min-height:0; display:grid; grid-template-columns:minmax(0,1.05fr) minmax(0,1.15fr); gap:.75rem }
+.panel { min-height:0; background:var(--panel); border:1px solid var(--line); border-radius:12px; overflow:hidden }
+.result-panel { display:grid; grid-template-rows:auto minmax(0,1fr) }
+.filters,.detail { padding:.85rem; display:grid; gap:.65rem }
+.filter-row { display:grid; grid-template-columns:1fr 1fr; gap:.5rem }
+.filter-toggles { display:flex; align-items:center; justify-content:space-between; gap:.5rem; flex-wrap:wrap }
+.filter-toggles select { width:auto }
+.list { display:grid; grid-auto-rows:max-content; gap:.35rem; padding:.25rem .8rem .8rem; overflow:auto }
+.result { text-align:left; display:grid; grid-template-columns: minmax(0,1fr) auto; align-items:center; gap:.5rem; width:100% }
+.result span { white-space:normal; overflow-wrap:anywhere }
+.result small { display:block }
+.result[aria-pressed=true] small { color:#273e37 }
+.detail { align-content:start; overflow:auto; height:100% }
+.detail h2 { font-size:clamp(1.15rem,1.8vw,1.55rem) }
+dl { display:grid; grid-template-columns:minmax(5.5rem,auto) minmax(0,1fr); margin:0; gap:.35rem .7rem }
+dt { color:var(--sub); font-size:.82rem }
+dd { margin:0; overflow-wrap:anywhere; font-size:.86rem }
+ul { padding-left:1.2rem; margin:.25rem 0 }
+li { margin:.3rem 0 }
+.detail details { border-top:1px solid var(--line) }
+.actions { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem }
+.meta { border-top:1px solid var(--line); padding-top:.7rem; display:grid; gap:.5rem }
+summary { display:flex; align-items:center; font-weight:650; width:max-content; max-width:100% }
+.import { position:relative }
+.import > div { position:absolute; right:0; z-index:2; width:min(340px,90vw); padding:.75rem; background:#20343d; border:1px solid var(--line); border-radius:10px; display:grid; gap:.6rem }
+footer { justify-content:space-between; font-size:.83rem; color:var(--sub) }
+footer span { flex:1 }
+[hidden] { display:none !important }
+@media (min-width:1250px) { .filters,.detail { padding:1.1rem } .result { min-height:54px } }
+@media (max-width:680px) { .shell { height:auto; min-height:100dvh } main { grid-template-columns:1fr } .list { max-height:36vh } .detail { height:auto } .import > div { left:0; right:auto } }
+</style>
+</head>
+<body>
+<div class="shell">
+<header>
+  <div><div class="mark">SEQTIK STUDIO</div><h1>Selector de instrumentos y sonidos</h1></div>
+  <span class="badge">Vista previa documental</span>
+</header>
+<section class="context" aria-label="Destino de la selección">
+  <label>Proyecto<select id="project"></select></label>
+  <label>Pista<select id="track"></select></label>
+  <small id="revision"></small>
+  <details class="import"><summary>Catálogo local</summary><div>
+    <label>Archivo JSON<input id="catalog-file" type="file" accept=".json,application/json"></label>
+    <label>SHA-256 de confianza<input id="catalog-pin" spellcheck="false" maxlength="64"></label>
+    <button id="load-catalog">Verificar y cargar</button>
+  </div></details>
+</section>
+<main>
+<section class="panel result-panel" aria-label="Catálogo">
+  <div class="filters">
+    <label>Buscar<input id="query" type="search" placeholder="Instrumento, sonido o etiqueta" maxlength="100"></label>
+    <div class="filter-row">
+      <label>Instrumento<select id="firmware"><option value="">Todos</option></select></label>
+      <label>Familia<select id="family"><option value="">Todas</option></select></label>
+    </div>
+    <div class="filter-toggles">
+      <button id="favorites" aria-pressed="false">☆ Favoritos</button>
+      <select id="sort" aria-label="Orden de resultados"><option value="">Orden de origen</option><option value="name">Nombre A–Z</option></select>
+      <small id="count" aria-live="polite"></small>
+    </div>
+  </div>
+  <div class="list" id="results"></div>
+</section>
+<section class="panel" aria-label="Ficha y metadatos">
+<div class="detail">
+  <h2 id="title">Ficha de selección</h2>
+  <p id="subtitle" class="muted">Selecciona un resultado para ver la versión, la evidencia y sus derechos.</p>
+  <dl id="identity" hidden></dl>
+  <details id="evidence" hidden open><summary>Evidencia y derechos</summary><ul id="claims"></ul></details>
+  <section class="meta" id="meta" hidden>
+    <h3>Metadatos de sonido</h3>
+    <label>Etiquetas separadas por coma<input id="tags" maxlength="395"></label>
+    <div class="actions">
+      <button id="favorite" aria-pressed="false">☆ Favorito</button>
+      <button id="save" class="primary">Guardar metadatos</button>
+      <button id="reference">Añadir referencia de pista</button>
+    </div>
+    <small id="refs"></small>
+  </section>
+</div>
+</section>
+</main>
+<footer>
+  <span id="status" role="status">Verificando catálogo…</span>
+  <button id="restore" disabled>Restaurar revisión anterior</button>
+</footer>
+</div>
+<script>
+"use strict"; {
+const catalogInput = "{\n  \"schema\": \"sqst.catalog-projection/v1\",\n  \"scope\": \"DOCUMENTARY_ONLY\",\n  \"revision\": 1,\n  \"sources\": [\n    {\n      \"id\": \"knowledge\",\n      \"revision\": \"f432f2bd7682add037942f3df5c9d7558334daa8\",\n      \"sha256\": \"0609f851da6ef886aa2b3503ee08d019865faee2ef25a3809cbc7654abfe95a9\"\n    },\n    {\n      \"id\": \"knowledge-contract\",\n      \"revision\": \"546d62636617ca40149a8f4b8712712b0778e850\",\n      \"sha256\": \"c01163708b0caaa39ca9717cc3ed3ea215705663ecb41e648971de3e1676a9bf\"\n    },\n    {\n      \"id\": \"emulator-lab\",\n      \"revision\": \"ec7ea14f3c18e4c8ec4b75cd1da2f06454b3bbee\",\n      \"sha256\": \"8f729221f42339732be127b4b271fe656cc6c7ce17793fab5aee5df456f13838\"\n    },\n    {\n      \"id\": \"f03-64\",\n      \"revision\": \"7693f46a8a9d93b9a24e25ad1b893c478660c983\",\n      \"sha256\": \"9a513212b5ef608a0ea46fd5ad311f903055aa5a29f1eac33a99bc1e8c90c8e7\"\n    },\n    {\n      \"id\": \"f03-66\",\n      \"revision\": \"bacbf3814ec29d29a88e6cbe94ed96fc069bb406\",\n      \"sha256\": \"aa543cabf981f4587d3618a5871c1e36ee0ce68f5bafcef5a838fee78b0cc7ab\"\n    },\n    {\n      \"id\": \"track-studio\",\n      \"revision\": \"b65a6e702845014ca455ca89df6a1b015e0be561\",\n      \"sha256\": \"de24908362d1f5c14180dd4963ff626e3e6b6de388c114cf1af653cba2415521\"\n    },\n    {\n      \"id\": \"chords\",\n      \"revision\": \"207cafc5d40f6f6a1acd7fa87fa4649610aaa148\",\n      \"sha256\": \"16bec1a0f7e51425505995df2a05e083581626371145333635d09a3963405b00\"\n    },\n    {\n      \"id\": \"storage\",\n      \"revision\": \"1d9084e5faa34d4d0a4d25d2ca6ae6a0c69ffca2\",\n      \"sha256\": \"faafd26e4333bd4059bb6672f0ab9c8b661bf4e9c0ebacefb0ec1898941103b0\"\n    },\n    {\n      \"id\": \"transfer\",\n      \"revision\": \"205dd3b3bdaf16496254d78339c87264d747cd9c\",\n      \"sha256\": \"f5545acbee57b1e599f383fe5a51ad1bbb73a220a191ac482c007a55b0815c59\"\n    },\n    {\n      \"id\": \"core\",\n      \"revision\": \"a8f8f67092aefa6eba46ce3488ef19b515074471\",\n      \"sha256\": \"b8a941777d5171fc837ef65fdc5f7e9d5ac0bf9ed0f18561902c593f4ef22a64\"\n    },\n    {\n      \"id\": \"runtime\",\n      \"revision\": \"b56de23c445e8ea62d856882b1abe1ed15654f84\",\n      \"sha256\": \"49a927993459910294069ecd7fe39544bcb430414afb318f24edafb8db3bebe7\"\n    },\n    {\n      \"id\": \"score\",\n      \"revision\": \"b56de23c445e8ea62d856882b1abe1ed15654f84\",\n      \"sha256\": \"7e9ac63c0fb887bb969add0d6d28660a889b84aac8f2be91d0ccd3b9938ef5b8\"\n    },\n    {\n      \"id\": \"store\",\n      \"revision\": \"b56de23c445e8ea62d856882b1abe1ed15654f84\",\n      \"sha256\": \"90ef14ae5a4ff1726a75e1770797e7d07f0caa5571128ca94e916577a0d22501\"\n    },\n    {\n      \"id\": \"fixture-2\",\n      \"revision\": \"b56de23c445e8ea62d856882b1abe1ed15654f84\",\n      \"sha256\": \"7d3da2f1ef5bc5c476ec25553750ad37261600a39d01dd4c2c0775ee106317c1\"\n    },\n    {\n      \"id\": \"fixture-4\",\n      \"revision\": \"b56de23c445e8ea62d856882b1abe1ed15654f84\",\n      \"sha256\": \"8fc5f008eab39942186e004398b0579d4d17f0705cd10c69916640100fa0af22\"\n    }\n  ],\n  \"records\": [\n    {\n      \"id\": \"felucca\",\n      \"namespace\": \"hugelton\",\n      \"upstreamId\": \"felucca\",\n      \"name\": \"Felucca\",\n      \"version\": \"1.8.4\",\n      \"imageKind\": \"FWSC\",\n      \"imageSha256\": \"fdc33af18a8af69a5c4a490afe94e116a5b486608ebb0a17ecb6e539ee3c4ebe\",\n      \"rights\": {\n        \"code\": {\n          \"state\": \"DOCUMENTED\",\n          \"license\": \"GPL-3.0-only\"\n        },\n        \"firmware\": {\n          \"state\": \"REVIEW_REQUIRED\",\n          \"license\": null\n        },\n        \"banks\": {\n          \"state\": \"REVIEW_REQUIRED\",\n          \"license\": null\n        },\n        \"patch\": {\n          \"state\": \"REVIEW_REQUIRED\",\n          \"license\": null\n        }\n      },\n      \"evidence\": [\n        {\n          \"source\": \"knowledge\",\n          \"scope\": \"SOURCE\",\n          \"feature\": \"identity\",\n          \"detail\": \"Fila hub:felucca de la publicación de Knowledge.\"\n        },\n        {\n          \"source\": \"emulator-lab\",\n          \"scope\": \"SOURCE\",\n          \"feature\": \"identity\",\n          \"detail\": \"Dos perfiles FULL_SYSTEM comparten la huella FWSC.\"\n        },\n        {\n          \"source\": \"f03-66\",\n          \"scope\": \"SOURCE\",\n          \"feature\": \"polyphony\",\n          \"detail\": \"Cuatro partes y ocho voces compartidas según fuente.\"\n        },\n        {\n          \"source\": \"transfer\",\n          \"scope\": \"SOURCE\",\n          \"feature\": \"transfer\",\n          \"detail\": \"Perfil virtual histórico. La portabilidad depende del perfil y de las pérdidas del destino.\"\n        }\n      ],\n      \"capabilities\": {\n        \"PRESET\": \"UNVERIFIED\",\n        \"SNAPSHOT\": \"UNVERIFIED\",\n        \"FRAME_OFFSET\": \"UNVERIFIED\",\n        \"STEM\": \"UNVERIFIED\"\n      },\n      \"format\": null,\n      \"effectiveRate\": null,\n      \"transferProfile\": \"felucca\",\n      \"sounds\": [\n        {\n          \"id\": \"drum\",\n          \"label\": \"DRUM\",\n          \"family\": \"drum\",\n          \"state\": \"SOURCE_ONLY\",\n          \"presetId\": null,\n          \"parameters\": [],\n          \"patchRef\": null,\n          \"snapshotRef\": null,\n          \"evidence\": [\n            {\n              \"source\": \"f03-64\",\n              \"scope\": \"SOURCE\",\n              \"feature\": \"family\",\n              \"detail\": \"Candidato citado en #64. Preset y audio específicos sin acreditar.\"\n            }\n          ]\n        },\n        {\n          \"id\": \"tine-ep\",\n          \"label\": \"FM6 TINE EP\",\n          \"family\": \"keys\",\n          \"state\": \"SOURCE_ONLY\",\n          \"presetId\": null,\n          \"parameters\": [],\n          \"patchRef\": null,\n          \"snapshotRef\": null,\n          \"evidence\": [\n            {\n              \"source\": \"f03-64\",\n              \"scope\": \"SOURCE\",\n              \"feature\": \"family\",\n              \"detail\": \"Candidato citado en #64. Preset y audio específicos sin acreditar.\"\n            }\n          ]\n        },\n        {\n          \"id\": \"brass\",\n          \"label\": \"FM6 BRASS\",\n          \"family\": \"lead\",\n          \"state\": \"SOURCE_ONLY\",\n          \"presetId\": null,\n          \"parameters\": [],\n          \"patchRef\": null,\n          \"snapshotRef\": null,\n          \"evidence\": [\n            {\n              \"source\": \"f03-64\",\n              \"scope\": \"SOURCE\",\n              \"feature\": \"family\",\n              \"detail\": \"Candidato citado en #64. Preset y audio específicos sin acreditar.\"\n            }\n          ]\n        },\n        {\n          \"id\": \"fm-bass\",\n          \"label\": \"FM6 FM BASS\",\n          \"family\": \"bass\",\n          \"state\": \"SOURCE_ONLY\",\n          \"presetId\": null,\n          \"parameters\": [],\n          \"patchRef\": null,\n          \"snapshotRef\": null,\n          \"evidence\": [\n            {\n              \"source\": \"f03-64\",\n              \"scope\": \"SOURCE\",\n              \"feature\": \"family\",\n              \"detail\": \"Candidato citado en #64. Preset y audio específicos sin acreditar.\"\n            }\n          ]\n        },\n        {\n          \"id\": \"organ\",\n          \"label\": \"FM6 ORGAN\",\n          \"family\": \"keys\",\n          \"state\": \"SOURCE_ONLY\",\n          \"presetId\": null,\n          \"parameters\": [],\n          \"patchRef\": null,\n          \"snapshotRef\": null,\n          \"evidence\": [\n            {\n              \"source\": \"f03-64\",\n              \"scope\": \"SOURCE\",\n              \"feature\": \"family\",\n              \"detail\": \"Candidato citado en #64. Preset y audio específicos sin acreditar.\"\n            }\n          ]\n        },\n        {\n          \"id\": \"pad\",\n          \"label\": \"FM6 PAD\",\n          \"family\": \"pad\",\n          \"state\": \"SOURCE_ONLY\",\n          \"presetId\": null,\n          \"parameters\": [],\n          \"patchRef\": null,\n          \"snapshotRef\": null,\n          \"evidence\": [\n            {\n              \"source\": \"f03-64\",\n              \"scope\": \"SOURCE\",\n              \"feature\": \"family\",\n              \"detail\": \"Candidato citado en #64. Preset y audio específicos sin acreditar.\"\n            }\n          ]\n        },\n        {\n          \"id\": \"pluck\",\n          \"label\": \"FM6 PLUCK\",\n          \"family\": \"pluck\",\n          \"state\": \"SOURCE_ONLY\",\n          \"presetId\": null,\n          \"parameters\": [],\n          \"patchRef\": null,\n          \"snapshotRef\": null,\n          \"evidence\": [\n            {\n              \"source\": \"f03-64\",\n              \"scope\": \"SOURCE\",\n              \"feature\": \"family\",\n              \"detail\": \"Candidato citado en #64. Preset y audio específicos sin acreditar.\"\n            }\n          ]\n        },\n        {\n          \"id\": \"drone-string\",\n          \"label\": \"PHYS DRONE STRING\",\n          \"family\": \"strings\",\n          \"state\": \"SOURCE_ONLY\",\n          \"presetId\": null,\n          \"parameters\": [],\n          \"patchRef\": null,\n          \"snapshotRef\": null,\n          \"evidence\": [\n            {\n              \"source\": \"f03-64\",\n              \"scope\": \"SOURCE\",\n              \"feature\": \"family\",\n              \"detail\": \"Candidato citado en #64. Preset y audio específicos sin acreditar.\"\n            }\n          ]\n        }\n      ]\n    },\n    {\n      \"id\": \"melodee\",\n      \"namespace\": \"keremimo\",\n      \"upstreamId\": \"melodee\",\n      \"name\": \"Melodee\",\n      \"version\": \"1.6.1\",\n      \"imageKind\": \"UNKNOWN\",\n      \"imageSha256\": null,\n      \"rights\": {\n        \"code\": {\n          \"state\": \"DOCUMENTED\",\n          \"license\": \"GPL-3.0-only\"\n        },\n        \"firmware\": {\n          \"state\": \"REVIEW_REQUIRED\",\n          \"license\": null\n        },\n        \"banks\": {\n          \"state\": \"RESTRICTED\",\n          \"license\": \"CZ-1 y Sequential Prophet: licencia sin verificar\"\n        },\n        \"patch\": {\n          \"state\": \"REVIEW_REQUIRED\",\n          \"license\": null\n        }\n      },\n      \"evidence\": [\n        {\n          \"source\": \"knowledge\",\n          \"scope\": \"SOURCE\",\n          \"feature\": \"identity\",\n          \"detail\": \"Fila hub:melodee de la publicación de Knowledge.\"\n        },\n        {\n          \"source\": \"f03-64\",\n          \"scope\": \"SOURCE\",\n          \"feature\": \"tracks\",\n          \"detail\": \"Cuatro pistas sonoras y cuatro MIDI-only según la documentación.\"\n        },\n        {\n          \"source\": \"transfer\",\n          \"scope\": \"SOURCE\",\n          \"feature\": \"transfer\",\n          \"detail\": \"Perfil virtual histórico. La portabilidad depende del perfil y de las pérdidas del destino.\"\n        }\n      ],\n      \"capabilities\": {\n        \"PRESET\": \"UNVERIFIED\",\n        \"SNAPSHOT\": \"UNVERIFIED\",\n        \"FRAME_OFFSET\": \"UNVERIFIED\",\n        \"STEM\": \"UNVERIFIED\"\n      },\n      \"format\": null,\n      \"effectiveRate\": null,\n      \"transferProfile\": \"melodee\",\n      \"sounds\": [\n        {\n          \"id\": \"flute\",\n          \"label\": \"FLUTE\",\n          \"family\": \"wind\",\n          \"state\": \"SOURCE_ONLY\",\n          \"presetId\": null,\n          \"parameters\": [],\n          \"patchRef\": null,\n          \"snapshotRef\": null,\n          \"evidence\": [\n            {\n              \"source\": \"f03-64\",\n              \"scope\": \"SOURCE\",\n              \"feature\": \"family\",\n              \"detail\": \"Candidato citado en #64. Preset y audio específicos sin acreditar.\"\n            }\n          ]\n        },\n        {\n          \"id\": \"strings\",\n          \"label\": \"STRINGS\",\n          \"family\": \"strings\",\n          \"state\": \"SOURCE_ONLY\",\n          \"presetId\": null,\n          \"parameters\": [],\n          \"patchRef\": null,\n          \"snapshotRef\": null,\n          \"evidence\": [\n            {\n              \"source\": \"f03-64\",\n              \"scope\": \"SOURCE\",\n              \"feature\": \"family\",\n              \"detail\": \"Candidato citado en #64. Preset y audio específicos sin acreditar.\"\n            }\n          ]\n        }\n      ]\n    },\n    {\n      \"id\": \"jiant\",\n      \"namespace\": \"juanjiant-bit\",\n      \"upstreamId\": \"jiant\",\n      \"name\": \"JIANT FM\",\n      \"version\": \"V10.8.99\",\n      \"imageKind\": \"UNKNOWN\",\n      \"imageSha256\": null,\n      \"rights\": {\n        \"code\": {\n          \"state\": \"DOCUMENTED\",\n          \"license\": \"GPL-3.0-only\"\n        },\n        \"firmware\": {\n          \"state\": \"REVIEW_REQUIRED\",\n          \"license\": null\n        },\n        \"banks\": {\n          \"state\": \"REVIEW_REQUIRED\",\n          \"license\": null\n        },\n        \"patch\": {\n          \"state\": \"REVIEW_REQUIRED\",\n          \"license\": null\n        }\n      },\n      \"evidence\": [\n        {\n          \"source\": \"knowledge\",\n          \"scope\": \"SOURCE\",\n          \"feature\": \"identity\",\n          \"detail\": \"Fila hub:jiant de la publicación de Knowledge.\"\n        },\n        {\n          \"source\": \"f03-64\",\n          \"scope\": \"SOURCE\",\n          \"feature\": \"identity\",\n          \"detail\": \"Candidatos de fuente sin binario identificado para esta release.\"\n        }\n      ],\n      \"capabilities\": {\n        \"PRESET\": \"UNVERIFIED\",\n        \"SNAPSHOT\": \"UNVERIFIED\",\n        \"FRAME_OFFSET\": \"UNVERIFIED\",\n        \"STEM\": \"UNVERIFIED\"\n      },\n      \"format\": null,\n      \"effectiveRate\": null,\n      \"transferProfile\": null,\n      \"sounds\": []\n    },\n    {\n      \"id\": \"jiant-source\",\n      \"namespace\": \"juanjiant-bit\",\n      \"upstreamId\": \"jiant\",\n      \"name\": \"JIANT · fuente\",\n      \"version\": null,\n      \"imageKind\": \"UNKNOWN\",\n      \"imageSha256\": null,\n      \"rights\": {\n        \"code\": {\n          \"state\": \"DOCUMENTED\",\n          \"license\": \"GPL-3.0-only\"\n        },\n        \"firmware\": {\n          \"state\": \"REVIEW_REQUIRED\",\n          \"license\": null\n        },\n        \"banks\": {\n          \"state\": \"REVIEW_REQUIRED\",\n          \"license\": null\n        },\n        \"patch\": {\n          \"state\": \"REVIEW_REQUIRED\",\n          \"license\": null\n        }\n      },\n      \"evidence\": [\n        {\n          \"source\": \"f03-64\",\n          \"scope\": \"SOURCE\",\n          \"feature\": \"identity\",\n          \"detail\": \"Release binaria de estos candidatos sin identificar.\"\n        }\n      ],\n      \"capabilities\": {\n        \"PRESET\": \"UNVERIFIED\",\n        \"SNAPSHOT\": \"UNVERIFIED\",\n        \"FRAME_OFFSET\": \"UNVERIFIED\",\n        \"STEM\": \"UNVERIFIED\"\n      },\n      \"format\": null,\n      \"effectiveRate\": null,\n      \"transferProfile\": null,\n      \"sounds\": [\n        {\n          \"id\": \"cello\",\n          \"label\": \"CELLO\",\n          \"family\": \"strings\",\n          \"state\": \"SOURCE_ONLY\",\n          \"presetId\": null,\n          \"parameters\": [],\n          \"patchRef\": null,\n          \"snapshotRef\": null,\n          \"evidence\": [\n            {\n              \"source\": \"f03-64\",\n              \"scope\": \"SOURCE\",\n              \"feature\": \"family\",\n              \"detail\": \"Candidato citado en #64. Preset y audio específicos sin acreditar.\"\n            }\n          ]\n        },\n        {\n          \"id\": \"fm-strings\",\n          \"label\": \"FM STRINGS\",\n          \"family\": \"strings\",\n          \"state\": \"SOURCE_ONLY\",\n          \"presetId\": null,\n          \"parameters\": [],\n          \"patchRef\": null,\n          \"snapshotRef\": null,\n          \"evidence\": [\n            {\n              \"source\": \"f03-64\",\n              \"scope\": \"SOURCE\",\n              \"feature\": \"family\",\n              \"detail\": \"Candidato citado en #64. Preset y audio específicos sin acreditar.\"\n            }\n          ]\n        }\n      ]\n    },\n    {\n      \"id\": \"frodhes\",\n      \"namespace\": \"leonardomirabal\",\n      \"upstreamId\": \"frodhes\",\n      \"name\": \"Frodhes\",\n      \"version\": \"0.9.17\",\n      \"imageKind\": \"UNKNOWN\",\n      \"imageSha256\": null,\n      \"rights\": {\n        \"code\": {\n          \"state\": \"DOCUMENTED\",\n          \"license\": \"GPL-3.0-only\"\n        },\n        \"firmware\": {\n          \"state\": \"REVIEW_REQUIRED\",\n          \"license\": null\n        },\n        \"banks\": {\n          \"state\": \"REVIEW_REQUIRED\",\n          \"license\": null\n        },\n        \"patch\": {\n          \"state\": \"REVIEW_REQUIRED\",\n          \"license\": null\n        }\n      },\n      \"evidence\": [\n        {\n          \"source\": \"knowledge\",\n          \"scope\": \"SOURCE\",\n          \"feature\": \"identity\",\n          \"detail\": \"Fila hub:frodhes de la publicación de Knowledge.\"\n        },\n        {\n          \"source\": \"f03-64\",\n          \"scope\": \"SOURCE\",\n          \"feature\": \"identity\",\n          \"detail\": \"Modelado citado documentalmente; preset exacto sin identificar.\"\n        }\n      ],\n      \"capabilities\": {\n        \"PRESET\": \"UNVERIFIED\",\n        \"SNAPSHOT\": \"UNVERIFIED\",\n        \"FRAME_OFFSET\": \"UNVERIFIED\",\n        \"STEM\": \"UNVERIFIED\"\n      },\n      \"format\": null,\n      \"effectiveRate\": null,\n      \"transferProfile\": null,\n      \"sounds\": []\n    },\n    {\n      \"id\": \"skiff\",\n      \"namespace\": \"illuminus5\",\n      \"upstreamId\": \"skiff\",\n      \"name\": \"Skiff\",\n      \"version\": \"2.7.2\",\n      \"imageKind\": \"UNKNOWN\",\n      \"imageSha256\": null,\n      \"rights\": {\n        \"code\": {\n          \"state\": \"REVIEW_REQUIRED\",\n          \"license\": null\n        },\n        \"firmware\": {\n          \"state\": \"REVIEW_REQUIRED\",\n          \"license\": null\n        },\n        \"banks\": {\n          \"state\": \"REVIEW_REQUIRED\",\n          \"license\": null\n        },\n        \"patch\": {\n          \"state\": \"REVIEW_REQUIRED\",\n          \"license\": null\n        }\n      },\n      \"evidence\": [\n        {\n          \"source\": \"knowledge\",\n          \"scope\": \"SOURCE\",\n          \"feature\": \"identity\",\n          \"detail\": \"Fila hub:skiff de la publicación de Knowledge.\"\n        },\n        {\n          \"source\": \"transfer\",\n          \"scope\": \"SOURCE\",\n          \"feature\": \"transfer\",\n          \"detail\": \"Perfil virtual histórico. La portabilidad depende del perfil y de las pérdidas del destino.\"\n        }\n      ],\n      \"capabilities\": {\n        \"PRESET\": \"UNVERIFIED\",\n        \"SNAPSHOT\": \"UNVERIFIED\",\n        \"FRAME_OFFSET\": \"UNVERIFIED\",\n        \"STEM\": \"UNVERIFIED\"\n      },\n      \"format\": null,\n      \"effectiveRate\": null,\n      \"transferProfile\": \"skiff\",\n      \"sounds\": []\n    },\n    {\n      \"id\": \"sloop\",\n      \"namespace\": \"isod89\",\n      \"upstreamId\": \"sloop-fm1\",\n      \"name\": \"SLOOP\",\n      \"version\": \"2.8.5\",\n      \"imageKind\": \"UNKNOWN\",\n      \"imageSha256\": null,\n      \"rights\": {\n        \"code\": {\n          \"state\": \"REVIEW_REQUIRED\",\n          \"license\": null\n        },\n        \"firmware\": {\n          \"state\": \"REVIEW_REQUIRED\",\n          \"license\": null\n        },\n        \"banks\": {\n          \"state\": \"REVIEW_REQUIRED\",\n          \"license\": null\n        },\n        \"patch\": {\n          \"state\": \"REVIEW_REQUIRED\",\n          \"license\": null\n        }\n      },\n      \"evidence\": [\n        {\n          \"source\": \"knowledge\",\n          \"scope\": \"SOURCE\",\n          \"feature\": \"identity\",\n          \"detail\": \"Fila hub:sloop de la publicación de Knowledge.\"\n        },\n        {\n          \"source\": \"transfer\",\n          \"scope\": \"SOURCE\",\n          \"feature\": \"transfer\",\n          \"detail\": \"Perfil virtual histórico. La portabilidad depende del perfil y de las pérdidas del destino.\"\n        }\n      ],\n      \"capabilities\": {\n        \"PRESET\": \"UNVERIFIED\",\n        \"SNAPSHOT\": \"UNVERIFIED\",\n        \"FRAME_OFFSET\": \"UNVERIFIED\",\n        \"STEM\": \"UNVERIFIED\"\n      },\n      \"format\": null,\n      \"effectiveRate\": null,\n      \"transferProfile\": \"sloop\",\n      \"sounds\": []\n    },\n    {\n      \"id\": \"x0x\",\n      \"namespace\": \"charlesvestal\",\n      \"upstreamId\": \"fm1-x0x\",\n      \"name\": \"X0X\",\n      \"version\": \"1.3.1\",\n      \"imageKind\": \"UNKNOWN\",\n      \"imageSha256\": null,\n      \"rights\": {\n        \"code\": {\n          \"state\": \"REVIEW_REQUIRED\",\n          \"license\": null\n        },\n        \"firmware\": {\n          \"state\": \"REVIEW_REQUIRED\",\n          \"license\": null\n        },\n        \"banks\": {\n          \"state\": \"REVIEW_REQUIRED\",\n          \"license\": null\n        },\n        \"patch\": {\n          \"state\": \"REVIEW_REQUIRED\",\n          \"license\": null\n        }\n      },\n      \"evidence\": [\n        {\n          \"source\": \"knowledge\",\n          \"scope\": \"SOURCE\",\n          \"feature\": \"identity\",\n          \"detail\": \"Fila hub:x0x de la publicación de Knowledge.\"\n        },\n        {\n          \"source\": \"transfer\",\n          \"scope\": \"SOURCE\",\n          \"feature\": \"transfer\",\n          \"detail\": \"Perfil virtual histórico. La portabilidad depende del perfil y de las pérdidas del destino.\"\n        }\n      ],\n      \"capabilities\": {\n        \"PRESET\": \"UNVERIFIED\",\n        \"SNAPSHOT\": \"UNVERIFIED\",\n        \"FRAME_OFFSET\": \"UNVERIFIED\",\n        \"STEM\": \"UNVERIFIED\"\n      },\n      \"format\": null,\n      \"effectiveRate\": null,\n      \"transferProfile\": \"x0x\",\n      \"sounds\": []\n    },\n    {\n      \"id\": \"tether\",\n      \"namespace\": \"utopick\",\n      \"upstreamId\": \"fm1-pocket\",\n      \"name\": \"Tether\",\n      \"version\": \"1.0\",\n      \"imageKind\": \"UNKNOWN\",\n      \"imageSha256\": null,\n      \"rights\": {\n        \"code\": {\n          \"state\": \"REVIEW_REQUIRED\",\n          \"license\": null\n        },\n        \"firmware\": {\n          \"state\": \"REVIEW_REQUIRED\",\n          \"license\": null\n        },\n        \"banks\": {\n          \"state\": \"REVIEW_REQUIRED\",\n          \"license\": null\n        },\n        \"patch\": {\n          \"state\": \"REVIEW_REQUIRED\",\n          \"license\": null\n        }\n      },\n      \"evidence\": [\n        {\n          \"source\": \"knowledge\",\n          \"scope\": \"SOURCE\",\n          \"feature\": \"identity\",\n          \"detail\": \"Fila hub:tether de la publicación de Knowledge.\"\n        }\n      ],\n      \"capabilities\": {\n        \"PRESET\": \"UNVERIFIED\",\n        \"SNAPSHOT\": \"UNVERIFIED\",\n        \"FRAME_OFFSET\": \"UNVERIFIED\",\n        \"STEM\": \"UNVERIFIED\"\n      },\n      \"format\": null,\n      \"effectiveRate\": null,\n      \"transferProfile\": null,\n      \"sounds\": []\n    },\n    {\n      \"id\": \"felucca-wasm\",\n      \"namespace\": \"hugelton\",\n      \"upstreamId\": \"felucca\",\n      \"name\": \"Felucca · HOST_WASM\",\n      \"version\": null,\n      \"imageKind\": \"APP_WASM\",\n      \"imageSha256\": \"b6918fca8fa30bb70bb2038f6aeed3f586f74e169f0a8b49c4dd0467a8d2a5c2\",\n      \"rights\": {\n        \"code\": {\n          \"state\": \"REVIEW_REQUIRED\",\n          \"license\": null\n        },\n        \"firmware\": {\n          \"state\": \"REVIEW_REQUIRED\",\n          \"license\": null\n        },\n        \"banks\": {\n          \"state\": \"REVIEW_REQUIRED\",\n          \"license\": null\n        },\n        \"patch\": {\n          \"state\": \"REVIEW_REQUIRED\",\n          \"license\": null\n        }\n      },\n      \"evidence\": [\n        {\n          \"source\": \"emulator-lab\",\n          \"scope\": \"SOURCE\",\n          \"feature\": \"identity\",\n          \"detail\": \"Perfil felucca-wasm, modo HOST_WASM. La huella corresponde al sujeto y no al motor.\"\n        }\n      ],\n      \"capabilities\": {\n        \"PRESET\": \"UNVERIFIED\",\n        \"SNAPSHOT\": \"UNVERIFIED\",\n        \"FRAME_OFFSET\": \"UNVERIFIED\",\n        \"STEM\": \"UNVERIFIED\"\n      },\n      \"format\": null,\n      \"effectiveRate\": null,\n      \"transferProfile\": null,\n      \"sounds\": []\n    },\n    {\n      \"id\": \"sloop-wasm\",\n      \"namespace\": \"isod89\",\n      \"upstreamId\": \"sloop-fm1\",\n      \"name\": \"SLOOP · HOST_WASM\",\n      \"version\": null,\n      \"imageKind\": \"APP_WASM\",\n      \"imageSha256\": \"51e59fe254602733d2fce4b78a3464351997026db0a4004a27bcbde7e2f7373f\",\n      \"rights\": {\n        \"code\": {\n          \"state\": \"REVIEW_REQUIRED\",\n          \"license\": null\n        },\n        \"firmware\": {\n          \"state\": \"REVIEW_REQUIRED\",\n          \"license\": null\n        },\n        \"banks\": {\n          \"state\": \"REVIEW_REQUIRED\",\n          \"license\": null\n        },\n        \"patch\": {\n          \"state\": \"REVIEW_REQUIRED\",\n          \"license\": null\n        }\n      },\n      \"evidence\": [\n        {\n          \"source\": \"emulator-lab\",\n          \"scope\": \"SOURCE\",\n          \"feature\": \"identity\",\n          \"detail\": \"Perfil sloop-wasm, modo HOST_WASM. La huella corresponde al sujeto y no al motor.\"\n        }\n      ],\n      \"capabilities\": {\n        \"PRESET\": \"UNVERIFIED\",\n        \"SNAPSHOT\": \"UNVERIFIED\",\n        \"FRAME_OFFSET\": \"UNVERIFIED\",\n        \"STEM\": \"UNVERIFIED\"\n      },\n      \"format\": null,\n      \"effectiveRate\": null,\n      \"transferProfile\": null,\n      \"sounds\": []\n    },\n    {\n      \"id\": \"workbench-v14\",\n      \"namespace\": \"emulator-lab\",\n      \"upstreamId\": \"workbench\",\n      \"name\": \"Workbench · HOST_WASM\",\n      \"version\": \"V14\",\n      \"imageKind\": \"APP_WASM\",\n      \"imageSha256\": \"a62ea3c162750815e8b18b5760ba24c4b5e12fdcd690ce69c038c3c76f3c9b80\",\n      \"rights\": {\n        \"code\": {\n          \"state\": \"REVIEW_REQUIRED\",\n          \"license\": null\n        },\n        \"firmware\": {\n          \"state\": \"REVIEW_REQUIRED\",\n          \"license\": null\n        },\n        \"banks\": {\n          \"state\": \"REVIEW_REQUIRED\",\n          \"license\": null\n        },\n        \"patch\": {\n          \"state\": \"REVIEW_REQUIRED\",\n          \"license\": null\n        }\n      },\n      \"evidence\": [\n        {\n          \"source\": \"emulator-lab\",\n          \"scope\": \"SOURCE\",\n          \"feature\": \"identity\",\n          \"detail\": \"Perfil workbench-v14, modo HOST_WASM. La huella corresponde al sujeto y no al motor.\"\n        }\n      ],\n      \"capabilities\": {\n        \"PRESET\": \"UNVERIFIED\",\n        \"SNAPSHOT\": \"UNVERIFIED\",\n        \"FRAME_OFFSET\": \"UNVERIFIED\",\n        \"STEM\": \"UNVERIFIED\"\n      },\n      \"format\": null,\n      \"effectiveRate\": null,\n      \"transferProfile\": null,\n      \"sounds\": []\n    },\n    {\n      \"id\": \"native-v15\",\n      \"namespace\": \"emulator-lab\",\n      \"upstreamId\": \"stock-v15\",\n      \"name\": \"Firmware v15 · FULL_SYSTEM\",\n      \"version\": \"v15\",\n      \"imageKind\": \"FWSC\",\n      \"imageSha256\": \"db1642b2b6fa5c2cccb11ffd13878068bb28601678d3644049f99dc40e7edb8a\",\n      \"rights\": {\n        \"code\": {\n          \"state\": \"REVIEW_REQUIRED\",\n          \"license\": null\n        },\n        \"firmware\": {\n          \"state\": \"REVIEW_REQUIRED\",\n          \"license\": null\n        },\n        \"banks\": {\n          \"state\": \"REVIEW_REQUIRED\",\n          \"license\": null\n        },\n        \"patch\": {\n          \"state\": \"REVIEW_REQUIRED\",\n          \"license\": null\n        }\n      },\n      \"evidence\": [\n        {\n          \"source\": \"emulator-lab\",\n          \"scope\": \"SOURCE\",\n          \"feature\": \"identity\",\n          \"detail\": \"Perfil native-v15, modo FULL_SYSTEM. La huella corresponde al sujeto y no al motor.\"\n        }\n      ],\n      \"capabilities\": {\n        \"PRESET\": \"UNVERIFIED\",\n        \"SNAPSHOT\": \"UNVERIFIED\",\n        \"FRAME_OFFSET\": \"UNVERIFIED\",\n        \"STEM\": \"UNVERIFIED\"\n      },\n      \"format\": null,\n      \"effectiveRate\": null,\n      \"transferProfile\": null,\n      \"sounds\": []\n    },\n    {\n      \"id\": \"native-tether-12\",\n      \"namespace\": \"utopick\",\n      \"upstreamId\": \"fm1-pocket\",\n      \"name\": \"Tether · FULL_SYSTEM\",\n      \"version\": \"1.2\",\n      \"imageKind\": \"FWSC\",\n      \"imageSha256\": \"3fbd019be5619e9498a149a38137df98323ea4e66143acdff24cde44e4d274f7\",\n      \"rights\": {\n        \"code\": {\n          \"state\": \"REVIEW_REQUIRED\",\n          \"license\": null\n        },\n        \"firmware\": {\n          \"state\": \"REVIEW_REQUIRED\",\n          \"license\": null\n        },\n        \"banks\": {\n          \"state\": \"REVIEW_REQUIRED\",\n          \"license\": null\n        },\n        \"patch\": {\n          \"state\": \"REVIEW_REQUIRED\",\n          \"license\": null\n        }\n      },\n      \"evidence\": [\n        {\n          \"source\": \"emulator-lab\",\n          \"scope\": \"SOURCE\",\n          \"feature\": \"identity\",\n          \"detail\": \"Perfil native-tether-12, modo FULL_SYSTEM. La huella corresponde al sujeto y no al motor.\"\n        }\n      ],\n      \"capabilities\": {\n        \"PRESET\": \"UNVERIFIED\",\n        \"SNAPSHOT\": \"UNVERIFIED\",\n        \"FRAME_OFFSET\": \"UNVERIFIED\",\n        \"STEM\": \"UNVERIFIED\"\n      },\n      \"format\": null,\n      \"effectiveRate\": null,\n      \"transferProfile\": null,\n      \"sounds\": []\n    },\n    {\n      \"id\": \"jiant-wasm\",\n      \"namespace\": \"juanjiant-bit\",\n      \"upstreamId\": \"jiant\",\n      \"name\": \"JIANT · TRANSFER WASM\",\n      \"version\": \"V10.9.61\",\n      \"imageKind\": \"APP_WASM\",\n      \"imageSha256\": null,\n      \"rights\": {\n        \"code\": {\n          \"state\": \"REVIEW_REQUIRED\",\n          \"license\": null\n        },\n        \"firmware\": {\n          \"state\": \"REVIEW_REQUIRED\",\n          \"license\": null\n        },\n        \"banks\": {\n          \"state\": \"REVIEW_REQUIRED\",\n          \"license\": null\n        },\n        \"patch\": {\n          \"state\": \"REVIEW_REQUIRED\",\n          \"license\": null\n        }\n      },\n      \"evidence\": [\n        {\n          \"source\": \"transfer\",\n          \"scope\": \"SOURCE\",\n          \"feature\": \"identity\",\n          \"detail\": \"Adaptador WASM específico; protocolo distinto de X0X virtual.\"\n        },\n        {\n          \"source\": \"transfer\",\n          \"scope\": \"SOURCE\",\n          \"feature\": \"transfer\",\n          \"detail\": \"Perfil virtual histórico. La portabilidad depende del perfil y de las pérdidas del destino.\"\n        }\n      ],\n      \"capabilities\": {\n        \"PRESET\": \"UNVERIFIED\",\n        \"SNAPSHOT\": \"UNVERIFIED\",\n        \"FRAME_OFFSET\": \"UNVERIFIED\",\n        \"STEM\": \"UNVERIFIED\"\n      },\n      \"format\": null,\n      \"effectiveRate\": null,\n      \"transferProfile\": \"jiant\",\n      \"sounds\": []\n    },\n    {\n      \"id\": \"sloopdx\",\n      \"namespace\": \"transfer\",\n      \"upstreamId\": \"sloopdx\",\n      \"name\": \"sloopDX · TRANSFER\",\n      \"version\": null,\n      \"imageKind\": \"UNKNOWN\",\n      \"imageSha256\": null,\n      \"rights\": {\n        \"code\": {\n          \"state\": \"REVIEW_REQUIRED\",\n          \"license\": null\n        },\n        \"firmware\": {\n          \"state\": \"REVIEW_REQUIRED\",\n          \"license\": null\n        },\n        \"banks\": {\n          \"state\": \"REVIEW_REQUIRED\",\n          \"license\": null\n        },\n        \"patch\": {\n          \"state\": \"REVIEW_REQUIRED\",\n          \"license\": null\n        }\n      },\n      \"evidence\": [\n        {\n          \"source\": \"transfer\",\n          \"scope\": \"SOURCE\",\n          \"feature\": \"identity\",\n          \"detail\": \"Perfil histórico sin release binaria acreditada aquí.\"\n        },\n        {\n          \"source\": \"transfer\",\n          \"scope\": \"SOURCE\",\n          \"feature\": \"transfer\",\n          \"detail\": \"Perfil virtual histórico. La portabilidad depende del perfil y de las pérdidas del destino.\"\n        }\n      ],\n      \"capabilities\": {\n        \"PRESET\": \"UNVERIFIED\",\n        \"SNAPSHOT\": \"UNVERIFIED\",\n        \"FRAME_OFFSET\": \"UNVERIFIED\",\n        \"STEM\": \"UNVERIFIED\"\n      },\n      \"format\": null,\n      \"effectiveRate\": null,\n      \"transferProfile\": \"dxsloop\",\n      \"sounds\": []\n    }\n  ]\n}\n";
+const defaultPin = "42e6a5675cfc86d0485dbede764f233f6ed0ecb3b441caaa579e82f48dada505";
+const projectInputs = [{"version":2,"ppqn":960,"id":"sqst-synthetic-2","revision":0,"metadata":{"origin":"synthetic","author":"CJ"},"tempos":[{"tick":"0","bpm":"120"},{"tick":"1920","bpm":"60"}],"meters":[{"tick":"0","beats":4,"unit":4},{"tick":"3840","beats":3,"unit":4}],"tracks":[{"id":"t1","name":"Percusión","channel":1,"route":"slot1","voice":{"instance":"v1","firmware":"fixture/1","sha256":"0000000000000000000000000000000000000000000000000000000000000000","preset":"test-only","snapshotSha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},"gain":[{"tick":"0","value":"1"},{"tick":"320/3","value":"1/2"}]},{"id":"t2","name":"Bajo","channel":2,"route":"slot2","voice":{"instance":"v2","firmware":"fixture/1","sha256":"0000000000000000000000000000000000000000000000000000000000000000","preset":"test-only","snapshotSha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},"gain":[{"tick":"0","value":"1"},{"tick":"320/3","value":"1/2"}]}],"patterns":[{"id":"p1","length":"1080","hits":[{"id":"a","form":"DRUM","start":"1/3","duration":"120","pitches":[36],"velocity":99,"stride":"0"},{"id":"b","form":"NOTE","start":"1/3","duration":"80","pitches":[70],"velocity":84,"stride":"0"}]},{"id":"p2","length":"1200","hits":[{"id":"a","form":"NOTE","start":"1/3","duration":"120","pitches":[37],"velocity":99,"stride":"0"},{"id":"b","form":"NOTE","start":"1/3","duration":"80","pitches":[70],"velocity":84,"stride":"0"}]}],"clips":[{"id":"c1","lane":"t1","pattern":"p1","tick":"0"},{"id":"c2","lane":"t2","pattern":"p2","tick":"0"},{"id":"again","lane":"t1","pattern":"p1","tick":"3840"}],"original":""},{"version":2,"ppqn":960,"id":"sqst-synthetic-4","revision":0,"metadata":{"origin":"synthetic","author":"CJ"},"tempos":[{"tick":"0","bpm":"120"},{"tick":"1920","bpm":"60"}],"meters":[{"tick":"0","beats":4,"unit":4},{"tick":"3840","beats":3,"unit":4}],"tracks":[{"id":"t1","name":"Percusión","channel":1,"route":"slot1","voice":{"instance":"v1","firmware":"fixture/1","sha256":"0000000000000000000000000000000000000000000000000000000000000000","preset":"test-only","snapshotSha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},"gain":[{"tick":"0","value":"1"},{"tick":"320/3","value":"1/2"}]},{"id":"t2","name":"Bajo","channel":2,"route":"slot2","voice":{"instance":"v2","firmware":"fixture/1","sha256":"0000000000000000000000000000000000000000000000000000000000000000","preset":"test-only","snapshotSha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},"gain":[{"tick":"0","value":"1"},{"tick":"320/3","value":"1/2"}]},{"id":"t3","name":"Lead","channel":3,"route":"slot3","voice":{"instance":"v3","firmware":"fixture/1","sha256":"0000000000000000000000000000000000000000000000000000000000000000","preset":"test-only","snapshotSha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},"gain":[{"tick":"0","value":"1"},{"tick":"320/3","value":"1/2"}]},{"id":"t4","name":"Acordes","channel":4,"route":"slot4","voice":{"instance":"v4","firmware":"fixture/1","sha256":"0000000000000000000000000000000000000000000000000000000000000000","preset":"test-only","snapshotSha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},"gain":[{"tick":"0","value":"1"},{"tick":"320/3","value":"1/2"}]}],"patterns":[{"id":"p1","length":"1080","hits":[{"id":"a","form":"DRUM","start":"1/3","duration":"120","pitches":[36],"velocity":99,"stride":"0"},{"id":"b","form":"NOTE","start":"1/3","duration":"80","pitches":[70],"velocity":84,"stride":"0"}]},{"id":"p2","length":"1200","hits":[{"id":"a","form":"NOTE","start":"1/3","duration":"120","pitches":[37],"velocity":99,"stride":"0"},{"id":"b","form":"NOTE","start":"1/3","duration":"80","pitches":[70],"velocity":84,"stride":"0"}]},{"id":"p3","length":"1320","hits":[{"id":"a","form":"NOTE","start":"1/3","duration":"120","pitches":[38],"velocity":99,"stride":"0"},{"id":"b","form":"NOTE","start":"1/3","duration":"80","pitches":[70],"velocity":84,"stride":"0"}]},{"id":"p4","length":"1440","hits":[{"id":"a","form":"CHORD","start":"1/3","duration":"120","pitches":[42,47,51],"velocity":99,"stride":"0"},{"id":"b","form":"NOTE","start":"1/3","duration":"80","pitches":[70],"velocity":84,"stride":"0"}]}],"clips":[{"id":"c1","lane":"t1","pattern":"p1","tick":"0"},{"id":"c2","lane":"t2","pattern":"p2","tick":"0"},{"id":"c3","lane":"t3","pattern":"p3","tick":"0"},{"id":"c4","lane":"t4","pattern":"p4","tick":"0"},{"id":"again","lane":"t1","pattern":"p1","tick":"3840"}],"original":""}];
+const LIMIT = 262144;
+const FAMILIES = Object.freeze(["drum", "bass", "lead", "pad", "pluck", "keys", "strings", "wind", "texture", "fx", "unknown"]);
+function check(ok, code) {
+  if (!ok) throw new Error(code);
+}
+function fields(value, ...names) {
+  check(value !== null && typeof value === "object" && !Array.isArray(value) &&
+    Object.keys(value).length === names.length && names.every(name => Object.hasOwn(value, name)), "FIELDS");
+}
+function token(value) {
+  check(typeof value === "string" && /^[a-z0-9][a-z0-9._-]{0,95}$/.test(value), "ID");
+}
+function text(value) {
+  check(typeof value === "string" && value.length > 0 && value.length <= 160 && !/[\x00-\x1f\x7f]/.test(value), "TEXT");
+}
+function revision(value) {
+  check(Number.isSafeInteger(value) && value >= 0, "REVISION");
+}
+function hash(value) {
+  check(typeof value === "string" && /^[a-f0-9]{64}$/.test(value) && !/^0+$/.test(value), "HASH");
+}
+function choice(value, options, code) {
+  check(options.includes(value), code);
+}
+function list(value, limit, code) {
+  check(Array.isArray(value) && value.length <= limit, code);
+}
+function immutable(value) {
+  if (value !== null && typeof value === "object") {
+    Object.values(value).forEach(immutable);
+    Object.freeze(value);
+  }
+  return value;
+}
+async function digest(bytes) {
+  check(globalThis.crypto?.subtle, "WEB_CRYPTO_UNAVAILABLE");
+  const sha = await crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(sha), byte => byte.toString(16).padStart(2, "0")).join("");
+}
+const encode = value => new TextEncoder().encode(value);
+
+// Scan the JSON grammar before native decoding so duplicate escaped keys cannot be lost.
+function parseJson(bytes) {
+  check(bytes instanceof Uint8Array && bytes.length <= LIMIT, "SIZE");
+  let source;
+  try { source = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes); }
+  catch { throw new Error("JSON"); }
+  let at = 0;
+  const atom = /"(?:[^"\\\u0000-\u001f]|\\(?:["\\/bfnrt]|u[0-9a-fA-F]{4}))*"|-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?|true|false|null/y;
+  const ws = /[ \r\n\t]*/y;
+  function skip() {
+    ws.lastIndex = at;
+    ws.exec(source);
+    at = ws.lastIndex;
+  }
+  function take() {
+    atom.lastIndex = at;
+    const match = atom.exec(source);
+    check(match, "JSON");
+    at = atom.lastIndex;
+    const value = JSON.parse(match[0]);
+    check(typeof value !== "number" || Number.isFinite(value), "NONFINITE");
+    return value;
+  }
+  function value(depth) {
+    check(depth <= 32, "DEPTH");
+    skip();
+    const open = source[at];
+    if (open !== "{" && open !== "[") { take(); return; }
+    const object = open === "{";
+    const end = object ? "}" : "]";
+    const seen = new Set();
+    at++;
+    skip();
+    if (source[at] === end) { at++; return; }
+    while (true) {
+      if (object) {
+        skip();
+        check(source[at] === '"', "JSON");
+        const key = take();
+        check(!seen.has(key), "DUPLICATE_KEY");
+        seen.add(key);
+        skip();
+        check(source[at++] === ":", "JSON");
+      }
+      value(depth + 1);
+      skip();
+      if (source[at] === end) { at++; return; }
+      check(source[at++] === ",", "JSON");
+    }
+  }
+  value(0);
+  skip();
+  check(at === source.length, "JSON");
+  return JSON.parse(source);
+}
+
+const scopes = ["SOURCE", "LCD", "HISTORICAL_VIRTUAL_AUDIO", "PHYSICAL", "SYNTHETIC"];
+const states = ["DOCUMENTED", "SOURCE_ONLY", "VIRTUAL_OBSERVED", "SYNTHETIC", "BLOCKED"];
+const rightStates = ["REVIEW_REQUIRED", "RESTRICTED", "DOCUMENTED"];
+const capabilityNames = ["PRESET", "SNAPSHOT", "FRAME_OFFSET", "STEM"];
+
+function evidence(items, sources) {
+  list(items, 16, "EVIDENCE");
+  check(items.length > 0, "EVIDENCE");
+  for (const item of items) {
+    fields(item, "source", "scope", "feature", "detail");
+    check(sources.has(item.source), "SOURCE");
+    choice(item.scope, scopes, "SCOPE");
+    token(item.feature);
+    text(item.detail);
+  }
+}
+function rights(artifacts) {
+  fields(artifacts, "code", "firmware", "banks", "patch");
+  for (const entry of Object.values(artifacts)) {
+    fields(entry, "state", "license");
+    choice(entry.state, rightStates, "RIGHTS");
+    if (entry.license !== null) text(entry.license);
+    check(entry.state !== "DOCUMENTED" || entry.license !== null, "LICENSE");
+  }
+}
+function soundRecord(sound, sources) {
+  fields(sound, "id", "label", "family", "state", "presetId", "parameters", "patchRef", "snapshotRef", "evidence");
+  token(sound.id);
+  text(sound.label);
+  choice(sound.family, FAMILIES, "FAMILY");
+  choice(sound.state, states, "STATE");
+  evidence(sound.evidence, sources);
+  check(sound.patchRef === null && sound.snapshotRef === null, "UNVERIFIED_REFERENCE");
+  const documented = feature => sound.evidence.some(item => item.scope === "SOURCE" && item.feature === feature);
+  if (sound.presetId !== null) {
+    token(sound.presetId);
+    check(documented("preset-id"), "UNVERIFIED_PRESET");
+  }
+  list(sound.parameters, 32, "PARAMETERS");
+  check(sound.parameters.length === 0 || documented("parameters"), "UNVERIFIED_PARAMETERS");
+  const ids = new Set();
+  for (const item of sound.parameters) {
+    fields(item, "id", "type", "min", "max", "unit");
+    token(item.id);
+    check(!ids.has(item.id), "DUPLICATE_PARAMETER");
+    ids.add(item.id);
+    choice(item.type, ["integer", "number"], "PARAMETER_TYPE");
+    const numeric = item.type === "integer" ? Number.isSafeInteger : Number.isFinite;
+    check(numeric(item.min) && numeric(item.max) && item.min <= item.max, "PARAMETER_RANGE");
+    text(item.unit);
+  }
+}
+function firmwareKey(row) {
+  return JSON.stringify([row.namespace, row.upstreamId, row.version, row.imageKind, row.imageSha256,
+    // Partial identity must remain scoped to its exact source row.
+    row.version && row.imageSha256 && row.imageKind !== "UNKNOWN" ? null : row.id]);
+}
+
+class CatalogProjection {
+  #rows;
+  constructor(guard, doc, sha256, rows, conflicts) {
+    check(guard === construction, "USE_VERIFIED_LOAD");
+    this.sha256 = sha256;
+    this.revision = doc.revision;
+    this.sources = immutable(doc.sources);
+    this.records = immutable(doc.records);
+    this.conflicts = immutable(conflicts);
+    this.#rows = rows;
+    Object.freeze(this);
+  }
+  static async load(input, trustedSha256) {
+    hash(trustedSha256);
+    check(input instanceof Uint8Array && input.length <= LIMIT, "SIZE");
+    const bytes = new Uint8Array(input);
+    check(await digest(bytes) === trustedSha256, "CATALOG_HASH");
+    const doc = parseJson(bytes);
+    fields(doc, "schema", "scope", "revision", "sources", "records");
+    check(doc.schema === "sqst.catalog-projection/v1" && doc.scope === "DOCUMENTARY_ONLY", "SCOPE");
+    revision(doc.revision);
+    list(doc.sources, 32, "SOURCES");
+    const sources = new Set();
+    for (const source of doc.sources) {
+      fields(source, "id", "revision", "sha256");
+      token(source.id);
+      text(source.revision);
+      hash(source.sha256);
+      check(!sources.has(source.id), "DUPLICATE_SOURCE");
+      sources.add(source.id);
+    }
+    const rows = new Map(), identities = new Set(), groups = new Map();
+    list(doc.records, 512, "COUNT");
+    check(doc.records.length > 0, "COUNT");
+    for (const row of doc.records) {
+      fields(row, "id", "namespace", "upstreamId", "name", "version", "imageKind", "imageSha256", "rights",
+        "evidence", "capabilities", "format", "effectiveRate", "transferProfile", "sounds");
+      token(row.id); token(row.namespace); token(row.upstreamId); text(row.name);
+      if (row.version !== null) text(row.version);
+      if (row.imageSha256 !== null) hash(row.imageSha256);
+      choice(row.imageKind, ["FWSC", "APP_WASM", "UNKNOWN"], "IMAGE_KIND");
+      rights(row.rights);
+      evidence(row.evidence, sources);
+      fields(row.capabilities, ...capabilityNames);
+      check(Object.values(row.capabilities).every(value => value === "UNVERIFIED"), "CAPABILITY");
+      check(row.format === null && row.effectiveRate === null, "UNVERIFIED_FORMAT");
+      if (row.transferProfile !== null) token(row.transferProfile);
+      list(row.sounds, 128, "SOUND_COUNT");
+      const ids = new Set();
+      for (const sound of row.sounds) {
+        soundRecord(sound, sources);
+        check(!ids.has(sound.id), "DUPLICATE_SOUND");
+        ids.add(sound.id);
+      }
+      check(!rows.has(row.id), "DUPLICATE_FIRMWARE");
+      const identity = firmwareKey(row);
+      check(!identities.has(identity), "IDENTITY_COLLISION");
+      identities.add(identity);
+      rows.set(row.id, row);
+      const group = JSON.stringify([row.namespace, row.upstreamId, row.version, row.imageKind]);
+      if (row.version && row.imageSha256 && row.imageKind !== "UNKNOWN") {
+        if (!groups.has(group)) groups.set(group, []);
+        groups.get(group).push(row.id);
+      }
+    }
+    return new CatalogProjection(construction, doc, trustedSha256, rows,
+      [...groups.values()].filter(group => group.length > 1));
+  }
+  firmware(id) { return this.#rows.get(id); }
+  sound(firmwareId, soundId) { return this.firmware(firmwareId)?.sounds.find(sound => sound.id === soundId); }
+}
+const construction = Symbol("verified");
+
+
+const issuedPreviews = new WeakSet();
+const isSelectionPreview = value => issuedPreviews.has(value);
+
+/** Read only the identity view of an already authorized #65 Score/Lane/Voice. */
+function projectView(score) {
+  check(score?.version === 2 && score.ppqn === 960, "SCORE_VERSION");
+  token(score.id);
+  revision(score.revision);
+  list(score.tracks, 128, "TRACKS");
+  const seen = new Set();
+  const tracks = score.tracks.map(lane => {
+    token(lane.id);
+    text(lane.name);
+    check(!seen.has(lane.id), "DUPLICATE_TRACK");
+    seen.add(lane.id);
+    const voice = lane.voice;
+    fields(voice, "instance", "firmware", "sha256", "preset", "snapshotSha");
+    check(Object.values(voice).every(value => typeof value === "string" && value.length <= 160), "VOICE");
+    return { id: lane.id, name: lane.name, voice: { ...voice } };
+  });
+  return immutable({ id: score.id, revision: score.revision, tracks });
+}
+function inspectSelection(catalog, project, req) {
+  check(catalog instanceof CatalogProjection, "CATALOG");
+  fields(req, "schema", "projectId", "revision", "trackId", "catalogSha256", "firmwareId", "soundId");
+  check(req.schema === "sqst.selection-preview/v1", "SCOPE");
+  check(req.projectId === project.id && req.revision === project.revision, "STALE_PROJECT");
+  const lane = project.tracks.find(track => track.id === req.trackId);
+  check(lane, "UNKNOWN_TRACK");
+  check(req.catalogSha256 === catalog.sha256, "STALE_CATALOG");
+  token(req.firmwareId); token(req.soundId);
+  const firmware = catalog.firmware(req.firmwareId);
+  check(firmware, "UNKNOWN_FIRMWARE");
+  const sound = catalog.sound(req.firmwareId, req.soundId);
+  check(sound, "UNKNOWN_SOUND");
+  const blockers = ["Ejecución fuera de alcance · F04 bloqueada"];
+  if (!firmware.imageSha256 || !firmware.version || firmware.imageKind === "UNKNOWN")
+    blockers.push("Identidad de imagen incompleta");
+  if (Object.values(firmware.rights).some(right => right.state !== "DOCUMENTED"))
+    blockers.push("Derechos pendientes o restringidos por artefacto");
+  if (catalog.conflicts.some(group => group.includes(firmware.id))) blockers.push("Conflicto de huellas");
+  const issued = immutable({ state: "PREVIEW_ONLY", selection: "BLOCKED_FOR_SELECTION", confidence: null,
+    playable: false, exportable: false, projectId: project.id, revision: project.revision, trackId: lane.id,
+    catalogSha256: catalog.sha256, firmwareKey: firmwareKey(firmware), firmware, sound, voice: { ...lane.voice }, blockers });
+  issuedPreviews.add(issued);
+  return issued;
+}
+
+const normalized = value => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+function searchCatalog(catalog, { query = "", family = "", favorites = false, firmwareId = "" } = {}, metadata = []) {
+  const match = normalized(query.trim());
+  const byKey = new Map(metadata.map(entry => [JSON.stringify([entry.firmwareId, entry.soundId]), entry]));
+  return catalog.records.flatMap(firmware => {
+    if (firmwareId && firmware.id !== firmwareId) return [];
+    const result = [];
+    for (const sound of firmware.sounds) {
+      const entry = byKey.get(JSON.stringify([firmware.id, sound.id]));
+      if (family && sound.family !== family || favorites && !entry?.favorite) continue;
+      const searchable = normalized([firmware.name, firmware.version, firmware.namespace, firmware.id, sound.label,
+        sound.id, sound.family, ...(entry?.tags ?? [])].join(" "));
+      if (!match || searchable.includes(match)) result.push({ firmware, sound, favorite: entry?.favorite ?? false });
+    }
+    if (!firmware.sounds.length && !family && !favorites &&
+      normalized([firmware.name, firmware.version, firmware.namespace, firmware.id].join(" ")).includes(match)) {
+      result.push({ firmware, sound: null, favorite: false });
+    }
+    return result;
+  });
+}
+
+/** A target change or revision change invalidates the pending selection for this session. */
+class SelectionPreview {
+  #catalog;
+  #project;
+  #track;
+  #pending;
+  bind(catalog, project, trackId) {
+    check(catalog instanceof CatalogProjection, "CATALOG");
+    check(project.tracks.some(track => track.id === trackId), "UNKNOWN_TRACK");
+    this.clear();
+    this.#catalog = catalog;
+    this.#project = project;
+    this.#track = trackId;
+  }
+  clear() { this.#pending = null; }
+  choose(firmwareId, soundId) {
+    check(this.#project, "NO_TARGET");
+    this.#pending = inspectSelection(this.#catalog, this.#project, {
+      schema: "sqst.selection-preview/v1", projectId: this.#project.id, revision: this.#project.revision,
+      trackId: this.#track, catalogSha256: this.#catalog.sha256, firmwareId, soundId,
+    });
+    return this.#pending;
+  }
+  current(project, catalog, trackId) {
+    if (!this.#pending) return null;
+    const pending = this.#pending;
+    if (project.id !== pending.projectId || project.revision !== pending.revision ||
+      catalog.sha256 !== pending.catalogSha256 || trackId !== pending.trackId) {
+      this.clear();
+      throw new Error("STALE");
+    }
+    return pending;
+  }
+}
+
+
+
+function validateMetadata(entries, catalog) {
+  list(entries, 512, "METADATA_LIMIT");
+  const seen = new Set();
+  for (const entry of entries) {
+    fields(entry, "firmwareId", "firmwareKey", "soundId", "favorite", "tags", "references");
+    const row = catalog.firmware(entry.firmwareId);
+    check(row && firmwareKey(row) === entry.firmwareKey &&
+      catalog.sound(entry.firmwareId, entry.soundId), "SOUND_REFERENCE");
+    const key = JSON.stringify([entry.firmwareId, entry.soundId]);
+    check(!seen.has(key), "DUPLICATE_METADATA");
+    seen.add(key);
+    check(typeof entry.favorite === "boolean", "FAVORITE");
+    list(entry.tags, 12, "TAG_LIMIT");
+    for (const tag of entry.tags) {
+      text(tag);
+      check(tag === tag.trim() && tag.length <= 32, "TAG");
+    }
+    check(new Set(entry.tags).size === entry.tags.length, "DUPLICATE_TAG");
+    list(entry.references, 32, "REFERENCE_LIMIT");
+    const references = new Set();
+    for (const ref of entry.references) {
+      fields(ref, "projectId", "revision", "trackId");
+      token(ref.projectId);
+      token(ref.trackId);
+      revision(ref.revision);
+      const identity = JSON.stringify([ref.projectId, ref.revision, ref.trackId]);
+      check(!references.has(identity), "DUPLICATE_REFERENCE");
+      references.add(identity);
+    }
+  }
+  return entries;
+}
+function editMetadata(entries, preview, { favorite, tags, addReference = false }) {
+  check(isSelectionPreview(preview), "PREVIEW_REQUIRED");
+  const { firmware, sound, firmwareKey: key, projectId, trackId, revision: projectRevision } = preview;
+  const previous = entries.find(entry => entry.firmwareId === firmware.id && entry.soundId === sound.id);
+  const references = [...(previous?.references ?? [])];
+  if (addReference && !references.some(ref => ref.projectId === projectId && ref.trackId === trackId && ref.revision === projectRevision)) {
+    references.push({ projectId, revision: projectRevision, trackId });
+  }
+  return [...entries.filter(entry => entry !== previous),
+    { firmwareId: firmware.id, soundId: sound.id, firmwareKey: key, favorite, tags: [...tags], references }];
+}
+
+
+/** Same current/previous/expected revision protocol as #65 Store, on a metadata-only sidecar. */
+class SoundStoreAdapter {
+  constructor(catalog, backend) {
+    check(catalog instanceof CatalogProjection, "CATALOG");
+    this.catalog = catalog;
+    this.backend = backend;
+  }
+  async #seal(rev, entries) {
+    revision(rev);
+    validateMetadata(entries, this.catalog);
+    const body = JSON.stringify({ schema: "sqst.sound-metadata/v1", catalogSha256: this.catalog.sha256, revision: rev, entries });
+    const bytes = encode(body);
+    check(bytes.length <= LIMIT, "SIZE");
+    return { body, sha256: await digest(bytes) };
+  }
+  async #read(item) {
+    fields(item, "body", "sha256");
+    hash(item.sha256);
+    check(typeof item.body === "string" && item.body.length <= LIMIT, "SIZE");
+    const bytes = encode(item.body);
+    check(bytes.length <= LIMIT && await digest(bytes) === item.sha256, "STORE_DIGEST");
+    const model = parseJson(bytes);
+    fields(model, "schema", "catalogSha256", "revision", "entries");
+    check(model.schema === "sqst.sound-metadata/v1" && model.catalogSha256 === this.catalog.sha256, "STALE_CATALOG");
+    revision(model.revision);
+    validateMetadata(model.entries, this.catalog);
+    return immutable(model);
+  }
+  async #snapshot() {
+    const pair = await this.backend.read();
+    if (pair !== null) {
+      fields(pair, "head", "current", "previous");
+      revision(pair.head);
+      check(pair.head > 0, "STORE_REVISION");
+    }
+    return pair;
+  }
+  async open() {
+    const pair = await this.#snapshot();
+    if (!pair) return immutable({ revision: 0, entries: [] });
+    const current = await this.#read(pair.current);
+    check(current.revision === pair.head, "STORE_REVISION");
+    return current;
+  }
+  async previous() {
+    const pair = await this.#snapshot();
+    check(pair?.previous, "NO_PREVIOUS");
+    const previous = await this.#read(pair.previous);
+    check(previous.revision < pair.head, "STORE_REVISION");
+    return immutable({ ...previous, head: pair.head });
+  }
+  async save(expected, entries) {
+    const pair = await this.#snapshot();
+    check(expected === (pair?.head ?? 0), "STALE_STORE");
+    if (pair) check((await this.#read(pair.current)).revision === pair.head, "STORE_REVISION");
+    const current = await this.#seal(expected + 1, entries);
+    await this.backend.replace(pair, { head: expected + 1, current, previous: pair?.current ?? null });
+    return this.#read(current);
+  }
+  async rollback(expected) {
+    const pair = await this.#snapshot();
+    check(pair && expected === pair.head, "STALE_STORE");
+    check(pair.previous, "NO_PREVIOUS");
+    const previous = await this.#read(pair.previous);
+    check(previous.revision < pair.head, "STORE_REVISION");
+    const current = await this.#seal(expected + 1, previous.entries);
+    // Keep the last known good backup even when the active payload is corrupt.
+    await this.backend.replace(pair, { head: expected + 1, current, previous: pair.previous });
+    return this.#read(current);
+  }
+}
+
+function openIndexedStore(catalogSha, factory = globalThis.indexedDB) {
+  return new Promise((resolve, reject) => {
+    check(factory, "STORAGE_UNAVAILABLE");
+    const request = factory.open("sqst-sound-metadata-v1", 1);
+    request.onupgradeneeded = () => request.result.createObjectStore("revisions");
+    request.onblocked = () => reject(new Error("STORAGE_BLOCKED"));
+    request.onerror = () => reject(request.error);
+    request.onsuccess = () => {
+      const db = request.result;
+      db.onversionchange = () => db.close();
+      resolve({
+        read: () => transact("readonly"),
+        replace: (expected, next) => transact("readwrite", expected, next),
+        close: () => db.close(),
+      });
+      function transact(mode, expected, next) {
+        return new Promise((done, fail) => {
+          const transaction = db.transaction("revisions", mode);
+          const store = transaction.objectStore("revisions");
+          const read = store.get(catalogSha);
+          let value, conflict = false;
+          read.onsuccess = () => {
+            value = read.result ?? null;
+            if (mode === "readonly") return;
+            conflict = JSON.stringify(value) !== JSON.stringify(expected);
+            if (conflict) transaction.abort();
+            else store.put(next, catalogSha);
+          };
+          transaction.oncomplete = () => done(value);
+          transaction.onabort = () => fail(conflict ? new Error("STALE_STORE") : transaction.error ?? new Error("STORAGE_ABORT"));
+        });
+      }
+    };
+  });
+}
+
+
+const el = id => document.getElementById(id);
+const label = { drum:"Percusión", bass:"Bajo", lead:"Principal", pad:"Pad", pluck:"Pulsado", keys:"Teclas",
+  strings:"Cuerdas", wind:"Viento", texture:"Textura", fx:"Efectos", unknown:"Sin clasificar" };
+const rightLabel = { code:"Código", firmware:"Firmware", banks:"Bancos", patch:"Patch" };
+const rightState = { DOCUMENTED:"documentados", REVIEW_REQUIRED:"pendientes de revisión", RESTRICTED:"restringidos" };
+const scopeLabel = { SOURCE:"Fuente", LCD:"LCD", HISTORICAL_VIRTUAL_AUDIO:"Audio virtual histórico", PHYSICAL:"Físico", SYNTHETIC:"Sintético" };
+const selection = new SelectionPreview();
+const views = new Map(projectInputs.map(score => [score.id, projectView(score)]));
+let catalog, adapter, backend, preview, inspected, snapshot = { revision: 0, entries: [] };
+let target, trackId, previousHead, working = false, storeReadable = false;
+const say = message => { el("status").textContent = message; };
+
+function add(parent, name, value) {
+  const node = document.createElement(name);
+  if (value !== undefined) node.textContent = value;
+  parent.append(node);
+  return node;
+}
+function option(parent, value, title) {
+  add(parent,"option",title).value = value;
+}
+function chosen(button, on, off, value) {
+  button.setAttribute("aria-pressed", String(value));
+  button.textContent = value ? on : off;
+}
+function bindTarget() {
+  selection.bind(catalog, target, trackId);
+  preview = null;
+  inspected = null;
+  render();
+}
+function renderResults() {
+  const matches = searchCatalog(catalog, {
+    query: el("query").value, family: el("family").value, firmwareId: el("firmware").value,
+    favorites: el("favorites").getAttribute("aria-pressed") === "true",
+  }, snapshot.entries);
+  if (el("sort").value === "name") {
+    matches.sort((a,b) => (a.sound?.label ?? a.firmware.name).localeCompare(b.sound?.label ?? b.firmware.name,"es"));
+  }
+  el("results").replaceChildren();
+  el("count").textContent = `${matches.length} ${matches.length === 1 ? "resultado" : "resultados"}`;
+  if (!matches.length) add(el("results"), "p", "No hay resultados con estos filtros.");
+  for (const { firmware, sound, favorite } of matches) {
+    const button = add(el("results"), "button");
+    button.className = "result";
+    button.type = "button";
+    const content = add(button, "span", sound?.label ?? firmware.name);
+    add(content, "small", sound ? `${firmware.name} · ${firmware.version ?? "versión pendiente"}` : `${firmware.version ?? "versión pendiente"} · ficha de instrumento`);
+    add(button, "small", favorite ? "★" : sound ? label[sound.family] : firmware.imageKind);
+    button.setAttribute("aria-pressed", String(inspected?.id === firmware.id && (preview?.sound.id ?? null) === (sound?.id ?? null)));
+    button.onclick = () => {
+      if (working) return;
+      inspected = firmware;
+      selection.clear();
+      preview = sound ? selection.choose(firmware.id,sound.id) : null;
+      for (const item of el("results").querySelectorAll("button")) item.setAttribute("aria-pressed",String(item === button));
+      renderDetail();
+    };
+  }
+}
+function renderDetail() {
+  const row = inspected;
+  el("title").textContent = preview?.sound.label ?? row?.name ?? "Ficha de selección";
+  el("subtitle").textContent = preview ? `${row.name} · ${label[preview.sound.family]} · ${preview.state}`
+    : row ? "Ficha de instrumento · sin sonido acreditado en esta revisión" : "Selecciona un resultado para ver la versión, la evidencia y sus derechos.";
+  el("identity").replaceChildren();
+  el("claims").replaceChildren();
+  el("identity").hidden = el("evidence").hidden = !row;
+  el("meta").hidden = !preview;
+  if (!row) return;
+  for (const [title,value] of [
+    ["Identidad", `${row.namespace}/${row.upstreamId}`], ["Versión", row.version ?? "Pendiente"],
+    ["Imagen", row.imageKind], ["Huella SHA-256", row.imageSha256 ?? "Pendiente · ficha documental"],
+    ["Preset verificable", preview?.sound.presetId ?? "Pendiente"], ["Transfer", row.transferProfile ?? "Sin perfil documentado"],
+    ...(preview ? [["Disponibilidad", "Sólo ficha documental"], ["Voz de pista (referencia)", preview.voice.firmware]] : []),
+  ]) {
+    add(el("identity"),"dt",title);
+    add(el("identity"),"dd",value);
+  }
+  for (const item of [...row.evidence, ...(preview?.sound.evidence ?? [])]) {
+    const source = catalog.sources.find(pin => pin.id === item.source);
+    const line = add(el("claims"),"li",`${scopeLabel[item.scope]} · ${item.detail} `);
+    add(line,"small",`${source.id} @ ${source.revision.slice(0,12)}`);
+  }
+  for (const [kind,value] of Object.entries(row.rights)) {
+    add(el("claims"),"li",`${rightLabel[kind]} · ${rightState[value.state]}${value.license ? " · "+value.license : ""}`);
+  }
+  for (const blocker of preview?.blockers ?? ["Ejecución fuera de alcance · F04 bloqueada"]) add(el("claims"),"li",blocker);
+  if (!preview) return;
+  const entry = snapshot.entries.find(item => item.firmwareId === row.id && item.soundId === preview.sound.id);
+  el("tags").value = entry?.tags.join(", ") ?? "";
+  chosen(el("favorite"),"★ Favorito","☆ Favorito",entry?.favorite ?? false);
+  el("refs").replaceChildren();
+  if (entry?.references.length) {
+    el("refs").textContent = entry.references.map(ref => `${ref.projectId} / ${ref.trackId} · r${ref.revision}`).join(" · ");
+  } else el("refs").textContent = "Sin referencias de pista.";
+  lock();
+}
+function render() { renderResults(); renderDetail(); lock(); }
+function lock() {
+  for (const name of ["project","track","load-catalog"]) el(name).disabled = working;
+  for (const name of ["favorite","tags","save","reference"]) el(name).disabled = working || !storeReadable;
+  el("restore").disabled = working || previousHead === undefined;
+}
+async function refreshStore() {
+  previousHead = undefined;
+  storeReadable = false;
+  snapshot = { revision: 0, entries: [] };
+  if (!adapter) return;
+  try { previousHead = (await adapter.previous()).head; } catch { /* recovery optional */ }
+  try {
+    snapshot = await adapter.open();
+    storeReadable = true;
+    say(`Catálogo r${catalog.revision} · Metadatos r${snapshot.revision} · Sin conexión`);
+  } catch (error) {
+    say(`Metadatos ilegibles (${error.message}). ${previousHead ? "Disponible la revisión anterior." : "Se conserva la copia local."}`);
+  }
+}
+async function useCatalog(next) {
+  backend?.close();
+  backend = adapter = null;
+  catalog = next;
+  el("firmware").replaceChildren();
+  option(el("firmware"),"","Todos");
+  catalog.records.forEach(row => option(el("firmware"),row.id,`${row.name} · ${row.version ?? "versión pendiente"}`));
+  snapshot = { revision: 0, entries: [] };
+  storeReadable = false;
+  previousHead = undefined;
+  bindTarget();
+  try {
+    backend = await openIndexedStore(catalog.sha256);
+    adapter = new SoundStoreAdapter(catalog, backend);
+    await refreshStore();
+  } catch {
+    storeReadable = false;
+    previousHead = undefined;
+    snapshot = { revision: 0, entries: [] };
+    say("Catálogo verificado · persistencia local no disponible en este navegador.");
+  }
+  bindTarget();
+}
+function switchProject() {
+  target = views.get(el("project").value);
+  el("track").replaceChildren();
+  target.tracks.forEach(lane => option(el("track"),lane.id,lane.name));
+  trackId = el("track").value;
+  el("revision").textContent = `Proyecto sintético · r${target.revision} · 960 PPQN`;
+  if (catalog) bindTarget();
+}
+async function commit(addReference) {
+  if (working || !storeReadable) return;
+  working = true;
+  lock();
+  try {
+    const pending = selection.current(target, catalog, trackId);
+    check(pending, "STALE");
+    const tags = el("tags").value.split(",").map(tag => tag.trim()).filter(Boolean);
+    const entries = editMetadata(snapshot.entries, pending, {
+      tags: [...new Set(tags)], favorite: el("favorite").getAttribute("aria-pressed") === "true", addReference,
+    });
+    await adapter.save(snapshot.revision, entries);
+    await refreshStore();
+    if (storeReadable) say(`Metadatos guardados · r${snapshot.revision}`);
+    render();
+  } catch (error) {
+    if (error.message === "STALE_STORE") { await refreshStore(); render(); }
+    say(`Cambio rechazado · ${error.message}`);
+  } finally { working = false; lock(); }
+}
+el("restore").onclick = async () => {
+  if (working || previousHead === undefined) return;
+  working = true;
+  lock();
+  try {
+    await adapter.rollback(previousHead);
+    await refreshStore();
+    if (storeReadable) say(`Revisión restaurada · r${snapshot.revision}`);
+    render();
+  } catch (error) {
+    if (error.message === "STALE_STORE") { await refreshStore(); render(); }
+    say(`Restauración rechazada · ${error.message}`);
+  } finally { working = false; lock(); }
+};
+el("load-catalog").onclick = async () => {
+  if (working) return;
+  working = true;
+  lock();
+  try {
+    const file = el("catalog-file").files[0];
+    check(file && file.size <= LIMIT, "SIZE");
+    const next = await CatalogProjection.load(new Uint8Array(await file.arrayBuffer()), el("catalog-pin").value.trim());
+    await useCatalog(next);
+    el("load-catalog").closest("details").open = false;
+  } catch (error) { say(`Catálogo rechazado · ${error.message}`); }
+  finally { working = false; lock(); }
+};
+el("favorites").onclick = () => {
+  const on = el("favorites").getAttribute("aria-pressed") !== "true";
+  chosen(el("favorites"),"★ Favoritos","☆ Favoritos",on);
+  renderResults();
+};
+el("favorite").onclick = () => chosen(el("favorite"),"★ Favorito","☆ Favorito",el("favorite").getAttribute("aria-pressed") !== "true");
+el("save").onclick = () => commit(false);
+el("reference").onclick = () => commit(true);
+el("project").onchange = switchProject;
+el("track").onchange = () => { trackId = el("track").value; bindTarget(); };
+for (const name of ["query","family","firmware","sort"]) el(name).oninput = () => { if (catalog) renderResults(); };
+for (const family of FAMILIES) option(el("family"),family,label[family]);
+for (const project of views.values()) option(el("project"),project.id, `Proyecto · ${project.tracks.length} pistas`);
+switchProject();
+working = true;
+lock();
+CatalogProjection.load(encode(catalogInput), defaultPin).then(useCatalog).catch(error => say(`Catálogo rechazado · ${error.message}`))
+  .finally(() => { working = false; lock(); });
+
+}
+</script>
+</body>
+</html>

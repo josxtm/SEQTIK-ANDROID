@@ -1,0 +1,387 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SQST catalog projection",
+  "description": "La verificación del pin y las reglas de identidad y evidencia corresponden a CatalogProjection.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "scope",
+    "revision",
+    "sources",
+    "records"
+  ],
+  "properties": {
+    "schema": {
+      "const": "sqst.catalog-projection/v1"
+    },
+    "scope": {
+      "const": "DOCUMENTARY_ONLY"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/source"
+      },
+      "minItems": 0,
+      "maxItems": 32
+    },
+    "records": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/firmware"
+      },
+      "minItems": 1,
+      "maxItems": 512
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]{0,95}$"
+    },
+    "text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160,
+      "pattern": "^[^\\x00-\\x1f\\x7f]+$"
+    },
+    "sha": {
+      "type": "string",
+      "pattern": "^(?!0{64}$)[a-f0-9]{64}$"
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "revision",
+        "sha256"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "revision": {
+          "$ref": "#/$defs/text"
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha"
+        }
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source",
+        "scope",
+        "feature",
+        "detail"
+      ],
+      "properties": {
+        "source": {
+          "$ref": "#/$defs/id"
+        },
+        "scope": {
+          "enum": [
+            "SOURCE",
+            "LCD",
+            "HISTORICAL_VIRTUAL_AUDIO",
+            "PHYSICAL",
+            "SYNTHETIC"
+          ]
+        },
+        "feature": {
+          "$ref": "#/$defs/id"
+        },
+        "detail": {
+          "$ref": "#/$defs/text"
+        }
+      }
+    },
+    "right": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "state",
+        "license"
+      ],
+      "properties": {
+        "state": {
+          "enum": [
+            "REVIEW_REQUIRED",
+            "RESTRICTED",
+            "DOCUMENTED"
+          ]
+        },
+        "license": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/text"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "parameter": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "type",
+        "min",
+        "max",
+        "unit"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "type": {
+          "enum": [
+            "integer",
+            "number"
+          ]
+        },
+        "min": {
+          "type": "number"
+        },
+        "max": {
+          "type": "number"
+        },
+        "unit": {
+          "$ref": "#/$defs/text"
+        }
+      }
+    },
+    "sound": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "label",
+        "family",
+        "state",
+        "presetId",
+        "parameters",
+        "patchRef",
+        "snapshotRef",
+        "evidence"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "label": {
+          "$ref": "#/$defs/text"
+        },
+        "family": {
+          "enum": [
+            "drum",
+            "bass",
+            "lead",
+            "pad",
+            "pluck",
+            "keys",
+            "strings",
+            "wind",
+            "texture",
+            "fx",
+            "unknown"
+          ]
+        },
+        "state": {
+          "enum": [
+            "DOCUMENTED",
+            "SOURCE_ONLY",
+            "VIRTUAL_OBSERVED",
+            "SYNTHETIC",
+            "BLOCKED"
+          ]
+        },
+        "presetId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "parameters": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/parameter"
+          },
+          "minItems": 0,
+          "maxItems": 32
+        },
+        "patchRef": {
+          "type": "null"
+        },
+        "snapshotRef": {
+          "type": "null"
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/evidence"
+          },
+          "minItems": 1,
+          "maxItems": 16
+        }
+      }
+    },
+    "firmware": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "namespace",
+        "upstreamId",
+        "name",
+        "version",
+        "imageKind",
+        "imageSha256",
+        "rights",
+        "evidence",
+        "capabilities",
+        "format",
+        "effectiveRate",
+        "transferProfile",
+        "sounds"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "namespace": {
+          "$ref": "#/$defs/id"
+        },
+        "upstreamId": {
+          "$ref": "#/$defs/id"
+        },
+        "name": {
+          "$ref": "#/$defs/text"
+        },
+        "version": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/text"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "imageKind": {
+          "enum": [
+            "FWSC",
+            "APP_WASM",
+            "UNKNOWN"
+          ]
+        },
+        "imageSha256": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/sha"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "rights": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "code",
+            "firmware",
+            "banks",
+            "patch"
+          ],
+          "properties": {
+            "code": {
+              "$ref": "#/$defs/right"
+            },
+            "firmware": {
+              "$ref": "#/$defs/right"
+            },
+            "banks": {
+              "$ref": "#/$defs/right"
+            },
+            "patch": {
+              "$ref": "#/$defs/right"
+            }
+          }
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/evidence"
+          },
+          "minItems": 1,
+          "maxItems": 16
+        },
+        "capabilities": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "PRESET",
+            "SNAPSHOT",
+            "FRAME_OFFSET",
+            "STEM"
+          ],
+          "properties": {
+            "PRESET": {
+              "const": "UNVERIFIED"
+            },
+            "SNAPSHOT": {
+              "const": "UNVERIFIED"
+            },
+            "FRAME_OFFSET": {
+              "const": "UNVERIFIED"
+            },
+            "STEM": {
+              "const": "UNVERIFIED"
+            }
+          }
+        },
+        "format": {
+          "type": "null"
+        },
+        "effectiveRate": {
+          "type": "null"
+        },
+        "transferProfile": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sounds": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/sound"
+          },
+          "minItems": 0,
+          "maxItems": 128
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>SEQTIK Studio · Selector</title>
+<style>
+:root { color-scheme: dark; font: 16px system-ui, sans-serif; background: #10191e; color: #e9f4f4; --panel:#17262e; --line:#3a525c; --sub:#b0c5cc; --mint:#82efcc; --amber:#ffd58b }
+* { box-sizing:border-box }
+body { margin:0; min-width: 290px }
+.shell { height:100vh; height:100dvh; display:grid; grid-template-rows:auto auto minmax(0,1fr) auto; gap:.75rem; padding: 1rem clamp(.8rem,2vw,2rem); max-width:1920px; margin:auto }
+header,.context,footer { display:flex; align-items:center; gap:1rem; flex-wrap:wrap }
+header { justify-content:space-between }
+h1,h2,h3,p { margin:0 }
+h1 { font-size:clamp(1.35rem,2.4vw,2rem); letter-spacing:-.03em }
+h2 { font-size:1.04rem }
+small, .muted { color:var(--sub) }
+.mark { color:var(--mint); font-weight:750; font-size:.8rem; letter-spacing:.12em }
+.badge { color:var(--amber); border:1px solid #795f38; background:#33291b; border-radius:999px; padding:.38rem .75rem; font-size:.82rem }
+.context { padding:.65rem .8rem; background:var(--panel); border:1px solid var(--line); border-radius:12px; align-items:end }
+label { display:grid; gap:.32rem; font-size:.83rem; font-weight:650; color:var(--sub); min-width:0 }
+.context label { min-width:min(100%, 12rem); flex:1 }
+#revision { align-self:center; font-variant-numeric:tabular-nums }
+button,input,select,summary { font:inherit; min-height:46px; color:inherit; border:1px solid var(--line); border-radius:8px; background:#101e26; padding:.55rem .65rem }
+input,select { width:100%; min-width:0 }
+button,summary { cursor:pointer }
+button:disabled { opacity:.48; cursor:default }
+button[aria-pressed=true], button.primary { color:#102820; background:var(--mint); border-color:var(--mint); font-weight:750 }
+:focus-visible { outline:3px solid #ffd58b; outline-offset:2px }
+main { min-height:0; display:grid; grid-template-columns:minmax(0,1.05fr) minmax(0,1.15fr); gap:.75rem }
+.panel { min-height:0; background:var(--panel); border:1px solid var(--line); border-radius:12px; overflow:hidden }
+.result-panel { display:grid; grid-template-rows:auto minmax(0,1fr) }
+.filters,.detail { padding:.85rem; display:grid; gap:.65rem }
+.filter-row { display:grid; grid-template-columns:1fr 1fr; gap:.5rem }
+.filter-toggles { display:flex; align-items:center; justify-content:space-between; gap:.5rem; flex-wrap:wrap }
+.filter-toggles select { width:auto }
+.list { display:grid; grid-auto-rows:max-content; gap:.35rem; padding:.25rem .8rem .8rem; overflow:auto }
+.result { text-align:left; display:grid; grid-template-columns: minmax(0,1fr) auto; align-items:center; gap:.5rem; width:100% }
+.result span { white-space:normal; overflow-wrap:anywhere }
+.result small { display:block }
+.result[aria-pressed=true] small { color:#273e37 }
+.detail { align-content:start; overflow:auto; height:100% }
+.detail h2 { font-size:clamp(1.15rem,1.8vw,1.55rem) }
+dl { display:grid; grid-template-columns:minmax(5.5rem,auto) minmax(0,1fr); margin:0; gap:.35rem .7rem }
+dt { color:var(--sub); font-size:.82rem }
+dd { margin:0; overflow-wrap:anywhere; font-size:.86rem }
+ul { padding-left:1.2rem; margin:.25rem 0 }
+li { margin:.3rem 0 }
+.detail details { border-top:1px solid var(--line) }
+.actions { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem }
+.meta { border-top:1px solid var(--line); padding-top:.7rem; display:grid; gap:.5rem }
+summary { display:flex; align-items:center; font-weight:650; width:max-content; max-width:100% }
+.import { position:relative }
+.import > div { position:absolute; right:0; z-index:2; width:min(340px,90vw); padding:.75rem; background:#20343d; border:1px solid var(--line); border-radius:10px; display:grid; gap:.6rem }
+footer { justify-content:space-between; font-size:.83rem; color:var(--sub) }
+footer span { flex:1 }
+[hidden] { display:none !important }
+@media (min-width:1250px) { .filters,.detail { padding:1.1rem } .result { min-height:54px } }
+@media (max-width:680px) { .shell { height:auto; min-height:100dvh } main { grid-template-columns:1fr } .list { max-height:36vh } .detail { height:auto } .import > div { left:0; right:auto } }
+</style>
+</head>
+<body>
+<div class="shell">
+<header>
+  <div><div class="mark">SEQTIK STUDIO</div><h1>Selector de instrumentos y sonidos</h1></div>
+  <span class="badge">Vista previa documental</span>
+</header>
+<section class="context" aria-label="Destino de la selección">
+  <label>Proyecto<select id="project"></select></label>
+  <label>Pista<select id="track"></select></label>
+  <small id="revision"></small>
+  <details class="import"><summary>Catálogo local</summary><div>
+    <label>Archivo JSON<input id="catalog-file" type="file" accept=".json,application/json"></label>
+    <label>SHA-256 de confianza<input id="catalog-pin" spellcheck="false" maxlength="64"></label>
+    <button id="load-catalog">Verificar y cargar</button>
+  </div></details>
+</section>
+<main>
+<section class="panel result-panel" aria-label="Catálogo">
+  <div class="filters">
+    <label>Buscar<input id="query" type="search" placeholder="Instrumento, sonido o etiqueta" maxlength="100"></label>
+    <div class="filter-row">
+      <label>Instrumento<select id="firmware"><option value="">Todos</option></select></label>
+      <label>Familia<select id="family"><option value="">Todas</option></select></label>
+    </div>
+    <div class="filter-toggles">
+      <button id="favorites" aria-pressed="false">☆ Favoritos</button>
+      <select id="sort" aria-label="Orden de resultados"><option value="">Orden de origen</option><option value="name">Nombre A–Z</option></select>
+      <small id="count" aria-live="polite"></small>
+    </div>
+  </div>
+  <div class="list" id="results"></div>
+</section>
+<section class="panel" aria-label="Ficha y metadatos">
+<div class="detail">
+  <h2 id="title">Ficha de selección</h2>
+  <p id="subtitle" class="muted">Selecciona un resultado para ver la versión, la evidencia y sus derechos.</p>
+  <dl id="identity" hidden></dl>
+  <details id="evidence" hidden open><summary>Evidencia y derechos</summary><ul id="claims"></ul></details>
+  <section class="meta" id="meta" hidden>
+    <h3>Metadatos de sonido</h3>
+    <label>Etiquetas separadas por coma<input id="tags" maxlength="395"></label>
+    <div class="actions">
+      <button id="favorite" aria-pressed="false">☆ Favorito</button>
+      <button id="save" class="primary">Guardar metadatos</button>
+      <button id="reference">Añadir referencia de pista</button>
+    </div>
+    <small id="refs"></small>
+  </section>
+</div>
+</section>
+</main>
+<footer>
+  <span id="status" role="status">Verificando catálogo…</span>
+  <button id="restore" disabled>Restaurar revisión anterior</button>
+</footer>
+</div>
+<script>
+/* INLINE */
+</script>
+</body>
+</html>
