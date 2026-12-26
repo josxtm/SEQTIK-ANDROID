@@ -30,7 +30,7 @@ public final class Diagnostics extends Activity {
         LinearLayout l=new LinearLayout(this);
         l.setOrientation(LinearLayout.VERTICAL);l.setPadding(64,64,64,64);
         TextView t=new TextView(this);t.setTextSize(20);
-        t.setText("SOUND LAB R4 · Diagnóstico técnico\nAndroid API "+android.os.Build.VERSION.SDK_INT+
+        t.setText("SOUND LAB R5 · Diagnóstico técnico\nAndroid API "+android.os.Build.VERSION.SDK_INT+
             " · "+(android.os.Process.is64Bit()?"64":"32")+" bits\n"+label(getIntent().getIntExtra("code",0))+
             "\n\nLa pantalla principal está protegida y puede aparecer negra en grabaciones. El audio es privado.");
         l.addView(t);

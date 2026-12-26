@@ -36,7 +36,7 @@ impl LocalPcmSink for Sink {
         )
     }
 }
-fn extract(img: &[u8], mut s: Sink, n: i32, v: i32, gate: i32) -> Result<(), &'static str> {
+fn extract(img: &[u8], mut s: Sink, n: i32, v: i32, gate: i32, lead: i32, tail: i32) -> Result<(), &'static str> {
     debug_assert_eq!((DAC_NUM, DAC_DEN), (750000, 17));
     let opts = Options {
         mhz: 240,
@@ -87,9 +87,9 @@ fn extract(img: &[u8], mut s: Sink, n: i32, v: i32, gate: i32) -> Result<(), &'s
     let t = Take {
         note: n.try_into().map_err(|_| "NOTE")?,
         velocity: v.try_into().map_err(|_| "VEL")?,
-        lead_ms: 200,
+        lead_ms: lead.try_into().map_err(|_| "LEAD")?,
         gate_ms: gate.try_into().map_err(|_| "GATE")?,
-        tail_ms: 800,
+        tail_ms: tail.try_into().map_err(|_| "TAIL")?,
     };
     let r = capture_selected_take(&mut m, t, &mut s, || false)?;
     s.send(
@@ -107,9 +107,9 @@ fn extract(img: &[u8], mut s: Sink, n: i32, v: i32, gate: i32) -> Result<(), &'s
     )
 }
 #[no_mangle]
-pub unsafe extern "C" fn lab(ctx: *mut c_void, data: *const u8, n: i32, v: i32, g: i32) -> i32 {
+pub unsafe extern "C" fn lab(ctx: *mut c_void, data: *const u8, n: i32, v: i32, g: i32, lead: i32, tail: i32) -> i32 {
     let img = std::slice::from_raw_parts(data, 610286);
-    match std::panic::catch_unwind(|| extract(img, Sink(ctx), n, v, g)) {
+    match std::panic::catch_unwind(|| extract(img, Sink(ctx), n, v, g, lead, tail)) {
         Ok(Ok(())) => 0,
         Ok(Err("FWSC")) => 1,
         Ok(Err("LCD_DMA")) => 2,

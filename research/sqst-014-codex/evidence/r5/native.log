@@ -1,0 +1,28 @@
+   Compiling fm1-core v0.6.0 (/workspace/sound-r5/research/sqst-014-codex/out/native/crates/fm1-core)
+   Compiling fm1-isa v0.6.0 (/workspace/sound-r5/research/sqst-014-codex/out/native/crates/fm1-isa)
+warning: unused variable: `outside`
+   --> crates/fm1-core/src/lib.rs:715:18
+    |
+715 |             let (outside, trip) = self.pc_enter(pc);
+    |                  ^^^^^^^ help: if this is intentional, prefix it with an underscore: `_outside`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: methods `profile_helper` and `profile_helper_count` are never used
+   --> crates/fm1-core/src/lib.rs:508:8
+    |
+432 | impl Cpu {
+    | -------- methods in this implementation
+...
+508 |     fn profile_helper(&mut self, op: &Fast) {
+    |        ^^^^^^^^^^^^^^
+...
+516 |     fn profile_helper_count(&mut self, op: &Fast) {
+    |        ^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+   Compiling fm1-soc v0.6.0 (/workspace/sound-r5/research/sqst-014-codex/out/native/crates/fm1-soc)
+warning: `fm1-core` (lib) generated 2 warnings (run `cargo fix --lib -p fm1-core` to apply 1 suggestion)
+   Compiling sqst-bridge v0.1.0 (/workspace/sound-r5/research/sqst-014-codex/out/native/crates/sqst-bridge)
+    Finished `release` profile [optimized] target(s) in 39.34s

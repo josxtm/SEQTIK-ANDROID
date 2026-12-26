@@ -87,7 +87,7 @@ public final class Lab extends Activity implements ServiceConnection {
             v.setPadding(a.left+dp(14),a.top+dp(6),a.right+dp(14),a.bottom);return i;
         });
         screen.addView(head);
-        add(head,text("SEQTIK   /   SOUND LAB   R4",0xff70ead1,21),2);
+        add(head,text("SEQTIK   /   SOUND LAB   R5",0xff70ead1,21),2);
         add(head,button("Diagnóstico visible",()->{
             req(!busy,"Espera al final del trabajo para ver el diagnóstico");
             startActivity(new Intent(this,Diagnostics.class).putExtra("code",code));
@@ -136,6 +136,14 @@ public final class Lab extends Activity implements ServiceConnection {
         list=new Spinner(this);right.addView(list,new LinearLayout.LayoutParams(-1,dp(48)));
         right.addView(button("▶ Escuchar selección",()->start("play")));
         right.addView(button("Validar piloto escuchado",this::approve));
+        right.addView(button("Auto · configurar y calcular",this::configure));
+        queue=text("",0xff70ead1,15);right.addView(queue);queueLabel();
+        right.addView(button("Iniciar / reanudar cola",()->scanBatch(true)));
+        right.addView(button("Pausar tras esta muestra",()->{
+            req(busy&&pending.getBoolean("auto")&&batch!=null,"Sin extracción automática activa");
+            batch.pause();queue.setText("Pausa solicitada · acabando muestra");
+        }));
+        right.addView(button("Cancelar cola",this::cancelBatch));
         Button stop=button("■     Cancelar trabajo / escucha",this::cancel);
         stop.setTextColor(0xffffb19f);screen.addView(stop);setContentView(screen);
         if(prefs.contains("job"))status.setText("Diario pendiente · confirma la declaración y recupera, o selecciona FWSC");
@@ -171,7 +179,7 @@ public final class Lab extends Activity implements ServiceConnection {
         Library.access(this,u);
         if(!u.equals(destination)){
             req(settings.edit().putString("tree",u.toString()).commit(),"No se pudo recordar la carpeta");
-            useFolder(u);
+            useFolder(u);batch=null;queueLabel();
             keys.clear();list.setAdapter(null);recovering="";approved="";heard="";
             meter.setText("DAC · sin medición en esta carpeta");
             wav.setText("WAV · verifica la biblioteca de esta carpeta");
@@ -219,6 +227,114 @@ public final class Lab extends Activity implements ServiceConnection {
             }
         });
     }
+    private Batch batch;
+    private TextView queue;
+    private Recipe preset(){
+        req(evidence!=null&&confirm.isChecked(),"Analiza y confirma el preset y el canal");
+        return Policy.recipe(evidence.getString("flash"),evidence.getString("witness"),val(name),60,64,1000);
+    }
+    void queueLabel(){
+        queue.setText(prefs.contains("plan")?"Plan local guardado · recalcula para verificar":"Automática · pendiente SQST-015");
+    }
+    void configure(){
+        req(!busy,"Trabajo en curso");
+        Batch.Plan p=Batch.Plan.decode(prefs.getString("plan","48/72/12/64,100/200/1000/800"));
+        LinearLayout form=group(false);
+        form.setPadding(dp(20),0,dp(20),0);
+        EditText first=input("Inicio",""+p.first()),last=input("Final",""+p.last()),step=input("Paso",""+p.step());
+        EditText vs=input("64,100","");vs.setText(p.velocities());
+        vs.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        EditText lead=input("Pre",""+p.lead()),gate=input("Nota",""+p.gate()),tail=input("Fin",""+p.tail());
+        LinearLayout notes=group(true),times=group(true);
+        form.addView(text("Inicio MIDI     ·     Final     ·     Paso en semitonos",Color.WHITE,15));
+        form.addView(notes);
+        for(EditText f:new EditText[]{first,last,step})add(notes,f,1);
+        form.addView(text("Velocidades 1–127 separadas por comas",Color.WHITE,15));form.addView(vs);
+        form.addView(text("Preparación     ·     Nota     ·     Liberación (ms)",Color.WHITE,15));form.addView(times);
+        for(EditText f:new EditText[]{lead,gate,tail})add(times,f,1);
+        TextView info=text("Estimación orientativa · dos tomas por muestra",0xff70ead1,15);form.addView(info);
+        ScrollView scroll=new ScrollView(this);scroll.addView(form);
+        AlertDialog d=new AlertDialog.Builder(this).setTitle("Auto · un preset").setView(scroll)
+            .setPositiveButton("Guardar y verificar",null).setNegativeButton("Cerrar",null).create();
+        java.util.function.Supplier<Batch.Plan> read=()->new Batch.Plan(number(first),number(last),number(step),
+            val(vs),number(lead),number(gate),number(tail));
+        form.addView(button("Calcular antes de verificar",()->{
+            try{Batch.Plan x=read.get();info.setText(x.estimate(x.count())+(x.count()>Batch.FILE_LIMIT/6?" · supera capacidad":""));}
+            catch(Exception e){info.setText(reason(e));}
+        }));
+        d.show();
+        d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
+            try{
+                savePlan(read.get());
+                d.dismiss();
+                scanBatch(false);
+            }catch(Exception e){info.setText(reason(e));status.setText(reason(e));}
+        });
+    }
+    void savePlan(Batch.Plan p){
+        req(!busy&&destination!=null,"Selecciona carpeta sin trabajos activos");
+        req(p.count()<=Batch.FILE_LIMIT/6,"Reduce la cola a 170 muestras o menos");
+        Recipe pilot=preset();
+        req(!prefs.contains("plan")||p.encode().equals(prefs.getString("plan",""))&&pilot.key().equals(prefs.getString("pilot","")),
+            "Cancela la cola guardada antes de sustituirla");
+        req(prefs.edit().putString("plan",p.encode()).putString("pilot",pilot.key()).commit(),"No se pudo guardar la cola");
+        queue.setText(p.estimate(p.count()));
+    }
+    void scanBatch(boolean run){
+        req(!busy&&prefs.contains("plan"),"Configura primero la cola en esta carpeta");
+        req(preset().key().equals(prefs.getString("pilot","")),"Confirma el mismo firmware y preset del plan");
+        if(run){
+            Batch.authorize();
+            req(!prefs.contains("job"),"Resuelve primero el diario manual");
+            req(approved.equals(preset().key()),"Valida el piloto local en esta sesión");
+        }
+        start("scan",run?"run":"estimate");
+    }
+    void afterScan(Bundle b,boolean run){
+        Recipe pilot=preset();
+        req(pilot.key().equals(prefs.getString("pilot","")),"Preset distinto del plan");
+        Batch x=new Batch(Batch.Plan.decode(prefs.getString("plan","")),pilot,new HashSet<>(keys));
+        queue.setText(x.progress()+" · "+x.plan.estimate(x.todo.size()));
+        x.check(b.getInt("files"),b.getInt("rejected"),Library.free());
+        if(run){
+            Batch.authorize();
+            req(keys.contains(pilot.key()),"Falta piloto verificado");
+            batch=x;advance();
+        }
+    }
+    void advance(){
+        Batch.authorize();
+        Recipe r=batch.next();
+        if(batch.todo.isEmpty()){
+            forgetPlan();queue.setText("Cola completa · verifica la biblioteca");return;
+        }
+        if(r==null){batch=null;queue.setText("Pausa · reanuda para verificar y continuar");return;}
+        Recipe pilot=preset();
+        req(verifiedUri!=null&&pilot.key().equals(approved)&&approved.equals(prefs.getString("pilot","")),
+            "Vuelve a validar el piloto");
+        Library.admit(this,owner.isChecked());Library.access(this,destination);
+        req(Library.free()>33554432L+batch.plan.reserve(batch.todo.size()),"Espacio insuficiente");
+        queue.setText(batch.progress()+" · N"+r.note()+" V"+r.velocity());
+        Bundle j=new Bundle();
+        j.putString("action","capture");j.putBoolean("auto",true);j.putBoolean("owner",true);
+        j.putString("tree",destination.toString());j.putString("fw",verifiedUri);
+        j.putString("id",r.soundId());j.putString("flash",r.initialFlashSha());
+        j.putString("witness",r.presetWitnessSha());j.putString("approved",approved);
+        j.putInt("note",r.note());j.putInt("velocity",r.velocity());j.putInt("gate",r.gateMs());
+        j.putInt("lead",r.leadMs());j.putInt("tail",r.tailMs());
+        submit(j);
+    }
+    void forgetPlan(){
+        req(prefs.edit().remove("plan").remove("pilot").commit(),"No se pudo cerrar el diario automático");
+        batch=null;queueLabel();
+    }
+    void cancelBatch(){
+        req(prefs.contains("plan"),"Sin cola guardada");
+        req(!busy||pending.getBoolean("auto")||pending.containsKey("batchScan"),"Trabajo manual en curso");
+        forgetPlan();
+        if(busy)cancel();
+        queue.setText("Cola cancelada · archivos conservados");
+    }
     Recipe selected(){
         req(evidence!=null&&confirm.isChecked(),"Identifica el preset en la LCD y confirma el canal");
         return Policy.recipe(evidence.getString("flash"),evidence.getString("witness"),val(name),
@@ -241,7 +357,8 @@ public final class Lab extends Activity implements ServiceConnection {
         }
         start("scan");
     }
-    void start(String action){
+    void start(String action){start(action,null);}
+    void start(String action,String scan){
         req(!busy,"Trabajo en curso");
         boolean last=action.equals("last");
         if(last)action="play";
@@ -249,6 +366,7 @@ public final class Lab extends Activity implements ServiceConnection {
             req(verifiedUri!=null,"Selecciona y valida primero el firmware FWSC");
         Library.admit(this,owner.isChecked());
         Bundle j=new Bundle();j.putString("action",action);j.putBoolean("owner",owner.isChecked());
+        if(scan!=null)j.putString("batchScan",scan);
         if(Policy.needsTree(action)){
             req(destination!=null,"Elige una carpeta del almacenamiento interno");
             Library.access(this,destination);
@@ -313,6 +431,10 @@ public final class Lab extends Activity implements ServiceConnection {
         getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);refresh();
     }
     void cancel(){
+        if(busy){
+            batch=null;
+            if(pending.containsKey("batchScan"))pending.remove("batchScan");
+        }
         if(!busy){status.setText("No hay trabajo activo");return;}
         if(service!=null){
             try{service.send(Message.obtain(null,0));}catch(RemoteException e){lost();}
@@ -353,6 +475,12 @@ public final class Lab extends Activity implements ServiceConnection {
         if(b.getBoolean("committed")){
             recovering="";prefs.edit().putString("last",b.getString("last")).remove("job").apply();
             keys.clear();list.setAdapter(null);
+        }
+        if(pending.containsKey("batchScan")&&b.containsKey("keys")&&prefs.contains("plan"))
+            safe(()->afterScan(b,"run".equals(pending.getString("batchScan"))));
+        else if(pending.getBoolean("auto")&&batch!=null){
+            if(b.getBoolean("committed"))safe(()->{batch.committed(b.getString("last"));advance();});
+            else {batch=null;queue.setText("Cola interrumpida · vuelve a verificar");}
         }
         if(b.getBoolean("heard"))heard=b.getString("played","");
         return true;

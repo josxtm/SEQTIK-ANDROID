@@ -19,8 +19,11 @@ final class Engine {
     long[] report;
     Engine(Recipe r,int number,Updates u){recipe=r;this.number=number;progress=u;}
     private native int run(byte[] fw,int n,int v,int gate);
+    private native int timed(byte[] fw,int n,int v,int gate,int lead,int tail);
     void execute(byte[] fw){
-        int status=run(fw,recipe==null?-1:recipe.note(),recipe==null?0:recipe.velocity(),recipe==null?0:recipe.gateMs());
+        int status=recipe!=null&&recipe.runtimeSha().equals(TimedPin.LIB)
+            ?timed(fw,recipe.note(),recipe.velocity(),recipe.gateMs(),recipe.leadMs(),recipe.tailMs())
+            :run(fw,recipe==null?-1:recipe.note(),recipe==null?0:recipe.velocity(),recipe==null?0:recipe.gateMs());
         req(status==0,switch(status){
             case 1 -> "FWSC rechazado por STOCK";
             case 2 -> "Arranque sin LCD o DMA válidos";
@@ -49,7 +52,7 @@ final class Engine {
                 if(blocks.length()%32==0)progress.metrics(meter.line());
                 blocks.put(new JSONArray(Arrays.copyOf(a,5)));
                 if(blocks.length()%32==1)progress.update("Toma "+number+"/2  ·  "+
-                    Math.min(99,(a[3]-start)*100/((1000L+recipe.gateMs())*240000))+" %");
+                    Math.min(99,(a[3]-start)*100/(((long)recipe.leadMs()+recipe.tailMs()+recipe.gateMs())*240000))+" %");
             }
             case 3 -> { report=a;progress.metrics(meter.line());req(meter.frames==a[4],"Contador DAC distinto"); }
             default -> {return false;}

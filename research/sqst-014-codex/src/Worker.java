@@ -65,6 +65,8 @@ public final class Worker extends Service implements Engine.Updates {
     private Bundle perform(Bundle j)throws Exception{
         boolean owner=j.getBoolean("owner");
         String action=j.getString("action");
+        boolean auto=j.getBoolean("auto");
+        if(auto||j.containsKey("lead")||j.containsKey("tail"))Batch.authorize();
         Bundle result=new Bundle();
         if("import".equals(action)){
             failure=10;result.putInt("code",1);
@@ -93,9 +95,14 @@ public final class Worker extends Service implements Engine.Updates {
             }else{
                 result.putInt("code",5);
                 ArrayList<String> labels=new ArrayList<>(),keys=new ArrayList<>();
-                for(Recipe r:lab.entries.values()){
+                result.putInt("files",lab.children.size());result.putInt("rejected",lab.rejected);
+                List<Recipe> ordered=new ArrayList<>(lab.entries.values());
+                ordered.sort(Comparator.comparing(Recipe::firmwareSha).thenComparing(Recipe::soundId)
+                    .thenComparingInt(Recipe::note).thenComparingInt(Recipe::velocity));
+                for(Recipe r:ordered){
                     keys.add(r.key());
-                    labels.add(r.soundId()+"   ·   "+r.note()+" / "+r.velocity()+"   ·   "+r.gateMs()+" ms");
+                    labels.add("1.8.4 / "+r.soundId()+" / N"+r.note()+" V"+r.velocity()+" · "+
+                        r.leadMs()+"/"+r.gateMs()+"/"+r.tailMs()+" ms");
                 }
                 result.putStringArrayList("keys",keys);result.putStringArrayList("labels",labels);
                 result.putString("text",keys.size()+" verificadas  ·  "+lab.rejected+" marcadores rechazados");
@@ -120,10 +127,18 @@ public final class Worker extends Service implements Engine.Updates {
         }
         req("capture".equals(action),"Operación inválida");
         Recipe r=Policy.recipe(j.getString("flash"),j.getString("witness"),j.getString("id"),
-            j.getInt("note"),j.getInt("velocity"),j.getInt("gate"));
+            j.getInt("note"),j.getInt("velocity"),j.getInt("gate"),j.getInt("lead",200),j.getInt("tail",800));
         failure=13;lab.scan();
         Recipe pilot=Policy.recipe(r.initialFlashSha(),r.presetWitnessSha(),r.soundId(),60,64,1000);
-        Policy.pilot(r,lab.entries.containsKey(pilot.key())&&pilot.key().equals(j.getString("approved")));
+        boolean accepted=lab.entries.containsKey(pilot.key())&&pilot.key().equals(j.getString("approved"));
+        req(!auto||accepted,"Piloto local pendiente");
+        Policy.pilot(r,accepted);
+        req(lab.children.size()+6<=Batch.FILE_LIMIT,"Carpeta llena");
+        if(r.runtimeSha().equals(TimedPin.LIB)){
+            File timed=new File(getApplicationInfo().nativeLibraryDir,"libtimed.so");
+            req(timed.isFile()&&timed.length()<16777216&&TimedPin.LIB.equals(hash(java.nio.file.Files.readAllBytes(timed.toPath()))),"Adaptador alterado");
+            System.load(timed.getAbsolutePath());
+        }
         req(lab.index.select(r.key())==null,"Ya existe esta toma · verifica la biblioteca y escúchala");
         req(lab.rejected==0,"Biblioteca en conflicto · verifica los marcadores");
         failure=12;

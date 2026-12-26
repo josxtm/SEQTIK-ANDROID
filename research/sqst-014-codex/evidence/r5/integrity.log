@@ -1,0 +1,13 @@
+22020a494b6a9fc5e4caa1877b03983bd4a5283f
+SEQTIK-SOUND-LAB-R1-arm64.apk: OK
+SEQTIK-SOUND-LAB-R2-arm64.apk: OK
+SEQTIK-SOUND-LAB-R3-arm64.apk: OK
+SEQTIK-SOUND-LAB-R4-arm64.apk: OK
+SEQTIK-SOUND-LAB-R5-arm64.apk: OK
+fbf14a2ee6cdbc985c4cb23e767b7906542ccfb70e400b0e136287de65ef7597  out/lib/arm64-v8a/liblab.so
+c35071dc7f7961b4f0248c6728aa5da7231e3b8295a02b46bff8aea67845bc19  out/lib/arm64-v8a/libtimed.so
+PASS Preview.java and shared contract sources unchanged
+PASS offline.rs identical
+PASS fm1-core/src identical to 6aa022580b3f264b58ff60a73896436c0775c5e8
+PASS fm1-isa/src identical to 6aa022580b3f264b58ff60a73896436c0775c5e8
+PASS fm1-soc/src identical to 6aa022580b3f264b58ff60a73896436c0775c5e8

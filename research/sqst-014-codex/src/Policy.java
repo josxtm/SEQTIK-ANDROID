@@ -41,13 +41,16 @@ final class Policy {
         return "LCD1-"+witness.substring(0,16);
     }
     static Recipe recipe(String flash,String witness,String id,int n,int v,int gate){
+        return recipe(flash,witness,id,n,v,gate,200,800);
+    }
+    static Recipe recipe(String flash,String witness,String id,int n,int v,int gate,int lead,int tail){
         req(observedId(witness).equals(id),"Identidad distinta del LCD");
-        return new Recipe(STOCK_REV,Pin.LIB,FIRMWARE_SHA,digest("embedded-only:"+FIRMWARE_SHA),
+        return new Recipe(STOCK_REV,lead==200&&tail==800?Pin.LIB:TimedPin.LIB,FIRMWARE_SHA,digest("embedded-only:"+FIRMWARE_SHA),
             flash,digest("clean:P25q80:run20000:720000000:part1:ch1:no-panel"),witness,
-            digest("local-lcd-v1:"+id),id,n,v,200,gate,800,"STOCK_240MHz_INTERPRETER_DAC_PCM16");
+            digest("local-lcd-v1:"+id),id,n,v,lead,gate,tail,"STOCK_240MHz_INTERPRETER_DAC_PCM16");
     }
     static void pilot(Recipe r,boolean accepted){
-        req(accepted||r.note()==60&&r.velocity()==64&&r.gateMs()==1000,"Primero valida el piloto 60 / 64 / 1000");
+        req(accepted||r.note()==60&&r.velocity()==64&&r.gateMs()==1000&&r.leadMs()==200&&r.tailMs()==800,"Primero valida el piloto 60 / 64 / 1000");
     }
     static long position(long outputFrame){return Math.multiplyExact(outputFrame,750000L);}
     static void cadence(long start,long end,long count,long block){

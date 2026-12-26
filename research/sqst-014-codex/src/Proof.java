@@ -29,7 +29,7 @@ final class Proof {
         bounded(meta,2);
         JSONObject j=new JSONObject(new String(meta,UTF_8));
         return Policy.recipe(j.getString("flashSha"),j.getString("presetWitnessSha"),j.getString("soundId"),
-            j.getInt("note"),j.getInt("velocity"),j.getInt("gateMs"));
+            j.getInt("note"),j.getInt("velocity"),j.getInt("gateMs"),j.getInt("leadMs"),j.getInt("tailMs"));
     }
     Proof(Recipe r,String uuid,byte[] wav,byte[] stamps)throws Exception{
         recipe=r;
@@ -72,10 +72,10 @@ final class Proof {
         String ps=hash(pcm),ws=hash(wav),ss=hash(stamps);
         long lo=blocks.getJSONArray(0).getLong(2),hi=blocks.getJSONArray(0).getLong(3);
         JSONObject json=obj("schema","fm1.sound.local-take/v1","scope","TABLET_LOCAL_ONLY","recipeKey",r.key(),
-            "runtimeRevision",STOCK_REV,"runtimeSha",Pin.LIB,"firmwareSha",FIRMWARE_SHA,
+            "runtimeRevision",STOCK_REV,"runtimeSha",r.runtimeSha(),"firmwareSha",FIRMWARE_SHA,
             "resourcesSha",r.resourceManifestSha(),"flashSha",r.initialFlashSha(),"setupSha",r.setupRecipeSha(),
             "presetWitnessSha",r.presetWitnessSha(),"catalogSha",r.catalogRevisionSha(),"soundId",r.soundId(),
-            "note",r.note(),"velocity",r.velocity(),"leadMs",200,"gateMs",r.gateMs(),"tailMs",800,
+            "note",r.note(),"velocity",r.velocity(),"leadMs",r.leadMs(),"gateMs",r.gateMs(),"tailMs",r.tailMs(),
             "captureMode",r.mode(),"clockHz",240000000,"sourceRate",obj("num",DAC_NUM,"den",DAC_DEN),
             "wav",obj("filename","take-"+uuid+".wav","rateHeader",WAV_HZ,"channels",2,"bits",16,
                 "frames",frames,"size",wav.length,"sha256",ws,"pcmSha256",ps),

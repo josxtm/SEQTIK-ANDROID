@@ -17,12 +17,12 @@ echo 'fn main(){println!("cargo::rustc-check-cfg=cfg(native_jit)");}' > "$w/crat
 cp "$base/native/offline.rs" "$src/"
 cp engine.rs "$src/lib.rs"
 (cd "$w"; cargo build --locked --offline --release -p sqst-bridge --lib --target aarch64-linux-android)
-bin=$SDK/android-ndk-r27c/toolchains/llvm/prebuilt/linux-x86_64/bin
-lib=out/lib/arm64-v8a/liblab.so
-echo '{ global: Java_org_mwave_seqtik_soundlab_Engine_run; local: *; };' >out/exports
+bin=$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin
+lib=out/lib/arm64-v8a/libtimed.so
+echo '{ global: Java_org_mwave_seqtik_soundlab_Engine_timed; local: *; };' >out/exports
 "$bin/aarch64-linux-android31-clang" -shared -fPIC -Wall -Wextra -Werror -O2 bridge.c \
  "$w/target/aarch64-linux-android/release/libsqst_bridge.a" -ldl -llog -lm \
- -Wl,--version-script=out/exports,-soname,liblab.so,--gc-sections,-z,defs,-z,relro,-z,now,-z,noexecstack,-z,max-page-size=16384 -o "$lib"
+ -Wl,--version-script=out/exports,-soname,libtimed.so,--gc-sections,-z,defs,-z,relro,-z,now,-z,noexecstack,-z,max-page-size=16384 -o "$lib"
 "$bin/llvm-strip" --strip-unneeded "$lib"
-"$bin/llvm-readelf" -hdl --dyn-syms "$lib" >out/elf.txt
-echo "package org.mwave.seqtik.soundlab; final class Pin { static final String LIB=\"$(sha256sum "$lib"|cut -d' ' -f1)\"; }" >out/Pin.java
+"$bin/llvm-readelf" -hdl --dyn-syms "$lib" >out/timed.txt
+echo "package org.mwave.seqtik.soundlab; final class TimedPin { static final String LIB=\"$(sha256sum "$lib"|cut -d' ' -f1)\"; }" >out/TimedPin.java
