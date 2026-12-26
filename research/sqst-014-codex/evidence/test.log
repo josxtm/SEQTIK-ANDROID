@@ -1,0 +1,65 @@
+warning: [options] system modules path not set in conjunction with -source 17
+1 warning
+PASS dos tamaños de página
+PASS otro producto
+PASS sin declaración
+PASS proceso 32 bits
+PASS página no prevista
+PASS documento interno
+PASS otra autoridad
+PASS SD
+PASS alias
+PASS absoluta
+PASS P2 exacto
+PASS identidad manual
+PASS testigo obsoleto
+PASS sin revisar nota
+PASS sin revisar velocity
+PASS sin revisar gate
+PASS habilitación solo después de aprobar
+PASS ventana de cuantización DMA
+PASS hueco DMA
+PASS exceso DMA
+PASS bloque vacío
+PASS orden de reloj
+PASS divergencia entre repeticiones
+PASS fase a 17 s, 44100
+PASS fase a 17 s, 48000
+PASS fase a 17 s, 96000
+TOTAL 26 · sin firmware ni audio
+PASS permiso cero
+PASS servicio privado
+PASS allowBackup
+PASS fullBackupContent
+PASS allowAudioPlaybackCapture
+PASS usesCleartextTraffic
+PASS exclusiones cloud y D2D
+PASS AArch64, NX, RELRO, NOW
+PASS páginas 16 KiB sin W+X
+PASS única entrada JNI
+PASS dependencias
+PASS CRC y nombres únicos
+PASS inventario cerrado sin FWSC ni muestras
+PASS pin nativo incluido en DEX
+PASS puente y callback DEX
+PASS sin envío ni red declarados
+PASS DEX y SO corresponden al build
+SEQTIK-SOUND-LAB-R1-arm64.apk: OK
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): false
+Verified using v3 scheme (APK Signature Scheme v3): true
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+Signer #1 certificate DN: CN=SEQTIK Sound Lab R1 Experimental
+Signer #1 certificate SHA-256 digest: ec28b9089058e7d8656433164854e80c4ebc7772d3a325fdc50a4c29aa5026fc
+Signer #1 certificate SHA-1 digest: 6aa90bbaffa2998fcfd9df454ffd3fa5510ca34f
+Signer #1 certificate MD5 digest: 9e23e57a8895f588f0ec9b2d94356b3d
+Signer #1 key algorithm: RSA
+Signer #1 key size (bits): 3072
+Signer #1 public key SHA-256 digest: 02ba1011e089a20a30125ed0cce3da268c5827845ee8f651d72fc129e25eb46d
+Signer #1 public key SHA-1 digest: 459d9dbfe12e46d17bea7e615eb426a469e81946
+Signer #1 public key MD5 digest: f9b51c3bde5870148d8007a5c3210c40
+PASS APK alterada rechazada

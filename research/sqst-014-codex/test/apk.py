@@ -1,0 +1,33 @@
+import hashlib, pathlib, re, subprocess, zipfile
+from pathlib import Path
+apk="SEQTIK-SOUND-LAB-R1-arm64.apk"
+def ok(label,value):
+    if not value: raise ValueError(label)
+    print("PASS",label)
+def dump(*args):
+    return subprocess.check_output(args,text=True)
+manifest=dump("aapt","dump","xmltree",apk,"AndroidManifest.xml")
+ok("permiso cero","uses-permission" not in manifest)
+ok("servicio privado",':offline' in manifest and "0x0" in manifest.split("E: service")[1].split("E: activity")[0])
+for attr in ("allowBackup","fullBackupContent","allowAudioPlaybackCapture","usesCleartextTraffic"):
+    ok(attr,re.search("android:"+attr+r"\([^\n]*\)0x0$",manifest,re.M))
+rules=dump("aapt","dump","xmltree",apk,"res/xml/soundlab_extraction_rules.xml")
+ok("exclusiones cloud y D2D", [part.count("E: exclude") for part in rules.split("E: device-transfer")]==[9,9])
+elf=Path("out/elf.txt").read_text()
+ok("AArch64, NX, RELRO, NOW","AArch64" in elf and "GNU_RELRO" in elf and "NOW" in elf
+   and all("E" not in line.split("GNU_STACK")[1] for line in elf.splitlines() if "GNU_STACK" in line))
+loads=[line for line in elf.splitlines() if " LOAD " in line]
+ok("páginas 16 KiB sin W+X",loads and all(line.endswith("0x4000") and "RWE" not in line for line in loads))
+ok("única entrada JNI",re.findall(r"Java_\w+",elf)==["Java_org_mwave_seqtik_soundlab_Engine_run"])
+ok("dependencias",set(re.findall(r"Shared library: \[(.*?)\]",elf))=={"libdl.so","liblog.so","libm.so","libc.so"})
+with zipfile.ZipFile(apk) as z:
+    names=z.namelist()
+    ok("CRC y nombres únicos",not z.testzip() and len(set(names))==len(names))
+    lib="lib/arm64-v8a/liblab.so"
+    ok("inventario cerrado sin FWSC ni muestras",set(names)=={"AndroidManifest.xml","res/xml/soundlab_extraction_rules.xml",
+        "resources.arsc","assets/FM1-LICENSE",lib,"classes.dex","META-INF/PILOT.SF","META-INF/PILOT.RSA","META-INF/MANIFEST.MF"})
+    dex=z.read("classes.dex")
+    ok("pin nativo incluido en DEX",hashlib.sha256(z.read(lib)).hexdigest().encode() in dex)
+    ok("puente y callback DEX",all(s in dex for s in [b"Engine;",b"accept",b"run",b"Worker;",b"Preview;"]))
+    ok("sin envío ni red declarados",not any(s in dex for s in [b"android.permission.INTERNET",b"android.intent.action.SEND",b"Ljava/net/Socket;"]))
+    ok("DEX y SO corresponden al build",z.read(lib)==Path("out",lib).read_bytes() and dex==Path("out/dex/classes.dex").read_bytes())
