@@ -1,0 +1,22 @@
+# REVIEW ONLY. Not a GitHub workflow path; never copy as-is to .github/workflows.
+name: FM1 STOCK AUDIO R1 candidate (not admitted)
+on:
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: fm1-stock-audio-r1-review
+  cancel-in-progress: false
+jobs:
+  preflight:
+    # Intentionally disabled until the separate exact approval and runtime pin exist.
+    if: ${{ false }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    steps:
+      - name: Stop pending formal admission and approved interpreter
+        shell: bash
+        run: |
+          echo 'BLOCKED_ADMISSION: H01-H06, interpreter, return and owner approval required'
+          exit 1
+    # After approval only: reviewed exact provisioning + same-VM H01-H06 tests,
+    # one bounded isolated Level 1, verified allowed receipt, cleanup.

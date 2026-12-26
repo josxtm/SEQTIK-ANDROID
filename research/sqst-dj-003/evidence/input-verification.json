@@ -1,0 +1,32 @@
+{
+  "FM1-SQST-CJ-002-R1.zip": {
+    "bytes": 24820,
+    "sha256": "56342fa3d6360bbd3c07f0c2fa150515bf80205ab6b2255cdd56516aa30bd028",
+    "crc": 20,
+    "manifest": 19
+  },
+  "FM1-EMULATOR-LAB-GHA-NATIVE-STOCK-001-R1.zip": {
+    "bytes": 166738,
+    "sha256": "ca297d8eba9a338af7becc0b2ebed95df85ae39e2f6bda2ea84d14e859f3510b",
+    "crc": 42,
+    "manifest": 41
+  },
+  "FM1-SQST-DJ-002-R1.zip": {
+    "bytes": 5847573,
+    "sha256": "b208ec64ad3febef2e8d374d2a4f58452f7706fd16e8deff86346c463bf3233e",
+    "crc": 69,
+    "manifest": 68
+  },
+  "fm1_web.wasm": {
+    "bytes": 3696264,
+    "sha256": "02b623a0d59d280ccbd37dc0d491f9b2295bee9f2ed71562fb1d79de61a34de6"
+  },
+  "libfm1_soc.a": {
+    "bytes": 8862978,
+    "sha256": "def98b82e20d666f4a11fb69289f7faab1601091219e459f4967d19bd4e5526c"
+  },
+  "felucca-1.8.4.fwsc": {
+    "bytes": 610286,
+    "sha256": "fdc33af18a8af69a5c4a490afe94e116a5b486608ebb0a17ecb6e539ee3c4ebe"
+  }
+}

@@ -1,0 +1,7 @@
+[workspace]
+resolver="2"
+members=["crates/fm1-isa","crates/fm1-core","crates/fm1-soc","crates/sqst-bridge"]
+[workspace.package]
+version="0.6.0"
+edition="2021"
+license="MIT"
