@@ -1,0 +1,17 @@
+  Machine:                           AArch64
+  LOAD           0x000000 0x0000000000000000 0x0000000000000000 0x1c68c0 0x1c68c0 R   0x4000
+  LOAD           0x1c68c0 0x00000000001ca8c0 0x00000000001ca8c0 0x12b630 0x12b630 R E 0x4000
+  LOAD           0x2f1ef0 0x00000000002f9ef0 0x00000000002f9ef0 0x068680 0x069110 RW  0x4000
+  LOAD           0x35a570 0x0000000000366570 0x0000000000366570 0x000a78 0x001370 RW  0x4000
+  GNU_RELRO      0x2f1ef0 0x00000000002f9ef0 0x00000000002f9ef0 0x068680 0x069110 R   0x1
+  GNU_STACK      0x000000 0x0000000000000000 0x0000000000000000 0x000000 0x000000 RW  0x0
+  0x0000000000000001 (NEEDED)       Shared library: [libdl.so]
+  0x0000000000000001 (NEEDED)       Shared library: [liblog.so]
+  0x0000000000000001 (NEEDED)       Shared library: [libm.so]
+  0x0000000000000001 (NEEDED)       Shared library: [libc.so]
+  0x000000000000001e (FLAGS)        BIND_NOW
+    50: 00000000001ca920   212 FUNC    GLOBAL DEFAULT    13 Java_org_mwave_seqtik_lab_Bridge_nCreate
+    51: 00000000001ca9f4    56 FUNC    GLOBAL DEFAULT    13 Java_org_mwave_seqtik_lab_Bridge_nMidi
+    52: 00000000001caa2c   264 FUNC    GLOBAL DEFAULT    13 Java_org_mwave_seqtik_lab_Bridge_nRender
+    53: 00000000001cab34   208 FUNC    GLOBAL DEFAULT    13 Java_org_mwave_seqtik_lab_Bridge_nDiag
+    54: 00000000001cac04    16 FUNC    GLOBAL DEFAULT    13 Java_org_mwave_seqtik_lab_Bridge_nClose
