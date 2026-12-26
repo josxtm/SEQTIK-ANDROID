@@ -7,6 +7,7 @@ pin=6aa022580b3f264b58ff60a73896436c0775c5e8
 w=out/native
 src=$w/crates/sqst-bridge/src
 dj=../sqst-dj-003/jni
+rm -rf out/native/crates
 mkdir -p "$src" out/lib/arm64-v8a
 git -C "$EMU" archive "$pin" crates/{fm1-core,fm1-isa,fm1-soc} LICENSE | tar -x -C "$w"
 cp "$dj/Cargo.lock" "$w"

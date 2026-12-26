@@ -15,7 +15,12 @@ final class Policy {
             &&!id.contains("..")&&!id.contains("\\")&&!id.contains("//")
             &&!id.startsWith("primary:/")&&id.length()>8,"Origen interno obligatorio");
     }
+    static String observedId(String witness){
+        sha(witness);
+        return "LCD1-"+witness.substring(0,16);
+    }
     static Recipe recipe(String flash,String witness,String id,int n,int v,int gate){
+        req(observedId(witness).equals(id),"Identidad distinta del LCD");
         return new Recipe(STOCK_REV,Pin.LIB,FIRMWARE_SHA,digest("embedded-only:"+FIRMWARE_SHA),
             flash,digest("clean:P25q80:run20000:720000000:part1:ch1:no-panel"),witness,
             digest("local-lcd-v1:"+id),id,n,v,200,gate,800,"STOCK_240MHz_INTERPRETER_DAC_PCM16");

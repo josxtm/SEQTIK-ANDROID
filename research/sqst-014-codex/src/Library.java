@@ -17,6 +17,7 @@ final class Library {
     final ContentResolver resolver;
     final Uri tree,base;
     final LocalGrant grant;
+    final boolean admitted;
     final Map<String,Uri> children=new HashMap<>();
     final CommitIndex index=new CommitIndex();
     final TreeMap<String,Recipe> entries=new TreeMap<>();
@@ -57,7 +58,7 @@ final class Library {
         return fw;
     }
     Library(Context c,boolean owner){
-        ctx=c; resolver=c.getContentResolver();tree=root();base=buildDocumentUriUsingTree(tree,TREE);
+        admitted=owner;ctx=c; resolver=c.getContentResolver();tree=root();base=buildDocumentUriUsingTree(tree,TREE);
         grant=validate(owner);
     }
     LocalGrant validate(boolean owner){
@@ -77,7 +78,8 @@ final class Library {
     byte[] put(String name,byte[] bytes)throws Exception{
         req(!children.containsKey(name)&&name.matches("[A-Za-z0-9._-]{1,100}"),"Conflicto de nombre");
         Uri target=buildDocumentUriUsingTree(tree,TREE+"/"+name);
-        Uri made=createDocument(resolver,base,name.endsWith(".wav")?"audio/wav":"application/octet-stream",name);
+        String mime=android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(name.substring(name.lastIndexOf('.')+1));
+        Uri made=createDocument(resolver,base,mime==null?"application/octet-stream":mime,name);
         req(target.equals(made),"SAF cambió el destino");
         ParcelFileDescriptor fd=Objects.requireNonNull(resolver.openFileDescriptor(target,"rwt"));
         try(OutputStream out=new ParcelFileDescriptor.AutoCloseOutputStream(fd)){
@@ -93,6 +95,8 @@ final class Library {
         req(hash(meta).equals(m.sidecarSha())&&hash(stamps).equals(m.stampsSha())
             &&hash(wav).equals(m.wavSha()),"Integridad");
         Proof p=new Proof(Proof.decode(meta),m.attempt(),wav,stamps);
+        req(hash(get("qa-"+m.attempt()+".wav",2647124)).equals(m.wavSha())
+            &&hash(get("qa-"+m.attempt()+".stamps.json",2097152)).equals(m.stampsSha()),"QA alterada");
         req(p.marker.equals(m)&&Arrays.equals(meta,p.metadata),"Receta o evidencia alterada");
         return p;
     }
@@ -117,7 +121,7 @@ final class Library {
                 if(index.admit(m,p.recipe,p.receipt,m.stampsSha(),grant)==CommitIndex.Result.CONFLICT){
                     entries.remove(m.recipeKey());rejected++;
                 }else entries.put(m.recipeKey(),p.recipe);
-            }catch(IllegalArgumentException|org.json.JSONException|FileNotFoundException e){rejected++;}
+            }catch(IllegalArgumentException|org.json.JSONException|FileNotFoundException|IndexOutOfBoundsException e){rejected++;}
         }
     }
     byte[] playback(String key)throws Exception{
@@ -143,7 +147,7 @@ final class Library {
         CommitIndex.Marker m=p.marker;
         put(m.sidecarName(),p.metadata);
         Proof check=verify(m,get(m.wavName(),2647124));
-        req(index.admit(m,r,check.receipt,hash(stamps),validate(true))==CommitIndex.Result.INSERTED,"Conflicto");
+        req(index.admit(m,r,check.receipt,hash(stamps),validate(admitted))==CommitIndex.Result.INSERTED,"Conflicto");
         seal.run();
         req(CommitIndex.Marker.parse(put(m.markerName(),m.encode())).equals(m),"Marcador inválido");
     }

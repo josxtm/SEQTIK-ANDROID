@@ -22,6 +22,7 @@ public final class Lab extends Activity implements ServiceConnection {
     private SharedPreferences prefs;
     private Bundle evidence,pending;
     private boolean bound,busy;
+    private String recovering="";
     private Messenger service;
     private ArrayList<String> keys=new ArrayList<>();
     private String heard="",approved="";
@@ -73,7 +74,7 @@ public final class Lab extends Activity implements ServiceConnection {
         space=text("",Color.WHITE,16);space.setGravity(Gravity.END);add(head,space,1);
         status=text("Selecciona la carpeta local y el firmware",0xffffd78d,17);
         status.setMinHeight(dp(32));screen.addView(status);
-        owner=new CheckBox(this);
+        owner=new CheckBox(this);owner.setSaveEnabled(false);
         owner.setText("Soy el propietario de esta T60 Pro · SELinux activo · sin copias ni sincronización · uso local autorizado");
         owner.setOnCheckedChangeListener((v,checked)->{if(!checked){cancel();clear();approved="";heard="";}});
         screen.addView(owner);
@@ -86,11 +87,16 @@ public final class Lab extends Activity implements ServiceConnection {
         left.addView(button("Seleccionar FWSC",()->pick(false)));
         left.addView(button("Analizar Felucca 1.8.4",()->start("analyze")));
         left.addView(button("Recuperar trabajo",this::recover));
+        left.addView(button("Cerrar diario parcial",()->{
+            req(!busy,"Trabajo en curso");
+            recovering="";prefs.edit().remove("job").apply();
+            status.setText("Diario cerrado · archivos locales conservados");
+        }));
         left.addView(text("Documents / SEQTIK-SOUND-LAB\nRecuperar vuelve a leer los marcadores. Las tomas parciales se reinician desde cero.",0xffc2cddd,14));
         mid.addView(text("02    PRESET DE ARRANQUE",0xff70ead1,16));
         lcd=new ImageView(this);lcd.setBackgroundColor(Color.BLACK);
         mid.addView(lcd,new LinearLayout.LayoutParams(-1,dp(190)));
-        name=input("ID visible en LCD","");mid.addView(name);
+        name=input("Sin preset identificado","");name.setFocusable(false);mid.addView(name);
         confirm=new CheckBox(this);confirm.setText("Seleccionar este preset · parte 1 / canal 1 confirmado");mid.addView(confirm);
         right.addView(text("03    EXTRACCIÓN   ·   2×",0xff70ead1,16));
         right.addView(text("Nota       Velocity      Gate ms",Color.WHITE,14));
@@ -115,8 +121,9 @@ public final class Lab extends Activity implements ServiceConnection {
     void pick(boolean folder){
         req(!busy,"Trabajo en curso");
         Intent i=new Intent(folder?Intent.ACTION_OPEN_DOCUMENT_TREE:Intent.ACTION_OPEN_DOCUMENT);
+        Library.admit(this,owner.isChecked());
         if(!folder)i.addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
-        i.putExtra(Intent.EXTRA_LOCAL_ONLY,true).addFlags(65|(folder?2:0));
+        i.putExtra(Intent.EXTRA_LOCAL_ONLY,true).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION|(folder?Intent.FLAG_GRANT_WRITE_URI_PERMISSION:0));
         i.putExtra(DocumentsContract.EXTRA_INITIAL_URI,DocumentsContract.buildDocumentUri(LOCAL_AUTHORITY,"primary:Documents"));
         startActivityForResult(i,folder?1:2);
     }
@@ -155,6 +162,7 @@ public final class Lab extends Activity implements ServiceConnection {
     void recover(){
         req(!busy,"Trabajo en curso");
         if(prefs.contains("job")){
+            recovering=prefs.getString("job","");
             note.setText(prefs.getString("n","60"));vel.setText(prefs.getString("v","64"));
             duration.setText(prefs.getString("g","1000"));
             clear();
@@ -171,6 +179,8 @@ public final class Lab extends Activity implements ServiceConnection {
             if(action.equals("analyze"))clear();
             else{
                 Recipe r=selected();
+                req(recovering.isEmpty()||recovering.equals(r.key()),"Receta diferente · recuperación bloqueada");
+                Policy.pilot(r,approved.equals(Policy.recipe(r.initialFlashSha(),r.presetWitnessSha(),r.soundId(),60,64,1000).key()));
                 j.putString("id",r.soundId());j.putString("flash",r.initialFlashSha());
                 j.putString("witness",r.presetWitnessSha());j.putString("approved",approved);
                 j.putInt("note",r.note());j.putInt("velocity",r.velocity());j.putInt("gate",r.gateMs());
@@ -214,17 +224,17 @@ public final class Lab extends Activity implements ServiceConnection {
         if(msg.what!=3)return true;
         release();
         if(b.containsKey("lcd")){
-            evidence=b;
+            evidence=b;name.setText(Policy.observedId(b.getString("witness")));
             Bitmap image=Bitmap.createBitmap(240,240,Bitmap.Config.RGB_565);
             image.copyPixelsFromBuffer(ByteBuffer.wrap(b.getByteArray("lcd")));lcd.setImageBitmap(image);
         }
         if(b.containsKey("keys")){
             keys=b.getStringArrayList("keys");
             list.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_spinner_dropdown_item,b.getStringArrayList("labels")));
-            if(keys.contains(prefs.getString("job","")))prefs.edit().remove("job").apply();
+            if(keys.contains(prefs.getString("job",""))){recovering="";prefs.edit().remove("job").apply();}
             else if(prefs.contains("job"))status.append(" · Reanaliza y confirma el preset para reiniciar");
         }
-        if(b.getBoolean("committed"))prefs.edit().remove("job").apply();
+        if(b.getBoolean("committed")){recovering="";prefs.edit().remove("job").apply();}
         if(b.getBoolean("heard"))heard=pending.getString("key");
         return true;
     }

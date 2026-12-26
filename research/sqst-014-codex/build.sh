@@ -4,6 +4,7 @@ cd "$(dirname "$0")"
 export PATH="$SDK/android-15:$PATH"
 jar=$SDK/android-35/android.jar
 bash native.sh
+rm -rf out/classes out/dex out/assets
 mkdir -p out/{classes,dex,assets}
 cp out/native/LICENSE out/assets/FM1-LICENSE
 java -m jdk.compiler/com.sun.tools.javac.Main -source 17 -target 17 -encoding UTF-8 -cp "$jar" -d out/classes \

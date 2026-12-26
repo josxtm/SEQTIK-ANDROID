@@ -16,7 +16,17 @@ final class Proof {
         for(int i=0;i<fields.length;i+=2)o.put((String)fields[i],fields[i+1]);
         return o;
     }
+    static void bounded(byte[] data,int cap){
+        int depth=0;
+        for(byte b:data){
+            req(b>=32&&b<127,"JSON no canónico");
+            if(b=='['||b=='{')req(++depth<=cap,"Profundidad");
+            if(b==']'||b=='}')req(--depth>=0,"Profundidad");
+        }
+        req(depth==0,"Truncado");
+    }
     static Recipe decode(byte[] meta)throws Exception{
+        bounded(meta,2);
         JSONObject j=new JSONObject(new String(meta,UTF_8));
         return Policy.recipe(j.getString("flashSha"),j.getString("presetWitnessSha"),j.getString("soundId"),
             j.getInt("note"),j.getInt("velocity"),j.getInt("gateMs"));
@@ -25,6 +35,8 @@ final class Proof {
         recipe=r;
         long frames=(wav.length-44)/4;
         verifyHeader(Arrays.copyOf(wav,44),frames,wav.length);
+        // Both R1 encodings have fixed depth, ASCII identifiers, no escaped keys.
+        bounded(stamps,3);
         JSONArray s=new JSONArray(new String(stamps,UTF_8));
         req(s.length()==4&&Arrays.equals(stamps,s.toString().getBytes(UTF_8)),"Estampas");
         byte[] lcd=android.util.Base64.decode(s.getString(2),android.util.Base64.NO_WRAP);
