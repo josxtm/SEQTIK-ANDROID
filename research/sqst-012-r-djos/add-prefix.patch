@@ -1,0 +1,73 @@
+--- stock/fm1-core/src/lib.rs
++++ candidate/fm1-core/src/lib.rs
+@@ -150,6 +150,8 @@
+     ops: u8,
+     /// One per op, two for a swapped pair, which is never the 33rd: at most `STRETCH_ROOM`.
+     instructions: u8,
++    /// Leading independent same-register/same-immediate AddRI run (0 means none).
++    add_prefix: u8,
+ }
+ 
+ impl Block {
+@@ -973,7 +975,36 @@
+             // to code words) ends it there, and the rest is built again from what memory holds,
+             // as `step` fetches it and compiled code's `h_write` leaves
+             let code_ver = if (0x0200_0000..0x0400_0000).contains(&pc) { None } else { bus.code_writes() };
+-            for i in start..start + len {
++            let mut prefix = 0u32;
++            // Only pure CPU0 XIP AddRI runs, with no pending pair/rep, stretch, strict cost,
++            // profile or PC limits. Stop strictly before the next peripheral tick.
++            if !STRETCH && !COST && !careful && !self.profile && self.core_id == 0
++                && !self.jit_on && self.pc_win.is_none() && (0x0200_0000..0x0400_0000).contains(&pc) {
++                let count = self.blocks[id].add_prefix as u32;
++                if count >= 2 {
++                    let extra = if n == 0 { 0 } else { 1 };
++                    let room = (bus.tick_room() + 1).saturating_sub(extra).min((limit-n) as u64);
++                    let k = count.min(room as u32);
++                    if k >= 2 {
++                        let head = self.bops[start as usize];
++                        if let Fast::AddRI { d, s, v } = head.fast {
++                            let reg = (d & 15) as usize;
++                            debug_assert_eq!(d,s);
++                            // Intermediate flags are not consumed by an AddRI. Compute the last
++                            // addition flags from the exact wrapped pre-last value.
++                            let prior = self.regs[reg].wrapping_add(v.wrapping_mul(k-1));
++                            let (value, flags) = add_flags(prior, v, 0);
++                            self.regs[reg] = value;
++                            self.flags = flags;
++                            pc += u32::from(head.len)*k;
++                            n += k;
++                            bus.add_ticks(u64::from(k-1)+extra);
++                            prefix = k;
++                        }
++                    }
++                }
++            }
++            for i in start + prefix..start + len {
+                 // SAFETY: build_block pushed start..start+len into bops and
+                 // bops is only cleared together with the block table
+                 let op = unsafe { *self.bops.get_unchecked(i as usize) };
+@@ -1461,7 +1492,22 @@
+         // an empty block is kept too: the first instruction needs `step`, and block_at need not
+         // look again every time execution gets here
+         let len = self.bops.len() as u32 - start;
+-        self.blocks.push(Block { pc, start, bytes: (p - pc) as u16, ops: len as u8, instructions });
++        let mut add_prefix = 0u8;
++        if xip && len >= 2 {
++            let first = self.bops[start as usize];
++            if let Fast::AddRI { d, s, v } = first.fast {
++                if d == s {
++                    for op in &self.bops[start as usize..(start + len) as usize] {
++                        if op.careful || op.pair_head || op.glue || op.len != first.len
++                            || !matches!(op.fast, Fast::AddRI { d: a, s: b, v: c } if a == d && b == s && c == v) {
++                            break;
++                        }
++                        add_prefix += 1;
++                    }
++                }
++            }
++        }
++        self.blocks.push(Block { pc, start, bytes: (p - pc) as u16, ops: len as u8, instructions, add_prefix });
+         // a RAM block keeps its bytes (6 more: an instruction's window reaches past its length)
+         let bytes: Option<Box<[u8]>> = if xip { None } else { ram_code(bus, pc).map(|m| m[..((p - pc) as usize + 6).min(m.len())].into()) };
+         if let Some(b) = &bytes {

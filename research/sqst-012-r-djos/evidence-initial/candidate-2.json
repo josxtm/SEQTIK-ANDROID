@@ -1,0 +1,8 @@
+{
+  "exit": 0,
+  "wall_s": 1.430956510000044,
+  "user_s": 0.775436,
+  "sys_s": 0.649673,
+  "child_peak_rss_kib_cumulative": 63268,
+  "stderr": ""
+}
