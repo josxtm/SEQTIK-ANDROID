@@ -7,20 +7,27 @@ import org.json.*;
 import static org.mwave.seqtik.soundlab.SoundContract.*;
 
 final class Engine {
-    interface Updates { void update(String text); }
+    interface Updates { void update(String text); default void metrics(String line){} }
     final Bundle result=new Bundle();
     final ByteArrayOutputStream pcm=new ByteArrayOutputStream();
     final JSONArray blocks=new JSONArray();
     final Recipe recipe;
     final Updates progress;
     final int number;
+    final Metrics meter=new Metrics();
     long start;
     long[] report;
     Engine(Recipe r,int number,Updates u){recipe=r;this.number=number;progress=u;}
     private native int run(byte[] fw,int n,int v,int gate);
     void execute(byte[] fw){
         int status=run(fw,recipe==null?-1:recipe.note(),recipe==null?0:recipe.velocity(),recipe==null?0:recipe.gateMs());
-        req(status==0,"Motor "+status+" · comprobar FWSC, LCD, DMA y ciclos");
+        req(status==0,switch(status){
+            case 1 -> "FWSC rechazado por STOCK";
+            case 2 -> "Arranque sin LCD o DMA válidos";
+            case 3 -> "Reinicio, descarte MIDI o parada en arranque";
+            case 4 -> "Extracción incompleta · revisa UART, DMA, reloj y tiempo límite";
+            default -> "Fallo JNI o motor "+status;
+        });
         req(recipe==null||report!=null,"Sin informe");
     }
     // Called synchronously on the engine thread. JNI propagates rejection to the supervisor.
@@ -38,12 +45,13 @@ final class Engine {
             }
             case 2 -> {
                 req(bytes.length==4*a[1]&&pcm.size()==4*a[0]&&pcm.size()+bytes.length<=4*MAX_FRAMES,"DMA");
-                pcm.write(bytes);
+                meter.append(bytes,0);pcm.write(bytes);
+                if(blocks.length()%32==0)progress.metrics(meter.line());
                 blocks.put(new JSONArray(Arrays.copyOf(a,5)));
                 if(blocks.length()%32==1)progress.update("Toma "+number+"/2  ·  "+
                     Math.min(99,(a[3]-start)*100/((1000L+recipe.gateMs())*240000))+" %");
             }
-            case 3 -> report=a;
+            case 3 -> { report=a;progress.metrics(meter.line());req(meter.frames==a[4],"Contador DAC distinto"); }
             default -> {return false;}
         }
         return true;

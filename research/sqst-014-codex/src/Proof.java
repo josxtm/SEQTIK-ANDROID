@@ -68,7 +68,7 @@ final class Proof {
             if(time<on-start-block*5440)pre=Math.max(pre,abs);
             if(time>on-start+block*5440&&time<off-start)held=Math.max(held,abs);
         }
-        req(rails==0&&held>Math.max(32,pre*2),"Cuarentena · silencio, fondo o saturación");
+        Metrics.quality(rails,held,pre);
         String ps=hash(pcm),ws=hash(wav),ss=hash(stamps);
         long lo=blocks.getJSONArray(0).getLong(2),hi=blocks.getJSONArray(0).getLong(3);
         JSONObject json=obj("schema","fm1.sound.local-take/v1","scope","TABLET_LOCAL_ONLY","recipeKey",r.key(),

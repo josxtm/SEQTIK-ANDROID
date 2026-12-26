@@ -1,10 +1,11 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.mwave.seqtik.soundlab.r2" android:versionCode="2" android:versionName="2.0-pilot">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.mwave.seqtik.soundlab.r3" android:versionCode="3" android:versionName="3.0-pilot">
   <uses-sdk android:minSdkVersion="31" android:targetSdkVersion="36"/>
   <queries><provider android:authorities="com.android.externalstorage.documents"/><provider android:authorities="com.android.providers.downloads.documents"/></queries>
-  <application android:label="SEQTIK · Sound Lab R2" android:theme="@android:style/Theme.Material.NoActionBar"
+  <application android:label="SEQTIK · Sound Lab R3" android:theme="@android:style/Theme.Material.NoActionBar"
       android:allowBackup="false" android:fullBackupContent="false" android:allowAudioPlaybackCapture="false"
       android:dataExtractionRules="@xml/soundlab_extraction_rules" android:extractNativeLibs="true"
       android:usesCleartextTraffic="false" android:allowClearUserData="true">
+    <activity android:name="org.mwave.seqtik.soundlab.Diagnostics" android:exported="false" android:screenOrientation="sensorLandscape"/>
     <service android:name="org.mwave.seqtik.soundlab.Worker" android:process=":offline" android:exported="false"/>
     <activity android:name="org.mwave.seqtik.soundlab.Lab" android:screenOrientation="sensorLandscape" android:exported="true"
         android:windowSoftInputMode="adjustResize">

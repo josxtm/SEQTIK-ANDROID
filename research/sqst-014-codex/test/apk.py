@@ -1,6 +1,6 @@
 import hashlib, pathlib, re, subprocess, zipfile
 from pathlib import Path
-apk="SEQTIK-SOUND-LAB-R2-arm64.apk"
+apk="SEQTIK-SOUND-LAB-R3-arm64.apk"
 def ok(label,value):
     if not value: raise ValueError(label)
     print("PASS",label)
@@ -35,4 +35,4 @@ with zipfile.ZipFile(apk) as z:
         ok("motor R1 idéntico",z.read(lib)==original.read(lib))
 badging=dump("aapt","dump","badging",apk)
 ok("Android 16 API 36","targetSdkVersion:'36'" in badging and "compileSdkVersion='36'" in badging)
-ok("instalación independiente R2","name='org.mwave.seqtik.soundlab.r2'" in badging and "versionCode='2'" in badging)
+ok("instalación independiente R3","name='org.mwave.seqtik.soundlab.r3'" in badging and "versionCode='3'" in badging)

@@ -14,7 +14,8 @@ import java.util.*;
 import static org.mwave.seqtik.soundlab.SoundContract.*;
 
 public final class Lab extends Activity implements ServiceConnection {
-    private TextView status,space,firmware,folder;
+    private TextView status,space,firmware,folder,meter,wav;
+    private int code;
     private String verifiedUri;
     private final Handler timer=new Handler(Looper.getMainLooper());
     private final Runnable timeout=()->{
@@ -46,7 +47,7 @@ public final class Lab extends Activity implements ServiceConnection {
     }
     interface Task {void run()throws Exception;}
     void safe(Task task){
-        try{task.run();}catch(Exception e){status.setText(reason(e));}
+        try{task.run();}catch(Exception e){code=17;status.setText(reason(e));}
     }
     static String reason(Throwable e){
         if(e instanceof ActivityNotFoundException)return "No hay selector de documentos SAF · habilita Archivos del sistema";
@@ -83,10 +84,16 @@ public final class Lab extends Activity implements ServiceConnection {
             v.setPadding(a.left+dp(14),a.top+dp(6),a.right+dp(14),a.bottom);return i;
         });
         screen.addView(head);
-        add(head,text("SEQTIK   /   SOUND LAB   R2",0xff70ead1,21),2);
+        add(head,text("SEQTIK   /   SOUND LAB   R3",0xff70ead1,21),2);
+        add(head,button("Diagnóstico visible",()->{
+            req(!busy,"Espera al final del trabajo para ver el diagnóstico");
+            startActivity(new Intent(this,Diagnostics.class).putExtra("code",code));
+        }),1);
         space=text("",Color.WHITE,16);space.setGravity(Gravity.END);add(head,space,1);
         status=text("Selecciona FWSC · la carpeta solo se necesita para guardar o abrir sonidos",0xffffd78d,17);
         status.setMinHeight(dp(32));screen.addView(status);
+        meter=text("DAC · sin medición en esta sesión",0xffc2cddd,14);screen.addView(meter);
+        wav=text("WAV · pendiente de verificación · reproducción detenida",0xff70ead1,14);screen.addView(wav);
         owner=new CheckBox(this);owner.setSaveEnabled(false);
         owner.setText("Soy el propietario de esta T60 Pro · SELinux activo · sin copias ni sincronización · uso local autorizado");
         owner.setOnCheckedChangeListener((v,checked)->{if(!checked){if(busy&&!"import".equals(pending.getString("action")))cancel();clear();approved="";heard="";}
@@ -121,9 +128,10 @@ public final class Lab extends Activity implements ServiceConnection {
         for(EditText e:new EditText[]{note,vel,duration})add(params,e,1);
         right.addView(text("Preparación 200 ms   ·   Cola 800 ms",0xffc2cddd,14));
         right.addView(button("Extraer dos tomas",()->start("capture")));
+        right.addView(button("▶ Escuchar última toma válida",()->start("last")));
         right.addView(button("Biblioteca · verificar",()->start("scan")));
         list=new Spinner(this);right.addView(list,new LinearLayout.LayoutParams(-1,dp(48)));
-        right.addView(button("▶  Escuchar PCM",()->start("play")));
+        right.addView(button("▶ Escuchar selección",()->start("play")));
         right.addView(button("Validar piloto escuchado",this::approve));
         Button stop=button("■     Cancelar trabajo / escucha",this::cancel);
         stop.setTextColor(0xffffb19f);screen.addView(stop);setContentView(screen);
@@ -207,6 +215,8 @@ public final class Lab extends Activity implements ServiceConnection {
     }
     void start(String action){
         req(!busy,"Trabajo en curso");
+        boolean last=action.equals("last");
+        if(last)action="play";
         if(action.equals("capture")||action.equals("analyze"))
             req(verifiedUri!=null,"Selecciona y valida primero el firmware FWSC");
         Library.admit(this,owner.isChecked());
@@ -227,13 +237,24 @@ public final class Lab extends Activity implements ServiceConnection {
             }
         }
         if(action.equals("play")){
-            req(list.getSelectedItemPosition()>=0,"Verifica la biblioteca y elige una toma");
-            j.putString("key",keys.get(list.getSelectedItemPosition()));heard="";
+            heard="";
+            if(last){
+                j.putBoolean("latest",true);
+                j.putString("key",prefs.getString("last",""));
+            }else{
+                int pos=list.getSelectedItemPosition();
+                req(pos>=0&&pos<keys.size(),"Verifica la biblioteca y elige una toma");
+                j.putString("key",keys.get(pos));
+            }
+            wav.setText("WAV · comprobando integridad antes de reproducir");
         }
         submit(j);
     }
     void submit(Bundle j){
         pending=j;
+        if("capture".equals(j.getString("action"))){
+            meter.setText("DAC · esperando frames");wav.setText("WAV · extracción silenciosa en curso");
+        }
         bound=bindService(new Intent(this,Worker.class),this,BIND_AUTO_CREATE);
         req(bound,"Proceso privado no disponible");
         busy=true;timer.postDelayed(timeout,12000);status.setText("Conectando al servicio local…");getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
@@ -250,7 +271,7 @@ public final class Lab extends Activity implements ServiceConnection {
     @Override public void onNullBinding(ComponentName n){lost();}
     void lost(){
         if(!busy)return;
-        release();status.setText("Servicio detenido o cancelado · vuelve a intentar la operación; si extrajiste, verifica la biblioteca");
+        code=15;wav.setText("Proceso interrumpido · verifica la biblioteca");release();status.setText("Servicio detenido o cancelado · vuelve a intentar la operación; si extrajiste, verifica la biblioteca");
     }
     void release(){
         timer.removeCallbacks(timeout);
@@ -268,9 +289,15 @@ public final class Lab extends Activity implements ServiceConnection {
     @Override protected void onDestroy(){release();super.onDestroy();}
     boolean receive(Message msg){
         if(!busy)return true;
-        Bundle b=msg.getData();status.setText(b.getString("text"));
+        Bundle b=msg.getData();
+        if(b.containsKey("meter"))meter.setText(b.getString("meter"));
+        if(b.containsKey("text"))status.setText(b.getString("text"));
         if(msg.what!=3)return true;
         release();
+        code=b.getInt("code",15);
+        String action=pending.getString("action");
+        if("capture".equals(action)||"play".equals(action)||"scan".equals(action))
+            wav.setText("WAV · "+Diagnostics.label(code));
         if("import".equals(pending.getString("action"))){
             if(b.getBoolean("verified")){
                 verifiedUri=pending.getString("fw");
@@ -285,11 +312,16 @@ public final class Lab extends Activity implements ServiceConnection {
         if(b.containsKey("keys")){
             keys=b.getStringArrayList("keys");
             list.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_spinner_dropdown_item,b.getStringArrayList("labels")));
-            if(keys.contains(prefs.getString("job",""))){recovering="";prefs.edit().remove("job").apply();}
+            if(keys.contains(prefs.getString("job",""))){
+                recovering="";prefs.edit().putString("last",prefs.getString("job","")).remove("job").apply();
+            }
             else if(prefs.contains("job"))status.append(" · Reanaliza y confirma el preset para reiniciar");
         }
-        if(b.getBoolean("committed")){recovering="";prefs.edit().remove("job").apply();}
-        if(b.getBoolean("heard"))heard=pending.getString("key");
+        if(b.getBoolean("committed")){
+            recovering="";prefs.edit().putString("last",b.getString("last")).remove("job").apply();
+            keys.clear();list.setAdapter(null);
+        }
+        if(b.getBoolean("heard"))heard=b.getString("played","");
         return true;
     }
 }

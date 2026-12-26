@@ -128,26 +128,44 @@ final class Library {
             }catch(IllegalArgumentException|org.json.JSONException|FileNotFoundException|IndexOutOfBoundsException e){rejected++;}
         }
     }
+    String latest()throws IOException{
+        req(!entries.isEmpty(),"No hay WAV válido · extrae dos tomas o verifica la carpeta");
+        if(entries.size()==1)return entries.firstKey();
+        long newest=0;String key=null;
+        for(String k:entries.keySet()){
+            Uri marker=children.get(index.select(k).markerName());
+            try(Cursor c=resolver.query(marker,new String[]{Document.COLUMN_LAST_MODIFIED},null,null,null)){
+                req(c!=null&&c.moveToFirst()&&c.getLong(0)>0,"Sin fecha fiable · elige en Biblioteca");
+                long time=c.getLong(0);
+                if(time==newest)key=null;
+                if(time>newest){key=k;newest=time;}
+            }
+        }
+        req(key!=null,"Fechas iguales · elige en Biblioteca");
+        return key;
+    }
     byte[] playback(String key)throws Exception{
         CommitIndex.Marker m=index.select(key);
         req(m!=null&&m.equals(CommitIndex.Marker.parse(get(m.markerName(),512))),"Toma no disponible");
         byte[] wav=get(m.wavName(),2647124);
         verify(m,wav);return wav;
     }
-    void commit(Recipe r,Engine a,Engine b,Runnable seal)throws Exception{
+    void commit(Recipe r,Engine a,Engine b,Runnable seal,Runnable storing)throws Exception{
         String id=UUID.randomUUID().toString();
         byte[] first=a.pcm.toByteArray(),second=b.pcm.toByteArray();
         byte[] stamps=a.stamps(),other=b.stamps();
         req(stamps.length<=2097152&&other.length<=2097152,"Demasiadas estampas");
         ByteArrayOutputStream raw=new ByteArrayOutputStream();
         raw.write(header(first.length/4)); raw.write(first);
-        byte[] wav=put("take-"+id+".wav",raw.toByteArray());
+        Policy.same(hash(first),hash(second));Policy.same(hash(stamps),hash(other));
+        byte[] wav=raw.toByteArray();
+        Proof p=new Proof(r,id,wav,stamps);
+        storing.run();
+        put("take-"+id+".wav",wav);
         put("take-"+id+".stamps.json",stamps);
         raw.reset();raw.write(header(second.length/4));raw.write(second);
         put("qa-"+id+".wav",raw.toByteArray());
         put("qa-"+id+".stamps.json",other);
-        Policy.same(hash(first),hash(second));Policy.same(hash(stamps),hash(other));
-        Proof p=new Proof(r,id,wav,stamps);
         CommitIndex.Marker m=p.marker;
         put(m.sidecarName(),p.metadata);
         Proof check=verify(m,get(m.wavName(),2647124));
