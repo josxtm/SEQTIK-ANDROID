@@ -1,0 +1,32 @@
+test_altered_raw (__main__.ContractTest.test_altered_raw) ... ok
+test_bad_path (__main__.ContractTest.test_bad_path) ... ok
+test_bool_revision (__main__.ContractTest.test_bool_revision) ... ok
+test_cross_sound (__main__.ContractTest.test_cross_sound) ... ok
+test_determinism (__main__.ContractTest.test_determinism) ... ok
+test_duplicate_firmware (__main__.ContractTest.test_duplicate_firmware) ... ok
+test_duplicate_key (__main__.ContractTest.test_duplicate_key) ... ok
+test_duplicate_sound (__main__.ContractTest.test_duplicate_sound) ... ok
+test_fake_capability (__main__.ContractTest.test_fake_capability) ... ok
+test_limit (__main__.ContractTest.test_limit) ... ok
+test_live_scope (__main__.ContractTest.test_live_scope) ... ok
+test_malformed_json (__main__.ContractTest.test_malformed_json) ... ok
+test_no_mutation_on_reject (__main__.ContractTest.test_no_mutation_on_reject) ... ok
+test_no_unknown_req (__main__.ContractTest.test_no_unknown_req) ... ok
+test_nonfinite (__main__.ContractTest.test_nonfinite) ... ok
+test_preview (__main__.ContractTest.test_preview) ... ok
+test_rights_do_not_grant_execute (__main__.ContractTest.test_rights_do_not_grant_execute) ... ok
+test_separate_track (__main__.ContractTest.test_separate_track) ... ok
+test_stale_catalog (__main__.ContractTest.test_stale_catalog) ... ok
+test_stale_project (__main__.ContractTest.test_stale_project) ... ok
+test_stale_revision (__main__.ContractTest.test_stale_revision) ... ok
+test_transfer_not_authority (__main__.ContractTest.test_transfer_not_authority) ... ok
+test_type_confusion (__main__.ContractTest.test_type_confusion) ... ok
+test_unknown_firmware (__main__.ContractTest.test_unknown_firmware) ... ok
+test_unknown_track (__main__.ContractTest.test_unknown_track) ... ok
+test_unverified_patch (__main__.ContractTest.test_unverified_patch) ... ok
+test_zero_sha (__main__.ContractTest.test_zero_sha) ... ok
+
+----------------------------------------------------------------------
+Ran 27 tests in 0.009s
+
+OK

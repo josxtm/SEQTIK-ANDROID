@@ -1,0 +1,34 @@
+{
+  "schema": "sqst.catalog-preview/v1",
+  "scope": "SYNTHETIC_ONLY",
+  "revision": 1,
+  "records": [
+    {
+      "id": "fixture-alpha",
+      "name": "Instrumento de prueba A (no es un firmware real)",
+      "version": "fixture-1",
+      "imageSha256": null,
+      "imageKind": "UNKNOWN",
+      "rights": "REVIEW_REQUIRED",
+      "evidence": "SYNTHETIC",
+      "transferProfile": null,
+      "sounds": [
+        {"id": "bass-a", "label": "Bajo simulado", "family": "bass", "patchRef": null, "evidence": "SYNTHETIC"},
+        {"id": "keys-a", "label": "Teclas simuladas", "family": "keys", "patchRef": null, "evidence": "SYNTHETIC"}
+      ]
+    },
+    {
+      "id": "fixture-beta",
+      "name": "Instrumento de prueba B (no es un firmware real)",
+      "version": "fixture-2",
+      "imageSha256": null,
+      "imageKind": "UNKNOWN",
+      "rights": "RESTRICTED",
+      "evidence": "SOURCE_ONLY",
+      "transferProfile": "fixture-transfer",
+      "sounds": [
+        {"id": "drum-b", "label": "Percusión simulada", "family": "drum", "patchRef": null, "evidence": "SYNTHETIC"}
+      ]
+    }
+  ]
+}
