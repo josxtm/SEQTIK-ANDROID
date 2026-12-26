@@ -1,0 +1,18 @@
+128 6464 deadline 2902.49 required 6.822
+256 6092 deadline 5804.99 required 7.239
+512 5952 deadline 11609.98 required 7.409
+1024 6140 deadline 23219.95 required 7.182
+SoC % of timed stages 99.374
+Unattributed us 88.52
+rest 262.6 speed 7 fps 41187
+rest 262.6 speed 7.5 fps 43996
+rest 262.6 speed 8 fps 46788
+rest 262.6 speed 9 fps 52322
+reserve 0 SoC budget 5542.39 required 7.519 min eliminable % 86.7
+reserve 0.15 SoC budget 4671.64 required 8.92 min eliminable % 88.79
+rest 351.1 speed 7 fps 40608
+rest 351.1 speed 7.5 fps 43336
+rest 351.1 speed 8 fps 46043
+rest 351.1 speed 9 fps 51393
+reserve 0 SoC budget 5453.86 required 7.641 min eliminable % 86.91
+reserve 0.15 SoC budget 4583.12 required 9.092 min eliminable % 89.0

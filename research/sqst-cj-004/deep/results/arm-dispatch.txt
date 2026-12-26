@@ -1,0 +1,13 @@
+patching file generated/arm-dispatch/crates/sqst-bridge/src/lib.rs
+037687d81232d80c47907a50877215bebe85826a85c2774cb38e589106127cc8  target/aarch64-linux-android/release/libsqst_bridge.a
+0000000000000000 00000000000009b8 t <fm1_core::Cpu>::build_block::<fm1_soc::Soc>
+0000000000000000 00000000000009e4 t <fm1_core::Cpu>::build_block::<fm1_soc::machine::Core1Bus>
+0000000000000000 0000000000012db0 t <fm1_core::Cpu>::exec_careful_op::<fm1_soc::Soc>
+0000000000000000 0000000000005d1c t <fm1_core::Cpu>::exec_careful_op::<fm1_soc::machine::Core1Bus>
+0000000000000000 0000000000004f98 t <fm1_core::Cpu>::step_one::<fm1_soc::Soc>
+0000000000000000 0000000000001b88 t <fm1_core::Cpu>::step_one::<fm1_soc::machine::Core1Bus>
+0000000000000000 0000000000001910 t <fm1_core::Cpu>::step_one::<fm1_soc::machine::ProbeBus>
+0000000000000000 0000000000001988 t <fm1_core::Cpu>::step_one::<fm1_soc::machine::QuietBus>
+0000000000000000 0000000000001214 t <fm1_soc::Soc>::read32_slow
+0000000000000000 000000000000d1b4 t fm1_soc::machine::run_blocks
+0000000000000000 0000000000002488 T sqst_engine_render
