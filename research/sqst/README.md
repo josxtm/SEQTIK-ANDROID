@@ -1,0 +1,5 @@
+# SQST-CJ-001 R1 · CODEXJAV
+
+F01 y F02. Experimento JVM aislado, sin cambios al producto. Base exacta de #44 en inventory.txt. Dirección puede extraer el ZIP en research/sqst dentro de un checkout de esa base, verificar con `sha256sum -c SHA256SUMS` y ejecutar `bash run.sh` desde esa carpeta en Linux con JDK 21, Bash, curl y Maven Central. Alternativamente LIB debe apuntar a los jars de deps.sh ya descargados. La ejecución normal relee los dos fixtures. GENERATE=1 los reemplaza únicamente para desarrollo.
+
+Ver REPORT.md para alcance y bloqueos, results.txt para JUnit y evidence.txt para trazabilidad. Core.kt define el contrato, Bridge.kt las conversiones y BridgeTest.kt los controles. Aplica la licencia GNU GPL v3 del repositorio (LICENSE en la raíz). Fuentes nuevas sin copiar JS, emuladores ni contenido de firmware. Sin jars distribuidos. Jackson 2.18.6 y Kotlin 2.1.20 son dependencias de laboratorio Apache 2.0, JUnit 4.13.2 EPL 1.0. Revisar dependencias transitivas y avisos antes de distribuir un APK.
