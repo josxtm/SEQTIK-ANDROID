@@ -1,0 +1,26 @@
+No errors detected in compressed data of build/outputs/apk/debug/InstrumentLab-debug.apk.
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): false
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+Signer #1 certificate DN: C=US, O=Android, CN=Android Debug
+Signer #1 certificate SHA-256 digest: 40e1975bf5f4313d195b86ad0b2c11f8aef5ca2d17f06b7c5ca8d70c8362a464
+Signer #1 certificate SHA-1 digest: 44ae4ab7f8cb99d34e85175d831575dd0a0e13a4
+Signer #1 certificate MD5 digest: f977694a970799e3a00f2ecb5538eebe
+Signer #1 key algorithm: RSA
+Signer #1 key size (bits): 2048
+Signer #1 public key SHA-256 digest: d6c5896500767f64a4fcd55c2a22dc977dcaea2c0166ed39b19e39c6d0deb2d1
+Signer #1 public key SHA-1 digest: 30693e562bf06933043140590e6ef30b00173b14
+Signer #1 public key MD5 digest: e72b62233a76222adcd0d600b64afcb1
+package: name='org.mwave.seqtik.instrumentlab' versionCode='1' versionName='0.1.0-alpha' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'
+sdkVersion:'31'
+targetSdkVersion:'35'
+native-code: 'arm64-v8a'
+package: org.mwave.seqtik.instrumentlab
+PASS ELF + APK ABI + JNI + DEX + payload including original firmware exclusion
+37aa66adc047409cbd83d1c1e020f481463b7b9bc1db9121e4d9c7b03619ec51  build/outputs/apk/debug/InstrumentLab-debug.apk
+56bc73fa1b3fdb16def03b3167bcb1e5fa15e8b4ff93de8361cc42ca753bf4e0  generated/libs/arm64-v8a/libsqst.so

@@ -1,0 +1,110 @@
+build.gradle:2: Warning: A newer version of com.android.application than 8.9.2 is available: 9.5.3. (There is also a newer version of 8.9.𝑥 available, if upgrading to 9.5.3 is difficult: 8.9.3) [AndroidGradlePluginVersion]
+    id 'com.android.application' version '8.9.2'
+                                         ~~~~~~~
+
+   Explanation for issues of type "AndroidGradlePluginVersion":
+   This detector looks for usage of the Android Gradle Plugin where the
+   version you are using is not the current stable release. Using older
+   versions is fine, and there are cases where you deliberately want to stick
+   with an older version. However, you may simply not be aware that a more
+   recent version is available, and that is what this lint check helps find.
+
+build.gradle:15: Warning: Missing x86_64 ABI support for ChromeOS [ChromeOsAbiSupport]
+        ndk { abiFilters 'arm64-v8a' }
+                         ~~~~~~~~~~~
+
+   Explanation for issues of type "ChromeOsAbiSupport":
+   To properly support ChromeOS, your Android application should have an x86
+   and/or x86_64 binary as part of the build configuration. To fix the issue,
+   ensure your files are properly optimized for ARM; the binary translator
+   will then ensure compatibility with x86. Alternatively, add an abiSplit for
+   x86 within your build.gradle file and create the required x86
+   dependencies.
+
+   https://developer.android.com/ndk/guides/abis
+
+src/main/AndroidManifest.xml:2: Warning: The attribute android:allowBackup is deprecated from Android 12 and may be removed in future versions. Consider adding the attribute android:dataExtractionRules specifying an @xml resource which configures backups and device transfers on Android 12 and higher. [DataExtractionRules]
+    <application android:allowBackup="false" android:label="SEQTIK STUDIO — INSTRUMENT LAB" android:theme="@android:style/Theme.Material.NoActionBar">
+                                      ~~~~~
+
+   Explanation for issues of type "DataExtractionRules":
+   Before Android 12, the attributes android:allowBackup and
+   android:fullBackupContent were used to configure all forms of backup,
+   including cloud backups, device-to-device transfers and adb backup.
+
+   In Android 12 and higher, these attributes have been deprecated and will
+   only apply to cloud backups. You should instead use the attribute
+   android:dataExtractionRules, specifying an @xml resource that configures
+   which files to back up, for cloud backups and for device-to-device
+   transfers, separately. If your minSdkVersion supports older versions,
+   you'll still want to specify an android:fullBackupContent resource if the
+   default behavior is not right for your app.
+
+   https://developer.android.com/about/versions/12/backup-restore#xml-changes
+   https://goo.gle/DataExtractionRules
+
+src/main/AndroidManifest.xml:2: Warning: Should explicitly set android:icon, there is no default [MissingApplicationIcon]
+    <application android:allowBackup="false" android:label="SEQTIK STUDIO — INSTRUMENT LAB" android:theme="@android:style/Theme.Material.NoActionBar">
+     ~~~~~~~~~~~
+
+   Explanation for issues of type "MissingApplicationIcon":
+   You should set an icon for the application as whole because there is no
+   default. This attribute must be set as a reference to a drawable resource
+   containing the image (for example @drawable/icon).
+
+   https://developer.android.com/studio/publish/preparing#publishing-configure
+
+src/main/java/LabActivity.kt:60: Warning: Do not concatenate text displayed with setText. Use resource string with placeholders. [SetTextI18n]
+        caption.text = "$name · $value"
+                       ~~~~~~~~~~~~~~~~
+src/main/java/LabActivity.kt:67: Warning: Do not concatenate text displayed with setText. Use resource string with placeholders. [SetTextI18n]
+                    caption.text = "$name · $level"
+                                   ~~~~~~~~~~~~~~~~
+src/main/java/LabActivity.kt:103: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
+            text = "Dispositivo y ensayo autorizados · 15 s PCM máx."
+                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+src/main/java/LabActivity.kt:115: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
+            state.text = "Arranque en curso · esperando PCM"
+                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+src/main/java/LabActivity.kt:170: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
+            state.text = "FULL · Panic y cierre"
+                          ~~~~~~~~~~~~~~~~~~~~~
+src/main/java/LabActivity.kt:202: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
+        state.text = "Verificando…"
+                      ~~~~~~~~~~~~
+src/main/java/LabActivity.kt:222: Warning: Do not concatenate text displayed with setText. Use resource string with placeholders. [SetTextI18n]
+                    state.text = "PCM recibido · sesión $gen"
+                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+src/main/java/LabActivity.kt:222: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
+                    state.text = "PCM recibido · sesión $gen"
+                                  ~~~~~~~~~~~~~~~~~~~~~~
+src/main/java/LabActivity.kt:235: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
+        state.text = "Verificando motor…"
+                      ~~~~~~~~~~~~~~~~~~
+src/main/java/LabActivity.kt:236: Warning: Do not concatenate text displayed with setText. Use resource string with placeholders. [SetTextI18n]
+        monitor.text = "STOCK 6aa02258 · JNI ${ENGINE_SHA.take(12)}"
+                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+src/main/java/LabActivity.kt:236: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
+        monitor.text = "STOCK 6aa02258 · JNI ${ENGINE_SHA.take(12)}"
+                        ~~~~~~~~~~~~~~~~~~~~~
+src/main/java/LabActivity.kt:253: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
+                            state.text = "Máquina creada · Play para arrancar"
+                                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+src/main/java/LabActivity.kt:285: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
+            state.text = "Cerrando sesión…"
+                          ~~~~~~~~~~~~~~~~
+
+   Explanation for issues of type "SetTextI18n":
+   When calling TextView#setText
+   * Never call Number#toString() to format numbers; it will not handle
+   fraction separators and locale-specific digits properly. Consider using
+   String#format with proper format specifications (%d or %f) instead.
+   * Do not pass a string literal (e.g. "Hello") to display text. Hardcoded
+   text can not be properly translated to other languages. Consider using
+   Android resource strings instead.
+   * Do not build messages by concatenating text chunks. Such messages can not
+   be properly translated.
+
+   https://developer.android.com/guide/topics/resources/localization.html
+
+0 errors, 17 warnings
