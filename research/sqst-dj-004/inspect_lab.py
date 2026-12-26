@@ -30,6 +30,14 @@ def inspect(apk, expected_apk, expected_so, firmware=None):
     check(sha(raw) == expected_apk, 'APK digest')
     signed = run('apksigner', 'verify', '--min-sdk-version', '31', '--print-certs', apk)
     run('zipalign', '-c', '-P', '16', '4', apk)
+    dump = run('dexdump', apk)
+    bridges = [entry for entry in dump.split('Class descriptor')
+               if entry.lstrip().startswith(": 'Lorg/mwave/seqtik/lab/Bridge;'")]
+    check(len(bridges) == 1, 'DEX bridge class')
+    methods = re.findall(r"name +: '(n\w+)'\s+type +: '([^']+)'\s+access +: 0x010a ", bridges[0])
+    check(len(methods) == 5 and dict(methods) == {
+        'nCreate': '([B)J', 'nClose': '(J)V', 'nMidi': '(JIII)I',
+        'nDiag': '(J[J)I', 'nRender': '(JI[F)I'}, 'DEX JNI methods')
     manifest = run('aapt', 'dump', 'badging', apk)
     check("sdkVersion:'31'" in manifest, 'minSdk')
     permissions = run('aapt', 'dump', 'permissions', apk)
@@ -41,6 +49,8 @@ def inspect(apk, expected_apk, expected_so, firmware=None):
         check(len(libs) == 1 and libs[0].startswith('lib/arm64-v8a/'), 'ABI')
         so = z.read(libs[0])
         check(sha(so) == expected_so, 'SO digest')
+        dex = b''.join(z.read(n) for n in names if re.fullmatch(r'classes[0-9]*\.dex', n))
+        check(expected_so.encode() in dex and FW.encode() in dex, 'compiled identity pins')
         for n in names:
             entry = z.read(n)
             check(sha(entry) != FW, 'firmware entry')
@@ -77,7 +87,7 @@ def inspect(apk, expected_apk, expected_so, firmware=None):
                       for s in ('Create', 'Midi', 'Render', 'Diag', 'Close'))
     check(jni == required, 'JNI export mismatch')
     return dict(static='PASS', execution='NOT_TESTED', apk=expected_apk, so=expected_so,
-                library=libs[0], jni=jni, needed=needed, minSdk=31, permissions=[],
+                library=libs[0], jni=jni, dex=dict(methods), needed=needed, minSdk=31, permissions=[],
                 imports_api31=len(imports), load_alignment=min(loads),
                 signer=next(l for l in signed.splitlines() if 'SHA-256' in l),
                 package=manifest.splitlines()[0],

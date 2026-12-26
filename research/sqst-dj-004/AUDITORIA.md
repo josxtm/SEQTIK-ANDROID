@@ -86,3 +86,43 @@ CONDITIONAL GO para preparar un ensayo en la tablet del propietario tras
 admisión expresa y registro de aislamiento y cuotas. NO GO para acreditar
 función instrumental o F04. No instalar en teléfono según
 [aclaración SYNC](https://github.com/josxtm/SEQTIK-ANDROID/issues/5#issuecomment-8087814359).
+
+## Seguimiento H16
+
+La incidencia de cola al final natural solicitada en
+[H15](https://github.com/josxtm/SEQTIK-ANDROID/issues/5#issuecomment-8087842697)
+se revisa por diferencia contra H14. Playout distingue envíos, cursor y
+purgas. Output usa el cursor sin signo, conserva una base para los reinicios
+por Panic y espera al agotamiento de la cola al finalizar naturalmente con
+límite de 1,5 s. Stop solicita salir del bucle de espera sin apurar ese plazo.
+La comprobación pendiente exige observar la tablet. Véase el caso de final
+natural del procedimiento. Verificación adicional DEX sobre los cinco
+métodos nativos privados estáticos de Bridge y presencia de los dos
+digest SHA-256 compilados.
+
+En 80f1a4a8690868d7ae1c13f2737f88e0b519752b la detección de desbordamiento de la cola exige
+reinicialización tras Panic. Comprobada por lectura la separación del cursor después
+de flush. Se abrió asimismo la [observación de arranque](https://github.com/josxtm/SEQTIK-ANDROID/issues/5#issuecomment-8087862132).
+En H14 y en esta revisión se solicita play antes de la primera escritura. Hay riesgo
+de underrun inicial, sin medición que lo confirme. No deducir fallos del firmware
+del contador global de AudioTrack. Para atribuirlos, medir inicio y fase estable
+por separado también tras Panic.
+
+En la variante corregida, la salida comienza tras cebar AudioTrack y se
+repite el cebado después de la purga. Se preserva un límite de espera de
+escritura. Cola llena fuerza Panic y cierre en vez de rearmar la misma
+generación. El estado FULL desactiva teclas y exige inicialización nueva.
+Una pulsación coincidente con una solicitud de silencio aún pendiente se
+rechaza también de forma conservadora. Verificarlo en la tablet autorizada.
+No se da por demostrado que desaparezcan underruns en condiciones reales.
+
+[H16 definitivo](https://github.com/josxtm/SEQTIK-ANDROID/issues/5#issuecomment-8087899309)
+CJ `4f8f9bfca99aee3eb4cd9ecfe038c5e4607a4b18`. Archivo apto para
+inspección y preparación de prueba SEQTIK-STUDIO-INSTRUMENT-LAB-0.1.0-alpha-debug.apk,
+6 031 357 bytes, SHA-256 `37aa66adc047409cbd83d1c1e020f481463b7b9bc1db9121e4d9c7b03619ec51`.
+Se repitió inspect_lab.py con los hashes H16 y la imagen exacta, resultado
+[PASS estático](evidence/h16.json). La biblioteca conserva SHA de H14.
+Las revisiones previas son antecedentes sin recomendación de instalación.
+Se inspeccionó el registro CJ de seis pruebas unitarias con cero errores
+o fallos y lint 0 errores, 17 avisos. No se repitieron suites ni se ejecutó
+la APK. Dictamen de admisión sin cambios.

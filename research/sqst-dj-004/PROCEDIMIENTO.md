@@ -16,7 +16,7 @@ la inspección estática. No importar perfiles Linux como autorización de Andro
    desde el archivo privado la APK, la biblioteca, manifiestos y firmware. Verificar
    SHA-256 contra el H14/H16 final y el inventario DJ. Verificar los dos ZIP con
    `unzip -t` y los ficheros extraídos con sus manifiestos. No abrir una versión de
-   nombre parecido. Requiere Python 3.10+, GNU readelf, Build Tools 35.0.0, JDK 21
+   nombre parecido. Requiere Python 3.10+, GNU readelf, dexdump y Build Tools 35.0.0, JDK 21
    y ANDROID_NDK_HOME apuntando a NDK r27c.
 2. Ejecutar `python3 inspect_lab.py "$APK" "$SHA_APK" "$SHA_SO" --firmware "$FW"`
    y comparar el certificado con el publicado. El análisis compara el contenido de
@@ -108,3 +108,13 @@ ni reintentar sin admisión. Mantener el original del firmware en su almacén.
 Registrar por cada acción el resultado observado, PASS, FAIL, BLOCKED o NOT_TESTED,
 hora, evidencia y versión. No convertir la prueba de una instancia en autorización de
 dos. No realizar campañas de cuatro u ocho, F04, RP05 ni F10–F17.
+
+## Caso adicional H16 · final natural
+
+Si el perfil acepta otra ventana de una sola instancia, dejar finalizar Play sin
+pulsar Stop. Comprobar el resultado terminal. Esperar que el cursor más los
+frames descartados explícitamente sumen los enviados. Registrar cualquier
+agotamiento del drenaje, errores de cursor o silencio. Al repetir con Panic,
+comprobar la purga, la vuelta del contador a cero tras flush y la posición
+acumulada. Repetir con Stop durante el drenaje solo si sigue autorizado.
+El cursor de AudioTrack no equivale a confirmación acústica.

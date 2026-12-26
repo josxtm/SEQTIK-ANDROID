@@ -1,0 +1,34 @@
+{
+  "static": "PASS",
+  "execution": "NOT_TESTED",
+  "apk": "9e1f602a96850366979d6cfa201016b25ca6d6054bcac9e9f47db2a20b17d145",
+  "so": "56bc73fa1b3fdb16def03b3167bcb1e5fa15e8b4ff93de8361cc42ca753bf4e0",
+  "library": "lib/arm64-v8a/libsqst.so",
+  "jni": [
+    "Java_org_mwave_seqtik_lab_Bridge_nClose",
+    "Java_org_mwave_seqtik_lab_Bridge_nCreate",
+    "Java_org_mwave_seqtik_lab_Bridge_nDiag",
+    "Java_org_mwave_seqtik_lab_Bridge_nMidi",
+    "Java_org_mwave_seqtik_lab_Bridge_nRender"
+  ],
+  "dex": {
+    "nClose": "(J)V",
+    "nCreate": "([B)J",
+    "nDiag": "(J[J)I",
+    "nMidi": "(JIII)I",
+    "nRender": "(JI[F)I"
+  },
+  "needed": [
+    "libdl.so",
+    "liblog.so",
+    "libm.so",
+    "libc.so"
+  ],
+  "minSdk": 31,
+  "permissions": [],
+  "imports_api31": 47,
+  "load_alignment": 16384,
+  "signer": "Signer #1 certificate SHA-256 digest: 40e1975bf5f4313d195b86ad0b2c11f8aef5ca2d17f06b7c5ca8d70c8362a464",
+  "package": "package: name='org.mwave.seqtik.instrumentlab' versionCode='1' versionName='0.1.0-alpha' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'",
+  "firmware_scan": "exact bytes and entry SHA"
+}
