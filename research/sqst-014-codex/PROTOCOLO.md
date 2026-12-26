@@ -1,3 +1,5 @@
+> Para SQST-014-R3 aplica las condiciones de privacidad siguientes y usa [el procedimiento, paquete y certificado de R3](README.md). Las referencias de instalación de R2 corresponden únicamente al piloto anterior.
+
 # Prueba local del propietario · Felucca 1.8.4
 
 ## Admisión previa
