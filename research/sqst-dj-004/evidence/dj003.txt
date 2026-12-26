@@ -1,0 +1,12 @@
+FM1-SQST-DJ-003-R1.zip 7741767 cadf87d844520f4149f724c1ea0ab436b51010f35b591c7177191f70a8b5d245
+CRC 33
+private-artifacts/libsqst_bridge.a 31958718 6771b107d0683eff681bdc18152eeacfc28c0d1625adea4efb25f43cba368d6b
+Verified 32
+Matches #67 bank/pcm.mjs
+Matches #67 profile/STOCK-AUDIO-PROFILE-R1.md
+Matches #67 jni/bridge.rs
+Matches #67 jni/bridge_jni.c
+Matches #67 jni/Bridge.java
+Matches #67 jni/sqst_engine.h
+610286 B
+fdc33af18a8af69a5c4a490afe94e116a5b486608ebb0a17ecb6e539ee3c4ebe  felucca-1.8.4.fwsc
