@@ -1,0 +1,150 @@
+package org.mwave.seqtik.soundlab;
+
+import android.content.*;
+import android.content.pm.*;
+import android.database.Cursor;
+import android.net.Uri;
+import android.os.*;
+import android.provider.DocumentsContract;
+import android.system.*;
+import java.io.*;
+import java.util.*;
+import static android.provider.DocumentsContract.*;
+import static org.mwave.seqtik.soundlab.SoundContract.*;
+
+final class Library {
+    final Context ctx;
+    final ContentResolver resolver;
+    final Uri tree,base;
+    final LocalGrant grant;
+    final Map<String,Uri> children=new HashMap<>();
+    final CommitIndex index=new CommitIndex();
+    final TreeMap<String,Recipe> entries=new TreeMap<>();
+    int rejected;
+    static long free(){return new StatFs(Environment.getExternalStorageDirectory().getPath()).getAvailableBytes();}
+    static void admit(Context c,boolean owner){
+        Policy.owner(Build.PRODUCT,android.os.Process.is64Bit()&&Build.SUPPORTED_64_BIT_ABIS.length>0
+                &&Build.SUPPORTED_64_BIT_ABIS[0].equals("arm64-v8a"),
+            (int)Os.sysconf(OsConstants._SC_PAGESIZE),owner);
+        PackageManager pm=c.getPackageManager();
+        ProviderInfo pi=pm.resolveContentProvider(LOCAL_AUTHORITY,0);
+        req(pi!=null&&pm.checkSignatures("android",pi.packageName)==PackageManager.SIGNATURE_MATCH,
+            "Proveedor local no acreditado");
+        req(Environment.MEDIA_MOUNTED.equals(Environment.getExternalStorageState())
+            &&Environment.isExternalStorageEmulated()&&!Environment.isExternalStorageRemovable(),"Volumen no válido");
+    }
+    static Uri root(){return buildTreeDocumentUri(LOCAL_AUTHORITY,TREE);}
+    static byte[] read(ContentResolver cr,Uri u,int max)throws IOException{
+        try(InputStream in=Objects.requireNonNull(cr.openInputStream(u))){
+            ByteArrayOutputStream data=new ByteArrayOutputStream();
+            byte[] buf=new byte[32768];
+            int n;
+            while((n=in.read(buf))!=-1){
+                req(n>0&&n<=max-data.size(),"Tamaño excedido");
+                data.write(buf,0,n);
+            }
+            return data.toByteArray();
+        }
+    }
+    static byte[] firmware(Context c,Uri uri)throws IOException{
+        req(uri!=null&&"content".equals(uri.getScheme())&&LOCAL_AUTHORITY.equals(uri.getAuthority())
+            &&isDocumentUri(c,uri),"Selecciona un documento local");
+        String id=getDocumentId(uri);
+        Policy.file(uri.getAuthority(),id);
+        req(uri.equals(buildDocumentUri(LOCAL_AUTHORITY,id)),"URI no canónica");
+        byte[] fw=read(c.getContentResolver(),uri,610286);
+        req(fw.length==610286&&FIRMWARE_SHA.equals(hash(fw)),"Felucca 1.8.4 · tamaño o SHA incorrecto");
+        return fw;
+    }
+    Library(Context c,boolean owner){
+        ctx=c; resolver=c.getContentResolver();tree=root();base=buildDocumentUriUsingTree(tree,TREE);
+        grant=validate(owner);
+    }
+    LocalGrant validate(boolean owner){
+        admit(ctx,owner);
+        boolean rw=false;
+        for(UriPermission p:resolver.getPersistedUriPermissions())
+            if(tree.equals(p.getUri())&&p.isReadPermission()&&p.isWritePermission())rw=true;
+        req(rw,"Autoriza Documents/SEQTIK-SOUND-LAB");
+        LocalGrant l=new LocalGrant(tree.getAuthority(),getTreeDocumentId(tree),true,rw,rw,owner,owner,true);
+        l.verify();return l;
+    }
+    byte[] get(String name,int max)throws IOException{
+        Uri u=children.get(name);
+        req(u!=null,"Falta archivo");
+        return read(resolver,u,max);
+    }
+    byte[] put(String name,byte[] bytes)throws Exception{
+        req(!children.containsKey(name)&&name.matches("[A-Za-z0-9._-]{1,100}"),"Conflicto de nombre");
+        Uri target=buildDocumentUriUsingTree(tree,TREE+"/"+name);
+        Uri made=createDocument(resolver,base,name.endsWith(".wav")?"audio/wav":"application/octet-stream",name);
+        req(target.equals(made),"SAF cambió el destino");
+        ParcelFileDescriptor fd=Objects.requireNonNull(resolver.openFileDescriptor(target,"rwt"));
+        try(OutputStream out=new ParcelFileDescriptor.AutoCloseOutputStream(fd)){
+            out.write(bytes);out.flush();fd.getFileDescriptor().sync();
+        }
+        children.put(name,target);
+        byte[] actual=get(name,bytes.length);
+        req(Arrays.equals(bytes,actual),"Fallo de relectura");
+        return actual;
+    }
+    Proof verify(CommitIndex.Marker m,byte[] wav)throws Exception{
+        byte[] meta=get(m.sidecarName(),65536), stamps=get(m.stampsName(),2097152);
+        req(hash(meta).equals(m.sidecarSha())&&hash(stamps).equals(m.stampsSha())
+            &&hash(wav).equals(m.wavSha()),"Integridad");
+        Proof p=new Proof(Proof.decode(meta),m.attempt(),wav,stamps);
+        req(p.marker.equals(m)&&Arrays.equals(meta,p.metadata),"Receta o evidencia alterada");
+        return p;
+    }
+    void scan()throws Exception{
+        Uri list=buildChildDocumentsUriUsingTree(tree,TREE);
+        try(Cursor cur=Objects.requireNonNull(resolver.query(list,new String[]{Document.COLUMN_DOCUMENT_ID},null,null,null))){
+            req(cur.getCount()<=1024&&!cur.getExtras().getBoolean(EXTRA_LOADING),"Listado incompleto o demasiado grande");
+            while(cur.moveToNext()){
+                String id=cur.getString(0);
+                req(id.startsWith(TREE+"/"),"Fuera de carpeta");
+                String name=id.substring(TREE.length()+1);
+                if(name.matches("[A-Za-z0-9._-]{1,100}"))
+                    req(children.put(name,buildDocumentUriUsingTree(tree,id))==null,"Identidad duplicada");
+            }
+        }
+        for(String name:children.keySet()){
+            if(!name.matches("ready-[a-f0-9-]{36}\\.commit"))continue;
+            try{
+                CommitIndex.Marker m=CommitIndex.Marker.parse(get(name,512));
+                req(m.markerName().equals(name),"Marcador renombrado");
+                Proof p=verify(m,get(m.wavName(),2647124));
+                if(index.admit(m,p.recipe,p.receipt,m.stampsSha(),grant)==CommitIndex.Result.CONFLICT){
+                    entries.remove(m.recipeKey());rejected++;
+                }else entries.put(m.recipeKey(),p.recipe);
+            }catch(IllegalArgumentException|org.json.JSONException|FileNotFoundException e){rejected++;}
+        }
+    }
+    byte[] playback(String key)throws Exception{
+        CommitIndex.Marker m=index.select(key);
+        req(m!=null&&m.equals(CommitIndex.Marker.parse(get(m.markerName(),512))),"Toma no disponible");
+        byte[] wav=get(m.wavName(),2647124);
+        verify(m,wav);return wav;
+    }
+    void commit(Recipe r,Engine a,Engine b,Runnable seal)throws Exception{
+        String id=UUID.randomUUID().toString();
+        byte[] first=a.pcm.toByteArray(),second=b.pcm.toByteArray();
+        byte[] stamps=a.stamps(),other=b.stamps();
+        req(stamps.length<=2097152&&other.length<=2097152,"Demasiadas estampas");
+        ByteArrayOutputStream raw=new ByteArrayOutputStream();
+        raw.write(header(first.length/4)); raw.write(first);
+        byte[] wav=put("take-"+id+".wav",raw.toByteArray());
+        put("take-"+id+".stamps.json",stamps);
+        raw.reset();raw.write(header(second.length/4));raw.write(second);
+        put("qa-"+id+".wav",raw.toByteArray());
+        put("qa-"+id+".stamps.json",other);
+        Policy.same(hash(first),hash(second));Policy.same(hash(stamps),hash(other));
+        Proof p=new Proof(r,id,wav,stamps);
+        CommitIndex.Marker m=p.marker;
+        put(m.sidecarName(),p.metadata);
+        Proof check=verify(m,get(m.wavName(),2647124));
+        req(index.admit(m,r,check.receipt,hash(stamps),validate(true))==CommitIndex.Result.INSERTED,"Conflicto");
+        seal.run();
+        req(CommitIndex.Marker.parse(put(m.markerName(),m.encode())).equals(m),"Marcador inválido");
+    }
+}
