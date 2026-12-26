@@ -1,0 +1,3 @@
+- B02: sin cgroup y systemd acreditados, previo EPERM no reabierto; GHA LCD no autoriza audio. Node con JIT desactivado no dispone WebAssembly; preservar seguridad, no activar JIT.
+- JNI: nuevo staticlib ARM64 compilado, NDK link/so y entorno Android admitido pendientes. APK base identificado, descarga raw no disponible para rehash independiente.
+- Contrato: frecuencia efectiva, offset temporal, panic, restauración y rendimiento sin evidencia real. G04/G05/G06 pendientes.

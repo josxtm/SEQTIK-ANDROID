@@ -1,0 +1,9 @@
+   Compiling fm1-core v0.6.0 (<lab>/tmp-check/crates/fm1-core)
+   Compiling fm1-isa v0.6.0 (<lab>/tmp-check/crates/fm1-isa)
+   Compiling fm1-soc v0.6.0 (<lab>/tmp-check/crates/fm1-soc)
+   Compiling sqst-bridge v0.1.0 (<lab>/tmp-check/crates/sqst-bridge)
+    Finished `release` profile [optimized] target(s) in 11.98s
+Artifact libsqst_bridge.a 31958718 bytes SHA256 6771b107d0683eff681bdc18152eeacfc28c0d1625adea4efb25f43cba368d6b
+nm: T sqst_engine_create, sqst_engine_midi, sqst_engine_render, sqst_engine_diag, sqst_engine_close
+readelf: 461 AArch64 ELF objects
+No NDK link or guest execution.

@@ -1,0 +1,29 @@
+✔ interleave 128 (1.229972ms)
+✔ interleave 256 (0.338269ms)
+✔ interleave 512 (0.288064ms)
+✔ interleave 1024 (0.58416ms)
+✔ partial PCM not padded (0.16616ms)
+✔ zero frames (0.173231ms)
+✔ nonfinite rejected (0.223337ms)
+✔ invalid frame count rejected (9.673141ms)
+✔ clips counted without changing values (0.215574ms)
+✔ rational time at 126 BPM (0.388165ms)
+✔ rational long endpoint no accumulated rounding (3.364729ms)
+✔ generation and block-boundary MIDI (0.3321ms)
+✔ invalid MIDI rejected (0.071157ms)
+✔ overflow latches fault (0.150477ms)
+✔ partial latches fault (0.063626ms)
+✔ discontinuity latches fault (0.109144ms)
+✔ clock interval provisional (0.182384ms)
+✔ no external admission: reject before WASM (0.59123ms)
+✔ failed external admission: reject before WASM (0.121343ms)
+✔ invalid pins: reject before WASM compile (0.08002ms)
+✔ invalid generation: reject before WASM (0.06646ms)
+ℹ tests 21
+ℹ suites 0
+ℹ pass 21
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 112.044528
