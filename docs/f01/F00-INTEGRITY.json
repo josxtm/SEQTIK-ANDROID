@@ -1,0 +1,23 @@
+{
+  "source": "SEQTIK-F00-v1.0.zip",
+  "attachment_name": "1-SEQTIK-F00-v1.0.zip",
+  "bytes": 1864723,
+  "sha256": "27061d942c99e70c9e635316099bed1de17b0e42301a1b376e491651add79df4",
+  "crc": "PASS",
+  "manifest_entries_verified": 11,
+  "files": {
+    "MANIFEST.sha256": "559a0bf5a50b145771c7e39ca4456d78e17def5008b06fb65290dfd95ad0455b",
+    "03-INTEGRACION-Y-EVIDENCIAS.md": "b77ef832c6069eb743c4414ded541201f590fc9de349252666a79daceffa64fc",
+    "01-ESPECIFICACION-MAESTRA.md": "7d0fd6b93bdb447a40027657a0ab8e84c1c47f06d00c528d3d4e5e323d2a94b7",
+    "04-PROMPT-INICIO.md": "9df8546707dd3018d03c64b8fa0939fc1bd7751f20a0963b5a75d789fdd429c9",
+    "00-LEEME.md": "f8d22bd05c43cb7070d3fde962ba5f8c94c634228276a83537e6e97ced14f093",
+    "02-PLAN-MAESTRO-Y-PRUEBAS.md": "f19bdac0f1bbc6195ca37a65833ef1e848af9fd011d5e3a13947e61dd38bda58",
+    "referencias/FM1-POLYFLOW-F00-Estudio-y-especificacion-v0.1.md": "9dc25b589ea1c3e88357ddbab56307535193af67d6afa38f10729f0a1b6e120e",
+    "referencias/IMG_1549.jpeg": "300e86bfcff8d9313e7be90863a9b7670d95e7c5f53d8bacba0403f349958579",
+    "referencias/FM1-POLYFLOW-ESTUDIO-TECNICO-v0.1.md": "8371ce79068a456376f7b39537e82a1dfbfe4215456c8310924224ec2d61e92a",
+    "referencias/IMG_1550.jpeg": "6f5d98b52c9d8328ceb0b495151f5dc34972155a49743426386618b9d96bf369",
+    "referencias/IMG_1548.jpeg": "f29e3c87b3d72914ad1603f2807a0fb82507dcb29fc731114ac6685048cf4d20",
+    "assets/SEQTIK-icono-original.png": "45167b3d8c45a91771ed60886ee14b7071b961ff680fd32f0abab2fd7f620ebd"
+  },
+  "external_storage": "Pending DOTJOS, issue #4"
+}

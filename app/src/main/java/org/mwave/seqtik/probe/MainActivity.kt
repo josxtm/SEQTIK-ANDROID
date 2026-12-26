@@ -1,0 +1,89 @@
+package org.mwave.seqtik.probe
+
+import android.Manifest
+import android.app.Application
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Bundle
+import android.provider.Settings
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.ProcessLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import org.mwave.seqtik.probe.midi.AndroidMidiController
+import org.mwave.seqtik.probe.ui.ProbeScreen
+import org.mwave.seqtik.probe.ui.SeqtikTheme
+
+class ProbeViewModel(application: Application) :
+    AndroidViewModel(application), DefaultLifecycleObserver {
+    val midi = AndroidMidiController(application)
+
+    init {
+        ProcessLifecycleOwner.get().lifecycle.addObserver(this)
+    }
+
+    override fun onStart(owner: LifecycleOwner) = midi.foreground(true)
+
+    override fun onStop(owner: LifecycleOwner) = midi.foreground(false)
+
+    override fun onCleared() {
+        ProcessLifecycleOwner.get().lifecycle.removeObserver(this)
+        midi.close()
+    }
+}
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContent {
+            val model: ProbeViewModel = viewModel()
+            val state by model.midi.state.collectAsStateWithLifecycle()
+            val context = LocalContext.current
+            val permissions =
+                rememberLauncherForActivityResult(
+                    ActivityResultContracts.RequestMultiplePermissions()
+                ) {
+                    model.midi.permissionResult(it.values.all { granted -> granted })
+                }
+            SeqtikTheme {
+                ProbeScreen(
+                    state,
+                    model.midi,
+                    onScan = {
+                        val required =
+                            arrayOf(
+                                Manifest.permission.BLUETOOTH_SCAN,
+                                Manifest.permission.BLUETOOTH_CONNECT,
+                            )
+                        if (
+                            required.all {
+                                context.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED
+                            }
+                        )
+                            model.midi.scan()
+                        else permissions.launch(required)
+                    },
+                    onSettings = {
+                        context.startActivity(
+                            Intent(
+                                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                Uri.parse("package:${context.packageName}"),
+                            )
+                        )
+                    },
+                )
+            }
+        }
+    }
+}
