@@ -1,0 +1,10 @@
+JUnit version 4.13.2
+.............................................................................................................tracks=1 clips=2 cues=8
+.tracks=2 clips=3 cues=12
+.tracks=4 clips=5 cues=24
+..tracks=8 clips=9 cues=44
+...tracks=16 clips=17 cues=76
+
+Time: 17.789
+
+OK (116 tests)

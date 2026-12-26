@@ -177,3 +177,38 @@ class History(initial:Score) {
         future.removeLast()
     }
 }
+
+// A view is an assertion about a revision. Commands target source IDs, never a flattened row number.
+@JvmRecord data class Edit(val project:String,val revision:Long,val operation:String,val target:String,
+                           val member:String,val value:String)
+fun History.command(payload:ByteArray) {
+    require(payload.size in 1..8192)
+    val json=ObjectMapper().enable(JsonParser.Feature.STRICT_DUPLICATE_DETECTION)
+        .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
+    val raw=json.readTree(payload.decodeToString(throwOnInvalidSequence=true))
+    val e=json.treeToValue(raw,Edit::class.java)
+    require(json.readTree(json.writeValueAsBytes(e))==raw)
+    edit(e.revision) { s ->
+        require(e.project==s.id)
+        when(e.operation) {
+            "tempo" -> {
+                require(e.member.isEmpty() && s.tempos.any { it.tick==e.target })
+                s.copy(tempos=s.tempos.map { if(it.tick==e.target) it.copy(bpm=e.value) else it })
+            }
+            "length","velocity" -> {
+                val p=s.patterns.single { it.id==e.target }
+                val next=if(e.operation=="length") {
+                    require(e.member.isEmpty())
+                    p.copy(length=e.value)
+                } else {
+                    require(p.hits.any { it.id==e.member })
+                    p.copy(hits=p.hits.map { if(it.id==e.member) it.copy(velocity=e.value.toInt()) else it })
+                }
+                s.copy(patterns=s.patterns.map { if(it.id==p.id) next else it })
+            }
+            else -> error("unsupported operation")
+        }
+    }
+}
+
+fun Lane.gainAt(t:Q):Q = q(gain.last { q(it.tick)<=t }.value)

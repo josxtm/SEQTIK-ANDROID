@@ -133,4 +133,30 @@ class MultiTest {
             assertEquals(s,Store(dir).recover())
         } finally { dir.toFile().deleteRecursively() }
     }
+    @Test fun projectedCommands() {
+        val s=song(8)
+        val history=History(Multi.importView(Multi.export(s)))
+        fun send(r:Int,op:String,id:String,key:String,value:String)=history.command(
+            """{"project":"sqst-synthetic-8","revision":$r,"operation":"$op","target":"$id","member":"$key","value":"$value"}""".toByteArray())
+        send(0,"velocity","p1","a","51")
+        reject { send(0,"velocity","p1","a","52") }
+        reject { send(1,"length","p1","","1") }
+        send(1,"length","p1","","1920")
+        send(2,"tempo","0","","121.25")
+        val edited=Multi.importView(Multi.export(history.read()))
+        assertEquals(2,Multi.cues(edited).count { it.velocity==51 })
+        assertEquals("1920",edited.patterns.first().length)
+        assertEquals("121.25",edited.tempos.first().bpm)
+        assertEquals(q("1/2"),edited.tracks.first().gainAt(q("320/3")))
+    }
+    @Test fun h06Closed() {
+        assertNull(H06.effectiveHz)
+        assertTrue(H06.options.isEmpty())
+        assertTrue(H06.checkLayout(Encoding.F32_LE,2,Layout.PLANAR,1024))
+        assertFalse(H06.checkLayout(Encoding.F32_LE,2,Layout.PLANAR,1025))
+        val a=Admission("FULL_SYSTEM_WASM","0.6.0",H06.backendSha,FirmwareRef("1.8.4",H06.firmwareSha),
+            ImageKind.FWSC,"H06",1)
+        reject { Negotiated("test",a,Budget(128,8192),H06.nominalHz,Format(H06.nominalHz,2,Encoding.F32_LE),
+            Layout.PLANAR,H06.options,1) }
+    }
 }

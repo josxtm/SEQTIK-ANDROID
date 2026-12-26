@@ -1,0 +1,40 @@
+openjdk version "21.0.13.1" 2026-11-17 LTS
+OpenJDK Runtime Environment Corretto-21.0.13.1.2 (build 21.0.13.1+2-LTS)
+OpenJDK 64-Bit Server VM Corretto-21.0.13.1.2 (build 21.0.13.1+2-LTS, mixed mode, sharing)
+Pkg.UserSrc=false
+Pkg.Revision=35.0.0
+#Pkg.Revision=35.0.0 rc4
+0988cacad01b38a18a47bac14a0695f246bc76c1b06c0eeb8eb0dc825ab0c8e0  /tmp/sdk/p.zip
+bd3a4966912eb8b30ed0d00b0cda6b6543b949d5ffe00bea54c04c81e1561d88  /tmp/sdk/b.zip
+2aaa2a9a43143b20ff0b28c8d0da27407b97dc40b160d9a2f60a26965815e948  /tmp/jdk.tgz
+> Task :app:compileDebugKotlin
+> Task :app:packageDebug
+> Task :app:assembleDebug
+> Task :app:lintDebug
+BUILD SUCCESSFUL in 7m 26s
+54 actionable tasks: 54 executed
+git archive 1cbff42, clean directory, --offline :app:assembleDebug
+
+BUILD SUCCESSFUL in 2m 40s
+41 actionable tasks: 41 executed
+8f54db409965d843e6b11e04c4c5af13052cbd9c057166a7cd35264cad6205eb  /tmp/first.apk
+8f54db409965d843e6b11e04c4c5af13052cbd9c057166a7cd35264cad6205eb  /tmp/rebuild/app/build/outputs/apk/debug/app-debug.apk
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): false
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+package: name='org.mwave.seqtik.probe' versionCode='3' versionName='0.3.0-f03' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'
+sdkVersion:'31'
+targetSdkVersion:'35'
+probe {'tests': 16, 'failures': 0, 'errors': 0, 'skipped': 0}
+tik {'tests': 96, 'failures': 0, 'errors': 0, 'skipped': 0}
+router {'tests': 64, 'failures': 0, 'errors': 0, 'skipped': 0}
+> Task :app:assembleDebugAndroidTest
+
+BUILD SUCCESSFUL in 42s
+83 actionable tasks: 32 executed, 51 up-to-date
+b26bd837adbeb6fcec7e89c6d17d6255cf553f4dbcce30f62fabe59b98775cc7  app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk

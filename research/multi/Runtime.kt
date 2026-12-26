@@ -4,6 +4,7 @@ enum class Layout { PLANAR, INTERLEAVED }
 data class Negotiated(val instanceId:String,val admission:Admission,val limits:Budget,
     val nominalHz:Q,val effective:Format,val layout:Layout,val options:Set<Capability>,val eventLimit:Int) {
     init {
+        require(admission.backendSha256!=H06.backendSha || H06.blockers.isEmpty()) { "H06 blocked" }
         val hash=Regex("[0-9a-f]{64}")
         require(instanceId.isNotBlank() && admission.generation>=1 && admission.backend.isNotBlank())
         require(admission.revision.isNotBlank() && admission.profile.isNotBlank() && admission.firmware.version.isNotBlank())
@@ -55,4 +56,16 @@ class Window(val contract:Negotiated) {
         if(validFrames.toLong()!=end-start || discontinuities>0) fault=true
         start=end
     }
+}
+
+// H06 is a source/build observation. It is intentionally not an executable admission.
+object H06 {
+    const val backendSha="02b623a0d59d280ccbd37dc0d491f9b2295bee9f2ed71562fb1d79de61a34de6"
+    const val firmwareSha="fdc33af18a8af69a5c4a490afe94e116a5b486608ebb0a17ecb6e539ee3c4ebe"
+    val nominalHz=Q.of(44100)
+    val effectiveHz:Q?=null
+    val options=emptySet<Capability>()
+    val blockers=setOf("B02_ADMISSION","G04_BOOT","G05_PCM_RATE","G06_SYNC","PANIC_UNVERIFIED")
+    fun checkLayout(encoding:Encoding,channels:Int,layout:Layout,frames:Int) =
+        encoding==Encoding.F32_LE && channels==2 && layout==Layout.PLANAR && frames in 1..1024
 }
