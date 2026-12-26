@@ -16,6 +16,7 @@ final class Library {
     final Context ctx;
     final ContentResolver resolver;
     final Uri tree,base;
+    final String treeId,prefix;
     final LocalGrant grant;
     final boolean admitted;
     final Map<String,Uri> children=new HashMap<>();
@@ -36,7 +37,33 @@ final class Library {
         req(Environment.MEDIA_MOUNTED.equals(Environment.getExternalStorageState())
             &&Environment.isExternalStorageEmulated()&&!Environment.isExternalStorageRemovable(),"Volumen no válido");
     }
-    static Uri root(){return buildTreeDocumentUri(LOCAL_AUTHORITY,TREE);}
+    static String idOf(Uri u){
+        req(u!=null&&"content".equals(u.getScheme())&&LOCAL_AUTHORITY.equals(u.getAuthority())
+            &&isTreeUri(u),"Elige una carpeta del almacenamiento interno, sin nube ni SD");
+        String id=getTreeDocumentId(u);
+        req(internalTree(id)&&u.equals(buildTreeDocumentUri(LOCAL_AUTHORITY,id)),
+            "Elige un árbol SAF válido de la memoria interna");
+        return id;
+    }
+    static String path(Uri tree){
+        return "Interna / "+idOf(tree).substring("primary:".length());
+    }
+    static void access(Context c,Uri tree){
+        String id=idOf(tree);
+        storage(c);
+        ContentResolver cr=c.getContentResolver();
+        boolean rw=false;
+        for(UriPermission p:cr.getPersistedUriPermissions())
+            if(tree.equals(p.getUri())&&p.isReadPermission()&&p.isWritePermission())rw=true;
+        req(rw,"Permiso persistente de lectura y escritura ausente · vuelve a elegir la carpeta");
+        String[] columns={Document.COLUMN_DOCUMENT_ID,Document.COLUMN_MIME_TYPE,Document.COLUMN_FLAGS};
+        try(Cursor row=cr.query(buildDocumentUriUsingTree(tree,id),columns,null,null,null)){
+            req(row!=null&&row.moveToFirst(),"Carpeta no disponible · comprueba si se movió o eliminó");
+            req(id.equals(row.getString(0))&&Document.MIME_TYPE_DIR.equals(row.getString(1)),
+                "El destino no es la carpeta seleccionada");
+            req((row.getInt(2)&Document.FLAG_DIR_SUPPORTS_CREATE)!=0,"Carpeta sin permiso para crear archivos");
+        }
+    }
     static byte[] read(ContentResolver cr,Uri u,int max)throws IOException{
         try(InputStream in=Objects.requireNonNull(cr.openInputStream(u))){
             ByteArrayOutputStream data=new ByteArrayOutputStream();
@@ -61,17 +88,16 @@ final class Library {
         Policy.verifyFirmware(fw);
         return fw;
     }
-    Library(Context c,boolean owner){
-        admitted=owner;ctx=c; resolver=c.getContentResolver();tree=root();base=buildDocumentUriUsingTree(tree,TREE);
+    Library(Context c,boolean owner,Uri selected){
+        admitted=owner;ctx=c;resolver=c.getContentResolver();tree=selected;
+        treeId=idOf(tree);
+        prefix=treeId.equals("primary:")?treeId:treeId+"/";
+        base=buildDocumentUriUsingTree(tree,treeId);
         grant=validate(owner);
     }
     LocalGrant validate(boolean owner){
-        admit(ctx,owner);storage(ctx);
-        boolean rw=false;
-        for(UriPermission p:resolver.getPersistedUriPermissions())
-            if(tree.equals(p.getUri())&&p.isReadPermission()&&p.isWritePermission())rw=true;
-        req(rw,"Autoriza Documents/SEQTIK-SOUND-LAB");
-        LocalGrant l=new LocalGrant(tree.getAuthority(),getTreeDocumentId(tree),true,rw,rw,owner,owner,true);
+        admit(ctx,owner);access(ctx,tree);
+        LocalGrant l=new LocalGrant(tree.getAuthority(),treeId,true,true,true,owner,owner,true);
         l.verify();return l;
     }
     byte[] get(String name,int max)throws IOException{
@@ -81,9 +107,10 @@ final class Library {
     }
     byte[] put(String name,byte[] bytes)throws Exception{
         req(!children.containsKey(name)&&name.matches("[A-Za-z0-9._-]{1,100}"),"Conflicto de nombre");
-        Uri target=buildDocumentUriUsingTree(tree,TREE+"/"+name);
+        Uri target=buildDocumentUriUsingTree(tree,prefix+name);
         String mime=android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(name.substring(name.lastIndexOf('.')+1));
         Uri made=createDocument(resolver,base,mime==null?"application/octet-stream":mime,name);
+        req(made!=null,"No se pudo crear el archivo · revisa la carpeta y el espacio");
         req(target.equals(made),"SAF cambió el destino");
         ParcelFileDescriptor fd=Objects.requireNonNull(resolver.openFileDescriptor(target,"rwt"));
         try(OutputStream out=new ParcelFileDescriptor.AutoCloseOutputStream(fd)){
@@ -105,15 +132,19 @@ final class Library {
         return p;
     }
     void scan()throws Exception{
-        Uri list=buildChildDocumentsUriUsingTree(tree,TREE);
+        Uri list=buildChildDocumentsUriUsingTree(tree,treeId);
         try(Cursor cur=Objects.requireNonNull(resolver.query(list,new String[]{Document.COLUMN_DOCUMENT_ID},null,null,null))){
-            req(cur.getCount()<=1024&&!cur.getExtras().getBoolean(EXTRA_LOADING),"Listado incompleto o demasiado grande");
+            req(!cur.getExtras().getBoolean(EXTRA_LOADING),"Listado incompleto · vuelve a intentar");
             while(cur.moveToNext()){
                 String id=cur.getString(0);
-                req(id.startsWith(TREE+"/"),"Fuera de carpeta");
-                String name=id.substring(TREE.length()+1);
-                if(name.matches("[A-Za-z0-9._-]{1,100}"))
+                req(id!=null&&id.startsWith(prefix),"Fuera de carpeta");
+                String name=id.substring(prefix.length());
+                req(!name.contains("/")&&!name.equals(".")&&!name.equals(".."),"Documento fuera del destino");
+                // Unrelated documents in shared folders do not consume the library limit.
+                if(name.matches("(ready|take|qa)-[A-Za-z0-9._-]{1,94}")){
+                    req(children.size()<1024,"Demasiados archivos de biblioteca en esta carpeta");
                     req(children.put(name,buildDocumentUriUsingTree(tree,id))==null,"Identidad duplicada");
+                }
             }
         }
         for(String name:children.keySet()){

@@ -1,0 +1,20 @@
+--- SoundContract.java
++++ SoundContract.java
+@@ -13,3 +13,11 @@
+     public static final String LOCAL_AUTHORITY="com.android.externalstorage.documents";
+-    public static final String TREE="primary:Documents/SEQTIK-SOUND-LAB";
++    // ExternalStorageProvider IDs are relative to the selected volume.
++    static boolean internalTree(String id){
++        if(id==null||!id.startsWith("primary:")||id.indexOf('\0')>=0||id.contains("\\"))return false;
++        String path=id.substring("primary:".length());
++        if(path.isEmpty())return true; // only if Android itself grants this tree
++        for(String part:path.split("/",-1))
++            if(part.isEmpty()||part.equals(".")||part.equals(".."))return false;
++        return true;
++    }
+     public static final int DAC_NUM=750000, DAC_DEN=17, WAV_HZ=44118, CHANNELS=2, BITS=16;
+@@ -26,3 +34,3 @@
+         public void verify(){
+-            req(LOCAL_AUTHORITY.equals(authority)&&TREE.equals(docId),"REMOTE_OR_WRONG_TREE");
++            req(LOCAL_AUTHORITY.equals(authority)&&internalTree(docId),"REMOTE_OR_WRONG_TREE");
+             req(systemSigned&&persistedRead&&persistedWrite&&admittedTablet&&noCloudSyncVerified&&localVolumeVerified,"LOCAL_ADMISSION");

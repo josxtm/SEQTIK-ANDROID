@@ -25,7 +25,8 @@ public final class Lab extends Activity implements ServiceConnection {
     private EditText name,note,vel,duration;
     private ImageView lcd;
     private Spinner list;
-    private SharedPreferences prefs;
+    private SharedPreferences prefs,settings;
+    private Uri destination;
     private Bundle evidence,pending;
     private boolean bound,busy;
     private String recovering="";
@@ -76,7 +77,9 @@ public final class Lab extends Activity implements ServiceConnection {
     @Override public void onCreate(Bundle b){
         super.onCreate(b);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
-        prefs=getSharedPreferences("pilot",MODE_PRIVATE);
+        settings=getSharedPreferences("destination",MODE_PRIVATE);
+        String saved=settings.getString("tree",null);
+        useFolder(saved==null?null:Uri.parse(saved));
         LinearLayout screen=group(false),head=group(true),cols=group(true);
         screen.setBackgroundColor(0xff101923);
         screen.setOnApplyWindowInsetsListener((v,i)->{
@@ -84,7 +87,7 @@ public final class Lab extends Activity implements ServiceConnection {
             v.setPadding(a.left+dp(14),a.top+dp(6),a.right+dp(14),a.bottom);return i;
         });
         screen.addView(head);
-        add(head,text("SEQTIK   /   SOUND LAB   R3",0xff70ead1,21),2);
+        add(head,text("SEQTIK   /   SOUND LAB   R4",0xff70ead1,21),2);
         add(head,button("Diagnóstico visible",()->{
             req(!busy,"Espera al final del trabajo para ver el diagnóstico");
             startActivity(new Intent(this,Diagnostics.class).putExtra("code",code));
@@ -107,7 +110,7 @@ public final class Lab extends Activity implements ServiceConnection {
         left.addView(button("Seleccionar FWSC",()->pick(false)));
         firmware=text("Sin validar · Felucca 1.8.4 · 610286 bytes",0xffc2cddd,14);left.addView(firmware);
         left.addView(button("Analizar Felucca 1.8.4",()->start("analyze")));
-        left.addView(button("Carpeta · Documents",()->pick(true)));
+        left.addView(button("Elegir / cambiar carpeta",()->pick(true)));
         folder=text("",0xffc2cddd,14);left.addView(folder);
         left.addView(button("Recuperar trabajo",this::recover));
         left.addView(button("Cerrar diario parcial",()->{
@@ -115,7 +118,7 @@ public final class Lab extends Activity implements ServiceConnection {
             recovering="";prefs.edit().remove("job").apply();
             status.setText("Diario cerrado · archivos locales conservados");
         }));
-        left.addView(text("Documents / SEQTIK-SOUND-LAB\nRecuperar vuelve a leer los marcadores. Las tomas parciales se reinician desde cero.",0xffc2cddd,14));
+        left.addView(text("Carpeta local sin sincronización\nRecuperar vuelve a leer los marcadores. Las tomas parciales se reinician desde cero.",0xffc2cddd,14));
         mid.addView(text("02    PRESET DE ARRANQUE",0xff70ead1,16));
         lcd=new ImageView(this);lcd.setBackgroundColor(Color.BLACK);
         mid.addView(lcd,new LinearLayout.LayoutParams(-1,dp(190)));
@@ -141,11 +144,41 @@ public final class Lab extends Activity implements ServiceConnection {
         super.onResume();refresh();
         safe(this::showFolder);
     }
+    void useFolder(Uri tree){
+        destination=tree;
+        prefs=getSharedPreferences(tree==null?"pilot":"pilot-"+Policy.digest(tree.toString()),MODE_PRIVATE);
+    }
     void showFolder(){
-        boolean rw=false;
-        for(UriPermission p:getContentResolver().getPersistedUriPermissions())
-            if(Library.root().equals(p.getUri())&&p.isReadPermission()&&p.isWritePermission())rw=true;
-        folder.setText(rw?"Carpeta · permiso local de lectura y escritura":"Sin carpeta · puedes importar y analizar");
+        if(destination==null){
+            folder.setText("Sin carpeta · puedes importar y analizar");
+            return;
+        }
+        String path=Library.path(destination);
+        try{
+            Library.access(this,destination);
+            folder.setText(path+" · lectura y escritura");
+        }catch(RuntimeException e){
+            folder.setText(path+" · "+reason(e));
+        }
+    }
+    void chooseFolder(Uri u,int flags){
+        req(!busy,"Trabajo en curso · espera o cancela");
+        Library.idOf(u);
+        Library.storage(this);
+        int rw=Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION;
+        req((flags&rw)==rw,"Autoriza lectura y escritura de la carpeta");
+        getContentResolver().takePersistableUriPermission(u,rw);
+        Library.access(this,u);
+        if(!u.equals(destination)){
+            req(settings.edit().putString("tree",u.toString()).commit(),"No se pudo recordar la carpeta");
+            useFolder(u);
+            keys.clear();list.setAdapter(null);recovering="";approved="";heard="";
+            meter.setText("DAC · sin medición en esta carpeta");
+            wav.setText("WAV · verifica la biblioteca de esta carpeta");
+        }
+        showFolder();
+        status.setText(prefs.contains("job")?"Carpeta elegida · hay un diario pendiente de recuperación":
+            "Carpeta local autorizada · no cambia el firmware");
     }
     void refresh(){
         try{space.setText((Library.free()/1048576)+" MiB libres");}
@@ -155,11 +188,12 @@ public final class Lab extends Activity implements ServiceConnection {
         req(!busy,"Trabajo en curso · espera o cancela");
         Intent i=new Intent(tree?Intent.ACTION_OPEN_DOCUMENT_TREE:Intent.ACTION_OPEN_DOCUMENT);
         if(tree){
-            i.putExtra(DocumentsContract.EXTRA_INITIAL_URI,DocumentsContract.buildDocumentUri(LOCAL_AUTHORITY,"primary:Documents"));
+            i.putExtra(DocumentsContract.EXTRA_INITIAL_URI,DocumentsContract.buildDocumentUri(LOCAL_AUTHORITY,
+                destination==null?"primary:":Library.idOf(destination)));
             i.addFlags(Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
         }else i.addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
         i.putExtra(Intent.EXTRA_LOCAL_ONLY,true).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-        status.setText(tree?"Elige Documents/SEQTIK-SOUND-LAB en memoria interna":"Elige Felucca 1.8.4 en Descargas o memoria interna");
+        status.setText(tree?"Elige o crea una carpeta en la memoria interna":"Elige Felucca 1.8.4 en Descargas o memoria interna");
         startActivityForResult(i,tree?1:2);
     }
     @Override protected void onActivityResult(int request,int result,Intent data){
@@ -172,13 +206,7 @@ public final class Lab extends Activity implements ServiceConnection {
             Uri u=data.getData();
             int mask=Intent.FLAG_GRANT_READ_URI_PERMISSION;
             if(request==1){
-                mask|=Intent.FLAG_GRANT_WRITE_URI_PERMISSION;
-                req(Library.root().equals(u),"Elige Documents/SEQTIK-SOUND-LAB en memoria interna");
-                Library.storage(this);
-                req((data.getFlags()&mask)==mask,"Autoriza lectura y escritura de la carpeta");
-                getContentResolver().takePersistableUriPermission(u,mask);
-                showFolder();
-                status.setText("Carpeta local autorizada · no cambia el firmware");
+                chooseFolder(u,data.getFlags());
             }else{
                 verifiedUri=null;clear();heard="";approved="";
                 firmware.setText("FWSC pendiente de validación");
@@ -220,8 +248,13 @@ public final class Lab extends Activity implements ServiceConnection {
         if(action.equals("capture")||action.equals("analyze"))
             req(verifiedUri!=null,"Selecciona y valida primero el firmware FWSC");
         Library.admit(this,owner.isChecked());
-        if(Policy.needsTree(action))new Library(this,owner.isChecked());
         Bundle j=new Bundle();j.putString("action",action);j.putBoolean("owner",owner.isChecked());
+        if(Policy.needsTree(action)){
+            req(destination!=null,"Elige una carpeta del almacenamiento interno");
+            Library.access(this,destination);
+            // The offline service runs in another process. Pin each operation to this exact URI.
+            j.putString("tree",destination.toString());
+        }
         if(action.equals("capture")||action.equals("analyze")){
             j.putString("fw",verifiedUri);
             if(action.equals("analyze"))clear();

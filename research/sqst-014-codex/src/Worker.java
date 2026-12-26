@@ -75,7 +75,7 @@ public final class Worker extends Service implements Engine.Updates {
             return result;
         }
         Library.admit(this,owner);
-        Library lab=Policy.needsTree(action)?new Library(this,owner):null;
+        Library lab=Policy.needsTree(action)?new Library(this,owner,Uri.parse(j.getString("tree",""))):null;
         if("scan".equals(action)||"play".equals(action)){
             update("Releyendo biblioteca…");
             lab.scan();

@@ -1,0 +1,49 @@
+Note: test/R4Test.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+JUnit version 4.13.2
+.......
+Time: 24.968
+
+OK (7 tests)
+
+PASS permiso cero
+PASS servicio privado
+PASS allowBackup
+PASS fullBackupContent
+PASS allowAudioPlaybackCapture
+PASS usesCleartextTraffic
+PASS exclusiones cloud y D2D
+PASS AArch64, NX, RELRO, NOW
+PASS páginas 16 KiB sin W+X
+PASS única entrada JNI
+PASS dependencias
+PASS CRC y nombres únicos
+PASS inventario cerrado sin FWSC ni muestras
+PASS sin ruta fija en DEX
+PASS motor R3 idéntico
+PASS pin nativo incluido en DEX
+PASS puente y callback DEX
+PASS sin envío ni red declarados
+PASS DEX y SO corresponden al build
+PASS motor R1 idéntico
+PASS Android 16 API 36
+PASS instalación independiente R4
+SEQTIK-SOUND-LAB-R4-arm64.apk: OK
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): false
+Verified using v3 scheme (APK Signature Scheme v3): true
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+Signer #1 certificate DN: CN=SEQTIK Sound Lab R3
+Signer #1 certificate SHA-256 digest: 23b06e3da1b4ed1043e079e49d161591883730f75c21d36561df6f3efa84a218
+Signer #1 certificate SHA-1 digest: c0fb940d43d3ba20b1e277a11388881365ee821e
+Signer #1 certificate MD5 digest: 640e922c17962c100b04b23b9dbacedd
+Signer #1 key algorithm: RSA
+Signer #1 key size (bits): 3072
+Signer #1 public key SHA-256 digest: 0e10f498bf52fb85974fcf6492c0e44cb122a93082196e6045df642fd4f48b20
+Signer #1 public key SHA-1 digest: 5d420f288f24fd05db1d32667114308058a3aba2
+Signer #1 public key MD5 digest: 708a88131d775108d3f7a0780c1bed03
+PASS APK alterada rechazada

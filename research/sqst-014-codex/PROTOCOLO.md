@@ -1,12 +1,18 @@
-# Prueba local del propietario · Felucca 1.8.4
+# Sound Lab R4 · Prueba local del propietario · Felucca 1.8.4
 
 ## Admisión previa
 
 1. Solo FM1-TABLET-REF-001, T60 Pro, producto T60_Pro_EEA, Android API 31 o superior, proceso ARM64 y páginas de 4 o 16 KiB. Comprobar SELinux enforcing, derechos de uso privado, RAM disponible superior a 256 MiB, espacio libre superior a 32 MiB y batería suficiente. Si hay dudas, detenerse.
-2. Desactivar sincronización y copias de Documents y de audio, transferencia OEM, duplicación de pantalla y conexión de datos. Comprobar las aplicaciones con acceso a archivos y la salida de audio local. Mantener la carpeta fuera de cualquier sincronización también después de la prueba. El modo avión por sí solo no impide copias posteriores.
-3. Verificar la huella del APK R2 y el certificado f7ac22078f3c8d7cc9186ae8b98812234ed4bb636cc4f1a6a44c249bea81cabc. Instalar org.mwave.seqtik.soundlab.r2 sin borrar R1. No ejecutar las dos versiones al mismo tiempo. No conectar el FM-1.
-4. Abrir **SEQTIK · Sound Lab R2**. Sin marcar la casilla y sin elegir carpeta, pulsar **Seleccionar FWSC**. Elegir el original Felucca 1.8.4 de Descargas, Documents u otra carpeta interna. Debe mostrar **610286 bytes · SHA-256 correcto**. Un archivo diferente debe fallar antes del arranque. Si el fabricante no muestra el archivo en Recientes, abrir Almacenamiento interno → Download.
-5. Marcar la declaración solo tras comprobarla. Analizar sin carpeta. Antes de extraer o abrir biblioteca, pulsar **Carpeta · Documents** y seleccionar o crear exactamente **almacenamiento interno → Documents → SEQTIK-SOUND-LAB**. Una carpeta hermana, SD o proveedor cloud debe fallar. No conceder acceso amplio.
+2. Desactivar sincronización y copias de la carpeta elegida y de audio, transferencia OEM, duplicación de pantalla y conexión de datos. Comprobar las aplicaciones con acceso a archivos y la salida de audio local. Mantener la carpeta fuera de cualquier sincronización también después de la prueba. El modo avión por sí solo no impide copias posteriores.
+3. Verificar la huella del APK R4 y el certificado 23b06e3da1b4ed1043e079e49d161591883730f75c21d36561df6f3efa84a218. Instalar org.mwave.seqtik.soundlab.r4 sin borrar R1, R2 ni R3. No ejecutar varias versiones al mismo tiempo. No conectar el FM-1.
+4. Abrir **SEQTIK · Sound Lab R4**. Sin marcar la casilla y sin elegir carpeta, pulsar **Seleccionar FWSC**. Elegir el original Felucca 1.8.4 de Descargas, Documents u otra carpeta interna. Debe mostrar **610286 bytes · SHA-256 correcto**. Un archivo diferente debe fallar antes del arranque. Si el fabricante no muestra el archivo en Recientes, abrir Almacenamiento interno → Download.
+5. Marcar la declaración solo tras comprobarla. Se puede analizar sin carpeta.
+
+## Elegir y cambiar el destino
+
+1. Pulsar **Elegir / cambiar carpeta**. En el almacenamiento interno, abrir una carpeta existente o crear una con el nombre que se prefiera. Por ejemplo, **Documents/SEQTIK PCM**. Elegir **Usar esta carpeta** y permitir lectura y escritura. R4 requiere su propia autorización. No se admiten SD, nube ni proveedores remotos. Android puede bloquear la raíz del volumen, la raíz de Descargas y directorios protegidos. En ese caso elegir una subcarpeta permitida.
+2. Comprobar la ruta visible y el mensaje **lectura y escritura**. Cerrar y volver a abrir R4 para comprobar que conserva el destino. Si se revoca el permiso, se borra o se mueve la carpeta, volver a elegir el destino. La indicación acredita permisos y capacidad declarada de creación. Cada archivo se comprueba al escribir y releer.
+3. Sin trabajo ni escucha activos, cambiar de carpeta con el mismo botón. Cancelar el selector conserva la anterior. Cambiar no traslada ni borra archivos. Cada carpeta tiene su propio diario. Para recuperar un trabajo, volver a su carpeta y pulsar **Recuperar trabajo**. Usar **Biblioteca · verificar** para volver a listar las tomas.
 
 ## P2 · piloto
 

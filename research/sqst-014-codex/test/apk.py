@@ -1,6 +1,6 @@
 import hashlib, pathlib, re, subprocess, zipfile
 from pathlib import Path
-apk="SEQTIK-SOUND-LAB-R3-arm64.apk"
+apk="SEQTIK-SOUND-LAB-R4-arm64.apk"
 def ok(label,value):
     if not value: raise ValueError(label)
     print("PASS",label)
@@ -27,6 +27,9 @@ with zipfile.ZipFile(apk) as z:
     ok("inventario cerrado sin FWSC ni muestras",set(names)=={"AndroidManifest.xml","res/xml/soundlab_extraction_rules.xml",
         "resources.arsc","assets/FM1-LICENSE",lib,"classes.dex","META-INF/PILOT.SF","META-INF/PILOT.RSA","META-INF/MANIFEST.MF"})
     dex=z.read("classes.dex")
+    ok("sin ruta fija en DEX", b"primary:Documents/SEQTIK-SOUND-LAB" not in dex)
+    with zipfile.ZipFile("SEQTIK-SOUND-LAB-R3-arm64.apk") as previous:
+        ok("motor R3 idéntico", z.read(lib)==previous.read(lib))
     ok("pin nativo incluido en DEX",hashlib.sha256(z.read(lib)).hexdigest().encode() in dex)
     ok("puente y callback DEX",all(s in dex for s in [b"Engine;",b"accept",b"run",b"Worker;",b"Preview;"]))
     ok("sin envío ni red declarados",not any(s in dex for s in [b"android.permission.INTERNET",b"android.intent.action.SEND",b"Ljava/net/Socket;"]))
@@ -35,4 +38,4 @@ with zipfile.ZipFile(apk) as z:
         ok("motor R1 idéntico",z.read(lib)==original.read(lib))
 badging=dump("aapt","dump","badging",apk)
 ok("Android 16 API 36","targetSdkVersion:'36'" in badging and "compileSdkVersion='36'" in badging)
-ok("instalación independiente R3","name='org.mwave.seqtik.soundlab.r3'" in badging and "versionCode='3'" in badging)
+ok("instalación independiente R4","name='org.mwave.seqtik.soundlab.r4'" in badging and "versionCode='4'" in badging)

@@ -14,14 +14,17 @@ echo "package org.mwave.seqtik.soundlab; final class Pin { static final String L
 rm -rf out/classes out/dex out/assets
 mkdir -p out/{classes,dex,assets}
 unzip -p "$base" assets/FM1-LICENSE >out/assets/FM1-LICENSE
+# Keep the original DJOS contract and previous builds immutable.
+cp ../sqst-013b-djos/src/SoundContract.java out/SoundContract.java
+patch --fuzz=0 out/SoundContract.java <r4-storage.patch
 java -m jdk.compiler/com.sun.tools.javac.Main -source 17 -target 17 -encoding UTF-8 -cp "$jar" -d out/classes \
- ../sqst-013b-djos/src/*.java src/*.java out/Pin.java
+ ../sqst-013b-djos/src/CommitIndex.java out/SoundContract.java src/*.java out/Pin.java
 d8 --release --min-api 31 --lib "$jar" --output out/dex $(find out/classes -name '*.class'|sort)
 aapt2 compile --dir res -o out/res.zip
 aapt2 link -I "$jar" --manifest AndroidManifest.xml -A out/assets -o out/base.apk out/res.zip
 (cd out; zip -q base.apk lib/arm64-v8a/liblab.so; cd dex; zip -q ../base.apk classes.dex)
 zipalign -f -P 16 4 out/base.apk out/aligned.apk
-apk=SEQTIK-SOUND-LAB-R3-arm64.apk
+apk=SEQTIK-SOUND-LAB-R4-arm64.apk
 apksigner sign --ks "$KEYSTORE" --ks-pass env:STOREPASS --v4-signing-enabled false --out "$apk" out/aligned.apk
 apksigner verify --verbose --print-certs "$apk"
 aapt dump badging "$apk"

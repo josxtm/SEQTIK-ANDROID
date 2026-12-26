@@ -1,0 +1,22 @@
+PASS permiso cero
+PASS servicio privado
+PASS allowBackup
+PASS fullBackupContent
+PASS allowAudioPlaybackCapture
+PASS usesCleartextTraffic
+PASS exclusiones cloud y D2D
+PASS AArch64, NX, RELRO, NOW
+PASS páginas 16 KiB sin W+X
+PASS única entrada JNI
+PASS dependencias
+PASS CRC y nombres únicos
+PASS inventario cerrado sin FWSC ni muestras
+PASS sin ruta fija en DEX
+PASS motor R3 idéntico
+PASS pin nativo incluido en DEX
+PASS puente y callback DEX
+PASS sin envío ni red declarados
+PASS DEX y SO corresponden al build
+PASS motor R1 idéntico
+PASS Android 16 API 36
+PASS instalación independiente R4
