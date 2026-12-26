@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:mwave:seqtik:soundlab:local-take:v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema","scope","recipeKey","runtimeRevision","runtimeSha","firmwareSha","resourcesSha","flashSha","setupSha","presetWitnessSha","catalogSha","soundId","note","velocity","leadMs","gateMs","tailMs","captureMode","clockHz","sourceRate","wav","timeline","quality","rights","loop"],
+  "properties": {
+    "schema": {"const":"fm1.sound.local-take/v1"},
+    "scope": {"const":"TABLET_LOCAL_ONLY"},
+    "recipeKey": {"$ref":"#/$defs/sha"},
+    "runtimeRevision":{"const":"6aa022580b3f264b58ff60a73896436c0775c5e8"},
+    "runtimeSha":{"$ref":"#/$defs/sha"},
+    "firmwareSha":{"const":"fdc33af18a8af69a5c4a490afe94e116a5b486608ebb0a17ecb6e539ee3c4ebe"},
+    "resourcesSha":{"$ref":"#/$defs/sha"},
+    "flashSha":{"$ref":"#/$defs/sha"},
+    "setupSha":{"$ref":"#/$defs/sha"},
+    "presetWitnessSha":{"$ref":"#/$defs/sha"},
+    "catalogSha":{"$ref":"#/$defs/sha"},
+    "soundId":{"type":"string","pattern":"^[A-Za-z0-9_.:-]{1,128}$"},
+    "note":{"type":"integer","minimum":0,"maximum":127},
+    "velocity":{"type":"integer","minimum":1,"maximum":127},
+    "leadMs":{"type":"integer","minimum":200,"maximum":1000},
+    "gateMs":{"type":"integer","minimum":100,"maximum":4000},
+    "tailMs":{"type":"integer","minimum":200,"maximum":8000},
+    "captureMode":{"const":"STOCK_240MHz_INTERPRETER_DAC_PCM16"},
+    "clockHz":{"const":240000000},
+    "sourceRate":{"type":"object","additionalProperties":false,"required":["num","den"],"properties":{"num":{"const":750000},"den":{"const":17}}},
+    "wav":{"type":"object","additionalProperties":false,"required":["filename","rateHeader","channels","bits","frames","size","sha256","pcmSha256"],"properties":{
+      "filename":{"type":"string","pattern":"^take-[0-9a-f-]{36}\\.wav$"},
+      "rateHeader":{"const":44118},"channels":{"const":2},"bits":{"const":16},
+      "frames":{"type":"integer","minimum":1,"maximum":661770},"size":{"type":"integer","minimum":48,"maximum":2647124},
+      "sha256":{"$ref":"#/$defs/sha"},"pcmSha256":{"$ref":"#/$defs/sha"}
+    }},
+    "timeline":{"type":"object","additionalProperties":false,"required":["startCycle","commandOnCycle","commandOffCycle","endCycle","firstDmaCycleLo","firstDmaCycleHi","halves","midiDroppedDelta","starvedDelta","resetsDelta","stampsSha"],"properties":{
+      "startCycle":{"$ref":"#/$defs/cycle"},"commandOnCycle":{"$ref":"#/$defs/cycle"},"commandOffCycle":{"$ref":"#/$defs/cycle"},"endCycle":{"$ref":"#/$defs/cycle"},
+      "firstDmaCycleLo":{"$ref":"#/$defs/cycle"},"firstDmaCycleHi":{"$ref":"#/$defs/cycle"},"halves":{"type":"integer","minimum":1},
+      "midiDroppedDelta":{"const":0},"starvedDelta":{"const":0},"resetsDelta":{"const":0},"stampsSha":{"$ref":"#/$defs/sha"}
+    }},
+    "quality":{"type":"object","additionalProperties":false,"required":["status","peakAbs","rms","railSamples","audibleStartFrame","releaseEndFrame"],"properties":{
+      "status":{"enum":["PENDING","PASS","REJECTED"]},"peakAbs":{"type":"number","minimum":0,"maximum":1},
+      "rms":{"type":"number","minimum":0,"maximum":1},"railSamples":{"type":"integer","minimum":0},
+      "audibleStartFrame":{"type":["integer","null"],"minimum":0},
+      "releaseEndFrame":{"type":["integer","null"],"minimum":0}
+    }},
+    "rights":{"type":"object","additionalProperties":false,"required":["status","evidenceSha"],"properties":{"status":{"const":"LOCAL_USE_VERIFIED"},"evidenceSha":{"$ref":"#/$defs/sha"}}},
+    "loop":{"oneOf":[{"type":"null"},{"type":"object","additionalProperties":false,"required":["startFrame","endFrameExclusive","reviewSha"],"properties":{"startFrame":{"type":"integer","minimum":0},"endFrameExclusive":{"type":"integer","minimum":1},"reviewSha":{"$ref":"#/$defs/sha"}}}]}
+  },
+  "$defs":{"sha":{"type":"string","pattern":"^[0-9a-f]{64}$"},"cycle":{"type":"integer","minimum":0,"maximum":9007199254740991}}
+}

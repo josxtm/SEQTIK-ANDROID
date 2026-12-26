@@ -1,0 +1,58 @@
+PASS local exact
+PASS Drive remote
+PASS Dropbox remote
+PASS removable
+PASS wrong tree
+PASS unsigned provider
+PASS read grant absent
+PASS write grant absent
+PASS tablet not admitted
+PASS sync unresolved
+PASS volume unresolved
+PASS stable identity
+PASS note invalidation
+PASS velocity invalidation
+PASS flash invalidation
+PASS preset witness invalidation
+PASS invalid note
+PASS zero velocity
+PASS unverified state
+PASS WAV header rounded rate
+PASS header geometry
+PASS truncated length
+PASS altered header
+PASS empty header
+PASS cap exceeded
+PASS exact absolute timing
+PASS negative ticks
+PASS metadata-only verified
+PASS cross recipe
+PASS length mismatch
+PASS event coordinate mismatch
+PASS tail not covered
+PASS MIDI drop
+PASS DAC starved
+PASS reset
+PASS no readback
+PASS quality pending
+PASS queued invisible
+PASS publication marker absent
+PASS partial invisible
+PASS cancelled cannot publish
+PASS cancel invisible
+PASS verified visible
+PASS no duplicate commit
+PASS committed immutable
+PASS failed terminal
+PASS marker round trip
+PASS marker modified
+PASS partial marker
+PASS unsafe attempt
+PASS no unsealed record
+PASS wrong stamps
+PASS marker verified
+PASS dedup marker
+PASS conflicting attempt quarantine
+PASS no playback conflict
+PASS one in-memory concurrent insert
+TOTAL 57 PASS; no audio bodies, firmware, Android, network or filesystem SAF used.

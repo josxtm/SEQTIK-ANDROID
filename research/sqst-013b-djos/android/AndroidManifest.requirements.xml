@@ -1,0 +1,9 @@
+<!-- REQUIREMENTS / proposal only; do not replace H16 or install an APK. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- No INTERNET, network, shared cloud, storage-wide or Bluetooth/USB permissions. -->
+    <application android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/soundlab_extraction_rules">
+        <!-- private worker process and explicit non-exported control service in future APK -->
+    </application>
+</manifest>

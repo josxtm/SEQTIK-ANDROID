@@ -1,0 +1,17 @@
+PASS neutral metadata shape only
+PASS reject scope
+PASS reject firmwareSha
+PASS reject velocity
+PASS reject note
+PASS reject clockHz
+PASS reject unknown
+PASS reject wav.filename
+PASS reject wav.rateHeader
+PASS reject wav.channels
+PASS reject sourceRate.den
+PASS reject timeline.midiDroppedDelta
+PASS reject timeline.resetsDelta
+PASS reject rights.status
+PASS reject quality.peakAbs
+PASS reject wav.frames
+TOTAL 16 PASS (schema only; relational gates in Java; no sound data)

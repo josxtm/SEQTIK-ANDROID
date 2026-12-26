@@ -1,0 +1,3 @@
+PASS XML parsed android/AndroidManifest.requirements.xml
+PASS XML parsed android/soundlab_extraction_rules.xml
+PASS manifest fragment declares zero uses-permission (not merged manifest)
