@@ -2,7 +2,7 @@
 
 ## Admisión previa
 
-Solo el propietario en Android ARM64 nativo con API 31 o superior, perfil de pruebas
+Solo en la tablet del propietario, nunca en un teléfono. Exigir Android ARM64 nativo con API 31 o superior, perfil de pruebas
 sin datos de producción, sin rutas USB/MIDI externas y con el altavoz local a volumen
 mínimo. No conectar FM1 físicos. El equipo debe tener controles de aislamiento y cuota
 admitidos, supervisión externa de la ejecución y capacidad de terminar el proceso
@@ -22,10 +22,10 @@ la inspección estática. No importar perfiles Linux como autorización de Andro
    y comparar el certificado con el publicado. El análisis compara el contenido de
    cada entrada ZIP descomprimida con los bytes de la imagen. No excluye otras
    transformaciones. No se carga el binario. Detenerse ante toda diferencia.
-3. En Android comprobar en Ajustes o con ADB ya autorizado, solo si está disponible,
+3. En la tablet comprobar en Ajustes o con ADB ya autorizado, solo si está disponible,
    `adb -s "$SERIAL" shell getprop ro.product.cpu.abilist64` y
    `adb -s "$SERIAL" shell getprop ro.build.version.sdk`. No usar traducción de ABI.
-   Confirmar que no existe otro paquete `org.mwave.seqtik.instrumentlab` a conservar.
+   Registrar también el tamaño de página con getconf PAGE_SIZE cuando sea posible. Confirmar que no existe otro paquete `org.mwave.seqtik.instrumentlab` a conservar.
    Instalar la candidata debug con el instalador autorizado o
    `adb -s "$SERIAL" install "$APK"`, sin forzar ni sustituir. Desconectar redes y
    Bluetooth, usar únicamente el almacenamiento local y el control táctil.

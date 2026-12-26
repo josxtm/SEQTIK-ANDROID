@@ -68,3 +68,21 @@ en onDestroy invalida lecturas y apaga el executor. La sesión se cierra con
 use y AudioTrack se libera en finally. Un dispositivo deberá comprobar
 File Picker, extracción/carga del SO, UI, desactivación de teclas, bloqueo del
 segundo arranque, cancelación real y ausencia de audio residual.
+
+## Resultado H15 del candidato H14
+
+Candidato CJ `6b5c2736e31a590e02b2fd2427b10de9980fef49` confirmado por
+[SYNC #5](https://github.com/josxtm/SEQTIK-ANDROID/issues/5#issuecomment-8087826751).
+APK 6 028 413 bytes y SO 3 520 536 bytes. Resultado
+[estático completo](evidence/static.json) sobre firma debug, CRC, alineación
+ZIP y LOAD de 16 KiB, ELF64 AArch64, RELRO, pila no ejecutable, cinco símbolos
+JNI, imports fuertes versionados contrastados con stubs API 31 del NDK r27c
+y exclusión de la secuencia exacta de bytes del firmware. El motor y el UID
+de ejecución no se prueban mediante esta inspección. Logs de CJ leídos con
+lint 0 errores y 16 warnings. No se duplicaron builds.
+
+G03A y G03B PASS estático. Sin incidencia bloqueante de enlace o empaquetado.
+CONDITIONAL GO para preparar un ensayo en la tablet del propietario tras
+admisión expresa y registro de aislamiento y cuotas. NO GO para acreditar
+función instrumental o F04. No instalar en teléfono según
+[aclaración SYNC](https://github.com/josxtm/SEQTIK-ANDROID/issues/5#issuecomment-8087814359).
