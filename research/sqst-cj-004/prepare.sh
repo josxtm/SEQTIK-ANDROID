@@ -16,7 +16,7 @@ git show "$cj:research/sqst/Core.kt" | sed -n '1p;/^data class FirmwareRef/p;/^d
 git show "$cj:research/multi/Runtime.kt" > generated/java/Runtime.kt
 git show "$cj:tik-core/src/main/kotlin/org/mwave/seqtik/tik/Rational.kt" > generated/java/Rational.kt
 cp "$dj/Bridge.java" generated/java/
-# Keep the six negative Rust error cases distinct from JNI validation failures.
+# Keep negative Rust render errors distinct from JNI validation failures.
 sed 's/else return -2;/else return valid<0?valid:-2;/' "$dj/bridge_jni.c" > generated/bridge_jni.c
 echo '{ global: Java_org_mwave_seqtik_lab_Bridge_*; local: *; };' > generated/exports.map
 "$bin/aarch64-linux-android31-clang" -shared -fPIC -O2 -Wall -Wextra -Werror \

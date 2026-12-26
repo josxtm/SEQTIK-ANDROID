@@ -22,7 +22,7 @@ internal data class Note(val gen: Long, val pitch: Int, val velocity: Int, val o
 internal class Commands(private val gen: Long) {
     private val pending = ArrayDeque<Note>(64)
     private var silence = false
-    var lost = 0L
+    @Volatile var lost = 0L
         private set
     @Synchronized fun offer(note: Note): DeliveryStatus {
         if (note.gen != gen) return DeliveryStatus.STALE
@@ -41,6 +41,31 @@ internal class Commands(private val gen: Long) {
         return result
     }
     @Synchronized fun poll(): Note? = pending.pollFirst()
+}
+
+// AudioTrack resets its unsigned playback head to zero on flush.
+// With 15 seconds at 44.1 kHz this counter cannot wrap within a run.
+internal class Playout {
+    var submitted = 0L
+        private set
+    var presented = 0L
+        private set
+    var purged = 0L
+        private set
+    private var base = 0L
+    fun write(count: Int) { require(count >= 0); submitted += count }
+    fun observe(head: Int): Long {
+        val position = base + (head.toLong() and 0xffffffffL)
+        require(position in presented..submitted && position >= base) { "Cursor AudioTrack inválido" }
+        presented = position
+        return submitted - presented
+    }
+    fun flush(head: Int) {
+        purged += observe(head)
+        base = submitted
+        presented = base
+    }
+    fun summary() = "Cursor ${presented - purged} f · purga $purged f"
 }
 
 internal class Meter {
@@ -96,6 +121,7 @@ internal class Output(val gen: Long, private val block: Int, private val report:
             val buffer = ByteBuffer.allocate(block * 8).order(ByteOrder.LITTLE_ENDIAN)
             val pcm = FloatArray(block * 2)
             val result = RenderReport()
+            val queue = Playout()
             val start = SystemClock.elapsedRealtime()
             val cpu = Debug.threadCpuTimeNanos()
             var nextReport = start
@@ -110,7 +136,13 @@ internal class Output(val gen: Long, private val block: Int, private val report:
                 if (commands.takePanic()) {
                     session.panic()
                     panicCount++
-                    if (!priming) { audio.pause(); audio.flush(); priming = true }
+                    check(commands.lost == 0L) { "Cola llena · descartes ${commands.lost} · reinicializar" }
+                    if (!priming) {
+                        audio.pause()
+                        queue.flush(audio.playbackHeadPosition)
+                        audio.flush()
+                        priming = true
+                    }
                 }
                 if (frames > 0) {
                     var budget = 64
@@ -159,6 +191,7 @@ internal class Output(val gen: Long, private val block: Int, private val report:
                     }
                     pos += n
                 }
+                queue.write(pos / 2)
                 frames += pos / 2
                 if (now >= nextReport || frames + block > limit) {
                     val ms = max(1L, SystemClock.elapsedRealtime() - start)
@@ -178,6 +211,15 @@ internal class Output(val gen: Long, private val block: Int, private val report:
                     report(last)
                     nextReport = now + 250
                 }
+            }
+            // Natural completion only. Stop and cancellation always take the fast path.
+            if (!stop.get()) {
+                val deadline = SystemClock.elapsedRealtime() + 1500
+                while (!stop.get() && queue.observe(audio.playbackHeadPosition) > 0) {
+                    check(SystemClock.elapsedRealtime() < deadline) { "Drenaje agotado · " + queue.summary() }
+                    LockSupport.parkNanos(2000000)
+                }
+                last += "\n" + queue.summary()
             }
         } finally {
             try { if (audio.playState == AudioTrack.PLAYSTATE_PLAYING) audio.pause(); audio.flush() }

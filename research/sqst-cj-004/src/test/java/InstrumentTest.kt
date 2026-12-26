@@ -65,6 +65,20 @@ class InstrumentTest {
         assertTrue(q.takePanic())
         assertNull(q.poll())
     }
+    @Test fun playoutAccounting() {
+        val q = Playout()
+        q.write(1024)
+        assertEquals(768L, q.observe(256))
+        q.flush(512)
+        assertEquals(512L, q.purged)
+        assertEquals(512L, q.presented - q.purged)
+        q.write(128)
+        assertEquals(128L, q.observe(0))
+        assertEquals(0L, q.observe(128))
+        assertEquals(640L, q.presented - q.purged)
+        assertThrows(IllegalArgumentException::class.java) { q.observe(129) }
+        assertThrows(IllegalArgumentException::class.java) { q.observe(-1) }
+    }
     @Test fun meterArithmeticOnly() {
         val meter = Meter()
         meter.sample(-1f); meter.sample(0f)
