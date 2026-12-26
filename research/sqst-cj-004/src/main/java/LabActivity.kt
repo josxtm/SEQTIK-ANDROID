@@ -1,5 +1,6 @@
 package org.mwave.seqtik.lab
 
+import DeliveryStatus
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Intent
@@ -163,7 +164,11 @@ class LabActivity : Activity() {
 
     private fun note(pitch: Int, on: Boolean) {
         val run = current ?: return
-        run.commands.offer(Note(run.gen, pitch, if (on) velocity.progress else 0, on))
+        if (run.commands.offer(Note(run.gen, pitch, if (on) velocity.progress else 0, on)) == DeliveryStatus.FULL) {
+            held.clear()
+            keys.forEach { it.isEnabled = false; it.isPressed = false }
+            state.text = "FULL · Panic y cierre"
+        }
     }
 
     private fun idle() {
@@ -216,7 +221,7 @@ class LabActivity : Activity() {
                 if (current?.gen == gen && current?.stop?.get() == false) {
                     state.text = "PCM recibido · sesión $gen"
                     monitor.text = info
-                    keys.forEach { it.isEnabled = true }
+                    keys.forEach { it.isEnabled = current?.commands?.lost == 0L }
                     panic.isEnabled = true
                 }
             }

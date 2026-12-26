@@ -26,7 +26,7 @@ internal class Commands(private val gen: Long) {
         private set
     @Synchronized fun offer(note: Note): DeliveryStatus {
         if (note.gen != gen) return DeliveryStatus.STALE
-        if (silence || pending.size == 64) {
+        if (lost > 0 || silence || pending.size == 64) {
             lost += pending.size + 1
             panic()
             return DeliveryStatus.FULL
@@ -136,7 +136,7 @@ internal class Output(val gen: Long, private val block: Int, private val report:
                 if (commands.takePanic()) {
                     session.panic()
                     panicCount++
-                    check(commands.lost == 0L) { "Cola llena · descartes ${commands.lost} · reinicializar" }
+                    check(commands.lost == 0L) { "FULL · cola llena · descartes ${commands.lost} · reinicializar" }
                     if (!priming) {
                         audio.pause()
                         queue.flush(audio.playbackHeadPosition)
@@ -179,7 +179,6 @@ internal class Output(val gen: Long, private val block: Int, private val report:
                     meter.sample(pcm[i])
                 }
                 check(audio.setVolume(volume.coerceIn(0f, 1f)) == AudioTrack.SUCCESS)
-                if (priming) { audio.play(); priming = false }
                 var pos = 0
                 val deadline = SystemClock.elapsedRealtime() + 1000
                 while (pos < pcm.size && !stop.get()) {
@@ -190,6 +189,11 @@ internal class Output(val gen: Long, private val block: Int, private val report:
                         LockSupport.parkNanos(500000)
                     }
                     pos += n
+                }
+                // Prime a complete bounded block before initial play and after flush.
+                if (priming && !stop.get()) {
+                    audio.play()
+                    priming = false
                 }
                 queue.write(pos / 2)
                 frames += pos / 2
