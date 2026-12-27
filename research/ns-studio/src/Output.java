@@ -13,6 +13,13 @@ final class Output {
     static final ExecutorService owner=Executors.newSingleThreadExecutor();
     static boolean booted;
     final Studio ui;
+    final Spectrum meter=new Spectrum();
+    volatile long head;
+    volatile long period;
+    int position(){
+        long frame=loop&&period>0?head%period:head;
+        return (int)(frame*plan.bpm*960/(60*44100L));
+    }
     final Plan plan;
     final ByteBuffer buffer=ByteBuffer.allocateDirect(1024).order(ByteOrder.nativeOrder());
     final FloatBuffer floats=buffer.asFloatBuffer();
@@ -27,7 +34,15 @@ final class Output {
     void block(){buffer.clear();check(render(buffer,128));}
     void prepare(int part,Track t){
         if(!booted){System.loadLibrary("ns");check(boot());booted=true;}
-        nativeOn=true;
+        if(!nativeOn){
+            nativeOn=true;
+            check(release());
+            // Drain all four parts, including parts unused by the next project.
+            for(int i=0;i<180||voices()!=0;i++){
+                if(stop)throw new CancellationException();
+                req(i<4096,"Persisten voces del proyecto previo");block();
+            }
+        }
         for(int i=0;;i++){
             if(stop)throw new CancellationException();
             int rc=select(part,t.id>>8,t.id&255);
@@ -68,7 +83,7 @@ final class Output {
         }catch(Throwable e){result=e.getMessage()==null?e.toString():e.getMessage();}
         finally{
             if(nativeOn&&booted)release();
-            pcm.panic();finish(stop?"Detenido":result);
+            Arrays.fill(samples,null);pcm.panic();finish(stop?"Detenido":result);
         }
     }
     void stream(List<Sampler.Event> events)throws Exception{
@@ -87,10 +102,10 @@ final class Output {
             long[] times=new long[256],sorted=new long[256];
             long start=System.nanoTime(),base=Debug.threadCpuTimeNanos(),written=0;
             long last=events.get(events.size()-1).frame();
-            long period=Math.round(Math.ceil(plan.end/3840.0)*4*60*44100/plan.bpm/128)*128;
+            period=plan.period;
             long frame=0;int cursor=0,count=0;
             double l=0,r=0;
-            track.play();
+            track.play();req(track.getPlayState()==AudioTrack.PLAYSTATE_PLAYING,"Audio detenido");
             while(!stop){
                 if(pause){
                     track.pause();while(pause&&!stop)Thread.sleep(20);
@@ -116,15 +131,16 @@ final class Output {
                     out[i]=(short)Sampler.limit(v);
                     if(i%2==0)l=Math.max(l,Math.abs(v));else r=Math.max(r,Math.abs(v));
                 }
+                meter.feed(out,count%32==31);
                 times[count++%256]=System.nanoTime()-time;
                 for(int i=0;i<256&&!stop;){
                     int n=track.write(out,i,256-i,AudioTrack.WRITE_BLOCKING);
                     req(n>0,"Fallo de salida");i+=n;
                 }
                 written+=128;frame+=128;
+                if(count%4==0)head=Integer.toUnsignedLong(track.getPlaybackHeadPosition());
                 if(count%32==0){
-                    long head=Integer.toUnsignedLong(track.getPlaybackHeadPosition());
-                    tick=(int)((loop?head%period:head)*plan.bpm*960/(60*44100L));
+                    tick=position();
                     cuts=track.getUnderrunCount();active=nativeOn?voices():0;
                     left=l/32768;right=r/32768;l=r=0;
                     cpu=100.0*(Debug.threadCpuTimeNanos()-base)/(System.nanoTime()-start);
@@ -137,6 +153,6 @@ final class Output {
             while(!stop&&Integer.toUnsignedLong(track.getPlaybackHeadPosition())<written){
                 req(SystemClock.elapsedRealtime()<deadline,"Salida incompleta");Thread.sleep(5);
             }
-        }finally{track.release();}
+        }finally{try{if(stop){track.pause();track.flush();}}finally{track.release();}}
     }
 }

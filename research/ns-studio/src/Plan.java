@@ -85,7 +85,7 @@ final class Plan {
         return p;
     }
     int[] parts=new int[16];
-    int end;
+    int end;long period;
     List<Edge7> timeline(){
         boolean solo=tracks.stream().anyMatch(t->t.solo);
         List<Lane> lanes=new ArrayList<>();List<Part> patterns=new ArrayList<>();
@@ -113,6 +113,8 @@ final class Plan {
         req(end>0,"Añade notas a una pista audible");
         Score s=new Score(2,960,"studio",1,Map.of(),List.of(new Change("0",""+bpm)),List.of(new Meter("0",4,4)),lanes,patterns,clips,"");
         List<Edge7> edges=ScoreInput.timeline(s,44100,Pin.PCM,DSP);
+        long wholeBars=((end+3839L)/3840)*3840;
+        period=(Multi.INSTANCE.frame(s,MultiKt.q(""+wholeBars),MultiKt.q("44100"))+64)/128*128;
         Map<Integer,Integer> held=new HashMap<>();
         for(Edge7 e:edges)if(e.getOwner()>0&&parts[e.getLane()]>=0){
             int k=e.getLane()*128+e.getNote();
