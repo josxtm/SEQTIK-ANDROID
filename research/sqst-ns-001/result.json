@@ -1,0 +1,39 @@
+{
+  "mission": "SQST-NS-001",
+  "verdict": "PARTIAL",
+  "base": "bc86f99170828b6384e7b0586076f8f80c2fb2bd",
+  "checkpoint": "abb780893d03115d141eecf4b1bba001d2186dab",
+  "sources_verified": 138,
+  "catalog": {
+    "engines": 13,
+    "factory_presets": 71,
+    "mit_presets": 37,
+    "raw_rows": 72,
+    "sha256": "42a6b7578556f2f8b79007613d7d1d219db63cbf34a9cd37e9d6f440ed579fe8"
+  },
+  "A": {
+    "arm64_link": "PASS_METADATA_ONLY",
+    "fe_host_object": "PASS",
+    "metadata": "PASS",
+    "renders_executed": 0
+  },
+  "B": {
+    "arm64_object": "PASS_DECLARATIONS_ONLY",
+    "full_link": "BLOCKED_RESOURCES",
+    "expected_incomplete_link_rejection": "PASS",
+    "bsp_warnings": 7,
+    "engine_runtime": "NOT_EXECUTED"
+  },
+  "JNI": {
+    "arm64_symbols": 9,
+    "neutral_decisions_pass": 12,
+    "neutral_decisions_total": 12,
+    "java_compile": "NOT_EXECUTED_NO_JAVAC"
+  },
+  "audio_generated": false,
+  "apk_generated": false,
+  "firmware_executed": false,
+  "physical_measurements": false,
+  "r9_modified": false,
+  "cost_eur": 0
+}

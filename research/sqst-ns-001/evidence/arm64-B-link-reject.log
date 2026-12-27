@@ -1,0 +1,51 @@
+ld.lld: error: undefined symbol: ns_compile_only_never_link
+>>> referenced by felucca_native.c
+>>>               ../felucca-native-decl.o:(ns_boot)
+>>> referenced by felucca_native.c
+>>>               ../felucca-native-decl.o:(ns_render)
+
+ld.lld: error: undefined symbol: SMP_PRESET_TABLE
+>>> referenced by felucca_native.c
+>>>               ../felucca-native-decl.o:(apply_preset_to)
+>>> referenced by felucca_native.c
+>>>               ../felucca-native-decl.o:(apply_preset_to)
+>>> referenced by felucca_native.c
+>>>               ../felucca-native-decl.o:(ui_input)
+>>> referenced 10 more times
+
+ld.lld: error: undefined symbol: SMP_SET_ORIG
+>>> referenced by felucca_native.c
+>>>               ../felucca-native-decl.o:(apply_preset_to)
+>>> referenced by felucca_native.c
+>>>               ../felucca-native-decl.o:(apply_preset_to)
+>>> referenced by felucca_native.c
+>>>               ../felucca-native-decl.o:(ns_set_e)
+>>> referenced 15 more times
+
+ld.lld: error: undefined symbol: SMP_SETS
+>>> referenced by felucca_native.c
+>>>               ../felucca-native-decl.o:(sample_note_on)
+>>> referenced by felucca_native.c
+>>>               ../felucca-native-decl.o:(sample_note_on)
+>>> referenced by felucca_native.c
+>>>               ../felucca-native-decl.o:(grain_note_on)
+>>> referenced 13 more times
+
+ld.lld: error: undefined symbol: SMP_ZONES
+>>> referenced by felucca_native.c
+>>>               ../felucca-native-decl.o:(sample_note_on)
+>>> referenced by felucca_native.c
+>>>               ../felucca-native-decl.o:(sample_note_on)
+>>> referenced by felucca_native.c
+>>>               ../felucca-native-decl.o:(sample_note_on)
+>>> referenced 19 more times
+
+ld.lld: error: undefined symbol: SMP_DATA
+>>> referenced by felucca_native.c
+>>>               ../felucca-native-decl.o:(sample_render)
+>>> referenced by felucca_native.c
+>>>               ../felucca-native-decl.o:(sample_render)
+>>> referenced by felucca_native.c
+>>>               ../felucca-native-decl.o:(sample_next)
+>>> referenced 33 more times
+clang: error: linker command failed with exit code 1 (use -v to see invocation)

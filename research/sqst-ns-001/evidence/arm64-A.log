@@ -1,0 +1,20 @@
+Android (13691557, +pgo, +bolt, +lto, +mlgo, based on r522817d) clang version 18.0.4 (https://android.googlesource.com/toolchain/llvm-project d8003a456d14a3deb8054cdaa529ffbf02d9b262)
+Target: aarch64-unknown-linux-android31
+Thread model: posix
+InstalledDir: <LAB>/work/android-ndk-r27d/toolchains/llvm/prebuilt/linux-x86_64/bin
+  Class:                             ELF64
+  Type:                              DYN (Shared object file)
+  Machine:                           AArch64
+  Class:                             ELF64
+  Type:                              REL (Relocatable file)
+  Machine:                           AArch64
+  Class:                             ELF64
+  Type:                              REL (Relocatable file)
+  Machine:                           AArch64
+ 0x0000000000000001 (NEEDED)             Shared library: [libdl.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so]
+b4438fac001c32771faac61afd963c20e78e34bae064473b9d06057e2dcd2319  mit-probe.so
+45de0cc9485aaf36aab276a8b64aa35b573dbbb312753e58550e172999a0e135  fe-host.o
+e034e1c6e6dd07ce70a190461d941118ff7103b6c7ffa38ff92bf597532e1b5e  native-jni.o
+PASS metadata: 6 motors, 37 presets, ANALOG ACID, bounds, reserved/unknown, rate/block; zero render calls
+/bin/bash: line 235: javac: command not found

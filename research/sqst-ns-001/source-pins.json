@@ -1,0 +1,968 @@
+[
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "LICENSE",
+    "dst": "LICENSE",
+    "sha": "f288702d2fa16d3cdf0035b15a9fcbc552cd88e7"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "LICENSING.md",
+    "dst": "LICENSING.md",
+    "sha": "6750be50c3d4519dafc2186c5908310c0fccd134"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "assets/fonts/InterTight[wght].ttf",
+    "dst": "assets/fonts/InterTight[wght].ttf",
+    "sha": "7d64212163dc15e7f3de5487672668dbde589365"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "firmware/hal/fm1_uart.h",
+    "dst": "firmware/hal/fm1_uart.h",
+    "sha": "38e88c56b864ddce0540f0da44a9253c2bd3910d"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "firmware/src/adpcm_dsp.c",
+    "dst": "firmware/src/adpcm_dsp.c",
+    "sha": "c4dcc60ddb148e9bd7cc8fe365b71b2d5cba96db"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "firmware/src/audio.c",
+    "dst": "firmware/src/audio.c",
+    "sha": "8ed3ecffb98fc446e274ab93ad584ee234fefb18"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "firmware/src/category.c",
+    "dst": "firmware/src/category.c",
+    "sha": "b835dec33537234bed7f4a24775deb6ed87dc738"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "firmware/src/chord.c",
+    "dst": "firmware/src/chord.c",
+    "sha": "6dbab991d842144d09a529de8dfe7837f79275b3"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "firmware/src/click.c",
+    "dst": "firmware/src/click.c",
+    "sha": "1eec509eabbf9d03d6c555933ca346b674392d47"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "firmware/src/console.c",
+    "dst": "firmware/src/console.c",
+    "sha": "39f1e867a97cfd1a4b3edacb9b20cc527e52976c"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "firmware/src/core.h",
+    "dst": "firmware/src/core.h",
+    "sha": "2c1b980f69f2becd279fd6544f12a35d00453518"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "firmware/src/drum_voice.c",
+    "dst": "firmware/src/drum_voice.c",
+    "sha": "d3fab42fee04d190fc7afd9a823eb08997beb438"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "firmware/src/editor.c",
+    "dst": "firmware/src/editor.c",
+    "sha": "5584a0cd181f7cc49c4f0f40187bfc9c3b19d292"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "firmware/src/editor_backup.c",
+    "dst": "firmware/src/editor_backup.c",
+    "sha": "3c68a2ea997238007c3f74bdf20966c5173296e6"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "firmware/src/editor_fm6.c",
+    "dst": "firmware/src/editor_fm6.c",
+    "sha": "0fd16fff7067048b6a1b65113d965e5d29039b25"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "firmware/src/editor_learn.c",
+    "dst": "firmware/src/editor_learn.c",
+    "sha": "fb1792d191a1a0f02d822ed025fd8b0003c68796"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "firmware/src/editor_menu.c",
+    "dst": "firmware/src/editor_menu.c",
+    "sha": "8b083008451eee8e5719a5a3cfe1aa14b2c970b9"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "firmware/src/editor_palette.c",
+    "dst": "firmware/src/editor_palette.c",
+    "sha": "af34cd580d1843f11aeef69a02b08426ceb76fcf"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "firmware/src/editor_preferences.c",
+    "dst": "firmware/src/editor_preferences.c",
+    "sha": "0e8fffb1f152c31078763ac37a34e2e8f85434f2"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "firmware/src/eng_adpcm.c",
+    "dst": "firmware/src/eng_adpcm.c",
+    "sha": "43330550acdbaea56c484c1358dc5a89f82b7978"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "firmware/src/eng_digital.c",
+    "dst": "firmware/src/eng_digital.c",
+    "sha": "10010b87b815042b23e3ee83bf8d2605effbc507"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "firmware/src/eng_drum.c",
+    "dst": "firmware/src/eng_drum.c",
+    "sha": "eefafead42d993cb53d2b565b5d0962f251c431b"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "firmware/src/eng_fm6.c",
+    "dst": "firmware/src/eng_fm6.c",
+    "sha": "eb3e55b90ed9cebe5c2e7326cafb97d4f8999df8"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "firmware/src/eng_formant.c",
+    "dst": "firmware/src/eng_formant.c",
+    "sha": "663d1d73bda5ae66decf716b2385421c72ebf295"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "firmware/src/eng_grain.c",
+    "dst": "firmware/src/eng_grain.c",
+    "sha": "9aa155c604e74c92b7824024194db37845727157"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "firmware/src/eng_phys.c",
+    "dst": "firmware/src/eng_phys.c",
+    "sha": "4dcc32d07f19ae25c864a4b81dd83a9ccf8a1c86"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "firmware/src/eng_sample.c",
+    "dst": "firmware/src/eng_sample.c",
+    "sha": "554f387330baaf23b395f61e1825bcf371ac42cf"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "firmware/src/eng_slice.c",
+    "dst": "firmware/src/eng_slice.c",
+    "sha": "56edeb2de80eb1e59e2135a64e4034e456b79b28"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "firmware/src/engines.c",
+    "dst": "firmware/src/engines.c",
+    "sha": "af4e4c6ee238312c6d687ddad66eb4967f81cb69"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "firmware/src/favorites.c",
+    "dst": "firmware/src/favorites.c",
+    "sha": "2986cab3d51812f9c8564a7ec5971a9ada63bd31"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "firmware/src/felucca.c",
+    "dst": "firmware/src/felucca.c",
+    "sha": "039d54baf9d55d1ea205fce30429cb58e3ac6ff7"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "firmware/src/fm4_convert.c",
+    "dst": "firmware/src/fm4_convert.c",
+    "sha": "2fecadc5a47155790bb49063773487c86dda2bf1"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "firmware/src/fm6_core.c",
+    "dst": "firmware/src/fm6_core.c",
+    "sha": "9b56f30f7cac84c37c327fd63fcc7e90bee33ed9"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "firmware/src/fm6_vbank.c",
+    "dst": "firmware/src/fm6_vbank.c",
+    "sha": "f216ad1e73b179cc32a492b623a7927729f2f001"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "firmware/src/fx.c",
+    "dst": "firmware/src/fx.c",
+    "sha": "d2bcf921500ee10d8b80c098133ee44b7061fcbe"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "firmware/src/gfx.c",
+    "dst": "firmware/src/gfx.c",
+    "sha": "78937ca92891f44595d6091aeae00246d1824182"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "firmware/src/icons.c",
+    "dst": "firmware/src/icons.c",
+    "sha": "c03e456051f385c07c3ec0b9da802fc2bfcc8790"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "firmware/src/keytouch.c",
+    "dst": "firmware/src/keytouch.c",
+    "sha": "0aac875f2a62cbb6e965368d638c60633c6e1d35"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "firmware/src/keytouch.h",
+    "dst": "firmware/src/keytouch.h",
+    "sha": "f9e1fb91edc1e8b1b13778550a4fefe29b251a83"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "firmware/src/lcd.c",
+    "dst": "firmware/src/lcd.c",
+    "sha": "47fcb191ed697ffd5747366c432797d3900befdd"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "firmware/src/main.c",
+    "dst": "firmware/src/main.c",
+    "sha": "13cf481a7099fef502fb42a2c212e53bda981762"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "firmware/src/master.c",
+    "dst": "firmware/src/master.c",
+    "sha": "2e7e54fdda152268e0ee4b4395f4fc951444ed96"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "firmware/src/menu_items.c",
+    "dst": "firmware/src/menu_items.c",
+    "sha": "0249460bf57af50d0fb07f9d04b957c52ff5818b"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "firmware/src/midi_clock.c",
+    "dst": "firmware/src/midi_clock.c",
+    "sha": "70f80eb5e3e082edcd252bff9cb535106880b854"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "firmware/src/midi_control.c",
+    "dst": "firmware/src/midi_control.c",
+    "sha": "2f586da66df3b5f024b92da58e6bd65693a0412f"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "firmware/src/midi_learn.c",
+    "dst": "firmware/src/midi_learn.c",
+    "sha": "523b7d5eac72b370c0a05142bfd0f77a360e46c3"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "firmware/src/midi_uart.c",
+    "dst": "firmware/src/midi_uart.c",
+    "sha": "3ac90aa3094eb360b07641f258d2434546ee8388"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "firmware/src/mod.c",
+    "dst": "firmware/src/mod.c",
+    "sha": "864dfae09e9bb8ce410fc3945f2e426e43caadb2"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "firmware/src/motion.c",
+    "dst": "firmware/src/motion.c",
+    "sha": "43fbec779d94b95c8cae587aec98b269c13557f9"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "firmware/src/ota_hw.c",
+    "dst": "firmware/src/ota_hw.c",
+    "sha": "6e5c6098d41ba1937ed00a8d383664ddbca4ed6e"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "firmware/src/panel.c",
+    "dst": "firmware/src/panel.c",
+    "sha": "95bf89ed43946ce7128942abc7da1313a567afdf"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "firmware/src/params.c",
+    "dst": "firmware/src/params.c",
+    "sha": "4d00f50aaa10525a7a6973080b4c88c41262bf65"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "firmware/src/perform.c",
+    "dst": "firmware/src/perform.c",
+    "sha": "d7e6b6f8f58b84176fe2281770e349ea2666551c"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "firmware/src/phys_dsp.c",
+    "dst": "firmware/src/phys_dsp.c",
+    "sha": "dab1fdc7837634dbf2320dd0d5b083feb3adc499"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "firmware/src/phys_symp.c",
+    "dst": "firmware/src/phys_symp.c",
+    "sha": "780abf4ba6a8e941087b05c68244851491f28db8"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "firmware/src/project.c",
+    "dst": "firmware/src/project.c",
+    "sha": "d267cd103ef18833c86b5214d8001d17a95c58db"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "firmware/src/seq.c",
+    "dst": "firmware/src/seq.c",
+    "sha": "b89545f389c78cf1c6bb4cf3e875bb94d1686e19"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "firmware/src/settings_persist.c",
+    "dst": "firmware/src/settings_persist.c",
+    "sha": "27012db44e7ba8ed7184810bb2b44a056e7ed962"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "firmware/src/slice_store.c",
+    "dst": "firmware/src/slice_store.c",
+    "sha": "39c274267f79dacfd61581e6b0e5a1ee35416405"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "firmware/src/slicer.c",
+    "dst": "firmware/src/slicer.c",
+    "sha": "b3ad1f928a9161fa55e0e346da71d34b78ab57c9"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "firmware/src/song_chain.c",
+    "dst": "firmware/src/song_chain.c",
+    "sha": "e44e31b56c0ea23143e9ae75e4c9ba0af617cdf8"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "firmware/src/storage.c",
+    "dst": "firmware/src/storage.c",
+    "sha": "aea1162eb53defacc99ae631a9791be7877aae96"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "firmware/src/storage_hw.c",
+    "dst": "firmware/src/storage_hw.c",
+    "sha": "32ff7e3413679358866af19b7f029260a9d6b7ee"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "firmware/src/timer5.c",
+    "dst": "firmware/src/timer5.c",
+    "sha": "0c02a50567374d0e6d67f129dc9de8e1c9af3a14"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "firmware/src/uac_fir.h",
+    "dst": "firmware/src/uac_fir.h",
+    "sha": "638166b2f4d6026c12ba2a193b0fdda7a07b5aa8"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "firmware/src/ui.c",
+    "dst": "firmware/src/ui.c",
+    "sha": "e63d36911618e21603f448fa0f5176a30cd988e3"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "firmware/src/ui_draw.c",
+    "dst": "firmware/src/ui_draw.c",
+    "sha": "63076fcfec53f5342341c97508de2c7f66d8a8de"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "firmware/src/ui_events.c",
+    "dst": "firmware/src/ui_events.c",
+    "sha": "6012f4484ad3f5edc30fbddfbc5163badef5c5c5"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "firmware/src/ui_fm6op.c",
+    "dst": "firmware/src/ui_fm6op.c",
+    "sha": "752a9646d6b13c10a89508478f18dc0094eeca48"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "firmware/src/ui_graph.c",
+    "dst": "firmware/src/ui_graph.c",
+    "sha": "0ae1efb3863e56ebf2ff0b103b902ad14f8669da"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "firmware/src/ui_help.c",
+    "dst": "firmware/src/ui_help.c",
+    "sha": "0cdd918c7241878eec1344c0056ce0bd7a9daad5"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "firmware/src/ui_input.c",
+    "dst": "firmware/src/ui_input.c",
+    "sha": "dac8368d7ecdf3416ccb0d3cddb6efa06ffcaddc"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "firmware/src/ui_layer.c",
+    "dst": "firmware/src/ui_layer.c",
+    "sha": "21187b8a6e3aba5f28c3e859added83ba7985b80"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "firmware/src/ui_menu.c",
+    "dst": "firmware/src/ui_menu.c",
+    "sha": "0e3aef346c3646e8bf03e60260e7938f67faba75"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "firmware/src/ui_name.c",
+    "dst": "firmware/src/ui_name.c",
+    "sha": "7be93cdff507b456250bce851c59c8b4f75aba9c"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "firmware/src/ui_slice.c",
+    "dst": "firmware/src/ui_slice.c",
+    "sha": "64634a065fa13356fce26fe9611862077b42bb21"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "firmware/src/ui_tools.c",
+    "dst": "firmware/src/ui_tools.c",
+    "sha": "b2d9592cc3fab3697cde2b0ccb843d788d5fb077"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "firmware/src/up_fm6.c",
+    "dst": "firmware/src/up_fm6.c",
+    "sha": "21c53ef670ee8d2f4ca5317758f841d54d857bd5"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "firmware/src/upreset.c",
+    "dst": "firmware/src/upreset.c",
+    "sha": "4766bf6e7f29d6bafbdc3288e5045fe293dfece5"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "firmware/src/voice.c",
+    "dst": "firmware/src/voice.c",
+    "sha": "38831c1d2d6c212dea52b8b35d7ec6df161b96a6"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "tests/hostsim.c",
+    "dst": "tests/hostsim.c",
+    "sha": "2cf7dce31bd18897bcc80f9a6ab6a5ec029b6142"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "tools/gen_aa_font.py",
+    "dst": "tools/gen_aa_font.py",
+    "sha": "f5f839f898046f2520d672533f203d5465e8f26e"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "tools/gen_aa_icons.py",
+    "dst": "tools/gen_aa_icons.py",
+    "sha": "c81eae874329f94f48f093564ccc1a0920be6379"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "tools/gen_aa_keycaps.py",
+    "dst": "tools/gen_aa_keycaps.py",
+    "sha": "71501ed12b238616c3671e411df5bf4220e1df15"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "tools/gen_adpcm.py",
+    "dst": "tools/gen_adpcm.py",
+    "sha": "56dea2a78604bd6bd90f1ddf3bf35492d21aaf10"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "tools/gen_fm6_patches.py",
+    "dst": "tools/gen_fm6_patches.py",
+    "sha": "94801ba2b24c83e7a1d938d1f99cebfb4e9ae33b"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "tools/gen_samples.py",
+    "dst": "tools/gen_samples.py",
+    "sha": "40d006c96d7897389272edcfe3e297fc9a0b3474"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "tools/gen_tables.py",
+    "dst": "tools/gen_tables.py",
+    "sha": "0bfe14aac15a8e5ba640c86bc16cd64833a5eaa5"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "tools/gen_ui_palettes.py",
+    "dst": "tools/gen_ui_palettes.py",
+    "sha": "a6674a0d9a0bc72fb1f6f459898ed910803d5117"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "tools/gen_waves.py",
+    "dst": "tools/gen_waves.py",
+    "sha": "abde5e3d3add103a466f17df819b27aafed1541d"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "web/emu/felucca_web.c",
+    "dst": "web/emu/felucca_web.c",
+    "sha": "847e2c93f77adde872241c8f6db69561674a2958"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "web/fukiai.ttf",
+    "dst": "web/fukiai.ttf",
+    "sha": "d028f736b3c602443e3322fc754fe18eb64e713b"
+  },
+  {
+    "repo": "hugelton/felucca-bsp",
+    "ref": "9670b5d34082700d0a7413eb6264abe1756c0ece",
+    "path": "boards/fm1/fm1_adc.h",
+    "dst": "firmware/bsp/boards/fm1/fm1_adc.h",
+    "sha": "e029e562707bc1eaa696fca9373634ed4cfada41"
+  },
+  {
+    "repo": "hugelton/felucca-bsp",
+    "ref": "9670b5d34082700d0a7413eb6264abe1756c0ece",
+    "path": "boards/fm1/fm1_audio.h",
+    "dst": "firmware/bsp/boards/fm1/fm1_audio.h",
+    "sha": "b19aebdbb9ce763f2e33baaef7e3494874dc0562"
+  },
+  {
+    "repo": "hugelton/felucca-bsp",
+    "ref": "9670b5d34082700d0a7413eb6264abe1756c0ece",
+    "path": "boards/fm1/fm1_input.h",
+    "dst": "firmware/bsp/boards/fm1/fm1_input.h",
+    "sha": "c43e7a8dc12f01afa554ba6d10ab248e9f670978"
+  },
+  {
+    "repo": "hugelton/felucca-bsp",
+    "ref": "9670b5d34082700d0a7413eb6264abe1756c0ece",
+    "path": "boards/fm1/fm1_lcd_hw.h",
+    "dst": "firmware/bsp/boards/fm1/fm1_lcd_hw.h",
+    "sha": "52dcffdb17a018ee8b481da74c063525dbecf726"
+  },
+  {
+    "repo": "hugelton/felucca-bsp",
+    "ref": "9670b5d34082700d0a7413eb6264abe1756c0ece",
+    "path": "boards/fm1/fm1_led_anim.h",
+    "dst": "firmware/bsp/boards/fm1/fm1_led_anim.h",
+    "sha": "33e3863e26c0faee60f09f73bbb3ae82ea21c370"
+  },
+  {
+    "repo": "hugelton/felucca-bsp",
+    "ref": "9670b5d34082700d0a7413eb6264abe1756c0ece",
+    "path": "chip/ble_rf_tables_v15.h",
+    "dst": "firmware/bsp/chip/ble_rf_tables_v15.h",
+    "sha": "2c4075e90c6906aab017e83f4685bafe438fc9cb"
+  },
+  {
+    "repo": "hugelton/felucca-bsp",
+    "ref": "9670b5d34082700d0a7413eb6264abe1756c0ece",
+    "path": "chip/fm1_ble.h",
+    "dst": "firmware/bsp/chip/fm1_ble.h",
+    "sha": "64b20ebf59e9493cce43aef7635e8b6507456a94"
+  },
+  {
+    "repo": "hugelton/felucca-bsp",
+    "ref": "9670b5d34082700d0a7413eb6264abe1756c0ece",
+    "path": "chip/fm1_ble_rf.h",
+    "dst": "firmware/bsp/chip/fm1_ble_rf.h",
+    "sha": "b1b27f0b619b89ff06d623cc4a72fbcdf6bd9d5a"
+  },
+  {
+    "repo": "hugelton/felucca-bsp",
+    "ref": "9670b5d34082700d0a7413eb6264abe1756c0ece",
+    "path": "chip/fm1_bredr.h",
+    "dst": "firmware/bsp/chip/fm1_bredr.h",
+    "sha": "ee1245af307a6761d4bd3fd190850f000f28d765"
+  },
+  {
+    "repo": "hugelton/felucca-bsp",
+    "ref": "9670b5d34082700d0a7413eb6264abe1756c0ece",
+    "path": "chip/fm1_cc.h",
+    "dst": "firmware/bsp/chip/fm1_cc.h",
+    "sha": "b4ce5df9fe2c46374089c874656105dc8197c7f0"
+  },
+  {
+    "repo": "hugelton/felucca-bsp",
+    "ref": "9670b5d34082700d0a7413eb6264abe1756c0ece",
+    "path": "chip/fm1_clock.h",
+    "dst": "firmware/bsp/chip/fm1_clock.h",
+    "sha": "9393cf2fe0982e16ccd4e44e278cafeb33780406"
+  },
+  {
+    "repo": "hugelton/felucca-bsp",
+    "ref": "9670b5d34082700d0a7413eb6264abe1756c0ece",
+    "path": "chip/fm1_cpu1.h",
+    "dst": "firmware/bsp/chip/fm1_cpu1.h",
+    "sha": "245bfb491e5aafdf163f379e973cb3d7d95046b3"
+  },
+  {
+    "repo": "hugelton/felucca-bsp",
+    "ref": "9670b5d34082700d0a7413eb6264abe1756c0ece",
+    "path": "chip/fm1_cpu1_stop.h",
+    "dst": "firmware/bsp/chip/fm1_cpu1_stop.h",
+    "sha": "9bd5570c9b2ab53ffcf2cecd401efdf7e1e9494a"
+  },
+  {
+    "repo": "hugelton/felucca-bsp",
+    "ref": "9670b5d34082700d0a7413eb6264abe1756c0ece",
+    "path": "chip/fm1_debug.h",
+    "dst": "firmware/bsp/chip/fm1_debug.h",
+    "sha": "7fddf9241251c353db8be0d32d608cfec4b34b7f"
+  },
+  {
+    "repo": "hugelton/felucca-bsp",
+    "ref": "9670b5d34082700d0a7413eb6264abe1756c0ece",
+    "path": "chip/fm1_flash.h",
+    "dst": "firmware/bsp/chip/fm1_flash.h",
+    "sha": "c185578a153be5c2c8a9c4e2339d3451cd701863"
+  },
+  {
+    "repo": "hugelton/felucca-bsp",
+    "ref": "9670b5d34082700d0a7413eb6264abe1756c0ece",
+    "path": "chip/fm1_flash_ext.h",
+    "dst": "firmware/bsp/chip/fm1_flash_ext.h",
+    "sha": "7dc4b38fb351194b16282c765a6ad72551c2f7d1"
+  },
+  {
+    "repo": "hugelton/felucca-bsp",
+    "ref": "9670b5d34082700d0a7413eb6264abe1756c0ece",
+    "path": "chip/fm1_gpio.h",
+    "dst": "firmware/bsp/chip/fm1_gpio.h",
+    "sha": "a37be16b9e44f5764aeb83ccd31eefc85270bcfb"
+  },
+  {
+    "repo": "hugelton/felucca-bsp",
+    "ref": "9670b5d34082700d0a7413eb6264abe1756c0ece",
+    "path": "chip/fm1_guard.h",
+    "dst": "firmware/bsp/chip/fm1_guard.h",
+    "sha": "4cdcf68b197d7acd4a0dfcaf5393c69b9dbcb468"
+  },
+  {
+    "repo": "hugelton/felucca-bsp",
+    "ref": "9670b5d34082700d0a7413eb6264abe1756c0ece",
+    "path": "chip/fm1_irq.h",
+    "dst": "firmware/bsp/chip/fm1_irq.h",
+    "sha": "22541ae675b948f7e810952b743ddb55d9404bbf"
+  },
+  {
+    "repo": "hugelton/felucca-bsp",
+    "ref": "9670b5d34082700d0a7413eb6264abe1756c0ece",
+    "path": "chip/fm1_perf.h",
+    "dst": "firmware/bsp/chip/fm1_perf.h",
+    "sha": "8e7d54a2711a3e68077b4f4b1b10d93d0304faae"
+  },
+  {
+    "repo": "hugelton/felucca-bsp",
+    "ref": "9670b5d34082700d0a7413eb6264abe1756c0ece",
+    "path": "chip/fm1_rf_cal.h",
+    "dst": "firmware/bsp/chip/fm1_rf_cal.h",
+    "sha": "670819d327b842d6d57d169047110548bc64bd40"
+  },
+  {
+    "repo": "hugelton/felucca-bsp",
+    "ref": "9670b5d34082700d0a7413eb6264abe1756c0ece",
+    "path": "chip/fm1_rf_regs.h",
+    "dst": "firmware/bsp/chip/fm1_rf_regs.h",
+    "sha": "18356a73c76db72afe26d9178af24227e06c0072"
+  },
+  {
+    "repo": "hugelton/felucca-bsp",
+    "ref": "9670b5d34082700d0a7413eb6264abe1756c0ece",
+    "path": "chip/fm1_sys.h",
+    "dst": "firmware/bsp/chip/fm1_sys.h",
+    "sha": "f1812afbc9a1367b3229c2d7bac8cc3a913c2dc1"
+  },
+  {
+    "repo": "hugelton/felucca-bsp",
+    "ref": "9670b5d34082700d0a7413eb6264abe1756c0ece",
+    "path": "chip/fm1_time.h",
+    "dst": "firmware/bsp/chip/fm1_time.h",
+    "sha": "b9bc3f8308e708471d2db29db35cc6d774e5549e"
+  },
+  {
+    "repo": "hugelton/felucca-bsp",
+    "ref": "9670b5d34082700d0a7413eb6264abe1756c0ece",
+    "path": "chip/fm1_timer.h",
+    "dst": "firmware/bsp/chip/fm1_timer.h",
+    "sha": "61ff2d829192d9af763ac86156e75b82d31d3271"
+  },
+  {
+    "repo": "hugelton/felucca-bsp",
+    "ref": "9670b5d34082700d0a7413eb6264abe1756c0ece",
+    "path": "chip/fm1_uart.h",
+    "dst": "firmware/bsp/chip/fm1_uart.h",
+    "sha": "74dc6b7e16d462b88b8e9654f81e410468c2c8b2"
+  },
+  {
+    "repo": "hugelton/felucca-bsp",
+    "ref": "9670b5d34082700d0a7413eb6264abe1756c0ece",
+    "path": "chip/fm1_usb.h",
+    "dst": "firmware/bsp/chip/fm1_usb.h",
+    "sha": "934a536f6d9681fde961d8d64f46608cef11a5bc"
+  },
+  {
+    "repo": "hugelton/felucca-bsp",
+    "ref": "9670b5d34082700d0a7413eb6264abe1756c0ece",
+    "path": "chip/fm1_xip.h",
+    "dst": "firmware/bsp/chip/fm1_xip.h",
+    "sha": "ecd5631b488e17074273eb07adce8f2d284c5dd3"
+  },
+  {
+    "repo": "hugelton/felucca-bsp",
+    "ref": "9670b5d34082700d0a7413eb6264abe1756c0ece",
+    "path": "chip/libc.c",
+    "dst": "firmware/bsp/chip/libc.c",
+    "sha": "2b86df754af1c137df9556020bf6e46521190c9d"
+  },
+  {
+    "repo": "hugelton/felucca-bsp",
+    "ref": "9670b5d34082700d0a7413eb6264abe1756c0ece",
+    "path": "chip/ota.c",
+    "dst": "firmware/bsp/chip/ota.c",
+    "sha": "9ac5e6a4febd5639d778a382532928aac0dd19bf"
+  },
+  {
+    "repo": "hugelton/felucca-bsp",
+    "ref": "9670b5d34082700d0a7413eb6264abe1756c0ece",
+    "path": "chip/usb.c",
+    "dst": "firmware/bsp/chip/usb.c",
+    "sha": "0b377b398cc348d076104ede8c98ab30a9ec73e3"
+  },
+  {
+    "repo": "hugelton/felucca-bsp",
+    "ref": "9670b5d34082700d0a7413eb6264abe1756c0ece",
+    "path": "chip/usb_host.c",
+    "dst": "firmware/bsp/chip/usb_host.c",
+    "sha": "d15b9aa78152b20dbfcf1e3552775a7d57815a9c"
+  },
+  {
+    "repo": "hugelton/felucca-bsp",
+    "ref": "9670b5d34082700d0a7413eb6264abe1756c0ece",
+    "path": "chip/usb_host_desc.h",
+    "dst": "firmware/bsp/chip/usb_host_desc.h",
+    "sha": "295b4fadd22d571b956dfefad4bfbe37417fd878"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "tools/aa_raster.py",
+    "dst": "tools/aa_raster.py",
+    "sha": "16121d962dcd8051507a72d9a4bae90b46dc0b43"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "tools/build.py",
+    "dst": "tools/build.py",
+    "sha": "a653f167563f5b032487aabd59ae0e3d629a11d7"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "tools/fetch_cc0.py",
+    "dst": "tools/fetch_cc0.py",
+    "sha": "15b3f5be73b9f313eb3587a09244a3a40d32812a"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "tools/fm1_install.py",
+    "dst": "tools/fm1_install.py",
+    "sha": "064ba447acefafa447569f32dfff226ef5135a25"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "tools/fm1_sample_upload.py",
+    "dst": "tools/fm1_sample_upload.py",
+    "sha": "ff0b264d561469ae42dd4f8a5a8f2f3d6fa3bb67"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "tools/fm1pkg_make.py",
+    "dst": "tools/fm1pkg_make.py",
+    "sha": "b3a73ddff7517e005579835364c027a642474317"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "tools/gen_panel_diagram.py",
+    "dst": "tools/gen_panel_diagram.py",
+    "sha": "7e829ab9af5abd7b228cd242e80c0f34648cd2c2"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "tools/gen_uac_fir.py",
+    "dst": "tools/gen_uac_fir.py",
+    "sha": "dbf0aef53ef53aa38a38b79133057199208588c4"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "tools/lz4blk.py",
+    "dst": "tools/lz4blk.py",
+    "sha": "43fbdaaa0d5c4ac1d321464d77fec702ca983818"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "tools/sampleio.py",
+    "dst": "tools/sampleio.py",
+    "sha": "f0fd80094b19c8febe357cca29b4933fcedb6522"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "tools/size_fns.py",
+    "dst": "tools/size_fns.py",
+    "sha": "b7e17d15cd00d08e83fd0f1f5dd8f36e6e4728c5"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "tools/uac_tone_check.py",
+    "dst": "tools/uac_tone_check.py",
+    "sha": "e5c84869edd774dba49e85ba08ce18f5adebdd3a"
+  },
+  {
+    "repo": "hugelton/Felucca",
+    "ref": "a099e112dafc1654127ad5c9e560257dd0d31159",
+    "path": "assets/icons.json",
+    "dst": "assets/icons.json",
+    "sha": "d744a3862b3a46e67ad932050b35e1927703bc85"
+  }
+]

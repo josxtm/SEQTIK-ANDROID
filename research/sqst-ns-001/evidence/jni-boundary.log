@@ -1,0 +1,16 @@
+  Class:                             ELF64
+  Type:                              REL (Relocatable file)
+  Machine:                           AArch64
+     6: 0000000000000000     4 FUNC    GLOBAL DEFAULT    2 Java_org_mwave_seqtik_nativeprobe_NativeSynth_boot
+     8: 0000000000000004    16 FUNC    GLOBAL DEFAULT    2 Java_org_mwave_seqtik_nativeprobe_NativeSynth_select
+    10: 0000000000000014     8 FUNC    GLOBAL DEFAULT    2 Java_org_mwave_seqtik_nativeprobe_NativeSynth_ready
+    12: 000000000000001c    16 FUNC    GLOBAL DEFAULT    2 Java_org_mwave_seqtik_nativeprobe_NativeSynth_setE
+    14: 000000000000002c    16 FUNC    GLOBAL DEFAULT    2 Java_org_mwave_seqtik_nativeprobe_NativeSynth_noteOn
+    16: 000000000000003c    12 FUNC    GLOBAL DEFAULT    2 Java_org_mwave_seqtik_nativeprobe_NativeSynth_noteOff
+    18: 0000000000000048   152 FUNC    GLOBAL DEFAULT    2 Java_org_mwave_seqtik_nativeprobe_NativeSynth_render0
+    20: 00000000000000e0     4 FUNC    GLOBAL DEFAULT    2 Java_org_mwave_seqtik_nativeprobe_NativeSynth_release
+    22: 00000000000000e4     4 FUNC    GLOBAL DEFAULT    2 Java_org_mwave_seqtik_nativeprobe_NativeSynth_close
+PASS 12 neutral JNI decisions + 8192 unchanged bytes, no audio generated
+9759547bf5040dca7407ee414a437db89d8f71e00be2079ddd3953f1730aaa56  native-jni.o
+22d606095131f642bfcddc6944b63ce32157c2eeb0defeab8efe821fe08165ac  engine/tests/golden.txt
+8b98aa58a12c2cfcbcb8f796a82443d79d8d33c576f18f119239eef92305657f  engine/build/fe_tables.h

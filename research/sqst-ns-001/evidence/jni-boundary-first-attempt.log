@@ -1,0 +1,39 @@
+First attempt (excerpt), full log length 86818 SHA256 17c867f3fbe219311ea95316ae25dfa7389b5362df7b4709b0f5763cb3881240
+  Class:                             ELF64
+  Type:                              REL (Relocatable file)
+  Machine:                           AArch64
+     6: 0000000000000000     4 FUNC    GLOBAL DEFAULT    2 Java_org_mwave_seqtik_nativeprobe_NativeSynth_boot
+     8: 0000000000000004    16 FUNC    GLOBAL DEFAULT    2 Java_org_mwave_seqtik_nativeprobe_NativeSynth_select
+    10: 0000000000000014     8 FUNC    GLOBAL DEFAULT    2 Java_org_mwave_seqtik_nativeprobe_NativeSynth_ready
+    12: 000000000000001c    16 FUNC    GLOBAL DEFAULT    2 Java_org_mwave_seqtik_nativeprobe_NativeSynth_setE
+    14: 000000000000002c    16 FUNC    GLOBAL DEFAULT    2 Java_org_mwave_seqtik_nativeprobe_NativeSynth_noteOn
+    16: 000000000000003c    12 FUNC    GLOBAL DEFAULT    2 Java_org_mwave_seqtik_nativeprobe_NativeSynth_noteOff
+    18: 0000000000000048   152 FUNC    GLOBAL DEFAULT    2 Java_org_mwave_seqtik_nativeprobe_NativeSynth_render0
+    20: 00000000000000e0     4 FUNC    GLOBAL DEFAULT    2 Java_org_mwave_seqtik_nativeprobe_NativeSynth_release
+    22: 00000000000000e4     4 FUNC    GLOBAL DEFAULT    2 Java_org_mwave_seqtik_nativeprobe_NativeSynth_close
+In file included from android-ndk-r27d/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include/sys/cdefs.h:335,
+                 from android-ndk-r27d/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include/bits/wchar_limits.h:36,
+                 from android-ndk-r27d/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include/stdint.h:32,
+                 from android-ndk-r27d/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include/jni.h:27,
+                 from ../deliver/src/native_jni.c:2:
+android-ndk-r27d/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include/android/versioning.h:53:84: error: ‘strict’ undeclared here (not in a function)
+   53 | #define __BIONIC_AVAILABILITY(__what, ...) __attribute__((__availability__(android,strict,__what __VA_OPT__(,) __VA_ARGS__)))
+      |                                                                                    ^~~~~~
+android-ndk-r27d/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include/android/versioning.h:57:36: note: in expansion of macro ‘__BIONIC_AVAILABILITY’
+   57 | #define __INTRODUCED_IN(api_level) __BIONIC_AVAILABILITY(introduced=api_level)
+      |                                    ^~~~~~~~~~~~~~~~~~~~~
+android-ndk-r27d/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include/android/api-level.h:194:50: note: in expansion of macro ‘__INTRODUCED_IN’
+  194 | int android_get_application_target_sdk_version() __INTRODUCED_IN(24);
+      |                                                  ^~~~~~~~~~~~~~~
+android-ndk-r27d/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include/android/versioning.h:57:58: error: ‘introduced’ undeclared here (not in a function)
+   57 | #define __INTRODUCED_IN(api_level) __BIONIC_AVAILABILITY(introduced=api_level)
+      |                                                          ^~~~~~~~~~
+android-ndk-r27d/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include/android/versioning.h:53:91: note: in definition of macro ‘__BIONIC_AVAILABILITY’
+   53 | #define __BIONIC_AVAILABILITY(__what, ...) __attribute__((__availability__(android,strict,__what __VA_OPT__(,) __VA_ARGS__)))
+      |                                                                                           ^~~~~~
+android-ndk-r27d/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include/android/api-level.h:194:50: note: in expansion of macro ‘__INTRODUCED_IN’
+  194 | int android_get_application_target_sdk_version() __INTRODUCED_IN(24);
+      |                                                  ^~~~~~~~~~~~~~~
+In file included from android-ndk-r27d/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include/sys/cdefs.h:336:
+android-ndk-r27d/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include/android/api-level.h:194:1: error: ‘availability’ attribute directive ignored [-Werror=attributes]
+  194 | int android_get_application_target_sdk_version() __INTRODUCED_IN(24);

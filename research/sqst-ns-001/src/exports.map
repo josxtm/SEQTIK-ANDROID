@@ -1,0 +1,4 @@
+NS_1 {
+ global: Java_org_mwave_seqtik_nativeprobe_NativeSynth_*;
+ local: *;
+};

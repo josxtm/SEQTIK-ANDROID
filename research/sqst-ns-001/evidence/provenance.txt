@@ -1,0 +1,6 @@
+Felucca 1.8.4 commit a099e112dafc1654127ad5c9e560257dd0d31159; Engines 9a304aac5b2c29b14f38b8c7777f2dea5531bb92 tree acc643d1fb6b868666d737f7249a78ba954732e3; BSP 9670b5d34082700d0a7413eb6264abe1756c0ece.
+NDK official distribution https://dl.google.com/android/repository/android-ndk-r27d-linux.zip
+Official metadata https://dl.google.com/android/repository/repository2-1.xml ndk;27.3.13750724
+size=663956036 SHA1=22105e410cf29afcf163760cc95522b9fb981121 (official match) SHA256=601246087a682d1944e1e16dd85bc6e49560fe8b6d61255be2829178c8ed15d9; unzip -tq PASS.
+Linux x86_64; NDK clang 18.0.4 aarch64-linux-android31. Python PIL 13.0.0, fontTools 4.61.1. No javac present (JRE only); Java source not compiled. JNI C compiled.
+138 pinned Felucca/BSP upstream blobs verified. Engines Git checkout is archive from exact commit (no assets). No full source release tarball or FWSC downloaded; no sample asset fetched or generator executed. Only code, fonts, static DSP tables and patch bytes created as compile inputs. No PCM/audio sinks, no firmware execution.

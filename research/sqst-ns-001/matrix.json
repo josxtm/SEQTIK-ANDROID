@@ -1,0 +1,189 @@
+{
+  "catalog_commit": "bc86f99170828b6384e7b0586076f8f80c2fb2bd",
+  "catalog_sha256": "42a6b7578556f2f8b79007613d7d1d219db63cbf34a9cd37e9d6f440ed579fe8",
+  "raw_rows": 72,
+  "selectable_presets": 71,
+  "active_engines": 13,
+  "engines": [
+    {
+      "engine_id": 0,
+      "name": "ANALOG",
+      "presets_selectable": 12,
+      "raw_count": 12,
+      "source": "firmware/engines/src/eng_analog.c",
+      "dependencies": [],
+      "standalone_mit": true,
+      "native_B_compile_scope": "TRANSLATION_UNIT_ONLY_RESOURCE_DECLARATIONS",
+      "runtime": "NOT_EXECUTED",
+      "candidate_selection": "PROPOSED_NOT_ADMITTED"
+    },
+    {
+      "engine_id": 12,
+      "name": "FM6",
+      "presets_selectable": 8,
+      "raw_count": 8,
+      "source": "firmware/src/eng_fm6.c",
+      "dependencies": [
+        "factory:FM6/F1",
+        "factory:FM6/F2",
+        "factory:FM6/F3",
+        "factory:FM6/F4",
+        "factory:FM6/F5",
+        "factory:FM6/F6",
+        "factory:FM6/F7",
+        "factory:FM6/F8"
+      ],
+      "standalone_mit": false,
+      "native_B_compile_scope": "TRANSLATION_UNIT_ONLY_RESOURCE_DECLARATIONS",
+      "runtime": "NOT_EXECUTED",
+      "candidate_selection": "PROPOSED_NOT_ADMITTED"
+    },
+    {
+      "engine_id": 2,
+      "name": "PHASE",
+      "presets_selectable": 6,
+      "raw_count": 6,
+      "source": "firmware/engines/src/eng_phase.c",
+      "dependencies": [],
+      "standalone_mit": true,
+      "native_B_compile_scope": "TRANSLATION_UNIT_ONLY_RESOURCE_DECLARATIONS",
+      "runtime": "NOT_EXECUTED",
+      "candidate_selection": "PROPOSED_NOT_ADMITTED"
+    },
+    {
+      "engine_id": 3,
+      "name": "LOFI",
+      "presets_selectable": 5,
+      "raw_count": 5,
+      "source": "firmware/engines/src/eng_lofi.c",
+      "dependencies": [],
+      "standalone_mit": true,
+      "native_B_compile_scope": "TRANSLATION_UNIT_ONLY_RESOURCE_DECLARATIONS",
+      "runtime": "NOT_EXECUTED",
+      "candidate_selection": "PROPOSED_NOT_ADMITTED"
+    },
+    {
+      "engine_id": 4,
+      "name": "SAMPLE",
+      "presets_selectable": 3,
+      "raw_count": 4,
+      "source": "firmware/src/eng_sample.c",
+      "dependencies": [
+        "embedded:PIANO",
+        "embedded:FLUTE",
+        "embedded:SAX"
+      ],
+      "standalone_mit": false,
+      "native_B_compile_scope": "TRANSLATION_UNIT_ONLY_RESOURCE_DECLARATIONS",
+      "runtime": "NOT_EXECUTED",
+      "candidate_selection": "BLOCKED_RESOURCES"
+    },
+    {
+      "engine_id": 5,
+      "name": "VOICE",
+      "presets_selectable": 4,
+      "raw_count": 4,
+      "source": "firmware/src/eng_formant.c",
+      "dependencies": [],
+      "standalone_mit": false,
+      "native_B_compile_scope": "TRANSLATION_UNIT_ONLY_RESOURCE_DECLARATIONS",
+      "runtime": "NOT_EXECUTED",
+      "candidate_selection": "PROPOSED_NOT_ADMITTED"
+    },
+    {
+      "engine_id": 6,
+      "name": "TRIO",
+      "presets_selectable": 5,
+      "raw_count": 5,
+      "source": "firmware/engines/src/eng_trio.c",
+      "dependencies": [],
+      "standalone_mit": true,
+      "native_B_compile_scope": "TRANSLATION_UNIT_ONLY_RESOURCE_DECLARATIONS",
+      "runtime": "NOT_EXECUTED",
+      "candidate_selection": "PROPOSED_NOT_ADMITTED"
+    },
+    {
+      "engine_id": 7,
+      "name": "WHEEL",
+      "presets_selectable": 5,
+      "raw_count": 5,
+      "source": "firmware/engines/src/eng_wheel.c",
+      "dependencies": [],
+      "standalone_mit": true,
+      "native_B_compile_scope": "TRANSLATION_UNIT_ONLY_RESOURCE_DECLARATIONS",
+      "runtime": "NOT_EXECUTED",
+      "candidate_selection": "PROPOSED_NOT_ADMITTED"
+    },
+    {
+      "engine_id": 8,
+      "name": "GRAIN",
+      "presets_selectable": 4,
+      "raw_count": 4,
+      "source": "firmware/src/eng_grain.c",
+      "dependencies": [
+        "embedded:FLUTE",
+        "embedded:SAX",
+        "embedded:PIANO"
+      ],
+      "standalone_mit": false,
+      "native_B_compile_scope": "TRANSLATION_UNIT_ONLY_RESOURCE_DECLARATIONS",
+      "runtime": "NOT_EXECUTED",
+      "candidate_selection": "BLOCKED_RESOURCES"
+    },
+    {
+      "engine_id": 9,
+      "name": "PHYS",
+      "presets_selectable": 9,
+      "raw_count": 9,
+      "source": "firmware/src/eng_phys.c",
+      "dependencies": [],
+      "standalone_mit": false,
+      "native_B_compile_scope": "TRANSLATION_UNIT_ONLY_RESOURCE_DECLARATIONS",
+      "runtime": "NOT_EXECUTED",
+      "candidate_selection": "PROPOSED_NOT_ADMITTED"
+    },
+    {
+      "engine_id": 11,
+      "name": "NOISE",
+      "presets_selectable": 4,
+      "raw_count": 4,
+      "source": "firmware/engines/src/eng_noise.c",
+      "dependencies": [],
+      "standalone_mit": true,
+      "native_B_compile_scope": "TRANSLATION_UNIT_ONLY_RESOURCE_DECLARATIONS",
+      "runtime": "NOT_EXECUTED",
+      "candidate_selection": "PROPOSED_NOT_ADMITTED"
+    },
+    {
+      "engine_id": 13,
+      "name": "SLICE",
+      "presets_selectable": 2,
+      "raw_count": 2,
+      "source": "firmware/src/eng_slice.c",
+      "dependencies": [
+        "embedded:BREAK"
+      ],
+      "standalone_mit": false,
+      "native_B_compile_scope": "TRANSLATION_UNIT_ONLY_RESOURCE_DECLARATIONS",
+      "runtime": "NOT_EXECUTED",
+      "candidate_selection": "BLOCKED_RESOURCES"
+    },
+    {
+      "engine_id": 10,
+      "name": "DRUM",
+      "presets_selectable": 4,
+      "raw_count": 4,
+      "source": "firmware/src/eng_drum.c",
+      "dependencies": [
+        "kit:STD",
+        "kit:DEEP",
+        "kit:TIGHT",
+        "kit:PERC"
+      ],
+      "standalone_mit": false,
+      "native_B_compile_scope": "TRANSLATION_UNIT_ONLY_RESOURCE_DECLARATIONS",
+      "runtime": "NOT_EXECUTED",
+      "candidate_selection": "PROPOSED_NOT_ADMITTED"
+    }
+  ]
+}

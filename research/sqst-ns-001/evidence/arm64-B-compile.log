@@ -1,0 +1,50 @@
+In file included from ../../deliver/src/felucca_native.c:6:
+In file included from ./web/emu/felucca_web.c:38:
+In file included from ./web/emu/../../tests/hostsim.c:32:
+In file included from ./web/emu/../../tests/../firmware/src/engines.c:31:
+In file included from ./web/emu/../../tests/../firmware/src/eng_sample.c:44:
+./web/emu/../../tests/../firmware/src/../bsp/chip/fm1_xip.h:13:62: warning: cast to 'const uint8_t *' (aka 'const unsigned char *') from smaller integer type 'unsigned int' [-Wint-to-pointer-cast]
+   13 | FM1_INLINE const uint8_t *fm1_xip_ptr(uint32_t off) { return (const uint8_t *)FM1_XIP(off); }
+      |                                                              ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+In file included from ../../deliver/src/felucca_native.c:6:
+In file included from ./web/emu/felucca_web.c:38:
+In file included from ./web/emu/../../tests/hostsim.c:39:
+In file included from ./web/emu/../../tests/../firmware/bsp/chip/usb.c:35:
+./web/emu/../../tests/../firmware/bsp/chip/fm1_usb.h:52:9: warning: cast to 'volatile uint32_t *' (aka 'volatile unsigned int *') from smaller integer type 'unsigned int' [-Wint-to-pointer-cast]
+   52 |         FM1_USB_EP_RADR(n) = (uint32_t)(uintptr_t)ep0;
+      |         ^~~~~~~~~~~~~~~~~~
+./web/emu/../../tests/../firmware/bsp/chip/fm1_usb.h:32:30: note: expanded from macro 'FM1_USB_EP_RADR'
+   32 | #define FM1_USB_EP_RADR(n) (*(volatile uint32_t *)(0x11820u + 8u * ((n) - 1u)))  /* EP1..3 */
+      |                              ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+./web/emu/../../tests/../firmware/bsp/chip/fm1_usb.h:81:9: warning: cast to 'volatile uint32_t *' (aka 'volatile unsigned int *') from smaller integer type 'unsigned int' [-Wint-to-pointer-cast]
+   81 |         FM1_USB_EP_RADR(n) = (uint32_t)(uintptr_t)ep0;
+      |         ^~~~~~~~~~~~~~~~~~
+./web/emu/../../tests/../firmware/bsp/chip/fm1_usb.h:32:30: note: expanded from macro 'FM1_USB_EP_RADR'
+   32 | #define FM1_USB_EP_RADR(n) (*(volatile uint32_t *)(0x11820u + 8u * ((n) - 1u)))  /* EP1..3 */
+      |                              ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+./web/emu/../../tests/../firmware/bsp/chip/fm1_usb.h:110:58: warning: cast to 'volatile uint32_t *' (aka 'volatile unsigned int *') from smaller integer type 'unsigned int' [-Wint-to-pointer-cast]
+  110 | FM1_INLINE void fm1_usb_ep_txbuf(uint32_t ep, void *p) { FM1_USB_EP_TADR(ep) = (uint32_t)(uintptr_t)p; }
+      |                                                          ^~~~~~~~~~~~~~~~~~~
+./web/emu/../../tests/../firmware/bsp/chip/fm1_usb.h:31:30: note: expanded from macro 'FM1_USB_EP_TADR'
+   31 | #define FM1_USB_EP_TADR(n) (*(volatile uint32_t *)(0x1181Cu + 8u * ((n) - 1u)))  /* EP1..3 */
+      |                              ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+./web/emu/../../tests/../firmware/bsp/chip/fm1_usb.h:111:58: warning: cast to 'volatile uint32_t *' (aka 'volatile unsigned int *') from smaller integer type 'unsigned int' [-Wint-to-pointer-cast]
+  111 | FM1_INLINE void fm1_usb_ep_rxbuf(uint32_t ep, void *p) { FM1_USB_EP_RADR(ep) = (uint32_t)(uintptr_t)p; }
+      |                                                          ^~~~~~~~~~~~~~~~~~~
+./web/emu/../../tests/../firmware/bsp/chip/fm1_usb.h:32:30: note: expanded from macro 'FM1_USB_EP_RADR'
+   32 | #define FM1_USB_EP_RADR(n) (*(volatile uint32_t *)(0x11820u + 8u * ((n) - 1u)))  /* EP1..3 */
+      |                              ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+./web/emu/../../tests/../firmware/bsp/chip/fm1_usb.h:121:5: warning: cast to 'volatile uint32_t *' (aka 'volatile unsigned int *') from smaller integer type 'unsigned int' [-Wint-to-pointer-cast]
+  121 |     FM1_USB_EP_TADR(ep) = (uint32_t)(uintptr_t)p;
+      |     ^~~~~~~~~~~~~~~~~~~
+./web/emu/../../tests/../firmware/bsp/chip/fm1_usb.h:31:30: note: expanded from macro 'FM1_USB_EP_TADR'
+   31 | #define FM1_USB_EP_TADR(n) (*(volatile uint32_t *)(0x1181Cu + 8u * ((n) - 1u)))  /* EP1..3 */
+      |                              ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+./web/emu/../../tests/../firmware/bsp/chip/fm1_usb.h:122:5: warning: cast to 'volatile uint32_t *' (aka 'volatile unsigned int *') from smaller integer type 'unsigned int' [-Wint-to-pointer-cast]
+  122 |     FM1_USB_EP_CNT(ep) = n;
+      |     ^~~~~~~~~~~~~~~~~~
+./web/emu/../../tests/../firmware/bsp/chip/fm1_usb.h:29:29: note: expanded from macro 'FM1_USB_EP_CNT'
+   29 | #define FM1_USB_EP_CNT(n) (*(volatile uint32_t *)(0x11808u + 4u * (n)))          /* EP0..3 */
+      |                             ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+7 warnings generated.
+compile_exit=0
