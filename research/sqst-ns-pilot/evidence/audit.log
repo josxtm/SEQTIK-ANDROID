@@ -1,0 +1,6 @@
+APK selector [('ANALOG', 12), ('FM6', 8), ('PHASE', 6), ('LOFI', 5), ('VOICE', 4), ('TRIO', 5), ('WHEEL', 5), ('PHYS', 9), ('NOISE', 4), ('DRUM', 4)]
+PASS CRC, library, 11 JNI names, scope and assets
+sdkVersion:'31'
+targetSdkVersion:'36'
+native-code: 'arm64-v8a'
+PASS CLI archive digests and intact baseline. 122 + 88 applicable. No renders run.
