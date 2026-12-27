@@ -1,0 +1,127 @@
+// SPDX-License-Identifier: GPL-3.0-only
+package org.mwave.seqtik.soundlab;
+import org.json.*;
+import java.util.*;
+import java.io.*;
+import java.nio.*;
+import java.security.*;
+
+final class Plan {
+    static final String DSP="7ccf0d4e7731528f6e6eda6a4197f8b00b26dfbfcbacbbf80f6a0566828e8cda";
+    static void req(boolean b,String why){if(!b)throw new IllegalArgumentException(why);}
+    static String sha(byte[] b)throws Exception{
+        StringBuilder s=new StringBuilder();
+        for(byte v:MessageDigest.getInstance("SHA-256").digest(b))s.append(String.format(Locale.ROOT,"%02x",v&255));
+        return s.toString();
+    }
+    static byte[] read(InputStream source,int limit)throws IOException{
+        try(InputStream in=source;ByteArrayOutputStream o=new ByteArrayOutputStream()){
+            byte[] buf=new byte[16384];
+            for(int n;(n=in.read(buf))!=-1;){req(o.size()+n<=limit,"Archivo demasiado grande");o.write(buf,0,n);}
+            return o.toByteArray();
+        }
+    }
+    static void wav(byte[] bytes){
+        ByteBuffer b=ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN);
+        req(bytes.length>=52&&bytes.length%4==0&&b.getInt(0)==0x46464952&&b.getInt(4)==bytes.length-8&&
+            b.getInt(8)==0x45564157&&b.getInt(12)==0x20746d66&&b.getInt(16)==16&&b.getShort(20)==1&&
+            b.getShort(22)==2&&b.getInt(24)==44100&&b.getInt(28)==176400&&b.getShort(32)==4&&
+            b.getShort(34)==16&&b.getInt(36)==0x61746164&&b.getInt(40)==bytes.length-44,
+            "Se requiere WAV PCM16 estéreo 44100 Hz · cabecera estándar de 44 bytes");
+    }
+    record Note(int start,int length,int velocity,List<Integer> pitches){}
+    static class Track {
+        String name,file="";
+        int id,root=60;
+        boolean mute,solo;
+        int[] params=new int[8];
+        static final int DEFAULT=-999;
+        List<Note> notes=new ArrayList<>();
+        Track(String n,int i){name=n;id=i;Arrays.fill(params,DEFAULT);}
+        boolean pcm(){return !file.isEmpty();}
+    }
+    int bpm=120;
+    ArrayList<Track> tracks=new ArrayList<>();
+    static Plan initial(){
+        Plan p=new Plan();
+        String[] names={"Kick","Snare","Bass","Lead","Pad","Vox"};
+        int[] ids={2560,2560,2,0,1,1280};
+        for(int i=0;i<6;i++)p.tracks.add(new Track(names[i],ids[i]));
+        return p;
+    }
+    String save()throws Exception{
+        JSONArray a=new JSONArray();
+        for(Track t:tracks){
+            JSONArray notes=new JSONArray();
+            for(Note n:t.notes)notes.put(new JSONArray().put(n.start).put(n.length).put(n.velocity).put(new JSONArray(n.pitches)));
+            a.put(new JSONObject().put("name",t.name).put("engine",t.id>>8).put("preset",t.id&255)
+                .put("E",new JSONArray(t.params)).put("wav",t.file).put("root",t.root)
+                .put("mute",t.mute).put("solo",t.solo).put("notes",notes));
+        }
+        return new JSONObject().put("version",2).put("ppqn",960).put("dsp",DSP).put("bpm",bpm).put("tracks",a).toString();
+    }
+    static Plan open(String json,Set<Integer> ids)throws Exception{
+        JSONObject o=new JSONObject(json);
+        req(o.getInt("version")==2&&o.getInt("ppqn")==960&&DSP.equals(o.getString("dsp")),"Versión incompatible");
+        Plan p=new Plan();p.bpm=o.getInt("bpm");
+        JSONArray a=o.getJSONArray("tracks");
+        req(a.length()>0&&a.length()<=16&&p.bpm>=30&&p.bpm<=300,"Proyecto inválido");
+        for(int i=0;i<a.length();i++){
+            JSONObject x=a.getJSONObject(i);
+            Track t=new Track(x.getString("name"),256*x.getInt("engine")+x.getInt("preset"));
+            t.file=x.getString("wav");t.root=x.getInt("root");
+            req(ids.contains(t.id)&&(!t.pcm()||t.file.matches("[a-f0-9]{64}"))&&t.root>=1&&t.root<=127,"Instrumento desconocido");
+            for(int k=0;k<8;k++)t.params[k]=x.getJSONArray("E").getInt(k);
+            t.mute=x.getBoolean("mute");t.solo=x.getBoolean("solo");
+            JSONArray ns=x.getJSONArray("notes");
+            for(int j=0;j<ns.length();j++){
+                JSONArray n=ns.getJSONArray(j),keys=n.getJSONArray(3);
+                List<Integer> pitches=new ArrayList<>();
+                for(int k=0;k<keys.length();k++)pitches.add(keys.getInt(k));
+                t.notes.add(new Note(n.getInt(0),n.getInt(1),n.getInt(2),pitches));
+            }
+            p.tracks.add(t);
+        }
+        return p;
+    }
+    int[] parts=new int[16];
+    int end;
+    List<Edge7> timeline(){
+        boolean solo=tracks.stream().anyMatch(t->t.solo);
+        List<Lane> lanes=new ArrayList<>();List<Part> patterns=new ArrayList<>();
+        List<Placement> clips=new ArrayList<>();
+        Arrays.fill(parts,-1);int used=0;end=0;
+        for(Track t:tracks){
+            int i=lanes.size();String key="t"+i;
+            List<Hit> hits=new ArrayList<>();
+            if(!t.mute&&(!solo||t.solo)&&!t.notes.isEmpty()){
+                if(!t.pcm()){
+                    req(used<4,"Máximo 4 pistas nativas activas · silencia una pista");
+                    parts[i]=used++;
+                }
+                for(Note n:t.notes){
+                    req(!n.pitches.contains(0),"Nota mínima 1");
+                    hits.add(new Hit("h"+hits.size(),n.pitches.size()>1?Form.CHORD:Form.NOTE,
+                        ""+n.start,""+n.length,n.pitches,n.velocity,"0"));
+                    end=Math.max(end,n.start+n.length);
+                }
+            }
+            lanes.add(new Lane(key,t.name,i+1,t.pcm()?"pcm":"native",new Voice(key,t.pcm()?"PCM":"Felucca 1.8.4",
+                t.pcm()?t.file:DSP,t.pcm()?"root"+t.root:(t.id>>8)+"/"+(t.id&255),""),List.of(new Point("0","1"))));
+            patterns.add(new Part(key,"122880",hits));clips.add(new Placement(key,key,key,"0"));
+        }
+        req(end>0,"Añade notas a una pista audible");
+        Score s=new Score(2,960,"studio",1,Map.of(),List.of(new Change("0",""+bpm)),List.of(new Meter("0",4,4)),lanes,patterns,clips,"");
+        List<Edge7> edges=ScoreInput.timeline(s,44100,Pin.PCM,DSP);
+        Map<Integer,Integer> held=new HashMap<>();
+        for(Edge7 e:edges)if(e.getOwner()>0&&parts[e.getLane()]>=0){
+            int k=e.getLane()*128+e.getNote();
+            if(e.getVelocity()>0){
+                req(held.put(k,e.getOwner())==null,"Nota solapada en pista "+(e.getLane()+1));
+                req(held.size()<=8,"Más de 8 notas nativas simultáneas");
+            }else req(Objects.equals(held.remove(k),e.getOwner()),"Note Off sin propietario");
+        }
+        req(held.isEmpty(),"Notas sin cierre");
+        return edges;
+    }
+}
