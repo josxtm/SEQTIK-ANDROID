@@ -44,9 +44,9 @@ final class Policy {
         return recipe(flash,witness,id,n,v,gate,200,800);
     }
     static Recipe recipe(String flash,String witness,String id,int n,int v,int gate,int lead,int tail){
-        req(observedId(witness).equals(id),"Identidad distinta del LCD");
-        return new Recipe(STOCK_REV,lead==200&&tail==800?Pin.LIB:TimedPin.LIB,FIRMWARE_SHA,digest("embedded-only:"+FIRMWARE_SHA),
-            flash,digest("clean:P25q80:run20000:720000000:part1:ch1:no-panel"),witness,
+        int ch=Profiles.FACTORY.resolve(witness,id).channel();
+        return new Recipe(STOCK_REV,ch>1?RoutePin.LIB:lead==200&&tail==800?Pin.LIB:TimedPin.LIB,FIRMWARE_SHA,digest("embedded-only:"+FIRMWARE_SHA),
+            flash,digest("clean:P25q80:run20000:720000000:part"+ch+":ch"+ch+":no-panel"),witness,
             digest("local-lcd-v1:"+id),id,n,v,lead,gate,tail,"STOCK_240MHz_INTERPRETER_DAC_PCM16");
     }
     static void pilot(Recipe r,boolean accepted){

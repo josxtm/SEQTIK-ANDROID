@@ -81,7 +81,7 @@ final class TreeStore {
     void scan()throws Exception{
         each(lib.base,"(ready|take|qa)-[A-Za-z0-9._-]{1,94}",this::bind);
         each(lib.base,java.util.regex.Pattern.quote(VERSION),(version,fw)->
-            each(fw,"LCD1-[0-9a-f]{16}",(sound,preset)->
+            each(fw,"LCD1-[0-9a-f]{16}(-P[234])?",(sound,preset)->
                 each(preset,CONTROL,(control,root)->
                     each(root,UUID_RE,(id,dir)->{
                         String marker="ready-"+id+".commit";

@@ -108,7 +108,7 @@ public final class Worker extends Service implements Engine.Updates {
                         send(2,page);keys=new ArrayList<>();labels=new ArrayList<>();
                     }
                     keys.add(r.key());
-                    labels.add("1.8.4 / "+r.soundId()+" / N"+r.note()+" V"+r.velocity()+" · "+
+                    labels.add("1.8.4 / "+Profiles.label(r)+" / "+r.soundId()+" / N"+r.note()+" V"+r.velocity()+" · "+
                         r.leadMs()+"/"+r.gateMs()+"/"+r.tailMs()+" ms");
                 }
                 result.putStringArrayList("keys",keys);result.putStringArrayList("labels",labels);
@@ -129,7 +129,7 @@ public final class Worker extends Service implements Engine.Updates {
         if("analyze".equals(action)){
             update("Felucca 1.8.4 verificada · arrancando en frío…");
             Engine e=new Engine(null,0,this);e.execute(fw);
-            e.result.putInt("code",2);e.result.putString("text","LCD y DMA presentes · análisis sin sonido. Confirma parte 1 y canal 1, luego extrae");
+            e.result.putInt("code",2);e.result.putString("text","LCD y DMA presentes · análisis sin sonido. Confirma la ruta CH1-4 de fábrica, luego extrae");
             return e.result;
         }
         req("capture".equals(action),"Operación inválida");
@@ -141,6 +141,11 @@ public final class Worker extends Service implements Engine.Updates {
         req(!auto||accepted,"Piloto local pendiente");
         Policy.pilot(r,accepted);
 
+        if(r.runtimeSha().equals(RoutePin.LIB)){
+            File route=new File(getApplicationInfo().nativeLibraryDir,"librouted.so");
+            req(route.isFile()&&route.length()<16777216&&RoutePin.LIB.equals(hash(java.nio.file.Files.readAllBytes(route.toPath()))),"Adaptador de partes alterado");
+            System.load(route.getAbsolutePath());
+        }
         if(r.runtimeSha().equals(TimedPin.LIB)){
             File timed=new File(getApplicationInfo().nativeLibraryDir,"libtimed.so");
             req(timed.isFile()&&timed.length()<16777216&&TimedPin.LIB.equals(hash(java.nio.file.Files.readAllBytes(timed.toPath()))),"Adaptador alterado");

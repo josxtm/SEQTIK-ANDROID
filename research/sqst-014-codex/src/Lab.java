@@ -116,9 +116,9 @@ public final class Lab extends Activity implements ServiceConnection {
         left.addView(text("Carpeta local sin sincronización\nRecuperar vuelve a leer los marcadores. Las tomas parciales se reinician desde cero.",0xffc2cddd,14));
         mid.addView(text("02    PRESET DE ARRANQUE",0xff70ead1,16));
         lcd=new ImageView(this);lcd.setBackgroundColor(Color.BLACK);
-        mid.addView(text("Canal MIDI 1 · parte 1 · único perfil acreditado",DIM,16));
+        mid.addView(text("Partes 1–4 · confirma ROUT CH1-4",DIM,16));
         name=input("Sin preset identificado","");name.setFocusable(false);mid.addView(name);
-        confirm=new CheckBox(this);confirm.setText("Reconozco el estado de la LCD · parte 1, canal 1");
+        confirm=new CheckBox(this);confirm.setText("Confirmo estado de fábrica y ROUT CH1-4");
         mid.addView(text("EXTRACCIÓN MANUAL   ·   2×",RED,16));
         mid.addView(text("Nota       Velocity      Gate ms",Color.WHITE,14));
         LinearLayout params=group(true);mid.addView(params);
@@ -236,7 +236,7 @@ public final class Lab extends Activity implements ServiceConnection {
             picks.addView(t);
         }
         choices=group(false);presets.addView(choices);
-        presets.addView(lcd,new LinearLayout.LayoutParams(-1,dp(130)));
+        presets.addView(lcd,new LinearLayout.LayoutParams(-1,dp(100)));
         presets.addView(confirm);
         percent=text("0 %",OK,30);percent.setTypeface(Typeface.DEFAULT_BOLD);progress.addView(percent);
         bar=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
@@ -265,7 +265,7 @@ public final class Lab extends Activity implements ServiceConnection {
                 Batch x=new Batch(Batch.Plan.decode(prefs.getString("plan","")),r,new HashSet<>(keys));
                 total=x.plan.count();done=total-x.todo.size();
             }
-            item.setText("Estado de arranque · "+(indexed?Selection.state(done,total):"Sin verificar"));
+            item.setText(Profiles.label(r)+" · "+(indexed?Selection.state(done,total):"Sin verificar"));
             item.setButtonTintList(android.content.res.ColorStateList.valueOf(OK));
             item.setChecked(selection.chosen.contains(r.key()));
             item.setEnabled(!busy);
@@ -279,14 +279,16 @@ public final class Lab extends Activity implements ServiceConnection {
     void syncHome(){
         if(primary==null)return;
         int n=selection.chosen.size(),done=n-selection.jobs(new HashSet<>(keys)).size();
+        if(n==1)name.setText(selection.available.get(selection.chosen.iterator().next()).soundId());
+        else name.setText("");
         counter.setText(n+" de "+selection.available.size());
         boolean activeCapture=busy&&"capture".equals(pending.getString("action"));
         int pct=activeCapture?completed*25:Selection.percent(done,n);
         bar.setProgress(pct);percent.setText(pct+" %");
         stats.setText(done+" completados · "+(n-done)+" pendientes\n"+done+" / "+n+" muestras");
-        current.setText(n==0?"Sin selección": "Estado de arranque · "+(currentNote.isEmpty()?"Nota MIDI 60":currentNote));
+        current.setText(n==0?"Sin selección":n>1?"SQST-015 pendiente · elige una parte":Profiles.label(selection.available.get(selection.chosen.iterator().next()))+" · "+(currentNote.isEmpty()?"Nota MIDI 60":currentNote));
         showTime();
-        boolean ready=n>done&&indexed&&!conflict&&accessible&&owner.isChecked()&&confirm.isChecked()&&verifiedUri!=null&&evidence!=null;
+        boolean ready=n==1&&n>done&&indexed&&!conflict&&accessible&&owner.isChecked()&&confirm.isChecked()&&verifiedUri!=null&&evidence!=null;
         if(ready&&prefs.contains("job")&&!selection.chosen.contains(prefs.getString("job","")))ready=false;
         primary.setEnabled(busy?!stopping:ready);
         primary.setText(busy?(stopping?"DETENIENDO…":"DETENER"):"EMPEZAR");
@@ -394,6 +396,7 @@ public final class Lab extends Activity implements ServiceConnection {
     private TextView queue;
     private Recipe preset(){
         req(evidence!=null&&confirm.isChecked(),"Analiza y confirma el preset y el canal");
+        req(selection.chosen.size()==1,"Selecciona una sola parte de fábrica");
         return Policy.recipe(evidence.getString("flash"),evidence.getString("witness"),val(name),60,64,1000);
     }
     void queueLabel(){
@@ -500,6 +503,7 @@ public final class Lab extends Activity implements ServiceConnection {
     }
     Recipe selected(){
         req(evidence!=null&&confirm.isChecked(),"Identifica el preset en la LCD y confirma el canal");
+        req(selection.chosen.size()==1,"Selecciona una sola parte de fábrica");
         return Policy.recipe(evidence.getString("flash"),evidence.getString("witness"),val(name),
             number(note),number(vel),number(duration));
     }
@@ -670,9 +674,11 @@ public final class Lab extends Activity implements ServiceConnection {
         }
         if(b.getBoolean("heard"))heard=b.getString("played","");
         if(b.containsKey("lcd")){
-            Recipe observed=Policy.recipe(b.getString("flash"),b.getString("witness"),val(name),60,64,1000);
-            selection.add(observed);
-            status.setText("Sin catálogo ejecutable · confirma el estado de arranque en la LCD");
+            for(Profiles.Part part:Profiles.FACTORY.parts()){
+                String w=b.getString("witness");
+                selection.add(Policy.recipe(b.getString("flash"),w,Profiles.identity(w,part),60,64,1000));
+            }
+            status.setText("Perfil de fábrica · selecciona una parte y confirma ROUT CH1-4");
         }
         renderChoices();
         if(!stopping&&b.getBoolean("verified"))safe(()->start("analyze"));

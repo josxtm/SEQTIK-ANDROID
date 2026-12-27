@@ -20,8 +20,11 @@ final class Engine {
     Engine(Recipe r,int number,Updates u){recipe=r;this.number=number;progress=u;}
     private native int run(byte[] fw,int n,int v,int gate);
     private native int timed(byte[] fw,int n,int v,int gate,int lead,int tail);
+    private native int routed(byte[] fw,int n,int v,int gate,int lead,int tail,int channel);
     void execute(byte[] fw){
-        int status=recipe!=null&&recipe.runtimeSha().equals(TimedPin.LIB)
+        int status=recipe!=null&&recipe.runtimeSha().equals(RoutePin.LIB)
+            ?routed(fw,recipe.note(),recipe.velocity(),recipe.gateMs(),recipe.leadMs(),recipe.tailMs(),Profiles.part(recipe).channel())
+            :recipe!=null&&recipe.runtimeSha().equals(TimedPin.LIB)
             ?timed(fw,recipe.note(),recipe.velocity(),recipe.gateMs(),recipe.leadMs(),recipe.tailMs())
             :run(fw,recipe==null?-1:recipe.note(),recipe==null?0:recipe.velocity(),recipe==null?0:recipe.gateMs());
         req(status==0,switch(status){

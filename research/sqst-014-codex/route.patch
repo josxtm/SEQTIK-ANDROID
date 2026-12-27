@@ -1,0 +1,32 @@
+--- offline.rs
++++ offline.rs
+@@ -17,6 +17,7 @@
+ #[derive(Clone, Copy)]
+ pub struct Take {
+     pub note: u8,
++    pub channel: u8,
+     pub velocity: u8,
+     pub lead_ms: u32,
+     pub gate_ms: u32,
+@@ -54,7 +55,7 @@
+     cancelled: impl Fn() -> bool,
+ ) -> Result<TakeReport, &'static str> {
+     let ms = u64::from(take.lead_ms) + u64::from(take.gate_ms) + u64::from(take.tail_ms);
+-    if take.note > 127 || !(1..=127).contains(&take.velocity)
++    if !(2..=4).contains(&take.channel) || take.note > 127 || !(1..=127).contains(&take.velocity)
+         || !(200..=1000).contains(&take.lead_ms) || !(100..=4000).contains(&take.gate_ms)
+         || !(200..=8000).contains(&take.tail_ms) || ms > 14_000 {
+         return Err("RECIPE");
+@@ -77,10 +78,10 @@
+     let initial_starved = machine.soc.refill.starved;
+     let initial_reset = machine.soc.resets;
+     let wall = Instant::now();
+-    for b in [0x90, take.note, take.velocity] {
++    for b in [0x90 | (take.channel - 1), take.note, take.velocity] {
+         machine.soc.periph.schedule(on, Action::Midi { b });
+     }
+-    for b in [0x80, take.note, 0] {
++    for b in [0x80 | (take.channel - 1), take.note, 0] {
+         machine.soc.periph.schedule(off, Action::Midi { b });
+     }
+     // schedule() is guest clock-based; UART delivery is serialized by the emulated UART.
