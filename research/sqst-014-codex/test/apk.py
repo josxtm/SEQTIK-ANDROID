@@ -1,6 +1,6 @@
 import hashlib, pathlib, re, subprocess, zipfile
 from pathlib import Path
-apk="SEQTIK-STUDIO-R8-arm64.apk"
+apk="SEQTIK-STUDIO-R9-arm64.apk"
 def ok(label,value):
     if not value: raise ValueError(label)
     print("PASS",label)
@@ -38,7 +38,7 @@ with zipfile.ZipFile(apk) as z:
         ok("motor R1 idéntico",z.read(lib)==original.read(lib))
 badging=dump("aapt","dump","badging",apk)
 ok("Android 16 API 36","targetSdkVersion:'36'" in badging and "compileSdkVersion='36'" in badging)
-ok("instalación independiente R8","name='org.mwave.seqtik.soundlab.r8'" in badging and "versionCode='8'" in badging)
+ok("instalación independiente R9","name='org.mwave.seqtik.soundlab.r9'" in badging and "versionCode='9'" in badging)
 timed=Path("out/timed.txt").read_text()
 ok("adaptador ARM64 JNI dedicado", "AArch64" in timed and re.findall(r"Java_\w+",timed)==["Java_org_mwave_seqtik_soundlab_Engine_timed"])
 ok("adaptador RELRO NOW NX", "GNU_RELRO" in timed and "NOW" in timed and "GNU_STACK" in timed and
@@ -66,7 +66,15 @@ with zipfile.ZipFile(apk) as z, zipfile.ZipFile("SEQTIK-SOUND-LAB-R6-arm64.apk")
 with zipfile.ZipFile(apk) as z, zipfile.ZipFile("SEQTIK-STUDIO-R7-arm64.apk") as previous:
     ok("R7 puente idéntico",z.read(route)==previous.read(route))
     for member in ("assets/felucca-1.8.4.json","lib/arm64-v8a/libdiscovery.so"):
-        ok("pin R8 "+member,z.read(member)==Path("out",member).read_bytes() and hashlib.sha256(z.read(member)).hexdigest().encode() in dex)
+        ok("pin R9 "+member,z.read(member)==Path("out",member).read_bytes() and hashlib.sha256(z.read(member)).hexdigest().encode() in dex)
     ok("registro de perfiles", "org.mwave.seqtik.soundlab.StudioApp" in manifest)
     exports=set(re.findall(r"Java_\w+",Path("out/discovery.txt").read_text()))
     ok("JNI diagnóstico y captura",exports=={"Java_org_mwave_seqtik_soundlab_Engine_preset","Java_org_mwave_seqtik_soundlab_FirmwareDiscovery_probe"})
+with zipfile.ZipFile(apk) as z, zipfile.ZipFile("SEQTIK-STUDIO-R8-arm64.apk") as r8:
+    legacy=hashlib.sha256(r8.read("lib/arm64-v8a/libdiscovery.so")).hexdigest()
+    ok("huella histórica de R8 para lectura",legacy.encode() in dex and
+        legacy!=hashlib.sha256(z.read("lib/arm64-v8a/libdiscovery.so")).hexdigest())
+    ok("catálogo y puentes históricos intactos", all(z.read(path)==r8.read(path) for path in
+        ("assets/felucca-1.8.4.json",lib,adapter,route)))
+    ok("política de captura de audio",b"setAllowedCapturePolicy" in dex and
+        all("AudioAttributes.ALLOW_CAPTURE_BY_NONE" in Path("src",file).read_text() for file in ("StudioOutput.java","Preview.java")))

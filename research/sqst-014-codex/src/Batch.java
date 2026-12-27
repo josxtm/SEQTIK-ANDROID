@@ -59,7 +59,7 @@ final class Batch {
             for(String speed:speeds){
                 Recipe r=Policy.recipe(preset.initialFlashSha(),preset.presetWitnessSha(),preset.soundId(),
                     note,Integer.parseInt(speed),plan.gate,plan.lead,plan.tail);
-                if(!verified.contains(r.key()))todo.addLast(r);
+                if(!Policy.exists(r,verified))todo.addLast(r);
             }
     }
     String progress(){return (plan.count()-todo.size())+"/"+plan.count()+" verificadas";}

@@ -126,8 +126,7 @@ public class R8Test {
         dialog.getButton(AlertDialog.BUTTON_NEUTRAL).performClick();
         Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
         assertEquals(Set.of(recipe(0,1).key()),s.chosen);
-        assertFalse(rig.start().isEnabled());
-        ((CheckBox)getField(rig.a,"confirm")).setChecked(true);
+        assertFalse(((CheckBox)getField(rig.a,"confirm")).isShown());
         assertTrue(rig.start().isEnabled());
         s.all(true);rig.a.syncHome();assertFalse(rig.start().isEnabled());
         assertThrows(IllegalArgumentException.class,rig.a::begin);

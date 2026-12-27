@@ -34,7 +34,7 @@ aapt2 compile --dir res -o out/res.zip
 aapt2 link -I "$jar" --manifest AndroidManifest.xml -A out/assets -o out/base.apk out/res.zip
 (cd out; zip -q base.apk lib/arm64-v8a/{liblab,libtimed,librouted,libdiscovery}.so; cd dex; zip -q ../base.apk classes.dex)
 zipalign -f -P 16 4 out/base.apk out/aligned.apk
-apk=SEQTIK-STUDIO-R8-arm64.apk
+apk=SEQTIK-STUDIO-R9-arm64.apk
 apksigner sign --ks "$KEYSTORE" --ks-pass env:STOREPASS --v4-signing-enabled false --out "$apk" out/aligned.apk
 apksigner verify --verbose --print-certs "$apk"
 aapt dump badging "$apk"

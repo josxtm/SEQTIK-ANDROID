@@ -28,8 +28,8 @@ final class Proof {
     static Recipe decode(byte[] meta)throws Exception{
         bounded(meta,2);
         JSONObject j=new JSONObject(new String(meta,UTF_8));
-        return Policy.recipe(j.getString("flashSha"),j.getString("presetWitnessSha"),j.getString("soundId"),
-            j.getInt("note"),j.getInt("velocity"),j.getInt("gateMs"),j.getInt("leadMs"),j.getInt("tailMs"));
+        return Policy.stored(Policy.recipe(j.getString("flashSha"),j.getString("presetWitnessSha"),j.getString("soundId"),
+            j.getInt("note"),j.getInt("velocity"),j.getInt("gateMs"),j.getInt("leadMs"),j.getInt("tailMs")),j.getString("runtimeSha"));
     }
     Proof(Recipe r,String uuid,byte[] wav,byte[] stamps,boolean organized)throws Exception{
         recipe=r;

@@ -18,14 +18,14 @@ final class Selection {
     }
     List<Recipe> jobs(Set<String> verified){
         List<Recipe> jobs=new ArrayList<>();
-        for(String key:chosen)if(!verified.contains(key))jobs.add(available.get(key));
+        for(String key:chosen)if(!Policy.exists(available.get(key),verified))jobs.add(available.get(key));
         return jobs;
     }
     // Rebuild a bounded pilot queue from the catalog order and verified library seals.
     // Consuming it is subject to the same release gate as the per-note batch.
     Deque<Recipe> sequence(Set<String> verified){
         Deque<Recipe> pending=new ArrayDeque<>();
-        for(Recipe r:available.values())if(chosen.contains(r.key())&&!verified.contains(r.key())){
+        for(Recipe r:available.values())if(chosen.contains(r.key())&&!Policy.exists(r,verified)){
             req(Profiles.usb(r)&&pending.size()<71,"Plan fuera del catálogo");
             Policy.pilot(r,false);
             pending.addLast(r);

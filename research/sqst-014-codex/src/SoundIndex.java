@@ -39,7 +39,7 @@ final class SoundIndex {
                 Recipe r=item.recipe;
                 byte[] line=(new JSONArray().put(r.key()).put(item.attempt).put(item.organized)
                     .put(r.initialFlashSha()).put(r.presetWitnessSha()).put(r.soundId())
-                    .put(r.note()).put(r.velocity()).put(r.gateMs()).put(r.leadMs()).put(r.tailMs())+"\n").getBytes(UTF_8);
+                    .put(r.note()).put(r.velocity()).put(r.gateMs()).put(r.leadMs()).put(r.tailMs()).put(r.runtimeSha())+"\n").getBytes(UTF_8);
                 out.write(line);
             }
             file.finishWrite(out);
@@ -54,6 +54,7 @@ final class SoundIndex {
                 JSONArray j=new JSONArray(line);
                 Recipe r=Policy.recipe(j.getString(3),j.getString(4),j.getString(5),j.getInt(6),
                     j.getInt(7),j.getInt(8),j.getInt(9),j.getInt(10));
+                if(j.length()==12)r=Policy.stored(r,j.getString(11));
                 String id=j.getString(1);
                 req(id.matches(TreeStore.UUID_RE)&&r.key().equals(j.getString(0))
                     &&rows.put(r.key(),new Row(r,id,j.getBoolean(2)))==null,"Índice incoherente");

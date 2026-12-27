@@ -87,7 +87,8 @@ fn extract(img: &[u8], mut s: Sink, n: i32, v: i32, gate: i32, lead: i32, tail: 
     if !(0..=0x0d0b).contains(&address) || pair[0] == 1 || pair[1] > 11 {
         return Err("PRESET");
     }
-    let trace = probe::select(&mut m, &pair).ok_or("USB")?;
+    let mut trace = probe::select(&mut m, &pair).ok_or("USB")?;
+    probe::route(&mut m, &mut trace).ok_or("ROUTE")?;
     let verified = m.soc.periph.cycles;
     s.send(4, &trace, [verified, 0, 0, 0, 0, 0, 0])?;
     // Original offline contract sends one note on channel 1, corresponding to TRACK 0.
@@ -123,6 +124,7 @@ pub unsafe extern "C" fn lab(ctx: *mut c_void, data: *const u8, n: i32, v: i32, 
         Ok(Err("LCD_DMA")) => 2,
         Ok(Err("FAULT" | "BOOT")) => 3,
         Ok(Err("USB")) => 6,
+        Ok(Err("ROUTE")) => 7,
         Ok(Err(_)) => 4,
         Err(_) => 5,
     }

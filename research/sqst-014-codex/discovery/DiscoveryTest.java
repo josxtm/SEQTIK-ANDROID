@@ -87,6 +87,7 @@ final class DiscoveryTest {
             one.write(allBytes,0,mark);
             one.write(allBytes,offset,allBytes.length-offset);
             Recipe r=Policy.recipe(hash(raw),hash(raw),Profiles.id(f,p),p.engine()==10?36:60,64,1000);
+            one.start(2,1,14,0,64);one.end();
             Profiles.verify(r,one.toByteArray());
             byte[] mismatch=one.toByteArray();mismatch[mark+6]^=1;
             reject(()->Profiles.verify(r,mismatch));

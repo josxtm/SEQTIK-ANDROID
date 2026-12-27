@@ -1,7 +1,7 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.mwave.seqtik.soundlab.r8" android:versionCode="8" android:versionName="8.0-pilot">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.mwave.seqtik.soundlab.r9" android:versionCode="9" android:versionName="9.0-pilot">
   <uses-sdk android:minSdkVersion="31" android:targetSdkVersion="36"/>
   <queries><provider android:authorities="com.android.externalstorage.documents"/><provider android:authorities="com.android.providers.downloads.documents"/></queries>
-  <application android:name="org.mwave.seqtik.soundlab.StudioApp" android:label="SEQTIK Studio R8" android:theme="@android:style/Theme.Material.NoActionBar"
+  <application android:name="org.mwave.seqtik.soundlab.StudioApp" android:label="SEQTIK Studio R9" android:theme="@android:style/Theme.Material.NoActionBar"
       android:allowBackup="false" android:fullBackupContent="false" android:allowAudioPlaybackCapture="false"
       android:dataExtractionRules="@xml/soundlab_extraction_rules" android:extractNativeLibs="true"
       android:usesCleartextTraffic="false" android:allowClearUserData="true">

@@ -53,6 +53,18 @@ final class Policy {
             flash,digest("clean:P25q80:run20000:720000000:part"+ch+":ch"+ch+":no-panel"),witness,
             digest("local-lcd-v1:"+id),id,n,v,lead,gate,tail,"STOCK_240MHz_INTERPRETER_DAC_PCM16");
     }
+    // Only the pinned R8 binary is accepted for historical USB receipts. Never execute it.
+    static final String USB8="aee553540461047d9cf8622bb0f4df44a745374ee750be5d11ce827be3f7a061";
+    static Recipe stored(Recipe r,String runtime){
+        if(r.runtimeSha().equals(runtime))return r;
+        req(Profiles.usb(r)&&USB8.equals(runtime),"Motor de biblioteca desconocido");
+        return new Recipe(r.runtimeRevision(),runtime,r.firmwareSha(),r.resourceManifestSha(),
+            r.initialFlashSha(),r.setupRecipeSha(),r.presetWitnessSha(),r.catalogRevisionSha(),
+            r.soundId(),r.note(),r.velocity(),r.leadMs(),r.gateMs(),r.tailMs(),r.mode());
+    }
+    static boolean exists(Recipe r,Collection<String> keys){
+        return keys.contains(r.key())||Profiles.usb(r)&&keys.contains(stored(r,USB8).key());
+    }
     static void pilot(Recipe r,boolean accepted){
         req(accepted||r.note()==Profiles.part(r).pilotNote()&&r.velocity()==64&&r.gateMs()==1000&&r.leadMs()==200&&r.tailMs()==800,"Primero valida el piloto "+Profiles.part(r).pilotNote()+" / 64 / 1000");
     }

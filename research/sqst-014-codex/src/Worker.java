@@ -175,7 +175,7 @@ public final class Worker extends Service implements Engine.Updates {
             req(timed.isFile()&&timed.length()<16777216&&TimedPin.LIB.equals(hash(java.nio.file.Files.readAllBytes(timed.toPath()))),"Adaptador alterado");
             System.load(timed.getAbsolutePath());
         }
-        req(lab.index.select(r.key())==null,"Ya existe esta toma · verifica la biblioteca y escúchala");
+        req(!Policy.exists(r,lab.entries.keySet())&&lab.index.select(r.key())==null,"Ya existe esta toma · verifica la biblioteca y escúchala");
         req(lab.rejected==0,"Biblioteca en conflicto · verifica los marcadores");
         milestone(1);failure=12;
         Engine a=new Engine(r,1,this),b=new Engine(r,2,this);

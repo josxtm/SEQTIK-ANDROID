@@ -39,7 +39,6 @@ public final class Studio extends Activity {
     }
     @Override public void onCreate(Bundle b){
         super.onCreate(b);
-        getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         tree=Uri.parse(getIntent().getStringExtra("tree"));
         bindings=getSharedPreferences("routing-"+Policy.digest(tree.toString()),MODE_PRIVATE);
         LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);

@@ -96,7 +96,8 @@ final class FirmwareDiscovery {
         }
         void end(){expect(247);}
     }
-    void verify(byte[] data)throws Exception{
+    void verify(byte[] data)throws Exception{verify(data,false);}
+    void verify(byte[] data,boolean captureRoute)throws Exception{
         req(count()>0&&data!=null&&data.length<=32768,"Sin respuesta USB válida del emulador");
         Reply r=new Reply(data);
         r.start(1);r.name("FELUCCA v1.8.4",24);
@@ -127,6 +128,13 @@ final class FirmwareDiscovery {
                 if(i>=106)req(v==p.values().getInt(i-106),p.name()+" · E"+(i-106)+" distinto");
             }
             r.end();
+        }
+        if(captureRoute){
+            req(data.length-r.pos==10,"Falta lectura ROUT del editor");
+            r.start(2);r.expect(1);r.expect(14);
+            int route=(r.value()|(r.value()<<7))-8192;
+            r.end();
+            req(route==0,"ROUT "+route+" incompatible · se requiere CH1-4 para la pista 1");
         }
         req(r.pos==data.length,"Respuesta sobrante");
     }

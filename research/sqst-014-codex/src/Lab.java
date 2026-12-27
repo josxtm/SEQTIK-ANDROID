@@ -76,7 +76,6 @@ public final class Lab extends Activity implements ServiceConnection {
     }
     @Override public void onCreate(Bundle b){
         super.onCreate(b);
-        getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         settings=getSharedPreferences("destination",MODE_PRIVATE);
         String saved=settings.getString("tree",null);
         useFolder(saved==null?null:Uri.parse(saved));
@@ -286,7 +285,7 @@ public final class Lab extends Activity implements ServiceConnection {
             Batch x=new Batch(Batch.Plan.decode(prefs.getString("plan","")),r,new HashSet<>(keys));
             return Selection.state(x.plan.count()-x.todo.size(),x.plan.count());
         }
-        if(keys.contains(r.key()))return "Piloto extraído";
+        if(Policy.exists(r,keys))return "Piloto extraído";
         if(r.soundId().equals(prefs.getString("state",""))&&prefs.contains("job"))return "Parcial · recuperar";
         return "Pendiente";
     }
@@ -294,7 +293,11 @@ public final class Lab extends Activity implements ServiceConnection {
         req(!busy&&verifiedUri!=null,"Importa primero el FWSC");
         if(catalog==null)catalog=Profiles.catalog();
         FirmwareDiscovery model=catalog;
-        for(var p:model.rows)model.toggle(p,selection.chosen.contains(pilots.get(p).key()));
+        // Do not carry a completed pilot into the next selection as a second preset.
+        for(var p:model.rows){
+            Recipe r=pilots.get(p);
+            model.toggle(p,selection.chosen.contains(r.key())&&!Policy.exists(r,keys));
+        }
         LinearLayout list=group(false);
         ScrollView scroll=new ScrollView(this);scroll.addView(list);
         list.setPadding(dp(18),0,dp(18),0);
@@ -304,8 +307,9 @@ public final class Lab extends Activity implements ServiceConnection {
             .setNeutralButton("Usar selección",(d,w)->{
                 selection.all(false);
                 for(var p:model.rows)if(model.has(p))selection.toggle(pilots.get(p).key(),true);
-                confirm.setChecked(false);renderChoices();
-                status.setText(model.count()>1?selection.sequence(new HashSet<>(keys)).size()+" pilotos pendientes · extracción masiva bloqueada por SQST-015":"Confirma ROUT CH1-4 y pulsa EMPEZAR");
+                renderChoices();
+                String block=startBlock();
+                status.setText(block.isEmpty()?"Pulsa EMPEZAR · ROUT se verificará en cada toma":block);
             }).setPositiveButton("Comprobar",null).setNegativeButton("Cerrar",null).create();
         Map<FirmwareDiscovery.Preset,CheckBox> boxes=new LinkedHashMap<>();
         Runnable refresh=()->{
@@ -366,8 +370,27 @@ public final class Lab extends Activity implements ServiceConnection {
             choices.addView(item);
         }
         lcd.setVisibility(evidence==null?View.GONE:View.VISIBLE);
-        confirm.setVisibility(evidence==null?View.GONE:View.VISIBLE);
+        confirm.setVisibility(evidence!=null&&legacy?View.VISIBLE:View.GONE);
         syncHome();
+    }
+    String startBlock(){
+        if(verifiedUri==null)return "Selecciona un firmware compatible";
+        if(!owner.isChecked())return "Confirma la declaración del propietario";
+        if(evidence==null)return "Falta el análisis de arranque · ⚙ Reanalizar firmware";
+        int n=selection.chosen.size();
+        if(n==0)return "Elige un preset";
+        if(n>1&&(legacy||!Batch.released()))return "Hay "+n+" seleccionados · elige uno · extracción masiva bloqueada por SQST-015";
+        if(destination==null)return "Selecciona la carpeta de destino";
+        if(!accessible)return "Sin acceso a la carpeta · revisa el permiso local";
+        if(!indexed)return "Falta verificar la biblioteca · abre ⚙";
+        if(conflict)return "Biblioteca con marcadores rechazados · revisa la integridad";
+        if(n>1)return selection.jobs(new HashSet<>(keys)).isEmpty()?"Plan completo":"";
+        Recipe r=selection.available.get(selection.chosen.iterator().next());
+        if(Policy.exists(r,keys))return "Piloto ya extraído · escucha en ⚙ Biblioteca";
+        if(prefs.contains("job")&&!r.key().equals(prefs.getString("job","")))
+            return "Otro trabajo pendiente · ⚙ Recuperar trabajo o cerrar diario parcial";
+        if(legacy&&!confirm.isChecked())return "Partes R7 · confirma arranque y ROUT CH1-4";
+        return "";
     }
     void syncHome(){
         if(primary==null)return;
@@ -379,10 +402,12 @@ public final class Lab extends Activity implements ServiceConnection {
         int pct=activeCapture?completed*25:Selection.percent(done,n);
         bar.setProgress(pct);percent.setText(pct+" %");
         stats.setText(done+" completados · "+(n-done)+" pendientes\n"+done+" / "+n+" muestras");
-        current.setText(n==0?"Sin selección":n>1?"SQST-015 pendiente · elige un preset":Profiles.label(selection.available.get(selection.chosen.iterator().next()))+" · "+(currentNote.isEmpty()?"Nota MIDI "+selection.available.get(selection.chosen.iterator().next()).note():currentNote));
+        String block=startBlock();
+        String label=n==1?Profiles.label(selection.available.get(selection.chosen.iterator().next())):"";
+        if(n==1)label+=" · "+(activeCapture?currentNote:"Nota MIDI "+selection.available.get(selection.chosen.iterator().next()).note());
+        current.setText(label+(busy||block.isEmpty()?"":(label.isEmpty()?"":"\n")+block));
         showTime();
-        boolean ready=(n==1||n>1&&!legacy&&Batch.released())&&n>done&&indexed&&!conflict&&accessible&&owner.isChecked()&&confirm.isChecked()&&verifiedUri!=null&&evidence!=null;
-        if(ready&&prefs.contains("job")&&!selection.chosen.contains(prefs.getString("job","")))ready=false;
+        boolean ready=block.isEmpty();
         primary.setEnabled(busy?!stopping:ready);
         primary.setText(busy?(stopping?"DETENIENDO…":"DETENER"):"EMPEZAR");
         primary.setBackground(box(primary.isEnabled()?0xffd12b3d:0xff343943,0));
@@ -395,7 +420,7 @@ public final class Lab extends Activity implements ServiceConnection {
     private void nextPilot(){
         Batch.authorize();
         req(!busy&&!legacy&&indexed&&!conflict&&evidence!=null&&verifiedUri!=null
-            &&owner.isChecked()&&confirm.isChecked()&&accessible&&!prefs.contains("job"),"Verifica la selección y el diario");
+            &&owner.isChecked()&&accessible&&!prefs.contains("job"),"Verifica la selección y el diario");
         var jobs=selection.sequence(new HashSet<>(keys));
         if(jobs.isEmpty()){status.setText("Pilotos verificados · abre la biblioteca");return;}
         Recipe r=jobs.getFirst();
@@ -413,7 +438,9 @@ public final class Lab extends Activity implements ServiceConnection {
         submit(j);
     }
     void begin(){
-        req(!busy&&indexed&&!conflict&&accessible,"Comprueba la biblioteca");
+        req(!busy,"Trabajo en curso");
+        String block=startBlock();
+        req(block.isEmpty(),block);
         List<Recipe> jobs=selection.jobs(new HashSet<>(keys));
         req(!jobs.isEmpty(),"Elige un estado pendiente");
         if(selection.chosen.size()>1){
@@ -512,7 +539,7 @@ public final class Lab extends Activity implements ServiceConnection {
     private Batch batch;
     private TextView queue;
     private Recipe preset(){
-        req(evidence!=null&&confirm.isChecked(),"Analiza y confirma el preset y el canal");
+        req(evidence!=null&&(!legacy||confirm.isChecked()),"Analiza y confirma el preset y el canal");
         req(selection.chosen.size()==1,"Selecciona una sola parte de fábrica");
         return selection.available.get(selection.chosen.iterator().next());
     }
@@ -619,7 +646,7 @@ public final class Lab extends Activity implements ServiceConnection {
         queue.setText("Cola cancelada · archivos conservados");
     }
     Recipe selected(){
-        req(evidence!=null&&confirm.isChecked(),"Confirma el arranque y ROUT CH1-4");
+        req(evidence!=null&&(!legacy||confirm.isChecked()),"Confirma el arranque y ROUT CH1-4");
         req(selection.chosen.size()==1,"Selecciona una sola parte de fábrica");
         return Policy.recipe(evidence.getString("flash"),evidence.getString("witness"),preset().soundId(),
             number(note),number(vel),number(duration));
@@ -795,7 +822,7 @@ public final class Lab extends Activity implements ServiceConnection {
         if(b.getBoolean("heard"))heard=b.getString("played","");
         if(b.containsKey("lcd")){
             safe(()->loadChoices(prefs.contains("job")&&prefs.getString("state","").startsWith("LCD1-")));
-            status.setText("Elige un preset y confirma ROUT CH1-4");
+            status.setText("Elige un preset · la ruta USB se comprobará al extraer");
         }
         renderChoices();
         if(!stopping&&b.getBoolean("verified"))safe(()->start("analyze"));

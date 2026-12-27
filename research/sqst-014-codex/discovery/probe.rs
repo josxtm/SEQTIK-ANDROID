@@ -77,3 +77,8 @@ pub unsafe extern "C" fn query(img: *const u8, ids: *const u8, n: usize, out: *m
         None => 0
     }
 }
+
+// Felucca 1.8.4 ED_GET, scope GLOBAL, G_ROUTE. Read only on the capture guest.
+pub fn route(m: &mut Machine, trace: &mut Vec<u8>) -> Option<()> {
+    ask(m, &[2, 1, 14], trace)
+}

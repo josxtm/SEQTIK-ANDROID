@@ -1,0 +1,9 @@
+JUnit version 4.13.2
+.PASS neutral service requests SAW LEAD N60 -> TIGHT KIT N36 -> SOFT PAD N60
+.PASS visible Lab and Studio, SAF, conflict, mass lock, legacy confirmation
+.PASS TIGHT KIT two independent control callbacks, GET 1/14, missing/wrong ID and ROUT 1..5 rejected, R8 read only
+.PASS R8 metadata and indexed key preserved, duplicate suppressed
+
+Time: 18.561
+
+OK (4 tests)

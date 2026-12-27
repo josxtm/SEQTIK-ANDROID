@@ -35,6 +35,7 @@ final class Engine {
             case 1 -> "FWSC rechazado por STOCK";
             case 2 -> "Arranque sin LCD o DMA válidos";
             case 3 -> "Reinicio, descarte MIDI o parada en arranque";
+            case 7 -> "El editor no respondió a la consulta ROUT · toma detenida";
             case 6 -> "USB virtual sin respuesta o interrumpido · vuelve a verificar";
             case 4 -> "Extracción incompleta · revisa UART, DMA, reloj y tiempo límite";
             default -> "Fallo JNI o motor "+status;
@@ -58,7 +59,7 @@ final class Engine {
                 req(trace==null&&pcm.size()==0&&a[0]>start,"Orden de verificación USB");
                 Profiles.verify(recipe,bytes);
                 trace=bytes;start=a[0];
-                progress.update("Toma "+number+"/2 · "+Profiles.label(recipe)+" verificado · capturando");
+                progress.update("Toma "+number+"/2 · "+Profiles.label(recipe)+" · ROUT CH1-4 verificada · capturando");
             }
             case 2 -> {
                 req(!Profiles.usb(recipe)||trace!=null,"PCM sin verificación de preset");

@@ -52,7 +52,7 @@ final class Profiles {
     static synchronized void verify(Recipe r,byte[] trace)throws Exception{
         int a=address(r);
         verifier.restore(new byte[]{(byte)(a>>8),(byte)a});
-        verifier.verify(trace);
+        verifier.verify(trace,!Policy.USB8.equals(r.runtimeSha()));
     }
     static Part part(Recipe r){
         req(FACTORY.digest.equals(r.firmwareSha()),"Firmware sin perfil");
