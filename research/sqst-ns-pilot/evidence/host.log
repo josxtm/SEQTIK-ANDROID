@@ -1,3 +1,3 @@
-Catalog names, IDs and E0..E7 OK. Eligible 62, resource locked 9. No boot/render.
+Catalog names, IDs and E0..E7 OK. Eligible 62. 1280 invalid selections rejected. No boot/render.
 PASS ARM64 11 JNI exports, no inttoptr in optimized host IR, RELRO NOW LOAD 16 KiB
-6f9d0bb71d14d41be54a8621509f45e4faf14dce7e02ef81705f8a27eaa76202  out/libns.so
+7ccf0d4e7731528f6e6eda6a4197f8b00b26dfbfcbacbbf80f6a0566828e8cda  out/libns.so

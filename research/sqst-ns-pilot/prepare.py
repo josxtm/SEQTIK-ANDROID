@@ -40,8 +40,13 @@ static void smp_user_scan(uint32_t k){
     a=s.index('{',s.index('static void smp_sine('))
     return s[:a]+'{ abort(); /* never synthesize missing material */ }'+s[s.index('\n}',a)+2:]
 edit('firmware/src/eng_sample.c',sample)
-edit('firmware/src/eng_slice.c',lambda s:cut(s,'static const slc_src_t SLC_BREAK =','static slc_src_t slc_usr','static slc_src_t SLC_BREAK, SLC_PIANO;\n'))
-for mod in ['eng_sample','eng_grain','eng_slice','ui_graph']:
+# Preserve reserved numeric slots, remove their dispatch, presets and rendering.
+for mod in ['eng_sample','eng_grain']:
+    edit('firmware/src/'+mod+'.c',lambda s:re.sub(
+        r'(static const engine_t ENG_\w+ = \{).*?\n\};',
+        r'\1 .name = "EXCLUDED" };',s,flags=re.S))
+edit('firmware/src/engines.c',lambda s:s.replace('return e < NENGINES && (FELUCCA_FM4', 'return e < NENGINES && e!=4 && e!=8 && (FELUCCA_FM4'))
+for mod in ['eng_sample','eng_grain','ui_graph']:
     edit('firmware/src/'+mod+'.c',lambda s:re.sub(r'SMP_DATA\[([^\]]+)\]',r'ns_resource_byte(\1)',s))
 for mod in ['ui_draw','ui_layer']:
     edit('firmware/src/'+mod+'.c',lambda s:re.sub(r'\(uint32_t\)\(uintptr_t\)(sp->fn|sp->p|a->name\(TSEL, a->arg\))',r'ns_ptrhash((uintptr_t)\1)',s))
@@ -59,11 +64,21 @@ Path('out/host.c.gen').write_text(src)
 cat=Path('../sqst-014-codex/discovery/felucca-1.8.4.json')
 assert hashlib.sha256(cat.read_bytes()).hexdigest()==json.loads((pins/'matrix.json').read_text())['catalog_sha256']
 data=json.loads(cat.read_bytes())
+allowed={0:12,2:6,3:5,5:4,6:5,7:5,9:9,10:4,11:4,12:8}
+data['engines']=[e for e in data['engines'] if e['engineId'] in allowed]
+assert {e['engineId']:len(e['presets']) for e in data['engines']}==allowed
+Path('out/catalog.json').write_text(json.dumps({'engines':[
+    dict(engineId=e['engineId'],name=e['name'],presets=[
+        dict(presetId=p['presetId'],name=p['name']) for p in e['presets']])
+    for e in data['engines']]}))
 checks=[]
 for e in data['engines']:
     n=e['engineId']
     checks.append(f'if(strcmp(ENGINES[{n}]->name,"{e["name"]}")||ENGINES[{n}]->npresets!={e["rawCount"]})return 0;')
     for p in e['presets']:
+        assert p.get('aliasOf') is None and 0<=p['presetId']<allowed[n]
         t=f'ENGINES[{n}]->presets[{p["presetId"]}]'
         checks.append(f'if(strcmp({t}.name,"{p["name"]}")||memcmp({t}.e,(int8_t[]){{'+','.join(map(str,p['engineValues']))+'},8))return 0;')
 Path('out/identity.h').write_text('static int ns_catalog_ok(void){\n'+'\n'.join(checks)+'\nreturn 1;}\n')
+edit('firmware/src/core.h',lambda s:s.replace('(NENGINES - !FELUCCA_FM4)', '10'))
+edit('firmware/src/engines.c',lambda s:s.replace('2, 3, 4, 5, 6, 7, 8, 9,','2, 3, 5, 6, 7, 9,'))

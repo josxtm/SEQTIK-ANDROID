@@ -1,30 +1,100 @@
-  LOAD           0x000000 0x0000000000000000 0x0000000000000000 0x0252dc 0x0252dc R   0x4000
-  LOAD           0x0252dc 0x00000000000292dc 0x00000000000292dc 0x078b84 0x078b84 R E 0x4000
-  LOAD           0x09de60 0x00000000000a5e60 0x00000000000a5e60 0x006dd8 0x0071a0 RW  0x4000
-  LOAD           0x0a4c38 0x00000000000b0c38 0x00000000000b0c38 0x0001e4 0x168ffc RW  0x4000
-  GNU_RELRO      0x09de60 0x00000000000a5e60 0x00000000000a5e60 0x006dd8 0x0071a0 R   0x1
+ELF Header:
+  Magic:   7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00
+  Class:                             ELF64
+  Data:                              2's complement, little endian
+  Version:                           1 (current)
+  OS/ABI:                            UNIX - System V
+  ABI Version:                       0
+  Type:                              DYN (Shared object file)
+  Machine:                           AArch64
+  Version:                           0x1
+  Entry point address:               0x0
+  Start of program headers:          64 (bytes into file)
+  Start of section headers:          717936 (bytes into file)
+  Flags:                             0x0
+  Size of this header:               64 (bytes)
+  Size of program headers:           56 (bytes)
+  Number of program headers:         10
+  Size of section headers:           64 (bytes)
+  Number of section headers:         26
+  Section header string table index: 24
+
+Program Headers:
+  Type           Offset   VirtAddr           PhysAddr           FileSiz  MemSiz   Flg Align
+  PHDR           0x000040 0x0000000000000040 0x0000000000000040 0x000230 0x000230 R   0x8
+  LOAD           0x000000 0x0000000000000000 0x0000000000000000 0x0243c4 0x0243c4 R   0x4000
+  LOAD           0x0243c4 0x00000000000283c4 0x00000000000283c4 0x0736ec 0x0736ec R E 0x4000
+  LOAD           0x097ab0 0x000000000009fab0 0x000000000009fab0 0x006af8 0x007550 RW  0x4000
+  LOAD           0x09e5a8 0x00000000000aa5a8 0x00000000000aa5a8 0x0001e4 0x1674e4 RW  0x4000
+  DYNAMIC        0x09e398 0x00000000000a6398 0x00000000000a6398 0x0001b0 0x0001b0 RW  0x8
+  GNU_RELRO      0x097ab0 0x000000000009fab0 0x000000000009fab0 0x006af8 0x007550 R   0x1
+  GNU_EH_FRAME   0x01f624 0x000000000001f624 0x000000000001f624 0x000b3c 0x000b3c R   0x4
   GNU_STACK      0x000000 0x0000000000000000 0x0000000000000000 0x000000 0x000000 RW  0
+  NOTE           0x000270 0x0000000000000270 0x0000000000000270 0x000098 0x000098 R   0x4
+
+ Section to Segment mapping:
+  Segment Sections...
+   00
+   01     .note.android.ident .dynsym .gnu.version .gnu.version_d .gnu.version_r .gnu.hash .dynstr .rela.dyn .rela.plt .rodata .eh_frame_hdr .eh_frame
+   02     .text .plt
+   03     .data.rel.ro .fini_array .dynamic .got.plt .relro_padding
+   04     .data .bss
+   05     .dynamic
+   06     .data.rel.ro .fini_array .dynamic .got.plt .relro_padding
+   07     .eh_frame_hdr
+   08
+   09     .note.android.ident
+
+Dynamic section at offset 0x9e398 contains 27 entries:
+  Tag        Type                         Name/Value
  0x0000000000000001 (NEEDED)             Shared library: [libm.so]
  0x0000000000000001 (NEEDED)             Shared library: [libdl.so]
  0x0000000000000001 (NEEDED)             Shared library: [libc.so]
-     0: 0000000000000000     0 NOTYPE  LOCAL  DEFAULT  UND 
+ 0x000000000000000e (SONAME)             Library soname: [libns.so]
+ 0x000000000000001e (FLAGS)              BIND_NOW
+ 0x000000006ffffffb (FLAGS_1)            Flags: NOW
+ 0x0000000000000007 (RELA)               0x8c0
+ 0x0000000000000008 (RELASZ)             41976 (bytes)
+ 0x0000000000000009 (RELAENT)            24 (bytes)
+ 0x000000006ffffff9 (RELACOUNT)          1749
+ 0x0000000000000017 (JMPREL)             0xacb8
+ 0x0000000000000002 (PLTRELSZ)           216 (bytes)
+ 0x0000000000000003 (PLTGOT)             0xa6548
+ 0x0000000000000014 (PLTREL)             RELA
+ 0x0000000000000006 (SYMTAB)             0x308
+ 0x000000000000000b (SYMENT)             24 (bytes)
+ 0x0000000000000005 (STRTAB)             0x5ec
+ 0x000000000000000a (STRSZ)              718 (bytes)
+ 0x000000006ffffef5 (GNU_HASH)           0x588
+ 0x000000000000001a (FINI_ARRAY)         0xa6388
+ 0x000000000000001c (FINI_ARRAYSZ)       16 (bytes)
+ 0x000000006ffffff0 (VERSYM)             0x500
+ 0x000000006ffffffc (VERDEF)             0x52c
+ 0x000000006ffffffd (VERDEFNUM)          2
+ 0x000000006ffffffe (VERNEED)            0x564
+ 0x000000006fffffff (VERNEEDNUM)         1
+ 0x0000000000000000 (NULL)               0x0
+
+Symbol table '.dynsym' contains 21 entries:
+   Num:    Value          Size Type    Bind   Vis      Ndx Name
+     0: 0000000000000000     0 NOTYPE  LOCAL  DEFAULT  UND
      1: 0000000000000000     0 FUNC    GLOBAL DEFAULT  UND __cxa_finalize@LIBC (3)
      2: 0000000000000000     0 FUNC    GLOBAL DEFAULT  UND __cxa_atexit@LIBC (3)
      3: 0000000000000000     0 FUNC    GLOBAL DEFAULT  UND __register_atfork@LIBC (3)
      4: 0000000000000000     0 FUNC    GLOBAL DEFAULT  UND memset@LIBC (3)
      5: 0000000000000000     0 FUNC    GLOBAL DEFAULT  UND memcpy@LIBC (3)
      6: 0000000000000000     0 FUNC    GLOBAL DEFAULT  UND snprintf@LIBC (3)
-     7: 0000000000000000     0 FUNC    GLOBAL DEFAULT  UND abort@LIBC (3)
-     8: 0000000000000000     0 FUNC    GLOBAL DEFAULT  UND memcmp@LIBC (3)
-     9: 0000000000000000     0 FUNC    GLOBAL DEFAULT  UND memmove@LIBC (3)
-    10: 00000000000a1cbc     4 FUNC    GLOBAL DEFAULT   13 Java_org_mwave_seqtik_nativeprobe_NativeSynth_boot@@NS_1
-    11: 00000000000a1cc0    16 FUNC    GLOBAL DEFAULT   13 Java_org_mwave_seqtik_nativeprobe_NativeSynth_select@@NS_1
-    12: 00000000000a1d04   152 FUNC    GLOBAL DEFAULT   13 Java_org_mwave_seqtik_nativeprobe_NativeSynth_render0@@NS_1
-    13: 00000000000a1da0     4 FUNC    GLOBAL DEFAULT   13 Java_org_mwave_seqtik_nativeprobe_NativeSynth_close@@NS_1
-    14: 00000000000313e8   432 FUNC    GLOBAL DEFAULT   13 Java_org_mwave_seqtik_nativeprobe_NativeSynth_voices@@NS_1
-    15: 0000000000031598  1132 FUNC    GLOBAL DEFAULT   13 Java_org_mwave_seqtik_nativeprobe_NativeSynth_parameter@@NS_1
-    16: 00000000000a1cd0     8 FUNC    GLOBAL DEFAULT   13 Java_org_mwave_seqtik_nativeprobe_NativeSynth_ready@@NS_1
-    17: 00000000000a1cd8    16 FUNC    GLOBAL DEFAULT   13 Java_org_mwave_seqtik_nativeprobe_NativeSynth_setE@@NS_1
-    18: 00000000000a1ce8    16 FUNC    GLOBAL DEFAULT   13 Java_org_mwave_seqtik_nativeprobe_NativeSynth_noteOn@@NS_1
-    19: 00000000000a1cf8    12 FUNC    GLOBAL DEFAULT   13 Java_org_mwave_seqtik_nativeprobe_NativeSynth_noteOff@@NS_1
-    20: 00000000000a1d9c     4 FUNC    GLOBAL DEFAULT   13 Java_org_mwave_seqtik_nativeprobe_NativeSynth_release@@NS_1
+     7: 0000000000000000     0 FUNC    GLOBAL DEFAULT  UND memcmp@LIBC (3)
+     8: 0000000000000000     0 FUNC    GLOBAL DEFAULT  UND memmove@LIBC (3)
+     9: 0000000000000000     0 FUNC    GLOBAL DEFAULT  UND abort@LIBC (3)
+    10: 000000000009b918     4 FUNC    GLOBAL DEFAULT   13 Java_org_mwave_seqtik_nativeprobe_NativeSynth_boot@@NS_1
+    11: 000000000009b91c    16 FUNC    GLOBAL DEFAULT   13 Java_org_mwave_seqtik_nativeprobe_NativeSynth_select@@NS_1
+    12: 000000000009b960   152 FUNC    GLOBAL DEFAULT   13 Java_org_mwave_seqtik_nativeprobe_NativeSynth_render0@@NS_1
+    13: 000000000009b9fc     4 FUNC    GLOBAL DEFAULT   13 Java_org_mwave_seqtik_nativeprobe_NativeSynth_close@@NS_1
+    14: 000000000003048c   432 FUNC    GLOBAL DEFAULT   13 Java_org_mwave_seqtik_nativeprobe_NativeSynth_voices@@NS_1
+    15: 000000000003063c  1132 FUNC    GLOBAL DEFAULT   13 Java_org_mwave_seqtik_nativeprobe_NativeSynth_parameter@@NS_1
+    16: 000000000009b92c     8 FUNC    GLOBAL DEFAULT   13 Java_org_mwave_seqtik_nativeprobe_NativeSynth_ready@@NS_1
+    17: 000000000009b934    16 FUNC    GLOBAL DEFAULT   13 Java_org_mwave_seqtik_nativeprobe_NativeSynth_setE@@NS_1
+    18: 000000000009b944    16 FUNC    GLOBAL DEFAULT   13 Java_org_mwave_seqtik_nativeprobe_NativeSynth_noteOn@@NS_1
+    19: 000000000009b954    12 FUNC    GLOBAL DEFAULT   13 Java_org_mwave_seqtik_nativeprobe_NativeSynth_noteOff@@NS_1
+    20: 000000000009b9f8     4 FUNC    GLOBAL DEFAULT   13 Java_org_mwave_seqtik_nativeprobe_NativeSynth_release@@NS_1

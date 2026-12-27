@@ -2,7 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 s=out/source
-gcc -O1 -fwrapv -fno-strict-aliasing -ffunction-sections -fdata-sections -Wl,--gc-sections -I../sqst-ns-001/src -Iout -I"$s/build/gen" -I"$s/firmware/src" -I"$s/firmware/hal" -I"$s/firmware/bsp/chip" -I"$s/firmware/bsp/boards/fm1" -I"$s" metadata.c -lm -o out/metadata
+gcc -O1 -DFELUCCA_SLICE=0 -fwrapv -fno-strict-aliasing -ffunction-sections -fdata-sections -Wl,--gc-sections -I../sqst-ns-001/src -Iout -I"$s/build/gen" -I"$s/firmware/src" -I"$s/firmware/hal" -I"$s/firmware/bsp/chip" -I"$s/firmware/bsp/boards/fm1" -I"$s" metadata.c -lm -o out/metadata
 out/metadata
 test "$(grep -c inttoptr out/host.ll || :)" = 0
 grep -q AArch64 out/elf.txt
