@@ -552,7 +552,7 @@ public final class Lab extends Activity implements ServiceConnection {
                 j.putString("id",r.soundId());j.putString("flash",r.initialFlashSha());
                 j.putString("witness",r.presetWitnessSha());j.putString("approved",approved);
                 j.putInt("note",r.note());j.putInt("velocity",r.velocity());j.putInt("gate",r.gateMs());
-                req(prefs.edit().putString("job",r.key()).putString("n",val(note)).putString("v",val(vel))
+                req(prefs.edit().putString("job",r.key()).putString("state",r.soundId()).putString("n",val(note)).putString("v",val(vel))
                     .putString("g",val(duration)).commit(),"Sin diario");
             }
         }
@@ -676,7 +676,10 @@ public final class Lab extends Activity implements ServiceConnection {
         if(b.containsKey("lcd")){
             for(Profiles.Part part:Profiles.FACTORY.parts()){
                 String w=b.getString("witness");
-                selection.add(Policy.recipe(b.getString("flash"),w,Profiles.identity(w,part),60,64,1000));
+                Recipe candidate=Policy.recipe(b.getString("flash"),w,Profiles.identity(w,part),60,64,1000);
+                selection.add(candidate);
+                if(prefs.contains("job")&&candidate.soundId().equals(prefs.getString("state","")))
+                    selection.toggle(candidate.key(),true);
             }
             status.setText("Perfil de fábrica · selecciona una parte y confirma ROUT CH1-4");
         }

@@ -23,6 +23,7 @@ final class Library {
     final CommitIndex index=new CommitIndex();
     final TreeMap<String,Recipe> entries=new TreeMap<>();
     int rejected;
+    final SoundIndex catalog;
     static long free(){return new StatFs(Environment.getExternalStorageDirectory().getPath()).getAvailableBytes();}
     static void admit(Context c,boolean owner){
         Policy.owner(Build.PRODUCT,android.os.Process.is64Bit()&&Build.SUPPORTED_64_BIT_ABIS.length>0
@@ -93,7 +94,7 @@ final class Library {
         treeId=idOf(tree);
         prefix=treeId.equals("primary:")?treeId:treeId+"/";
         base=buildDocumentUriUsingTree(tree,treeId);
-        grant=validate(owner);
+        grant=validate(owner);catalog=new SoundIndex(this);
     }
     LocalGrant validate(boolean owner){
         admit(ctx,owner);access(ctx,tree);
@@ -147,6 +148,8 @@ final class Library {
                 }else entries.put(m.recipeKey(),p.recipe);
             }catch(IllegalArgumentException|org.json.JSONException|FileNotFoundException|IndexOutOfBoundsException e){rejected++;}
         }
+        for(Recipe r:entries.values())catalog.add(r,index.select(r.key()));
+        catalog.save();
     }
     String latest()throws IOException{
         req(!entries.isEmpty(),"No hay WAV válido · extrae dos tomas o verifica la carpeta");
@@ -196,5 +199,6 @@ final class Library {
         Proof check=verify(m,get(m.wavName(),2647124));
         req(index.admit(m,r,check.receipt,hash(stamps),validate(admitted))==CommitIndex.Result.INSERTED,"Conflicto");
         req(CommitIndex.Marker.parse(put(dir,m.markerName(),m.markerName(),m.encode())).equals(m),"Marcador inválido");
+        catalog.add(r,m);catalog.save();
     }
 }
