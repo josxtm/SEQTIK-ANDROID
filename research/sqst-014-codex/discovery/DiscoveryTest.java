@@ -72,7 +72,9 @@ final class DiscoveryTest {
         }
         t.start(27,0,4);for(int k=0;k<24;k++)t.write(0);t.end();
         int mark=t.size();
+        Profiles.install(new FirmwareDiscovery(f));
         for(var p:f.rows){
+            int offset=t.size();
             t.start(8,p.engine(),p.id());t.end();
             t.start(29,0,p.engine(),p.id());
             for(int i=0;i<114;i++){
@@ -80,7 +82,16 @@ final class DiscoveryTest {
                 t.write(v&127);t.write(v>>7);
             }
             t.end();
+            Trace one=new Trace();
+            byte[] allBytes=t.toByteArray();
+            one.write(allBytes,0,mark);
+            one.write(allBytes,offset,allBytes.length-offset);
+            Recipe r=Policy.recipe(hash(raw),hash(raw),Profiles.id(f,p),p.engine()==10?36:60,64,1000);
+            Profiles.verify(r,one.toByteArray());
+            byte[] mismatch=one.toByteArray();mismatch[mark+6]^=1;
+            reject(()->Profiles.verify(r,mismatch));
         }
+        System.out.println("PASS 71 individual recipe-to-USB round trips, mismatched ACK rejected for every ID");
         byte[] trace=t.toByteArray();f.verify(trace);
         reject(()->f.verify(null));
         reject(()->f.verify(Arrays.copyOf(trace,trace.length-1)));

@@ -118,11 +118,11 @@ public final class Lab extends Activity implements ServiceConnection {
             status.setText("Diario cerrado · archivos locales conservados");
         }));
         left.addView(text("Carpeta local sin sincronización\nRecuperar vuelve a leer los marcadores. Las tomas parciales se reinician desde cero.",0xffc2cddd,14));
-        mid.addView(text("02    PRESET DE ARRANQUE",0xff70ead1,16));
+        mid.addView(text("02    PRESET SELECCIONADO",0xff70ead1,16));
         lcd=new ImageView(this);lcd.setBackgroundColor(Color.BLACK);
-        mid.addView(text("Partes 1–4 · confirma ROUT CH1-4",DIM,16));
+        mid.addView(text("USB · pista 1 / R7 · partes 1–4",DIM,16));
         name=input("Sin preset identificado","");name.setFocusable(false);mid.addView(name);
-        confirm=new CheckBox(this);confirm.setText("Confirmo estado de fábrica y ROUT CH1-4");
+        confirm=new CheckBox(this);confirm.setText("Confirmo arranque limpio y ROUT CH1-4");
         mid.addView(text("EXTRACCIÓN MANUAL   ·   2×",RED,16));
         mid.addView(text("Nota       Velocity      Gate ms",Color.WHITE,14));
         LinearLayout params=group(true);mid.addView(params);
@@ -259,18 +259,54 @@ public final class Lab extends Activity implements ServiceConnection {
         compact();advancedMode(false);renderChoices();
     }
     private FirmwareDiscovery catalog;
+    private final Map<FirmwareDiscovery.Preset,Recipe> pilots=new LinkedHashMap<>();
+    private boolean legacy;
+    void loadChoices(boolean old)throws Exception{
+        req(evidence!=null,"Analiza primero el firmware");
+        legacy=old;selection.reset();pilots.clear();confirm.setChecked(false);
+        String flash=evidence.getString("flash"),w=evidence.getString("witness");
+        if(old){
+            for(var part:Profiles.FACTORY.parts())
+                selection.add(Policy.recipe(flash,w,Profiles.identity(w,part),part.pilotNote(),64,1000));
+        }else{
+            catalog=Profiles.catalog();
+            for(var p:catalog.rows){
+                Recipe r=Policy.recipe(flash,w,Profiles.id(catalog,p),p.engine()==10?36:60,64,1000);
+                pilots.put(p,r);selection.add(r);
+            }
+        }
+        for(var r:selection.available.values())
+            if(prefs.contains("job")&&r.soundId().equals(prefs.getString("state","")))
+                selection.toggle(r.key(),true);
+        renderChoices();
+    }
+    String state(Recipe r){
+        if(!indexed||conflict)return "Sin verificar";
+        if(prefs.contains("plan")&&r.key().equals(prefs.getString("pilot",""))){
+            Batch x=new Batch(Batch.Plan.decode(prefs.getString("plan","")),r,new HashSet<>(keys));
+            return Selection.state(x.plan.count()-x.todo.size(),x.plan.count());
+        }
+        if(keys.contains(r.key()))return "Piloto extraído";
+        if(r.soundId().equals(prefs.getString("state",""))&&prefs.contains("job"))return "Parcial · recuperar";
+        return "Pendiente";
+    }
     void presets()throws Exception{
         req(!busy&&verifiedUri!=null,"Importa primero el FWSC");
-        if(catalog==null)catalog=FirmwareDiscovery.open(this,FIRMWARE_SHA);
+        if(catalog==null)catalog=Profiles.catalog();
         FirmwareDiscovery model=catalog;
-        selection.all(false);confirm.setChecked(false);renderChoices();
+        for(var p:model.rows)model.toggle(p,selection.chosen.contains(pilots.get(p).key()));
         LinearLayout list=group(false);
         ScrollView scroll=new ScrollView(this);scroll.addView(list);
         list.setPadding(dp(18),0,dp(18),0);
         list.setBackgroundColor(0xff171b24);
-        list.addView(text("Solo diagnóstico local · sin extracción ni guardado",PAPER,16));
+        list.addView(text("Usar para extraer un piloto · Comprobar solo consulta el editor",PAPER,16));
         AlertDialog dialog=new AlertDialog.Builder(this).setView(scroll)
-            .setPositiveButton("Cargar y comprobar",null).setNegativeButton("Cerrar",null).create();
+            .setNeutralButton("Usar selección",(d,w)->{
+                selection.all(false);
+                for(var p:model.rows)if(model.has(p))selection.toggle(pilots.get(p).key(),true);
+                confirm.setChecked(false);renderChoices();
+                status.setText(model.count()>1?selection.sequence(new HashSet<>(keys)).size()+" pilotos pendientes · extracción masiva bloqueada por SQST-015":"Confirma ROUT CH1-4 y pulsa EMPEZAR");
+            }).setPositiveButton("Comprobar",null).setNegativeButton("Cerrar",null).create();
         Map<FirmwareDiscovery.Preset,CheckBox> boxes=new LinkedHashMap<>();
         Runnable refresh=()->{
             dialog.setTitle("Fábrica · "+model.count()+" / "+model.rows.size());
@@ -288,7 +324,7 @@ public final class Lab extends Activity implements ServiceConnection {
             }));
             for(var p:model.rows)if(p.engine()==engine){
                 CheckBox box=new CheckBox(this);
-                box.setText(p.id()+"  "+p.name()+"  ·  "+p.category());
+                box.setText(p.id()+"  "+p.name()+"  ·  "+p.category()+" · "+state(pilots.get(p)));
                 box.setTextSize(17);box.setTextColor(PAPER);
                 box.setButtonTintList(android.content.res.ColorStateList.valueOf(OK));
                 box.setOnClickListener(v->{model.toggle(p,box.isChecked());refresh.run();});
@@ -310,17 +346,19 @@ public final class Lab extends Activity implements ServiceConnection {
     }
     void renderChoices(){
         choices.removeAllViews();
-        if(verifiedUri!=null)choices.addView(action("Catálogo de fábrica · comprobar",this::presets));
+        if(evidence!=null){
+            if(!legacy)choices.addView(action("13 motores · 71 presets",this::presets));
+            TextView mode=text(legacy?"Volver al catálogo":"Partes de arranque R7",DIM,16);
+            mode.setPadding(0,dp(9),0,dp(9));
+            mode.setOnClickListener(v->safe(()->{if(!busy)loadChoices(!legacy);}));
+            choices.addView(mode);
+        }
         if(selection.available.isEmpty())choices.addView(text("Elige un firmware para consultar los estados disponibles.",DIM,17));
         for(Recipe r:selection.available.values()){
+            if(!legacy&&(!selection.chosen.contains(r.key())||selection.chosen.size()>1))continue;
             CheckBox item=new CheckBox(this);
             item.setTextColor(PAPER);item.setTextSize(17);
-            int done=keys.contains(r.key())?1:0,total=1;
-            if(prefs.contains("plan")&&r.key().equals(prefs.getString("pilot",""))){
-                Batch x=new Batch(Batch.Plan.decode(prefs.getString("plan","")),r,new HashSet<>(keys));
-                total=x.plan.count();done=total-x.todo.size();
-            }
-            item.setText(Profiles.label(r)+" · "+(indexed?Selection.state(done,total):"Sin verificar"));
+            item.setText(Profiles.label(r)+" · "+state(r));
             item.setButtonTintList(android.content.res.ColorStateList.valueOf(OK));
             item.setChecked(selection.chosen.contains(r.key()));
             item.setEnabled(!busy);
@@ -341,9 +379,9 @@ public final class Lab extends Activity implements ServiceConnection {
         int pct=activeCapture?completed*25:Selection.percent(done,n);
         bar.setProgress(pct);percent.setText(pct+" %");
         stats.setText(done+" completados · "+(n-done)+" pendientes\n"+done+" / "+n+" muestras");
-        current.setText(n==0?"Sin selección":n>1?"SQST-015 pendiente · elige una parte":Profiles.label(selection.available.get(selection.chosen.iterator().next()))+" · "+(currentNote.isEmpty()?"Nota MIDI "+selection.available.get(selection.chosen.iterator().next()).note():currentNote));
+        current.setText(n==0?"Sin selección":n>1?"SQST-015 pendiente · elige un preset":Profiles.label(selection.available.get(selection.chosen.iterator().next()))+" · "+(currentNote.isEmpty()?"Nota MIDI "+selection.available.get(selection.chosen.iterator().next()).note():currentNote));
         showTime();
-        boolean ready=n==1&&n>done&&indexed&&!conflict&&accessible&&owner.isChecked()&&confirm.isChecked()&&verifiedUri!=null&&evidence!=null;
+        boolean ready=(n==1||n>1&&!legacy&&Batch.released())&&n>done&&indexed&&!conflict&&accessible&&owner.isChecked()&&confirm.isChecked()&&verifiedUri!=null&&evidence!=null;
         if(ready&&prefs.contains("job")&&!selection.chosen.contains(prefs.getString("job","")))ready=false;
         primary.setEnabled(busy?!stopping:ready);
         primary.setText(busy?(stopping?"DETENIENDO…":"DETENER"):"EMPEZAR");
@@ -353,11 +391,35 @@ public final class Lab extends Activity implements ServiceConnection {
         for(int i=0;i<choices.getChildCount();i++)choices.getChildAt(i).setEnabled(!busy);
         firmware.setTextColor(verifiedUri==null?DIM:OK);folder.setTextColor(accessible?OK:DIM);
     }
+    // Pilot sequence only. A fresh scan after interruption reconstructs the pending subset.
+    private void nextPilot(){
+        Batch.authorize();
+        req(!busy&&!legacy&&indexed&&!conflict&&evidence!=null&&verifiedUri!=null
+            &&owner.isChecked()&&confirm.isChecked()&&accessible&&!prefs.contains("job"),"Verifica la selección y el diario");
+        var jobs=selection.sequence(new HashSet<>(keys));
+        if(jobs.isEmpty()){status.setText("Pilotos verificados · abre la biblioteca");return;}
+        Recipe r=jobs.getFirst();
+        Library.admit(this,true);Library.access(this,destination);
+        req(Library.free()>33554432L+new Batch.Plan(r.note(),r.note(),1,"64",200,1000,800).reserve(jobs.size()),
+            "Espacio insuficiente para la secuencia");
+        Bundle j=new Bundle();
+        j.putString("action","capture");j.putBoolean("sequence",true);j.putBoolean("owner",true);
+        j.putString("tree",destination.toString());j.putString("fw",verifiedUri);
+        j.putString("id",r.soundId());j.putString("flash",r.initialFlashSha());
+        j.putString("witness",r.presetWitnessSha());
+        j.putInt("note",r.note());j.putInt("velocity",r.velocity());j.putInt("gate",r.gateMs());
+        req(prefs.edit().putString("job",r.key()).putString("state",r.soundId())
+            .putString("n",""+r.note()).putString("v","64").putString("g","1000").commit(),"Sin diario");
+        submit(j);
+    }
     void begin(){
         req(!busy&&indexed&&!conflict&&accessible,"Comprueba la biblioteca");
         List<Recipe> jobs=selection.jobs(new HashSet<>(keys));
         req(!jobs.isEmpty(),"Elige un estado pendiente");
-        if(selection.chosen.size()>1)Batch.authorize();
+        if(selection.chosen.size()>1){
+            nextPilot();
+            return;
+        }
         Recipe r=jobs.get(0);
         req(r.key().equals(preset().key()),"Estado no acreditado para el arranque actual");
         req(!prefs.contains("job")||r.key().equals(prefs.getString("job","")),"Recupera primero el diario en ajustes");
@@ -557,9 +619,9 @@ public final class Lab extends Activity implements ServiceConnection {
         queue.setText("Cola cancelada · archivos conservados");
     }
     Recipe selected(){
-        req(evidence!=null&&confirm.isChecked(),"Identifica el preset en la LCD y confirma el canal");
+        req(evidence!=null&&confirm.isChecked(),"Confirma el arranque y ROUT CH1-4");
         req(selection.chosen.size()==1,"Selecciona una sola parte de fábrica");
-        return Policy.recipe(evidence.getString("flash"),evidence.getString("witness"),val(name),
+        return Policy.recipe(evidence.getString("flash"),evidence.getString("witness"),preset().soundId(),
             number(note),number(vel),number(duration));
     }
     void approve(){
@@ -575,6 +637,7 @@ public final class Lab extends Activity implements ServiceConnection {
             recovering=prefs.getString("job","");
             note.setText(prefs.getString("n","60"));vel.setText(prefs.getString("v","64"));
             duration.setText(prefs.getString("g","1000"));
+            if(verifiedUri!=null){start("analyze");return;}
             clear();
         }
         start("scan");
@@ -709,7 +772,7 @@ public final class Lab extends Activity implements ServiceConnection {
             if(conflict)status.setText("Conflicto de integridad · revisa la biblioteca en ajustes");
             else if(evidence!=null)status.setText(!selection.available.isEmpty()&&keys.containsAll(selection.available.keySet())?
                 "Piloto ya disponible · abre la biblioteca en ajustes para escucharlo":
-                "Confirma el estado de arranque en la LCD · solo piloto individual hasta SQST-015");
+                "Elige un preset · solo piloto individual hasta SQST-015");
             list.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_spinner_dropdown_item,new ArrayList<>(pageLabels)));
             if(keys.contains(prefs.getString("job",""))){
                 recovering="";prefs.edit().putString("last",prefs.getString("job","")).remove("job").apply();
@@ -721,7 +784,9 @@ public final class Lab extends Activity implements ServiceConnection {
             if(!keys.contains(b.getString("last")))keys.add(b.getString("last"));
             list.setAdapter(null);status.setText("WAV verificado y guardado · escucha en ⚙ → Biblioteca");
         }
-        if(pending.containsKey("batchScan")&&b.containsKey("keys")&&prefs.contains("plan"))
+        if(pending.getBoolean("sequence")&&b.getBoolean("committed")&&!stopping){
+            safe(this::nextPilot);
+        }else if(pending.containsKey("batchScan")&&b.containsKey("keys")&&prefs.contains("plan"))
             safe(()->afterScan(b,"run".equals(pending.getString("batchScan"))));
         else if(pending.getBoolean("auto")&&batch!=null){
             if(b.getBoolean("committed"))safe(()->{batch.committed(b.getString("last"));advance();});
@@ -729,14 +794,8 @@ public final class Lab extends Activity implements ServiceConnection {
         }
         if(b.getBoolean("heard"))heard=b.getString("played","");
         if(b.containsKey("lcd")){
-            for(Profiles.Part part:Profiles.FACTORY.parts()){
-                String w=b.getString("witness");
-                Recipe candidate=Policy.recipe(b.getString("flash"),w,Profiles.identity(w,part),part.pilotNote(),64,1000);
-                selection.add(candidate);
-                if(prefs.contains("job")&&candidate.soundId().equals(prefs.getString("state","")))
-                    selection.toggle(candidate.key(),true);
-            }
-            status.setText("Perfil de fábrica · selecciona una parte y confirma ROUT CH1-4");
+            safe(()->loadChoices(prefs.contains("job")&&prefs.getString("state","").startsWith("LCD1-")));
+            status.setText("Elige un preset y confirma ROUT CH1-4");
         }
         renderChoices();
         if(!stopping&&b.getBoolean("verified"))safe(()->start("analyze"));

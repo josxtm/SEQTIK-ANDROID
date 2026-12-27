@@ -1,6 +1,6 @@
 import hashlib, pathlib, re, subprocess, zipfile
 from pathlib import Path
-apk="SEQTIK-STUDIO-R7-arm64.apk"
+apk="SEQTIK-STUDIO-R8-arm64.apk"
 def ok(label,value):
     if not value: raise ValueError(label)
     print("PASS",label)
@@ -25,7 +25,7 @@ with zipfile.ZipFile(apk) as z:
     ok("CRC y nombres únicos",not z.testzip() and len(set(names))==len(names))
     lib="lib/arm64-v8a/liblab.so"
     ok("inventario cerrado sin FWSC ni muestras",set(names)=={"AndroidManifest.xml","res/xml/soundlab_extraction_rules.xml",
-        "resources.arsc","assets/FM1-LICENSE","assets/KOTLIN-LICENSE","lib/arm64-v8a/librouted.so",lib,"lib/arm64-v8a/libtimed.so","classes.dex","META-INF/PILOT.SF","META-INF/PILOT.RSA","META-INF/MANIFEST.MF"})
+        "resources.arsc","assets/felucca-1.8.4.json","lib/arm64-v8a/libdiscovery.so","assets/FM1-LICENSE","assets/KOTLIN-LICENSE","lib/arm64-v8a/librouted.so",lib,"lib/arm64-v8a/libtimed.so","classes.dex","META-INF/PILOT.SF","META-INF/PILOT.RSA","META-INF/MANIFEST.MF"})
     dex=z.read("classes.dex")
     ok("sin ruta fija en DEX", b"primary:Documents/SEQTIK-SOUND-LAB" not in dex)
     with zipfile.ZipFile("SEQTIK-SOUND-LAB-R5-arm64.apk") as previous:
@@ -38,7 +38,7 @@ with zipfile.ZipFile(apk) as z:
         ok("motor R1 idéntico",z.read(lib)==original.read(lib))
 badging=dump("aapt","dump","badging",apk)
 ok("Android 16 API 36","targetSdkVersion:'36'" in badging and "compileSdkVersion='36'" in badging)
-ok("instalación independiente R7","name='org.mwave.seqtik.soundlab.r7'" in badging and "versionCode='7'" in badging)
+ok("instalación independiente R8","name='org.mwave.seqtik.soundlab.r8'" in badging and "versionCode='8'" in badging)
 timed=Path("out/timed.txt").read_text()
 ok("adaptador ARM64 JNI dedicado", "AArch64" in timed and re.findall(r"Java_\w+",timed)==["Java_org_mwave_seqtik_soundlab_Engine_timed"])
 ok("adaptador RELRO NOW NX", "GNU_RELRO" in timed and "NOW" in timed and "GNU_STACK" in timed and
@@ -63,3 +63,10 @@ with zipfile.ZipFile(apk) as z, zipfile.ZipFile("SEQTIK-SOUND-LAB-R6-arm64.apk")
     ok("adaptador 16 KiB, RELRO, NOW y NX", "GNU_RELRO" in elf and "NOW" in elf and "GNU_STACK" in elf and
         all("E" not in line.split("GNU_STACK")[1] for line in elf.splitlines() if "GNU_STACK" in line) and
         all(line.endswith("0x4000") and "RWE" not in line for line in elf.splitlines() if " LOAD " in line))
+with zipfile.ZipFile(apk) as z, zipfile.ZipFile("SEQTIK-STUDIO-R7-arm64.apk") as previous:
+    ok("R7 puente idéntico",z.read(route)==previous.read(route))
+    for member in ("assets/felucca-1.8.4.json","lib/arm64-v8a/libdiscovery.so"):
+        ok("pin R8 "+member,z.read(member)==Path("out",member).read_bytes() and hashlib.sha256(z.read(member)).hexdigest().encode() in dex)
+    ok("registro de perfiles", "org.mwave.seqtik.soundlab.StudioApp" in manifest)
+    exports=set(re.findall(r"Java_\w+",Path("out/discovery.txt").read_text()))
+    ok("JNI diagnóstico y captura",exports=={"Java_org_mwave_seqtik_soundlab_Engine_preset","Java_org_mwave_seqtik_soundlab_FirmwareDiscovery_probe"})

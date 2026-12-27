@@ -1,5 +1,6 @@
 // Android-only, single invocation owns the machine. No filesystem, synthesis or mixer.
 mod offline;
+mod probe;
 use fm1_soc::machine::{Machine, Options};
 use offline::*;
 use std::ffi::c_void;
@@ -36,7 +37,7 @@ impl LocalPcmSink for Sink {
         )
     }
 }
-fn extract(img: &[u8], mut s: Sink, n: i32, v: i32, gate: i32, lead: i32, tail: i32, channel: i32) -> Result<(), &'static str> {
+fn extract(img: &[u8], mut s: Sink, n: i32, v: i32, gate: i32, lead: i32, tail: i32, address: i32) -> Result<(), &'static str> {
     debug_assert_eq!((DAC_NUM, DAC_DEN), (750000, 17));
     let opts = Options {
         mhz: 240,
@@ -81,11 +82,16 @@ fn extract(img: &[u8], mut s: Sink, n: i32, v: i32, gate: i32, lead: i32, tail: 
             0,
         ],
     )?;
-    if n == -1 {
-        return Ok(());
+    // One guest per take. Verify the editor response synchronously before scheduling MIDI.
+    let pair = [(address >> 8) as u8, address as u8];
+    if !(0..=0x0d0b).contains(&address) || pair[0] == 1 || pair[1] > 11 {
+        return Err("PRESET");
     }
+    let trace = probe::select(&mut m, &pair).ok_or("USB")?;
+    let verified = m.soc.periph.cycles;
+    s.send(4, &trace, [verified, 0, 0, 0, 0, 0, 0])?;
+    // Original offline contract sends one note on channel 1, corresponding to TRACK 0.
     let t = Take {
-        channel: channel.try_into().map_err(|_| "CHANNEL")?,
         note: n.try_into().map_err(|_| "NOTE")?,
         velocity: v.try_into().map_err(|_| "VEL")?,
         lead_ms: lead.try_into().map_err(|_| "LEAD")?,
@@ -93,6 +99,7 @@ fn extract(img: &[u8], mut s: Sink, n: i32, v: i32, gate: i32, lead: i32, tail: 
         tail_ms: tail.try_into().map_err(|_| "TAIL")?,
     };
     let r = capture_selected_take(&mut m, t, &mut s, || false)?;
+    if r.start != verified || m.soc.resets != 0 { return Err("FAULT"); }
     s.send(
         3,
         &[],
@@ -108,13 +115,14 @@ fn extract(img: &[u8], mut s: Sink, n: i32, v: i32, gate: i32, lead: i32, tail: 
     )
 }
 #[no_mangle]
-pub unsafe extern "C" fn lab(ctx: *mut c_void, data: *const u8, n: i32, v: i32, g: i32, lead: i32, tail: i32, channel: i32) -> i32 {
+pub unsafe extern "C" fn lab(ctx: *mut c_void, data: *const u8, n: i32, v: i32, g: i32, lead: i32, tail: i32, address: i32) -> i32 {
     let img = std::slice::from_raw_parts(data, 610286);
-    match std::panic::catch_unwind(|| extract(img, Sink(ctx), n, v, g, lead, tail, channel)) {
+    match std::panic::catch_unwind(|| extract(img, Sink(ctx), n, v, g, lead, tail, address)) {
         Ok(Ok(())) => 0,
         Ok(Err("FWSC")) => 1,
         Ok(Err("LCD_DMA")) => 2,
         Ok(Err("FAULT" | "BOOT")) => 3,
+        Ok(Err("USB")) => 6,
         Ok(Err(_)) => 4,
         Err(_) => 5,
     }

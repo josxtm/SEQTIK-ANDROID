@@ -55,9 +55,18 @@ final class TreeStore {
         return expected;
     }
     record Target(Uri preset,Uri control,String file){}
+    static String engine(Recipe r){
+        req(Profiles.usb(r),"Ruta USB no acreditada");
+        return r.soundId().substring(0,r.soundId().lastIndexOf("-P"));
+    }
+    Uri location(Recipe r,boolean create)throws Exception{
+        Uri parent=create?directory(lib.base,VERSION):child(lib.base,VERSION);
+        if(Profiles.usb(r))parent=create?directory(parent,engine(r)):child(parent,engine(r));
+        return create?directory(parent,r.soundId()):child(parent,r.soundId());
+    }
     Target prepare(Recipe r,String id)throws Exception{
         String file=wav(r,id);
-        Uri preset=directory(directory(lib.base,VERSION),r.soundId());
+        Uri preset=location(r,true);
         // The small immutable catalog describes the append-only records. Never truncate a prior index.
         byte[] manifest=Proof.obj("schema","fm1.sound.directory/v1","firmware",VERSION,
             "firmwareSha",r.firmwareSha(),"state",r.soundId(),"witness",r.presetWitnessSha(),
@@ -80,8 +89,13 @@ final class TreeStore {
     }
     void scan()throws Exception{
         each(lib.base,"(ready|take|qa)-[A-Za-z0-9._-]{1,94}",this::bind);
-        each(lib.base,java.util.regex.Pattern.quote(VERSION),(version,fw)->
-            each(fw,"LCD1-[0-9a-f]{16}(-P[234])?",(sound,preset)->
+        each(lib.base,java.util.regex.Pattern.quote(VERSION),(version,fw)->{
+            each(fw,"LCD1-[0-9a-f]{16}(-P[234])?",this::scanPreset);
+            each(fw,"USB-[0-9]{1,2}-[A-Z0-9]+",(engine,dir)->
+                each(dir,engine+"-P[0-9]{1,2}-[A-Z0-9_]+",this::scanPreset));
+        });
+    }
+    void scanPreset(String sound,Uri preset)throws Exception{
                 each(preset,CONTROL,(control,root)->
                     each(root,UUID_RE,(id,dir)->{
                         String marker="ready-"+id+".commit";
@@ -96,6 +110,6 @@ final class TreeStore {
                                     bind(n,child(dir,n));
                             }catch(org.json.JSONException|FileNotFoundException e){lib.rejected++;}
                         });
-                    }))));
+                    }));
     }
 }

@@ -21,6 +21,17 @@ final class Selection {
         for(String key:chosen)if(!verified.contains(key))jobs.add(available.get(key));
         return jobs;
     }
+    // Rebuild a bounded pilot queue from the catalog order and verified library seals.
+    // Consuming it is subject to the same release gate as the per-note batch.
+    Deque<Recipe> sequence(Set<String> verified){
+        Deque<Recipe> pending=new ArrayDeque<>();
+        for(Recipe r:available.values())if(chosen.contains(r.key())&&!verified.contains(r.key())){
+            req(Profiles.usb(r)&&pending.size()<71,"Plan fuera del catálogo");
+            Policy.pilot(r,false);
+            pending.addLast(r);
+        }
+        return pending;
+    }
     static String state(int done,int total){
         return done==0?"Pendiente":done<total?"Parcial · "+done+"/"+total:"Extraído";
     }

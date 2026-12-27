@@ -1,7 +1,6 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")"
-if [[ ${1:-} != --classes ]]; then echo "SQST-017B · sin empaquetado hasta R8" >&2; exit 1; fi
 export PATH="$SDK/build-tools/35.0.0:$PATH"
 jar=$SDK/platforms/android-36/android.jar
 if [[ ${1:-} != --package ]]; then
@@ -35,7 +34,7 @@ aapt2 compile --dir res -o out/res.zip
 aapt2 link -I "$jar" --manifest AndroidManifest.xml -A out/assets -o out/base.apk out/res.zip
 (cd out; zip -q base.apk lib/arm64-v8a/{liblab,libtimed,librouted,libdiscovery}.so; cd dex; zip -q ../base.apk classes.dex)
 zipalign -f -P 16 4 out/base.apk out/aligned.apk
-apk=SEQTIK-STUDIO-R7-arm64.apk
+apk=SEQTIK-STUDIO-R8-arm64.apk
 apksigner sign --ks "$KEYSTORE" --ks-pass env:STOREPASS --v4-signing-enabled false --out "$apk" out/aligned.apk
 apksigner verify --verbose --print-certs "$apk"
 aapt dump badging "$apk"

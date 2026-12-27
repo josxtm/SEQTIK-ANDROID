@@ -28,6 +28,9 @@ final class FirmwareDiscovery {
             return new FirmwareDiscovery(data.toByteArray(),digest);
         }
     }
+    FirmwareDiscovery(FirmwareDiscovery source){
+        engines.putAll(source.engines);rows.addAll(source.rows);tables.putAll(source.tables);
+    }
     FirmwareDiscovery(byte[] data,String digest)throws Exception{
         req(PIN.equals(hash(data)),"Catálogo alterado");
         JSONObject profile=new JSONObject(new String(data,StandardCharsets.UTF_8));
@@ -111,7 +114,10 @@ final class FirmwareDiscovery {
             r.end();
         }
         r.start(27);r.expect(0);r.expect(4);
-        for(int i=0;i<24;i++)r.value();
+        for(int i=0;i<24;i++){
+            int field=r.value();
+            if(i==4)req(field==0,"Pista 1 silenciada");
+        }
         r.end();
         for(Preset p:rows)if(has(p)){
             r.start(8);r.expect(p.engine());r.expect(p.id());r.end();

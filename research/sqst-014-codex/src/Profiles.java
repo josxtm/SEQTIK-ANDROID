@@ -5,7 +5,7 @@ import static org.mwave.seqtik.soundlab.SoundContract.*;
 
 final class Profiles {
     record Part(int channel,int engine,int preset,String label){
-        int pilotNote(){return channel==4?36:60;}
+        int pilotNote(){return engine==10?36:60;}
     }
     record Firmware(String version,String digest,List<Part> parts){
         Firmware {
@@ -26,11 +26,40 @@ final class Profiles {
     static String identity(String witness,Part p){
         return Policy.observedId(witness)+(p.channel==1?"":"-P"+p.channel);
     }
+    private static FirmwareDiscovery verifier;
+    private static final Map<String,Part> usb=new LinkedHashMap<>();
+    static String id(FirmwareDiscovery f,FirmwareDiscovery.Preset p){
+        return "USB-"+p.engine()+"-"+f.engines.get(p.engine())+"-P"+p.id()+"-"+p.name().replace(' ','_');
+    }
+    static void install(FirmwareDiscovery f){
+        for(var p:f.rows){
+            String key=id(f,p);
+            req(usb.put(key,new Part(1,p.engine(),p.id(),f.engines.get(p.engine())+" · "+p.name()))==null,"ID repetido");
+        }
+        verifier=f;
+    }
+    static FirmwareDiscovery catalog(){return new FirmwareDiscovery(verifier);}
+    static boolean usb(Recipe r){return r!=null&&usb.containsKey(r.soundId());}
+    static Part resolve(String witness,String id){
+        if(usb.containsKey(id))return usb.get(id);
+        return FACTORY.resolve(witness,id);
+    }
+    static int address(Recipe r){
+        req(usb(r),"Falta preset USB");
+        Part p=part(r);
+        return p.engine()*256+p.preset();
+    }
+    static synchronized void verify(Recipe r,byte[] trace)throws Exception{
+        int a=address(r);
+        verifier.restore(new byte[]{(byte)(a>>8),(byte)a});
+        verifier.verify(trace);
+    }
     static Part part(Recipe r){
         req(FACTORY.digest.equals(r.firmwareSha()),"Firmware sin perfil");
-        return FACTORY.resolve(r.presetWitnessSha(),r.soundId());
+        return resolve(r.presetWitnessSha(),r.soundId());
     }
     static String label(Recipe r){
-        Part p=part(r);return "P"+p.channel+" · "+p.label;
+        Part p=part(r);if(usb(r))return p.label;
+        return "P"+p.channel+" · "+p.label;
     }
 }

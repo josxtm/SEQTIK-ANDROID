@@ -39,20 +39,24 @@ fn ask(m: &mut Machine, args: &[u8], log: &mut Vec<u8>) -> Option<()> {
 fn session(img: &[u8], pairs: &[u8]) -> Option<Vec<u8>> {
     let opts = Options { mhz: 240, jit: false, ..Default::default() };
     let mut m = Machine::from_package(img, None, &opts).ok()?;
+    select(&mut m, pairs)
+}
+
+pub fn select(m: &mut Machine, pairs: &[u8]) -> Option<Vec<u8>> {
     m.soc.usb_plug();
     for _ in 0..150000 {
-        step(&mut m)?;
+        step(m)?;
         if m.soc.periph.cycles >= 720_000_000 && m.soc.usb.product().is_some() {
             let mut log = Vec::new();
             m.soc.usb.midi_take();
-            ask(&mut m, &[1], &mut log)?;
+            ask(m, &[1], &mut log)?;
             for e in 0..14 {
-                if e != 1 { ask(&mut m, &[10,e], &mut log)?; }
+                if e != 1 { ask(m, &[10,e], &mut log)?; }
             }
-            ask(&mut m, &[27,0], &mut log)?;
+            ask(m, &[27,0], &mut log)?;
             for p in pairs.chunks_exact(2) {
-                ask(&mut m, &[8,p[0],p[1]], &mut log)?;
-                ask(&mut m, &[29,0], &mut log)?;
+                ask(m, &[8,p[0],p[1]], &mut log)?;
+                ask(m, &[29,0], &mut log)?;
             }
             return Some(log);
         }

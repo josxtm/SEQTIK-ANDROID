@@ -44,7 +44,11 @@ final class Policy {
         return recipe(flash,witness,id,n,v,gate,200,800);
     }
     static Recipe recipe(String flash,String witness,String id,int n,int v,int gate,int lead,int tail){
-        int ch=Profiles.FACTORY.resolve(witness,id).channel();
+        int ch=Profiles.resolve(witness,id).channel();
+        if(id.startsWith("USB-"))
+            return new Recipe(STOCK_REV,DiscoveryPin.LIB,FIRMWARE_SHA,digest("embedded-only:"+FIRMWARE_SHA),
+                flash,digest("clean:P25q80:run20000:720000000:usb:track0:ch1:"+id),witness,
+                FirmwareDiscovery.PIN,id,n,v,lead,gate,tail,"STOCK_240MHz_INTERPRETER_DAC_PCM16");
         return new Recipe(STOCK_REV,ch>1?RoutePin.LIB:lead==200&&tail==800?Pin.LIB:TimedPin.LIB,FIRMWARE_SHA,digest("embedded-only:"+FIRMWARE_SHA),
             flash,digest("clean:P25q80:run20000:720000000:part"+ch+":ch"+ch+":no-panel"),witness,
             digest("local-lcd-v1:"+id),id,n,v,lead,gate,tail,"STOCK_240MHz_INTERPRETER_DAC_PCM16");

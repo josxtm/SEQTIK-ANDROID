@@ -1,0 +1,5 @@
+PASS 71 individual recipe-to-USB round trips, mismatched ACK rejected for every ID
+PASS official FWSC pin, 13 engines, 71 single plans, SAMPLE + DRUM, all, clear, PC exceptions, R7 profile
+PASS neutral SysEx fixture, 13 NAMES and 71 PRESET/DUMP pairs, 90 rejected cases. No firmware run.
+PASS Android 36 Java, ARM64 ELF, two JNI exports, RELRO, NOW, LOAD 16 KiB
+aee553540461047d9cf8622bb0f4df44a745374ee750be5d11ce827be3f7a061  out/lib/arm64-v8a/libdiscovery.so

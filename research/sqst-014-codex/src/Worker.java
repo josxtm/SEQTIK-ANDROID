@@ -65,11 +65,17 @@ public final class Worker extends Service implements Engine.Updates {
             send(3,answer);
         }
     }
+    private void loadDiscovery()throws Exception{
+            File probe=new File(getApplicationInfo().nativeLibraryDir,"libdiscovery.so");
+            req(probe.isFile()&&probe.length()<16777216&&
+                DiscoveryPin.LIB.equals(hash(java.nio.file.Files.readAllBytes(probe.toPath()))),"Adaptador de catálogo alterado");
+            System.load(probe.getAbsolutePath());
+    }
     private Bundle perform(Bundle j)throws Exception{
         boolean owner=j.getBoolean("owner");
         String action=j.getString("action");
         boolean auto=j.getBoolean("auto");
-        if(auto||j.containsKey("lead")||j.containsKey("tail"))Batch.authorize();
+        if(auto||j.getBoolean("sequence")||j.containsKey("lead")||j.containsKey("tail"))Batch.authorize();
         Bundle result=new Bundle();
         if("import".equals(action)){
             failure=10;result.putInt("code",1);
@@ -125,10 +131,7 @@ public final class Worker extends Service implements Engine.Updates {
         if("discover".equals(action)){
             FirmwareDiscovery profile=FirmwareDiscovery.open(this,hash(fw));
             profile.restore(j.getByteArray("ids"));
-            File probe=new File(getApplicationInfo().nativeLibraryDir,"libdiscovery.so");
-            req(probe.isFile()&&probe.length()<16777216&&
-                DiscoveryPin.LIB.equals(hash(java.nio.file.Files.readAllBytes(probe.toPath()))),"Adaptador de catálogo alterado");
-            System.load(probe.getAbsolutePath());
+            loadDiscovery();
             update("Editor USB emulado · comprobando "+profile.count()+" presets sin extracción…");
             profile.checkDevice(fw);
             result.putInt("code",2);
@@ -152,8 +155,16 @@ public final class Worker extends Service implements Engine.Updates {
         Recipe pilot=Policy.recipe(r.initialFlashSha(),r.presetWitnessSha(),r.soundId(),Profiles.part(r).pilotNote(),64,1000);
         boolean accepted=lab.entries.containsKey(pilot.key())&&pilot.key().equals(j.getString("approved"));
         req(!auto||accepted,"Piloto local pendiente");
+        if(j.getBoolean("sequence")){
+            req(Profiles.usb(r),"Plan sin preset USB");
+            Policy.pilot(r,false);
+        }
         Policy.pilot(r,accepted);
 
+        if(Profiles.usb(r)){
+            loadDiscovery();
+            req(Profiles.part(r).channel()==1,"Solo pista 1 para USB");
+        }
         if(r.runtimeSha().equals(RoutePin.LIB)){
             File route=new File(getApplicationInfo().nativeLibraryDir,"librouted.so");
             req(route.isFile()&&route.length()<16777216&&RoutePin.LIB.equals(hash(java.nio.file.Files.readAllBytes(route.toPath()))),"Adaptador de partes alterado");

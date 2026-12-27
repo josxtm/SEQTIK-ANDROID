@@ -66,7 +66,7 @@ final class SoundIndex {
         String id=item.attempt;
         Uri dir=lib.base,preset=lib.base;
         if(item.organized){
-            preset=store.child(store.child(lib.base,TreeStore.VERSION),r.soundId());
+            preset=store.location(r,false);
             dir=store.child(store.child(preset,TreeStore.CONTROL),id);
         }
         String name="ready-"+id+".commit";

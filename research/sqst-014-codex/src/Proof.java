@@ -38,11 +38,15 @@ final class Proof {
         // Both R1 encodings have fixed depth, ASCII identifiers, no escaped keys.
         bounded(stamps,3);
         JSONArray s=new JSONArray(new String(stamps,UTF_8));
-        req(s.length()==4&&Arrays.equals(stamps,s.toString().getBytes(UTF_8)),"Estampas");
+        req(s.length()==(Profiles.usb(r)?6:4)&&Arrays.equals(stamps,s.toString().getBytes(UTF_8)),"Estampas");
         byte[] lcd=android.util.Base64.decode(s.getString(2),android.util.Base64.NO_WRAP);
         req(lcd.length==115200&&Policy.digest(hash(lcd)+s.getString(3)).equals(r.presetWitnessSha()),"LCD");
         JSONArray t=s.getJSONArray(0), blocks=s.getJSONArray(1);
         long start=t.getLong(0),on=t.getLong(1),off=t.getLong(2),end=t.getLong(3);
+        if(Profiles.usb(r)){
+            req(start==s.getLong(5)&&s.getString(4).length()<45000,"Inicio USB o traza inválidos");
+            Profiles.verify(r,android.util.Base64.decode(s.getString(4),android.util.Base64.NO_WRAP));
+        }
         req(t.length()==6&&t.getLong(4)==frames&&blocks.length()>0,"Informe DMA");
         long count=0, halves=0, last=start, block=0;
         for(int i=0;i<blocks.length();i++){

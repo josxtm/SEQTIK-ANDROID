@@ -18,7 +18,7 @@ final class Sampler {
     record Sample(SoundIndex.Row row,byte[] wav){}
     static SoundIndex.Row nearest(List<SoundIndex.Row> bank,int pitch,int velocity){
         SoundIndex.Row best=null;int cost=Integer.MAX_VALUE;
-        boolean drums=!bank.isEmpty()&&Profiles.part(bank.get(0).recipe()).channel()==4;
+        boolean drums=!bank.isEmpty()&&Profiles.part(bank.get(0).recipe()).engine()==10;
         for(var item:bank){
             Recipe r=item.recipe();
             int score=Math.abs(r.note()-pitch)*128+Math.abs(r.velocity()-velocity);
