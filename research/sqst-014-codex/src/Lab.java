@@ -101,6 +101,10 @@ public final class Lab extends Activity implements ServiceConnection {
         for(LinearLayout col:new LinearLayout[]{left,mid,right}){col.setPadding(dp(6),0,dp(6),0);add(cols,col,1);}
         firmware=text("Sin seleccionar · FWSC",DIM,17);folder=text("",DIM,17);
         left.addView(text("PRIVACIDAD Y DIAGNÓSTICO",RED,16));
+        left.addView(button("Studio · Score v2 y sampler",()->{
+            req(!busy&&destination!=null,"Selecciona una carpeta sin trabajos activos");
+            askOwner(()->{Library.access(this,destination);startActivity(new Intent(this,Studio.class).putExtra("tree",destination.toString()));});
+        }));
         left.addView(owner);left.addView(meter);left.addView(wav);
         left.addView(button("Diagnóstico visible",()->{
             req(!busy,"Espera al final del trabajo");
