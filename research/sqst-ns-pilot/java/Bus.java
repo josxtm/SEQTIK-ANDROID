@@ -22,7 +22,6 @@ final class Bus implements Runnable {
     private int testFrame=-1,testNote,testVelocity;
     private float testPeak;
     private boolean sawVoice;
-    private volatile long pss;
     private void validation(){
         if(validate){
             validate=false;ready=false;queue.clear();check(NativeSynth.release());
@@ -115,14 +114,14 @@ final class Bus implements Runnable {
         int count=(int)Math.min(blocks,256);
         System.arraycopy(times,0,sorted,0,count);Arrays.sort(sorted,0,count);
         long p99=sorted[(count*99-1)/100];
-        long rss=pss;
-        String line=String.format(Locale.ROOT,
-            "%d / 8 voces    ·    CPU hilo %.1f %%    ·    PSS %.1f MiB    ·    DSP p99 %.2f ms\n"+
-            "Toque → cola %s    ·    Underruns %d    ·    Pico %.3f    ·    Rechazos %d",
-            NativeSynth.voices(),100.0*(Debug.threadCpuTimeNanos()-cpu)/(now-started),rss/1024.0,p99/1e6,
-            delay<0?"—":String.format(Locale.ROOT,"%.1f ms",delay),track.getUnderrunCount(),peak,failures);
+        double usage=100.0*(Debug.threadCpuTimeNanos()-cpu)/(now-started);
+        int voices=NativeSynth.voices(), underruns=track.getUnderrunCount(), rejects=failures;
+        double queueDelay=delay;
+        float intervalPeak=peak;
         peak=0;lastReport=now;
-        ui.runOnUiThread(()->{if(ui.bus==this){ui.metrics.setText(line);pss=Debug.getPss();}});
+        ui.runOnUiThread(()->{
+            if(ui.bus==this)ui.showMetrics(usage,Debug.getPss(),p99,underruns,voices,queueDelay,intervalPeak,rejects);
+        });
     }
     @Override public void run(){
         AudioTrack track=null;

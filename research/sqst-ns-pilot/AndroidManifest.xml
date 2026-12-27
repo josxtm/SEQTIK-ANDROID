@@ -1,6 +1,6 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.mwave.seqtik.nativeprobe" android:versionCode="1" android:versionName="1.0-pilot">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.mwave.seqtik.nativeprobe" android:versionCode="2" android:versionName="2.0-pilot">
   <uses-sdk android:minSdkVersion="31" android:targetSdkVersion="36"/>
-  <application android:label="SEQTIK Native Synth R1" android:theme="@android:style/Theme.Material.NoActionBar"
+  <application android:label="SEQTIK Native Synth R2" android:theme="@android:style/Theme.Material.NoActionBar"
       android:allowBackup="false" android:fullBackupContent="false" android:allowAudioPlaybackCapture="false"
       android:extractNativeLibs="true" android:usesCleartextTraffic="false">
     <activity android:name=".Pilot" android:exported="true" android:configChanges="orientation|screenSize|smallestScreenSize">

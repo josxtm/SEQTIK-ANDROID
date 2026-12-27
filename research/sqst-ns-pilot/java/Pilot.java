@@ -15,7 +15,8 @@ import org.json.*;
 public final class Pilot extends Activity {
     static final int PAPER=0xfff0f3f5, RED=0xffff5156, DIM=0xffb3bec9, GREEN=0xff64e6ac;
     Bus bus;
-    TextView status,metrics,velocity;
+    TextView status,velocity;
+    final TextView[] metrics=new TextView[8];
     Button power;
     LinearLayout controls;
     Keys keys;
@@ -97,10 +98,10 @@ public final class Pilot extends Activity {
             status.setText("Solo tablet T60 Pro de referencia · ARM64");return;
         }
         new AlertDialog.Builder(this).setTitle("Prueba local · Felucca 1.8.4")
-            .setMessage("Baja el volumen antes de tocar. Confirma que utilizas la tablet autorizada sin sincronización ni grabación. El piloto no guarda audio.")
+            .setMessage("Baja el volumen antes de tocar. Usa la tablet autorizada sin sincronización. Puedes grabar la pantalla. Desactiva el micrófono para evitar que recoja el sonido del altavoz.")
             .setNegativeButton("Cancelar",null).setPositiveButton("Activar",(d,w)->{
                 if(bus!=null||isFinishing())return;
-                status.setText("Iniciando motor nativo…");power.setText("Detener");
+                resetMetrics();status.setText("Iniciando motor nativo…");power.setText("Detener");
                 bus=new Bus(this,id());Bus.owner.execute(bus);
             }).show();
     }
@@ -109,20 +110,19 @@ public final class Pilot extends Activity {
     }
     void stopped(){
         bus=null;power.setEnabled(true);power.setText("Activar");controls.removeAllViews();
-        if(!Bus.terminal)status.setText("Salida detenida");
+        if(!Bus.terminal)status.setText("Salida detenida · última lectura");
     }
     @Override protected void onPause(){halt();super.onPause();}
     void octave(int d){keys.reset();base=Math.max(24,Math.min(96,base+d));keys.invalidate();}
     @Override protected void onCreate(Bundle b){
         super.onCreate(b);
-        getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         try{load();}catch(Exception e){setContentView(label("Fallo de catálogo",18,RED));return;}
         var root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setBackgroundColor(0xff10151e);
         root.setOnApplyWindowInsetsListener((v,i)->{
             var a=i.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());
             v.setPadding(a.left+dp(16),a.top+dp(10),a.right+dp(16),a.bottom+dp(12));return i;});
         LinearLayout h=row(root);
-        add(h,label("SEQTIK  /  NATIVE SYNTH     R1",21,RED),3);
+        add(h,label("SEQTIK  /  NATIVE SYNTH     R2",21,RED),3);
         add(h,button("ⓘ",this::details),.6f);power=button("Activar",this::toggle);
         power.setBackgroundTintList(ColorStateList.valueOf(0xffc42c39));add(h,power,1.3f);
         LinearLayout pick=row(root);
@@ -142,16 +142,57 @@ public final class Pilot extends Activity {
         });add(bar,speed,2);
         add(bar,button("Validar",()->{if(bus!=null&&bus.ready){keys.reset();bus.validate=true;}
             else status.setText("Activa la salida y espera a que el preset esté listo");}),1.5f);
-        metrics=label("CPU · memoria · tiempo de bloque · cola · cortes",15,DIM);metrics.setMinLines(2);root.addView(metrics);
+        addMetrics(root);
         keys=new Keys();root.addView(keys,new LinearLayout.LayoutParams(-1,0,1));
         populate(0);change();setContentView(root);
+    }
+    void addMetrics(LinearLayout root){
+        String[] names={"CPU del hilo","Memoria PSS","DSP p99","Underruns",
+                        "Voces","Cola estimada","Pico","Rechazos"};
+        for(int r=0;r<2;r++){
+            LinearLayout band=row(root);
+            band.setBackgroundColor(0xff192331);
+            for(int i=4*r;i<4*r+4;i++){
+                LinearLayout cell=new LinearLayout(this);
+                cell.setOrientation(LinearLayout.VERTICAL);
+                TextView title=label(names[i],14,DIM);
+                metrics[i]=label("—",19,PAPER);
+                metrics[i].setTypeface(Typeface.DEFAULT_BOLD);
+                for(TextView t:new TextView[]{title,metrics[i]}){
+                    t.setPadding(dp(3),dp(1),dp(3),dp(1));
+                    t.setGravity(Gravity.CENTER);
+                    t.setMaxLines(1);
+                    t.setIncludeFontPadding(false);
+                    t.setAutoSizeTextTypeUniformWithConfiguration(11,t==title?14:19,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+                    cell.addView(t,new LinearLayout.LayoutParams(-1,dp(t==title?20:26)));
+                }
+                add(band,cell,1);
+            }
+        }
+        resetMetrics();
+    }
+    void resetMetrics(){
+        for(TextView t:metrics){t.setText("—");t.setTextColor(PAPER);}
+    }
+    void showMetrics(double cpu,long pss,long p99,int underruns,int voices,double delay,float peak,int rejects){
+        metrics[0].setText(String.format(Locale.ROOT,"%.1f %%",cpu));
+        metrics[1].setText(pss<=0?"—":String.format(Locale.ROOT,"%.1f MiB",pss/1024.0));
+        metrics[2].setText(String.format(Locale.ROOT,"%.3f ms",p99/1e6));
+        metrics[2].setTextColor(p99*Bus.RATE>=Bus.N*1000000000L?RED:GREEN);
+        metrics[3].setText(Integer.toString(underruns));
+        metrics[3].setTextColor(underruns>0?RED:GREEN);
+        metrics[4].setText(voices+" / 8");
+        metrics[5].setText(delay<0?"—":String.format(Locale.ROOT,"%.1f ms",delay));
+        metrics[6].setText(String.format(Locale.ROOT,"%.3f",peak));
+        metrics[7].setText(Integer.toString(rejects));
+        metrics[7].setTextColor(rejects>0?RED:PAPER);
     }
     void details(){
         new AlertDialog.Builder(this).setTitle("Piloto local · GPL-3.0-only").setMessage(
             "Felucca © 2026 Leo Kuroshita, Hügelton Instruments. Port experimental independiente. Licencias y avisos en assets/licenses.\n\n"+
             "Validar toca una nota con la velocidad actual, comprueba señal y liberación. Espera al final de las voces antes de editar. "+
             "Hasta 8 voces compartidas según preset. Desliza la fila de parámetros. La latencia de cola es una estimación, no mide el altavoz.\n\n"+
-            "Alcance de este piloto · 10 motores y 62 presets internos.").setPositiveButton("Cerrar",null).show();
+            "CPU media del hilo desde Activar. PSS del proceso. DSP p99 de los últimos 256 bloques, en rojo al alcanzar el tiempo de bloque (128 frames a 44 100 Hz, ≈ 2,902 ms). Underruns y rechazos acumulados desde Activar. Pico del último intervalo. Al detener se conserva la última lectura.").setPositiveButton("Cerrar",null).show();
     }
     final class Keys extends View {
         final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);

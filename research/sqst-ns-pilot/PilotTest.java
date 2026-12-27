@@ -23,8 +23,9 @@ public class PilotTest {
     @Test public void controls()throws Exception{
         var c=Robolectric.buildActivity(Pilot.class);
         Pilot p=c.get();
-        AssetManager.class.getMethod("addAssetPath",String.class).invoke(p.getAssets(),new java.io.File("out/ui.zip").getAbsolutePath());
+        AssetManager.class.getMethod("addAssetPath",String.class).invoke(p.getAssets(),new java.io.File("out/r2/ui.zip").getAbsolutePath());
         c.setup();
+        assertEquals(0,p.getWindow().getAttributes().flags & WindowManager.LayoutParams.FLAG_SECURE);
         assertEquals(10,p.engines.size());
         java.util.Set<Integer> ids=new java.util.HashSet<>();
         for(int i=0;i<10;i++){
@@ -48,5 +49,35 @@ public class PilotTest {
         assertTrue(b.panic.get());
         p.populate(0);p.change();assertFalse(b.ready);assertEquals(60,p.base);
         p.bus=null;c.pause().stop().destroy();
+    }
+    @Test public void visibleMetrics()throws Exception{
+        var c=Robolectric.buildActivity(Pilot.class);
+        Pilot p=c.get();
+        AssetManager.class.getMethod("addAssetPath",String.class).invoke(p.getAssets(),new java.io.File("out/r2/ui.zip").getAbsolutePath());
+        c.setup();
+        for(var t:p.metrics)assertEquals("—",t.getText().toString());
+        p.showMetrics(11.25,131072,2902494,0,3,-1,0.125f,0);
+        assertEquals(Pilot.GREEN,p.metrics[2].getCurrentTextColor());
+        assertEquals(Pilot.GREEN,p.metrics[3].getCurrentTextColor());
+        assertEquals("—",p.metrics[5].getText().toString());
+        p.showMetrics(99.5,131072,3100000,14,8,12.5,0.125f,2);
+        String[] expected={"99.5 %","128.0 MiB","3.100 ms","14","8 / 8","12.5 ms","0.125","2"};
+        for(int i=0;i<8;i++)assertEquals(expected[i],p.metrics[i].getText().toString());
+        for(int i:new int[]{2,3,7})assertEquals(Pilot.RED,p.metrics[i].getCurrentTextColor());
+        View root=((ViewGroup)p.findViewById(android.R.id.content)).getChildAt(0);
+        for(int w:new int[]{960,600}){
+            int h=w==960?600:960;
+            root.measure(View.MeasureSpec.makeMeasureSpec(p.dp(w),View.MeasureSpec.EXACTLY),
+                         View.MeasureSpec.makeMeasureSpec(p.dp(h),View.MeasureSpec.EXACTLY));
+            root.layout(0,0,p.dp(w),p.dp(h));
+            assertTrue(p.keys.getHeight()>=p.dp(100));
+            for(var t:p.metrics){
+                assertEquals(1,t.getLineCount());
+                assertTrue(t.getPaint().measureText(t.getText().toString())<=t.getWidth()-t.getPaddingLeft()-t.getPaddingRight());
+            }
+        }
+        p.stopped();assertEquals("14",p.metrics[3].getText().toString());
+        p.resetMetrics();assertEquals("—",p.metrics[3].getText().toString());
+        c.pause().stop().destroy();
     }
 }

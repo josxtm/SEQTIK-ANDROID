@@ -1,67 +1,51 @@
-# SEQTIK Native Synth · piloto R1 ARM64
+# SEQTIK Native Synth · Pilot R2 ARM64
 
-Adaptación experimental independiente de Felucca 1.8.4 para la tablet de referencia. **Enlace y firma verificados. Audio, equivalencia, rendimiento y estabilidad física pendientes.** La aplicación independiente `org.mwave.seqtik.nativeprobe` no sustituye SOUND LAB ni usa el sampler PCM de SEQTIK. Sin permisos Android, bancos externos, firmware ejecutable, acceso FM1, intérprete JieLi ni persistencia de audio.
+[Descargar R2](SEQTIK-NATIVE-SYNTH-PILOT-R2-arm64.apk) · [SHA256](SEQTIK-NATIVE-SYNTH-PILOT-R2-arm64.apk.sha256) · [Evidencias R2](evidence/r2/) · [Entrega original R1](https://github.com/josxtm/SEQTIK-ANDROID/tree/6c2f2150092a4d46560e41300489ad79b99ef00d/research/sqst-ns-pilot)
 
-[APK firmada](SEQTIK-NATIVE-SYNTH-PILOT-R1-arm64.apk) · [SHA256](SEQTIK-NATIVE-SYNTH-PILOT-R1-arm64.apk.sha256) · [Evidencias](evidence/) · [Fuentes originales y licencias](upstream.zip) · [Pruebas ARM64 para tablet](tablet-tests.zip)
+El propietario confirmó el funcionamiento general de R1 en la T60 Pro. La validación física específica de R2 está pendiente. R2 se instala como actualización de R1 con el mismo paquete y certificado, versión 2.0-pilot, código 2. El [APK R1](SEQTIK-NATIVE-SYNTH-PILOT-R1-arm64.apk) se conserva intacto. Android no instala ambas versiones simultáneamente.
 
-## Alcance final
+## Grabación y privacidad
 
-| Motor | ID original | Presets |
-|---|---:|---:|
-| ANALOG | 0 | 12 |
-| FM6 | 12 | 8 |
-| PHASE | 2 | 6 |
-| LOFI | 3 | 5 |
-| VOICE | 5 | 4 |
-| TRIO | 6 | 5 |
-| WHEEL | 7 | 5 |
-| PHYS | 9 | 9 |
-| NOISE | 11 | 4 |
-| DRUM | 10 | 4 |
-| **Total** | | **62** |
+R1 aplicaba FLAG_SECURE a la ventana de Pilot al abrirla. Android oculta esa ventana en capturas y grabaciones. R2 elimina esa instrucción. No se encontraron otros bloqueos visuales en la aplicación. Android o el grabador pueden imponer sus propias restricciones. Al grabar se verán las selecciones, los controles y las métricas.
 
-El [catálogo histórico](../sqst-014-codex/discovery/felucca-1.8.4.json) de 71 identidades permanece intacto. Se comprueba su huella y se genera una proyección para Android. Los índices 4 y 8 se reservan sin presets ni callbacks DSP. SLICE queda fuera de compilación. No hay cargador de bancos, ni sustitución sonora. Los descriptores requeridos por los tipos comunes no contienen PCM. El acceso residual a material ausente se considera un fallo fatal. No se asigna a otro motor.
+La aplicación sigue sin permisos Android, red, escritura de audio ni copias de seguridad. El manifiesto mantiene allowAudioPlaybackCapture desactivado y AudioTrack exige ALLOW_CAPTURE_BY_NONE. Un micrófono externo o el del grabador puede captar el altavoz. Desactivar el micrófono y la sincronización de la galería. Las capturas son archivos del sistema, fuera del control del piloto.
 
-## Implementación y evidencia
+## Panel y comprobación en tablet
 
-- NS-002 · a45aeada45b548d7cdfeb3f81b4cb1b887c34d24. Base [NS-001](../sqst-ns-001/) en 89188385ef3961e9072d0e33981528fd3e1fbb31. Opción B, una unidad C derivada del anfitrión de Felucca. Adaptaciones en el árbol temporal mediante prepare.py. HAL desconectada, NOR volátil, ranuras vacías, alineación y plegado de identificadores visuales de puntero. Sin cambios en los DSP autorizados, ADSR, modulación, mezcla o FX. No se modifica la distribución original.
-- NS-003 · 6a809979c57383cefa779f752c54c52964af23bb. Restricción de despacho y selectores. Se comprueban nombres, posiciones y E0–E7 frente al código. Prueba de tablas sin arranque, 62 entradas y 1280 combinaciones inválidas rechazadas. Las referencias se conservan byte por byte.
-- NS-004 · piloto Android. Enlace con --no-undefined, 11 métodos JNI, protección RELRO/NOW, segmentos de 16 KiB, sin inttoptr en IR optimizado. Esta inspección estática no acredita seguridad dinámica. Robolectric API 36, dos pruebas de controles y contrato de búfer sin cargar JNI. Firma v3 con el certificado experimental existente de Sound Lab R3, paquete separado. CRC, ABI, ausencia de permisos y correspondencia del .so comprobados.
-- Un hilo propietario, pista 1, límite original compartido de ocho voces sujeto a motor y modo. Teclado multitáctil con velocidad manual, edición en reposo de E0–E7 según descriptor salvo SLOT de FM6. Cola acotada con liberación por saturación. Salida F32 estéreo a 44 100 Hz en bloques de 128 frames. Eventos a frontera de bloque, sin precisión por muestra. No hay integración con el secuenciador. La validación interactiva detecta actividad, pico y liberación, sin identificar el timbre ni aislar una cola previa de FX.
+1. Instalar la actualización. Verificar R2 en el encabezado. Hacer una captura con el selector abierto y otra con el teclado visible.
+2. Iniciar una grabación local con el micrófono desactivado. Para comprobar la protección de audio, si hay opción, seleccionar solo audio interno y cerrar las demás fuentes de sonido. Activar a volumen bajo, tocar y cambiar entre ANALOG y DRUM.
+3. En ambas orientaciones comprobar que se ve la interfaz, responde el teclado y se leen los ocho campos. Verificar reproducción local y que la grabación no contiene sonido de la aplicación. Mantener el vídeo en la tablet.
+4. Detener y capturar la última lectura. Al volver a activar, los campos quedan en blanco con un guion hasta recibir datos nuevos.
 
-## Protocolo físico pendiente
+| Campo | Lectura |
+|---|---|
+| CPU del hilo | Media del hilo de audio desde el inicio de la salida |
+| Memoria PSS | Memoria proporcional del proceso en MiB |
+| DSP p99 | Percentil 99 del tiempo de render de hasta 256 bloques recientes, rojo desde 128/44100 s (≈ 2,902 ms) |
+| Underruns | Contador acumulado de AudioTrack, rojo si supera cero |
+| Voces | Voces activas frente al máximo global de ocho |
+| Cola estimada | Tiempo estimado de la última pulsación hasta su salida de cola, sin medir la latencia acústica |
+| Pico | Amplitud absoluta máxima del intervalo |
+| Rechazos | Notas rechazadas por el motor desde Activar |
 
-1. Comprobar la huella, instalar el APK en T60_Pro_EEA ARM64, sin grabación ni sincronización y con el volumen bajo. Activar y esperar a Listo. Si se detiene por error terminal, cerrar el proceso antes de reintentar.
-2. Recorrer las 62 selecciones. Pulsar Validar en reposo y anotar nombre, velocidad, voz, señal y liberación. La nota de prueba es 60 o 36 para DRUM. Verificar manualmente otras notas y velocidades 1, 64 y 127. Silencio o cola no permiten inferir por sí solos un fallo del DSP.
-3. Probar acordes, notas repetidas, Liberar, cambio ANALOG → DRUM → FM6 → ANALOG, parámetros en reposo, parada y segundo plano. Verificar que no persisten notas. Evaluar colas de FX. Anotar CPU del hilo, PSS, p99 de render de los últimos 256 bloques, pico y delta de underruns durante diez minutos. Comparar con 2,902 ms por bloque. Toque a cola es una estimación desde el encolado, sin latencia del altavoz.
-4. Regresiones separadas en la misma tablet. Descomprimir tablet-tests.zip en un directorio nuevo. Desde ese directorio con ADB autorizado, ejecutar únicamente contra la tablet de referencia.
+Actualización aproximada cada medio segundo. El formato de texto se calcula en la interfaz. El color del p99 advierte del presupuesto de bloque y por sí solo no demuestra un corte.
 
-```sh
-adb push . /data/local/tmp/seqtik-ns-r1
-adb shell 'cd /data/local/tmp/seqtik-ns-r1 && chmod 700 fe_host regress && sh tablet.sh'
-```
+## Evidencias y fuentes
 
-El script verifica producto, ABI y hashes, y borra sus resultados temporales al salir normalmente. Solo comunicar estados y métricas. Los 122 casos de Felucca-Engines cubren seis motores. Se utilizan 88 de las 98 referencias de Felucca, con 62 presets y 26 pruebas adicionales de percusión, modos, efectos y mezcla. Se omiten cuatro entradas SAMPLE incluido el alias, cuatro GRAIN y dos SLICE. El efecto rítmico SLICER es independiente. Se omiten además dos comprobaciones auxiliares que usan SAMPLE y se acota el sorteo de motores de routing. No se reescriben goldens. Los ejecutables prueban los arneses C, no la ruta JNI a AudioTrack. El contador de instrucciones de macOS no acredita presupuesto en Android. **No se han ejecutado renders en el entorno de desarrollo.**
+Se verificó la base 6c2f2150092a4d46560e41300489ad79b99ef00d y su manifiesto antes de editar. [Auditoría de la APK](evidence/r2/audit.log), [firma](evidence/r2/signature.log) y [tres pruebas Robolectric API 36](evidence/r2/ui.log). Se comprobaron ventana, etiquetas y valores en 960 × 600 y 600 × 960 dp, umbrales, reinicio, 62 identidades, controles y contrato de búfer. Las lecturas de prueba son datos neutros. No hubo ejecución de audio ni ensayo físico.
 
-## Código fuente correspondiente y reconstrucción
+La biblioteca ARM64 y todos los recursos se reutilizaron byte a byte del paquete R1 firmado. Se mantienen los diez motores y 62 presets sin SAMPLE, GRAIN ni SLICE. No se recompiló el DSP. El sampler PCM permanece independiente. Las pruebas nativas históricas no se repitieron.
 
-Modificaciones de SEQTIK del 27 de diciembre de 2026 bajo GPL-3.0-only. Felucca © 2026 Leo Kuroshita, Hügelton Instruments. Sin afiliación oficial. upstream.zip incluye fuentes originales, LICENSE, LICENSING.md, LICENSES y avisos BSP. Las adaptaciones de cabeceras BSP conservan MPL-2.0. Se incluyen avisos en assets/licenses. Conservar con ambos binarios las fuentes de este directorio, [contratos y adaptador](../sqst-ns-001/src/), [matriz](../sqst-ns-001/matrix.json), [huellas](../sqst-ns-001/evidence/source-sha256.json) y catálogo histórico de la misma revisión.
+Adaptaciones de SEQTIK del 27 de diciembre de 2026 bajo GPL-3.0-only. Felucca © 2026 Leo Kuroshita, Hügelton Instruments. Piloto independiente. Se conservan las licencias y avisos en assets/licenses y [upstream.zip](upstream.zip). Ver el [informe histórico de R1](R1.md) para revisiones, fuentes del motor, dependencias, licencias y reconstrucción del DSP con generate.sh y native.sh. [Contratos y adaptador](../sqst-ns-001/src/) y [catálogo histórico](../sqst-014-codex/discovery/felucca-1.8.4.json).
 
-Felucca a099e112dafc1654127ad5c9e560257dd0d31159, Engines MIT 9a304aac5b2c29b14f38b8c7777f2dea5531bb92, BSP 9670b5d34082700d0a7413eb6264abe1756c0ece. bundle.py documenta la preparación original. Para reconstruir basta upstream.zip con los 138 hashes de NS-001 comprobados al preparar.
-
-Desde este directorio en Linux con JDK 21, Python 3, Pillow, fontTools, gcc, binutils y zip. Definir SDK (Android 36 y Build Tools 35.0.0), NDK (r27d), KEYSTORE y STOREPASS para firma con clave propia de una sola entrada. Para la prueba opcional definir DEPS con JUnit 4.13.2, Robolectric 4.16.1 y dependencias, y ROBO_SDK con android-all-16-robolectric-13921718.jar. Una firma propia requerirá instalación limpia del piloto si ya existe con otra clave.
+Para reproducir la actualización visual desde este directorio, usar JDK 21, zip, unzip, Python 3, SDK Android 36 y Build Tools 35.0.0. Definir SDK, KEYSTORE y STOREPASS para la firma propia. Para la prueba virtual se necesitan DEPS y ROBO_SDK según R1.md.
 
 ```bash
 export PATH="$SDK/build-tools/35.0.0:$PATH"
 sha256sum -c SHA256SUMS
-bash generate.sh
-bash native.sh
-bash check.sh
-bash tests.sh
 bash android.sh --classes
 bash ui-test.sh
 bash android.sh
-python3 audit.py
 ```
 
-La firma y las fechas de empaquetado pueden cambiar la huella al reconstruir. Las pruebas de sonido solo se ejecutan en la tablet.
+Para empaquetar un DSP recompilado sustituir, tras unzip en android.sh, out/r2/lib/arm64-v8a/libns.so por out/libns.so. La auditoría de publicación con python3 audit.py exige el certificado experimental de R1 y el motor idéntico. Una firma propia requiere una instalación limpia y cambia el SHA256.

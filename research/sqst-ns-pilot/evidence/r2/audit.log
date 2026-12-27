@@ -1,0 +1,11 @@
+PASS APK signatures, same R1 signer and zipalign -P 16
+PASS CRC, only manifest, DEX and signing metadata changed
+lib/arm64-v8a/libns.so 7ccf0d4e7731528f6e6eda6a4197f8b00b26dfbfcbacbbf80f6a0566828e8cda
+assets/catalog.json b002844aac4a3bef86c655cf7571605322d1e1c032a6fdf479a94043b4b13afd
+APK selector [('ANALOG', 12), ('FM6', 8), ('PHASE', 6), ('LOFI', 5), ('VOICE', 4), ('TRIO', 5), ('WHEEL', 5), ('PHYS', 9), ('NOISE', 4), ('DRUM', 4)]
+name='org.mwave.seqtik.nativeprobe' versionCode='2'
+sdkVersion:'31'
+targetSdkVersion:'36'
+native-code: 'arm64-v8a'
+PASS no permissions, backup, cleartext and playback capture disabled
+PASS DEX no visual capture block calls, ALLOW_CAPTURE_BY_NONE (3)
