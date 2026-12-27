@@ -31,7 +31,7 @@ final class Policy {
     }
     static boolean needsTree(String action){
         return switch(action){
-            case "import","analyze" -> false;
+            case "import","analyze","discover" -> false;
             case "capture","scan","play" -> true;
             default -> throw new IllegalArgumentException("Operación desconocida");
         };

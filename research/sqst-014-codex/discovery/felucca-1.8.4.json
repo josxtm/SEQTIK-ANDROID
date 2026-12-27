@@ -1,0 +1,2500 @@
+{
+  "schema": "seqtik.discovery/felucca-v1",
+  "firmware": "Felucca",
+  "version": "1.8.4",
+  "sourceRevision": "a099e112dafc1654127ad5c9e560257dd0d31159",
+  "enginesRevision": "9a304aac5b2c29b14f38b8c7777f2dea5531bb92",
+  "sourceArchiveSha256": "b5cec897ef96631f3de6e68be234ab0ef8c5458d4a1c0cad2c2da62808f1f5ab",
+  "appSha256": "4e2bbe9349f120aa1146d434003753f8ef762d3cdcedb106e4db04fa7d2bd413",
+  "fwscSha256": "fdc33af18a8af69a5c4a490afe94e116a5b486608ebb0a17ecb6e539ee3c4ebe",
+  "fwscSize": 610286,
+  "appBytesCompared": 518556,
+  "fwscAppOffset": 17716,
+  "engineVectorOffset": 272444,
+  "orderOffset": 491024,
+  "engineSlots": 14,
+  "activeEngines": 13,
+  "rawPresets": 72,
+  "selectablePresets": 71,
+  "build": {
+    "FELUCCA_FM4": false,
+    "FELUCCA_SLICE": true,
+    "FELUCCA_ADPCM": false
+  },
+  "method": "USB-MIDI editor INFO, NAMES, TRACK, PRESET, TRACK_DUMP engine/preset and E0..E7. IDs zero-based.",
+  "engines": [
+    {
+      "engineId": 0,
+      "name": "ANALOG",
+      "source": "firmware/engines/src/eng_analog.c",
+      "descriptorOffset": 272500,
+      "tableOffset": 275720,
+      "pages": [
+        "OSC",
+        "FLT"
+      ],
+      "rawCount": 12,
+      "presets": [
+        {
+          "presetId": 0,
+          "name": "SAW LEAD",
+          "category": "LEAD",
+          "offset": 275720,
+          "engineValues": [
+            0,
+            12,
+            64,
+            0,
+            90,
+            30,
+            10,
+            64
+          ],
+          "dependencies": [],
+          "aliasOf": null,
+          "selection": {
+            "editorCommand": 8,
+            "args": [
+              0,
+              0
+            ],
+            "browseIndex": 0,
+            "programChangeIfEngineActive": 0
+          },
+          "verification": "TRACK_DUMP",
+          "status": "BINARY_VERIFIED_DEVICE_PENDING"
+        },
+        {
+          "presetId": 1,
+          "name": "SOFT PAD",
+          "category": "PAD",
+          "offset": 275744,
+          "engineValues": [
+            0,
+            20,
+            64,
+            4,
+            60,
+            10,
+            0,
+            32
+          ],
+          "dependencies": [],
+          "aliasOf": null,
+          "selection": {
+            "editorCommand": 8,
+            "args": [
+              0,
+              1
+            ],
+            "browseIndex": 1,
+            "programChangeIfEngineActive": 1
+          },
+          "verification": "TRACK_DUMP",
+          "status": "BINARY_VERIFIED_DEVICE_PENDING"
+        },
+        {
+          "presetId": 2,
+          "name": "SQR BASS",
+          "category": "BASS",
+          "offset": 275768,
+          "engineValues": [
+            1,
+            0,
+            0,
+            0,
+            50,
+            70,
+            40,
+            64
+          ],
+          "dependencies": [],
+          "aliasOf": null,
+          "selection": {
+            "editorCommand": 8,
+            "args": [
+              0,
+              2
+            ],
+            "browseIndex": 2,
+            "programChangeIfEngineActive": 2
+          },
+          "verification": "TRACK_DUMP",
+          "status": "BINARY_VERIFIED_DEVICE_PENDING"
+        },
+        {
+          "presetId": 3,
+          "name": "PWM STR",
+          "category": "PAD",
+          "offset": 275792,
+          "engineValues": [
+            4,
+            8,
+            40,
+            0,
+            75,
+            20,
+            0,
+            48
+          ],
+          "dependencies": [],
+          "aliasOf": null,
+          "selection": {
+            "editorCommand": 8,
+            "args": [
+              0,
+              3
+            ],
+            "browseIndex": 3,
+            "programChangeIfEngineActive": 3
+          },
+          "verification": "TRACK_DUMP",
+          "status": "BINARY_VERIFIED_DEVICE_PENDING"
+        },
+        {
+          "presetId": 4,
+          "name": "ACID",
+          "category": "BASS",
+          "offset": 275816,
+          "engineValues": [
+            0,
+            0,
+            0,
+            0,
+            50,
+            100,
+            25,
+            64
+          ],
+          "dependencies": [],
+          "aliasOf": null,
+          "selection": {
+            "editorCommand": 8,
+            "args": [
+              0,
+              4
+            ],
+            "browseIndex": 4,
+            "programChangeIfEngineActive": 4
+          },
+          "verification": "TRACK_DUMP",
+          "status": "BINARY_VERIFIED_DEVICE_PENDING"
+        },
+        {
+          "presetId": 5,
+          "name": "SINE KEY",
+          "category": "KEYS",
+          "offset": 275840,
+          "engineValues": [
+            3,
+            6,
+            50,
+            0,
+            127,
+            0,
+            0,
+            0
+          ],
+          "dependencies": [],
+          "aliasOf": null,
+          "selection": {
+            "editorCommand": 8,
+            "args": [
+              0,
+              5
+            ],
+            "browseIndex": 5,
+            "programChangeIfEngineActive": 5
+          },
+          "verification": "TRACK_DUMP",
+          "status": "BINARY_VERIFIED_DEVICE_PENDING"
+        },
+        {
+          "presetId": 6,
+          "name": "RAVE",
+          "category": "LEAD",
+          "offset": 275864,
+          "engineValues": [
+            4,
+            30,
+            64,
+            0,
+            85,
+            20,
+            30,
+            64
+          ],
+          "dependencies": [],
+          "aliasOf": null,
+          "selection": {
+            "editorCommand": 8,
+            "args": [
+              0,
+              6
+            ],
+            "browseIndex": 6,
+            "programChangeIfEngineActive": 6
+          },
+          "verification": "TRACK_DUMP",
+          "status": "BINARY_VERIFIED_DEVICE_PENDING"
+        },
+        {
+          "presetId": 7,
+          "name": "SUB BASS",
+          "category": "BASS",
+          "offset": 275888,
+          "engineValues": [
+            3,
+            0,
+            0,
+            0,
+            40,
+            0,
+            20,
+            0
+          ],
+          "dependencies": [],
+          "aliasOf": null,
+          "selection": {
+            "editorCommand": 8,
+            "args": [
+              0,
+              7
+            ],
+            "browseIndex": 7,
+            "programChangeIfEngineActive": 7
+          },
+          "verification": "TRACK_DUMP",
+          "status": "BINARY_VERIFIED_DEVICE_PENDING"
+        },
+        {
+          "presetId": 8,
+          "name": "PLUCK",
+          "category": "PLUCK",
+          "offset": 275912,
+          "engineValues": [
+            0,
+            8,
+            50,
+            0,
+            30,
+            40,
+            0,
+            64
+          ],
+          "dependencies": [],
+          "aliasOf": null,
+          "selection": {
+            "editorCommand": 8,
+            "args": [
+              0,
+              8
+            ],
+            "browseIndex": 8,
+            "programChangeIfEngineActive": 8
+          },
+          "verification": "TRACK_DUMP",
+          "status": "BINARY_VERIFIED_DEVICE_PENDING"
+        },
+        {
+          "presetId": 9,
+          "name": "BRASS",
+          "category": "LEAD",
+          "offset": 275936,
+          "engineValues": [
+            0,
+            10,
+            64,
+            0,
+            45,
+            20,
+            10,
+            64
+          ],
+          "dependencies": [],
+          "aliasOf": null,
+          "selection": {
+            "editorCommand": 8,
+            "args": [
+              0,
+              9
+            ],
+            "browseIndex": 9,
+            "programChangeIfEngineActive": 9
+          },
+          "verification": "TRACK_DUMP",
+          "status": "BINARY_VERIFIED_DEVICE_PENDING"
+        },
+        {
+          "presetId": 10,
+          "name": "WIND",
+          "category": "LEAD",
+          "offset": 275960,
+          "engineValues": [
+            0,
+            0,
+            0,
+            90,
+            30,
+            90,
+            0,
+            0
+          ],
+          "dependencies": [],
+          "aliasOf": null,
+          "selection": {
+            "editorCommand": 8,
+            "args": [
+              0,
+              10
+            ],
+            "browseIndex": 10,
+            "programChangeIfEngineActive": 10
+          },
+          "verification": "TRACK_DUMP",
+          "status": "BINARY_VERIFIED_DEVICE_PENDING"
+        },
+        {
+          "presetId": 11,
+          "name": "STRINGS",
+          "category": "PAD",
+          "offset": 275984,
+          "engineValues": [
+            0,
+            25,
+            64,
+            0,
+            70,
+            10,
+            0,
+            32
+          ],
+          "dependencies": [],
+          "aliasOf": null,
+          "selection": {
+            "editorCommand": 8,
+            "args": [
+              0,
+              11
+            ],
+            "browseIndex": 11,
+            "programChangeIfEngineActive": 11
+          },
+          "verification": "TRACK_DUMP",
+          "status": "BINARY_VERIFIED_DEVICE_PENDING"
+        }
+      ],
+      "selectableCount": 12
+    },
+    {
+      "engineId": 12,
+      "name": "FM6",
+      "source": "firmware/src/eng_fm6.c",
+      "descriptorOffset": 275236,
+      "tableOffset": 413732,
+      "pages": [
+        "OPS",
+        "PATCH"
+      ],
+      "rawCount": 8,
+      "presets": [
+        {
+          "presetId": 0,
+          "name": "TINE EP",
+          "category": "KEYS",
+          "offset": 413732,
+          "engineValues": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "dependencies": [
+            "factory:FM6/F1"
+          ],
+          "aliasOf": null,
+          "selection": {
+            "editorCommand": 8,
+            "args": [
+              12,
+              0
+            ],
+            "browseIndex": 0,
+            "programChangeIfEngineActive": 0
+          },
+          "verification": "TRACK_DUMP",
+          "status": "BINARY_VERIFIED_DEVICE_PENDING"
+        },
+        {
+          "presetId": 1,
+          "name": "BELL",
+          "category": "PLUCK",
+          "offset": 413756,
+          "engineValues": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1
+          ],
+          "dependencies": [
+            "factory:FM6/F2"
+          ],
+          "aliasOf": null,
+          "selection": {
+            "editorCommand": 8,
+            "args": [
+              12,
+              1
+            ],
+            "browseIndex": 1,
+            "programChangeIfEngineActive": 1
+          },
+          "verification": "TRACK_DUMP",
+          "status": "BINARY_VERIFIED_DEVICE_PENDING"
+        },
+        {
+          "presetId": 2,
+          "name": "FM BASS",
+          "category": "BASS",
+          "offset": 413780,
+          "engineValues": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            2
+          ],
+          "dependencies": [
+            "factory:FM6/F3"
+          ],
+          "aliasOf": null,
+          "selection": {
+            "editorCommand": 8,
+            "args": [
+              12,
+              2
+            ],
+            "browseIndex": 2,
+            "programChangeIfEngineActive": 2
+          },
+          "verification": "TRACK_DUMP",
+          "status": "BINARY_VERIFIED_DEVICE_PENDING"
+        },
+        {
+          "presetId": 3,
+          "name": "BRASS",
+          "category": "LEAD",
+          "offset": 413804,
+          "engineValues": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            3
+          ],
+          "dependencies": [
+            "factory:FM6/F4"
+          ],
+          "aliasOf": null,
+          "selection": {
+            "editorCommand": 8,
+            "args": [
+              12,
+              3
+            ],
+            "browseIndex": 3,
+            "programChangeIfEngineActive": 3
+          },
+          "verification": "TRACK_DUMP",
+          "status": "BINARY_VERIFIED_DEVICE_PENDING"
+        },
+        {
+          "presetId": 4,
+          "name": "PAD",
+          "category": "PAD",
+          "offset": 413828,
+          "engineValues": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            30,
+            4
+          ],
+          "dependencies": [
+            "factory:FM6/F5"
+          ],
+          "aliasOf": null,
+          "selection": {
+            "editorCommand": 8,
+            "args": [
+              12,
+              4
+            ],
+            "browseIndex": 4,
+            "programChangeIfEngineActive": 4
+          },
+          "verification": "TRACK_DUMP",
+          "status": "BINARY_VERIFIED_DEVICE_PENDING"
+        },
+        {
+          "presetId": 5,
+          "name": "MARIMBA",
+          "category": "PLUCK",
+          "offset": 413852,
+          "engineValues": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            5
+          ],
+          "dependencies": [
+            "factory:FM6/F6"
+          ],
+          "aliasOf": null,
+          "selection": {
+            "editorCommand": 8,
+            "args": [
+              12,
+              5
+            ],
+            "browseIndex": 5,
+            "programChangeIfEngineActive": 5
+          },
+          "verification": "TRACK_DUMP",
+          "status": "BINARY_VERIFIED_DEVICE_PENDING"
+        },
+        {
+          "presetId": 6,
+          "name": "ORGAN",
+          "category": "KEYS",
+          "offset": 413876,
+          "engineValues": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            6
+          ],
+          "dependencies": [
+            "factory:FM6/F7"
+          ],
+          "aliasOf": null,
+          "selection": {
+            "editorCommand": 8,
+            "args": [
+              12,
+              6
+            ],
+            "browseIndex": 6,
+            "programChangeIfEngineActive": 6
+          },
+          "verification": "TRACK_DUMP",
+          "status": "BINARY_VERIFIED_DEVICE_PENDING"
+        },
+        {
+          "presetId": 7,
+          "name": "PLUCK",
+          "category": "PLUCK",
+          "offset": 413900,
+          "engineValues": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            7
+          ],
+          "dependencies": [
+            "factory:FM6/F8"
+          ],
+          "aliasOf": null,
+          "selection": {
+            "editorCommand": 8,
+            "args": [
+              12,
+              7
+            ],
+            "browseIndex": 7,
+            "programChangeIfEngineActive": 7
+          },
+          "verification": "TRACK_DUMP",
+          "status": "BINARY_VERIFIED_DEVICE_PENDING"
+        }
+      ],
+      "selectableCount": 8
+    },
+    {
+      "engineId": 2,
+      "name": "PHASE",
+      "source": "firmware/engines/src/eng_phase.c",
+      "descriptorOffset": 272956,
+      "tableOffset": 279712,
+      "pages": [
+        "PHS",
+        "LINE"
+      ],
+      "rawCount": 6,
+      "presets": [
+        {
+          "presetId": 0,
+          "name": "BRASS",
+          "category": "LEAD",
+          "offset": 279712,
+          "engineValues": [
+            0,
+            0,
+            30,
+            90,
+            0,
+            0,
+            0,
+            0
+          ],
+          "dependencies": [],
+          "aliasOf": null,
+          "selection": {
+            "editorCommand": 8,
+            "args": [
+              2,
+              0
+            ],
+            "browseIndex": 0,
+            "programChangeIfEngineActive": 0
+          },
+          "verification": "TRACK_DUMP",
+          "status": "BINARY_VERIFIED_DEVICE_PENDING"
+        },
+        {
+          "presetId": 1,
+          "name": "ORGAN",
+          "category": "KEYS",
+          "offset": 279736,
+          "engineValues": [
+            3,
+            0,
+            40,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "dependencies": [],
+          "aliasOf": null,
+          "selection": {
+            "editorCommand": 8,
+            "args": [
+              2,
+              1
+            ],
+            "browseIndex": 1,
+            "programChangeIfEngineActive": 1
+          },
+          "verification": "TRACK_DUMP",
+          "status": "BINARY_VERIFIED_DEVICE_PENDING"
+        },
+        {
+          "presetId": 2,
+          "name": "STRING",
+          "category": "PAD",
+          "offset": 279760,
+          "engineValues": [
+            0,
+            4,
+            50,
+            40,
+            12,
+            0,
+            0,
+            0
+          ],
+          "dependencies": [],
+          "aliasOf": null,
+          "selection": {
+            "editorCommand": 8,
+            "args": [
+              2,
+              2
+            ],
+            "browseIndex": 2,
+            "programChangeIfEngineActive": 2
+          },
+          "verification": "TRACK_DUMP",
+          "status": "BINARY_VERIFIED_DEVICE_PENDING"
+        },
+        {
+          "presetId": 3,
+          "name": "RESO",
+          "category": "LEAD",
+          "offset": 279784,
+          "engineValues": [
+            5,
+            0,
+            60,
+            60,
+            0,
+            0,
+            0,
+            0
+          ],
+          "dependencies": [],
+          "aliasOf": null,
+          "selection": {
+            "editorCommand": 8,
+            "args": [
+              2,
+              3
+            ],
+            "browseIndex": 3,
+            "programChangeIfEngineActive": 3
+          },
+          "verification": "TRACK_DUMP",
+          "status": "BINARY_VERIFIED_DEVICE_PENDING"
+        },
+        {
+          "presetId": 4,
+          "name": "BELL",
+          "category": "PLUCK",
+          "offset": 279808,
+          "engineValues": [
+            6,
+            0,
+            80,
+            50,
+            0,
+            0,
+            0,
+            0
+          ],
+          "dependencies": [],
+          "aliasOf": null,
+          "selection": {
+            "editorCommand": 8,
+            "args": [
+              2,
+              4
+            ],
+            "browseIndex": 4,
+            "programChangeIfEngineActive": 4
+          },
+          "verification": "TRACK_DUMP",
+          "status": "BINARY_VERIFIED_DEVICE_PENDING"
+        },
+        {
+          "presetId": 5,
+          "name": "WIRE",
+          "category": "PLUCK",
+          "offset": 279832,
+          "engineValues": [
+            4,
+            7,
+            70,
+            40,
+            7,
+            0,
+            0,
+            0
+          ],
+          "dependencies": [],
+          "aliasOf": null,
+          "selection": {
+            "editorCommand": 8,
+            "args": [
+              2,
+              5
+            ],
+            "browseIndex": 5,
+            "programChangeIfEngineActive": 5
+          },
+          "verification": "TRACK_DUMP",
+          "status": "BINARY_VERIFIED_DEVICE_PENDING"
+        }
+      ],
+      "selectableCount": 6
+    },
+    {
+      "engineId": 3,
+      "name": "LOFI",
+      "source": "firmware/engines/src/eng_lofi.c",
+      "descriptorOffset": 273184,
+      "tableOffset": 279912,
+      "pages": [
+        "CHIP",
+        "MOTN"
+      ],
+      "rawCount": 5,
+      "presets": [
+        {
+          "presetId": 0,
+          "name": "PULSE LD",
+          "category": "LEAD",
+          "offset": 279912,
+          "engineValues": [
+            0,
+            0,
+            32,
+            0,
+            0,
+            20,
+            0,
+            127
+          ],
+          "dependencies": [],
+          "aliasOf": null,
+          "selection": {
+            "editorCommand": 8,
+            "args": [
+              3,
+              0
+            ],
+            "browseIndex": 0,
+            "programChangeIfEngineActive": 0
+          },
+          "verification": "TRACK_DUMP",
+          "status": "BINARY_VERIFIED_DEVICE_PENDING"
+        },
+        {
+          "presetId": 1,
+          "name": "WAVE BASS",
+          "category": "BASS",
+          "offset": 279936,
+          "engineValues": [
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            90
+          ],
+          "dependencies": [],
+          "aliasOf": null,
+          "selection": {
+            "editorCommand": 8,
+            "args": [
+              3,
+              1
+            ],
+            "browseIndex": 1,
+            "programChangeIfEngineActive": 1
+          },
+          "verification": "TRACK_DUMP",
+          "status": "BINARY_VERIFIED_DEVICE_PENDING"
+        },
+        {
+          "presetId": 2,
+          "name": "ARP 8BIT",
+          "category": "LEAD",
+          "offset": 279960,
+          "engineValues": [
+            2,
+            0,
+            96,
+            0,
+            0,
+            0,
+            2,
+            110
+          ],
+          "dependencies": [],
+          "aliasOf": null,
+          "selection": {
+            "editorCommand": 8,
+            "args": [
+              3,
+              2
+            ],
+            "browseIndex": 2,
+            "programChangeIfEngineActive": 2
+          },
+          "verification": "TRACK_DUMP",
+          "status": "BINARY_VERIFIED_DEVICE_PENDING"
+        },
+        {
+          "presetId": 3,
+          "name": "WAVE LEAD",
+          "category": "LEAD",
+          "offset": 279984,
+          "engineValues": [
+            0,
+            4,
+            92,
+            0,
+            0,
+            18,
+            0,
+            110
+          ],
+          "dependencies": [],
+          "aliasOf": null,
+          "selection": {
+            "editorCommand": 8,
+            "args": [
+              3,
+              3
+            ],
+            "browseIndex": 3,
+            "programChangeIfEngineActive": 3
+          },
+          "verification": "TRACK_DUMP",
+          "status": "BINARY_VERIFIED_DEVICE_PENDING"
+        },
+        {
+          "presetId": 4,
+          "name": "STEP LEAD",
+          "category": "LEAD",
+          "offset": 280008,
+          "engineValues": [
+            4,
+            0,
+            40,
+            34,
+            0,
+            16,
+            0,
+            127
+          ],
+          "dependencies": [],
+          "aliasOf": null,
+          "selection": {
+            "editorCommand": 8,
+            "args": [
+              3,
+              4
+            ],
+            "browseIndex": 4,
+            "programChangeIfEngineActive": 4
+          },
+          "verification": "TRACK_DUMP",
+          "status": "BINARY_VERIFIED_DEVICE_PENDING"
+        }
+      ],
+      "selectableCount": 5
+    },
+    {
+      "engineId": 4,
+      "name": "SAMPLE",
+      "source": "firmware/src/eng_sample.c",
+      "descriptorOffset": 273412,
+      "tableOffset": 280580,
+      "pages": [
+        "SET",
+        "TONE"
+      ],
+      "rawCount": 4,
+      "presets": [
+        {
+          "presetId": 0,
+          "name": "PIANO",
+          "category": "KEYS",
+          "offset": 280580,
+          "engineValues": [
+            0,
+            0,
+            0,
+            1,
+            127,
+            0,
+            0,
+            0
+          ],
+          "dependencies": [
+            "embedded:PIANO"
+          ],
+          "aliasOf": null,
+          "selection": {
+            "editorCommand": 8,
+            "args": [
+              4,
+              0
+            ],
+            "browseIndex": 0,
+            "programChangeIfEngineActive": 0
+          },
+          "verification": "TRACK_DUMP",
+          "status": "BINARY_VERIFIED_DEVICE_PENDING"
+        },
+        {
+          "presetId": 1,
+          "name": "PIANO",
+          "category": "KEYS",
+          "offset": 280604,
+          "engineValues": [
+            0,
+            0,
+            0,
+            1,
+            127,
+            0,
+            0,
+            0
+          ],
+          "dependencies": [
+            "embedded:PIANO"
+          ],
+          "aliasOf": 0,
+          "selection": null,
+          "verification": "canonical:4/0",
+          "status": "ALIAS"
+        },
+        {
+          "presetId": 2,
+          "name": "FLUTE",
+          "category": "LEAD",
+          "offset": 280628,
+          "engineValues": [
+            2,
+            0,
+            0,
+            1,
+            127,
+            0,
+            0,
+            0
+          ],
+          "dependencies": [
+            "embedded:FLUTE"
+          ],
+          "aliasOf": null,
+          "selection": {
+            "editorCommand": 8,
+            "args": [
+              4,
+              2
+            ],
+            "browseIndex": 1,
+            "programChangeIfEngineActive": 1
+          },
+          "verification": "TRACK_DUMP",
+          "status": "BINARY_VERIFIED_DEVICE_PENDING"
+        },
+        {
+          "presetId": 3,
+          "name": "SAX",
+          "category": "LEAD",
+          "offset": 280652,
+          "engineValues": [
+            3,
+            0,
+            0,
+            1,
+            127,
+            0,
+            0,
+            0
+          ],
+          "dependencies": [
+            "embedded:SAX"
+          ],
+          "aliasOf": null,
+          "selection": {
+            "editorCommand": 8,
+            "args": [
+              4,
+              3
+            ],
+            "browseIndex": 2,
+            "programChangeIfEngineActive": 2
+          },
+          "verification": "TRACK_DUMP",
+          "status": "BINARY_VERIFIED_DEVICE_PENDING"
+        }
+      ],
+      "selectableCount": 3
+    },
+    {
+      "engineId": 5,
+      "name": "VOICE",
+      "source": "firmware/src/eng_formant.c",
+      "descriptorOffset": 273640,
+      "tableOffset": 407472,
+      "pages": [
+        "VOWL",
+        "TONE"
+      ],
+      "rawCount": 4,
+      "presets": [
+        {
+          "presetId": 0,
+          "name": "CHOIR AAH",
+          "category": "PAD",
+          "offset": 407472,
+          "engineValues": [
+            0,
+            0,
+            0,
+            0,
+            40,
+            22,
+            60,
+            0
+          ],
+          "dependencies": [],
+          "aliasOf": null,
+          "selection": {
+            "editorCommand": 8,
+            "args": [
+              5,
+              0
+            ],
+            "browseIndex": 0,
+            "programChangeIfEngineActive": 0
+          },
+          "verification": "TRACK_DUMP",
+          "status": "BINARY_VERIFIED_DEVICE_PENDING"
+        },
+        {
+          "presetId": 1,
+          "name": "VOX LEAD",
+          "category": "LEAD",
+          "offset": 407496,
+          "engineValues": [
+            32,
+            0,
+            0,
+            2,
+            90,
+            8,
+            72,
+            0
+          ],
+          "dependencies": [],
+          "aliasOf": null,
+          "selection": {
+            "editorCommand": 8,
+            "args": [
+              5,
+              1
+            ],
+            "browseIndex": 1,
+            "programChangeIfEngineActive": 1
+          },
+          "verification": "TRACK_DUMP",
+          "status": "BINARY_VERIFIED_DEVICE_PENDING"
+        },
+        {
+          "presetId": 2,
+          "name": "WOW BASS",
+          "category": "BASS",
+          "offset": 407520,
+          "engineValues": [
+            95,
+            0,
+            68,
+            0,
+            100,
+            0,
+            80,
+            0
+          ],
+          "dependencies": [],
+          "aliasOf": null,
+          "selection": {
+            "editorCommand": 8,
+            "args": [
+              5,
+              2
+            ],
+            "browseIndex": 2,
+            "programChangeIfEngineActive": 2
+          },
+          "verification": "TRACK_DUMP",
+          "status": "BINARY_VERIFIED_DEVICE_PENDING"
+        },
+        {
+          "presetId": 3,
+          "name": "WHISPER",
+          "category": "FX",
+          "offset": 407544,
+          "engineValues": [
+            0,
+            95,
+            88,
+            3,
+            50,
+            120,
+            50,
+            0
+          ],
+          "dependencies": [],
+          "aliasOf": null,
+          "selection": {
+            "editorCommand": 8,
+            "args": [
+              5,
+              3
+            ],
+            "browseIndex": 3,
+            "programChangeIfEngineActive": 3
+          },
+          "verification": "TRACK_DUMP",
+          "status": "BINARY_VERIFIED_DEVICE_PENDING"
+        }
+      ],
+      "selectableCount": 4
+    },
+    {
+      "engineId": 6,
+      "name": "TRIO",
+      "source": "firmware/engines/src/eng_trio.c",
+      "descriptorOffset": 273868,
+      "tableOffset": 408260,
+      "pages": [
+        "OSC",
+        "TONE"
+      ],
+      "rawCount": 5,
+      "presets": [
+        {
+          "presetId": 0,
+          "name": "FAT BASS",
+          "category": "BASS",
+          "offset": 408260,
+          "engineValues": [
+            0,
+            0,
+            -12,
+            9,
+            0,
+            62,
+            45,
+            64
+          ],
+          "dependencies": [],
+          "aliasOf": null,
+          "selection": {
+            "editorCommand": 8,
+            "args": [
+              6,
+              0
+            ],
+            "browseIndex": 0,
+            "programChangeIfEngineActive": 0
+          },
+          "verification": "TRACK_DUMP",
+          "status": "BINARY_VERIFIED_DEVICE_PENDING"
+        },
+        {
+          "presetId": 1,
+          "name": "ARP LEAD",
+          "category": "LEAD",
+          "offset": 408284,
+          "engineValues": [
+            2,
+            12,
+            0,
+            4,
+            0,
+            88,
+            25,
+            32
+          ],
+          "dependencies": [],
+          "aliasOf": null,
+          "selection": {
+            "editorCommand": 8,
+            "args": [
+              6,
+              1
+            ],
+            "browseIndex": 1,
+            "programChangeIfEngineActive": 1
+          },
+          "verification": "TRACK_DUMP",
+          "status": "BINARY_VERIFIED_DEVICE_PENDING"
+        },
+        {
+          "presetId": 2,
+          "name": "SYNC LEAD",
+          "category": "LEAD",
+          "offset": 408308,
+          "engineValues": [
+            9,
+            9,
+            0,
+            0,
+            0,
+            82,
+            30,
+            64
+          ],
+          "dependencies": [],
+          "aliasOf": null,
+          "selection": {
+            "editorCommand": 8,
+            "args": [
+              6,
+              2
+            ],
+            "browseIndex": 2,
+            "programChangeIfEngineActive": 2
+          },
+          "verification": "TRACK_DUMP",
+          "status": "BINARY_VERIFIED_DEVICE_PENDING"
+        },
+        {
+          "presetId": 3,
+          "name": "RING BELL",
+          "category": "PLUCK",
+          "offset": 408332,
+          "engineValues": [
+            13,
+            0,
+            18,
+            6,
+            1,
+            96,
+            30,
+            64
+          ],
+          "dependencies": [],
+          "aliasOf": null,
+          "selection": {
+            "editorCommand": 8,
+            "args": [
+              6,
+              3
+            ],
+            "browseIndex": 3,
+            "programChangeIfEngineActive": 3
+          },
+          "verification": "TRACK_DUMP",
+          "status": "BINARY_VERIFIED_DEVICE_PENDING"
+        },
+        {
+          "presetId": 4,
+          "name": "CHIP CHOIR",
+          "category": "PAD",
+          "offset": 408356,
+          "engineValues": [
+            1,
+            0,
+            12,
+            7,
+            1,
+            62,
+            95,
+            40
+          ],
+          "dependencies": [],
+          "aliasOf": null,
+          "selection": {
+            "editorCommand": 8,
+            "args": [
+              6,
+              4
+            ],
+            "browseIndex": 4,
+            "programChangeIfEngineActive": 4
+          },
+          "verification": "TRACK_DUMP",
+          "status": "BINARY_VERIFIED_DEVICE_PENDING"
+        }
+      ],
+      "selectableCount": 5
+    },
+    {
+      "engineId": 7,
+      "name": "WHEEL",
+      "source": "firmware/engines/src/eng_wheel.c",
+      "descriptorOffset": 274096,
+      "tableOffset": 408668,
+      "pages": [
+        "BARS",
+        "TONE"
+      ],
+      "rawCount": 5,
+      "presets": [
+        {
+          "presetId": 0,
+          "name": "FULL ORGAN",
+          "category": "KEYS",
+          "offset": 408668,
+          "engineValues": [
+            15,
+            0,
+            0,
+            0,
+            0,
+            30,
+            20,
+            1
+          ],
+          "dependencies": [],
+          "aliasOf": null,
+          "selection": {
+            "editorCommand": 8,
+            "args": [
+              7,
+              0
+            ],
+            "browseIndex": 0,
+            "programChangeIfEngineActive": 0
+          },
+          "verification": "TRACK_DUMP",
+          "status": "BINARY_VERIFIED_DEVICE_PENDING"
+        },
+        {
+          "presetId": 1,
+          "name": "JAZZ PERC",
+          "category": "KEYS",
+          "offset": 408692,
+          "engineValues": [
+            4,
+            0,
+            0,
+            0,
+            2,
+            50,
+            8,
+            1
+          ],
+          "dependencies": [],
+          "aliasOf": null,
+          "selection": {
+            "editorCommand": 8,
+            "args": [
+              7,
+              1
+            ],
+            "browseIndex": 1,
+            "programChangeIfEngineActive": 1
+          },
+          "verification": "TRACK_DUMP",
+          "status": "BINARY_VERIFIED_DEVICE_PENDING"
+        },
+        {
+          "presetId": 2,
+          "name": "GOSPEL",
+          "category": "KEYS",
+          "offset": 408716,
+          "engineValues": [
+            6,
+            0,
+            0,
+            0,
+            1,
+            60,
+            40,
+            2
+          ],
+          "dependencies": [],
+          "aliasOf": null,
+          "selection": {
+            "editorCommand": 8,
+            "args": [
+              7,
+              2
+            ],
+            "browseIndex": 2,
+            "programChangeIfEngineActive": 2
+          },
+          "verification": "TRACK_DUMP",
+          "status": "BINARY_VERIFIED_DEVICE_PENDING"
+        },
+        {
+          "presetId": 3,
+          "name": "SOFT FLUTE",
+          "category": "KEYS",
+          "offset": 408740,
+          "engineValues": [
+            1,
+            0,
+            -2,
+            0,
+            0,
+            10,
+            0,
+            1
+          ],
+          "dependencies": [],
+          "aliasOf": null,
+          "selection": {
+            "editorCommand": 8,
+            "args": [
+              7,
+              3
+            ],
+            "browseIndex": 3,
+            "programChangeIfEngineActive": 3
+          },
+          "verification": "TRACK_DUMP",
+          "status": "BINARY_VERIFIED_DEVICE_PENDING"
+        },
+        {
+          "presetId": 4,
+          "name": "ROCK DRIVE",
+          "category": "KEYS",
+          "offset": 408764,
+          "engineValues": [
+            7,
+            0,
+            0,
+            0,
+            0,
+            70,
+            100,
+            2
+          ],
+          "dependencies": [],
+          "aliasOf": null,
+          "selection": {
+            "editorCommand": 8,
+            "args": [
+              7,
+              4
+            ],
+            "browseIndex": 4,
+            "programChangeIfEngineActive": 4
+          },
+          "verification": "TRACK_DUMP",
+          "status": "BINARY_VERIFIED_DEVICE_PENDING"
+        }
+      ],
+      "selectableCount": 5
+    },
+    {
+      "engineId": 8,
+      "name": "GRAIN",
+      "source": "firmware/src/eng_grain.c",
+      "descriptorOffset": 274324,
+      "tableOffset": 409028,
+      "pages": [
+        "GRAN",
+        "SPRY"
+      ],
+      "rawCount": 4,
+      "presets": [
+        {
+          "presetId": 0,
+          "name": "CLOUD PAD",
+          "category": "PAD",
+          "offset": 409028,
+          "engineValues": [
+            2,
+            50,
+            92,
+            88,
+            0,
+            40,
+            14,
+            100
+          ],
+          "dependencies": [
+            "embedded:FLUTE"
+          ],
+          "aliasOf": null,
+          "selection": {
+            "editorCommand": 8,
+            "args": [
+              8,
+              0
+            ],
+            "browseIndex": 0,
+            "programChangeIfEngineActive": 0
+          },
+          "verification": "TRACK_DUMP",
+          "status": "BINARY_VERIFIED_DEVICE_PENDING"
+        },
+        {
+          "presetId": 1,
+          "name": "GLITCH",
+          "category": "FX",
+          "offset": 409052,
+          "engineValues": [
+            3,
+            64,
+            24,
+            112,
+            0,
+            100,
+            90,
+            127
+          ],
+          "dependencies": [
+            "embedded:SAX"
+          ],
+          "aliasOf": null,
+          "selection": {
+            "editorCommand": 8,
+            "args": [
+              8,
+              1
+            ],
+            "browseIndex": 1,
+            "programChangeIfEngineActive": 1
+          },
+          "verification": "TRACK_DUMP",
+          "status": "BINARY_VERIFIED_DEVICE_PENDING"
+        },
+        {
+          "presetId": 2,
+          "name": "FROZEN",
+          "category": "PAD",
+          "offset": 409076,
+          "engineValues": [
+            0,
+            40,
+            108,
+            72,
+            0,
+            0,
+            10,
+            92
+          ],
+          "dependencies": [
+            "embedded:PIANO"
+          ],
+          "aliasOf": null,
+          "selection": {
+            "editorCommand": 8,
+            "args": [
+              8,
+              2
+            ],
+            "browseIndex": 2,
+            "programChangeIfEngineActive": 2
+          },
+          "verification": "TRACK_DUMP",
+          "status": "BINARY_VERIFIED_DEVICE_PENDING"
+        },
+        {
+          "presetId": 3,
+          "name": "SHIMMER",
+          "category": "PAD",
+          "offset": 409100,
+          "engineValues": [
+            0,
+            30,
+            70,
+            100,
+            12,
+            30,
+            24,
+            110
+          ],
+          "dependencies": [
+            "embedded:PIANO"
+          ],
+          "aliasOf": null,
+          "selection": {
+            "editorCommand": 8,
+            "args": [
+              8,
+              3
+            ],
+            "browseIndex": 3,
+            "programChangeIfEngineActive": 3
+          },
+          "verification": "TRACK_DUMP",
+          "status": "BINARY_VERIFIED_DEVICE_PENDING"
+        }
+      ],
+      "selectableCount": 4
+    },
+    {
+      "engineId": 9,
+      "name": "PHYS",
+      "source": "firmware/src/eng_phys.c",
+      "descriptorOffset": 274552,
+      "tableOffset": 409680,
+      "pages": [
+        "BODY",
+        "EXCT"
+      ],
+      "rawCount": 9,
+      "presets": [
+        {
+          "presetId": 0,
+          "name": "BELL TREE",
+          "category": "PLUCK",
+          "offset": 409680,
+          "engineValues": [
+            0,
+            70,
+            100,
+            106,
+            12,
+            100,
+            0,
+            6
+          ],
+          "dependencies": [],
+          "aliasOf": null,
+          "selection": {
+            "editorCommand": 8,
+            "args": [
+              9,
+              0
+            ],
+            "browseIndex": 0,
+            "programChangeIfEngineActive": 0
+          },
+          "verification": "TRACK_DUMP",
+          "status": "BINARY_VERIFIED_DEVICE_PENDING"
+        },
+        {
+          "presetId": 1,
+          "name": "MARIMBA",
+          "category": "PLUCK",
+          "offset": 409704,
+          "engineValues": [
+            0,
+            116,
+            38,
+            40,
+            24,
+            90,
+            0,
+            30
+          ],
+          "dependencies": [],
+          "aliasOf": null,
+          "selection": {
+            "editorCommand": 8,
+            "args": [
+              9,
+              1
+            ],
+            "browseIndex": 1,
+            "programChangeIfEngineActive": 1
+          },
+          "verification": "TRACK_DUMP",
+          "status": "BINARY_VERIFIED_DEVICE_PENDING"
+        },
+        {
+          "presetId": 2,
+          "name": "PLUCK",
+          "category": "PLUCK",
+          "offset": 409728,
+          "engineValues": [
+            1,
+            56,
+            72,
+            84,
+            40,
+            96,
+            0,
+            0
+          ],
+          "dependencies": [],
+          "aliasOf": null,
+          "selection": {
+            "editorCommand": 8,
+            "args": [
+              9,
+              2
+            ],
+            "browseIndex": 2,
+            "programChangeIfEngineActive": 2
+          },
+          "verification": "TRACK_DUMP",
+          "status": "BINARY_VERIFIED_DEVICE_PENDING"
+        },
+        {
+          "presetId": 3,
+          "name": "BOWED METAL",
+          "category": "PAD",
+          "offset": 409752,
+          "engineValues": [
+            0,
+            98,
+            70,
+            112,
+            10,
+            80,
+            90,
+            0
+          ],
+          "dependencies": [],
+          "aliasOf": null,
+          "selection": {
+            "editorCommand": 8,
+            "args": [
+              9,
+              3
+            ],
+            "browseIndex": 3,
+            "programChangeIfEngineActive": 3
+          },
+          "verification": "TRACK_DUMP",
+          "status": "BINARY_VERIFIED_DEVICE_PENDING"
+        },
+        {
+          "presetId": 4,
+          "name": "KALIMBA",
+          "category": "PLUCK",
+          "offset": 409776,
+          "engineValues": [
+            0,
+            34,
+            16,
+            56,
+            100,
+            90,
+            0,
+            48
+          ],
+          "dependencies": [],
+          "aliasOf": null,
+          "selection": {
+            "editorCommand": 8,
+            "args": [
+              9,
+              4
+            ],
+            "browseIndex": 4,
+            "programChangeIfEngineActive": 4
+          },
+          "verification": "TRACK_DUMP",
+          "status": "BINARY_VERIFIED_DEVICE_PENDING"
+        },
+        {
+          "presetId": 5,
+          "name": "HAND DRUM",
+          "category": "DRUM",
+          "offset": 409800,
+          "engineValues": [
+            2,
+            112,
+            76,
+            56,
+            44,
+            100,
+            14,
+            24
+          ],
+          "dependencies": [],
+          "aliasOf": null,
+          "selection": {
+            "editorCommand": 8,
+            "args": [
+              9,
+              5
+            ],
+            "browseIndex": 5,
+            "programChangeIfEngineActive": 5
+          },
+          "verification": "TRACK_DUMP",
+          "status": "BINARY_VERIFIED_DEVICE_PENDING"
+        },
+        {
+          "presetId": 6,
+          "name": "TOMS",
+          "category": "DRUM",
+          "offset": 409824,
+          "engineValues": [
+            2,
+            0,
+            52,
+            40,
+            30,
+            100,
+            40,
+            30
+          ],
+          "dependencies": [],
+          "aliasOf": null,
+          "selection": {
+            "editorCommand": 8,
+            "args": [
+              9,
+              6
+            ],
+            "browseIndex": 6,
+            "programChangeIfEngineActive": 6
+          },
+          "verification": "TRACK_DUMP",
+          "status": "BINARY_VERIFIED_DEVICE_PENDING"
+        },
+        {
+          "presetId": 7,
+          "name": "DRONE STRING",
+          "category": "PAD",
+          "offset": 409848,
+          "engineValues": [
+            3,
+            127,
+            80,
+            88,
+            64,
+            100,
+            92,
+            0
+          ],
+          "dependencies": [],
+          "aliasOf": null,
+          "selection": {
+            "editorCommand": 8,
+            "args": [
+              9,
+              7
+            ],
+            "browseIndex": 7,
+            "programChangeIfEngineActive": 7
+          },
+          "verification": "TRACK_DUMP",
+          "status": "BINARY_VERIFIED_DEVICE_PENDING"
+        },
+        {
+          "presetId": 8,
+          "name": "HARP",
+          "category": "PLUCK",
+          "offset": 409872,
+          "engineValues": [
+            3,
+            8,
+            62,
+            74,
+            60,
+            90,
+            0,
+            0
+          ],
+          "dependencies": [],
+          "aliasOf": null,
+          "selection": {
+            "editorCommand": 8,
+            "args": [
+              9,
+              8
+            ],
+            "browseIndex": 8,
+            "programChangeIfEngineActive": 8
+          },
+          "verification": "TRACK_DUMP",
+          "status": "BINARY_VERIFIED_DEVICE_PENDING"
+        }
+      ],
+      "selectableCount": 9
+    },
+    {
+      "engineId": 11,
+      "name": "NOISE",
+      "source": "firmware/engines/src/eng_noise.c",
+      "descriptorOffset": 275008,
+      "tableOffset": 413008,
+      "pages": [
+        "SRC",
+        "MOVE"
+      ],
+      "rawCount": 4,
+      "presets": [
+        {
+          "presetId": 0,
+          "name": "WIND",
+          "category": "FX",
+          "offset": 413008,
+          "engineValues": [
+            0,
+            64,
+            70,
+            100,
+            127,
+            0,
+            70,
+            0
+          ],
+          "dependencies": [],
+          "aliasOf": null,
+          "selection": {
+            "editorCommand": 8,
+            "args": [
+              11,
+              0
+            ],
+            "browseIndex": 0,
+            "programChangeIfEngineActive": 0
+          },
+          "verification": "TRACK_DUMP",
+          "status": "BINARY_VERIFIED_DEVICE_PENDING"
+        },
+        {
+          "presetId": 1,
+          "name": "RAIN",
+          "category": "FX",
+          "offset": 413032,
+          "engineValues": [
+            1,
+            30,
+            88,
+            80,
+            64,
+            105,
+            40,
+            0
+          ],
+          "dependencies": [],
+          "aliasOf": null,
+          "selection": {
+            "editorCommand": 8,
+            "args": [
+              11,
+              1
+            ],
+            "browseIndex": 1,
+            "programChangeIfEngineActive": 1
+          },
+          "verification": "TRACK_DUMP",
+          "status": "BINARY_VERIFIED_DEVICE_PENDING"
+        },
+        {
+          "presetId": 2,
+          "name": "ARCADE",
+          "category": "FX",
+          "offset": 413056,
+          "engineValues": [
+            2,
+            0,
+            127,
+            0,
+            127,
+            112,
+            0,
+            84
+          ],
+          "dependencies": [],
+          "aliasOf": null,
+          "selection": {
+            "editorCommand": 8,
+            "args": [
+              11,
+              2
+            ],
+            "browseIndex": 2,
+            "programChangeIfEngineActive": 2
+          },
+          "verification": "TRACK_DUMP",
+          "status": "BINARY_VERIFIED_DEVICE_PENDING"
+        },
+        {
+          "presetId": 3,
+          "name": "METAL",
+          "category": "FX",
+          "offset": 413080,
+          "engineValues": [
+            3,
+            0,
+            100,
+            40,
+            100,
+            32,
+            0,
+            0
+          ],
+          "dependencies": [],
+          "aliasOf": null,
+          "selection": {
+            "editorCommand": 8,
+            "args": [
+              11,
+              3
+            ],
+            "browseIndex": 3,
+            "programChangeIfEngineActive": 3
+          },
+          "verification": "TRACK_DUMP",
+          "status": "BINARY_VERIFIED_DEVICE_PENDING"
+        }
+      ],
+      "selectableCount": 4
+    },
+    {
+      "engineId": 13,
+      "name": "SLICE",
+      "source": "firmware/src/eng_slice.c",
+      "descriptorOffset": 275464,
+      "tableOffset": 420100,
+      "pages": [
+        "SLCE",
+        "PLAY"
+      ],
+      "rawCount": 2,
+      "presets": [
+        {
+          "presetId": 0,
+          "name": "CHOP",
+          "category": "DRUM",
+          "offset": 420100,
+          "engineValues": [
+            0,
+            2,
+            0,
+            0,
+            0,
+            0,
+            127,
+            127
+          ],
+          "dependencies": [
+            "embedded:BREAK"
+          ],
+          "aliasOf": null,
+          "selection": {
+            "editorCommand": 8,
+            "args": [
+              13,
+              0
+            ],
+            "browseIndex": 0,
+            "programChangeIfEngineActive": 0
+          },
+          "verification": "TRACK_DUMP",
+          "status": "BINARY_VERIFIED_DEVICE_PENDING"
+        },
+        {
+          "presetId": 1,
+          "name": "STUTTER",
+          "category": "DRUM",
+          "offset": 420124,
+          "engineValues": [
+            0,
+            1,
+            0,
+            0,
+            1,
+            0,
+            90,
+            110
+          ],
+          "dependencies": [
+            "embedded:BREAK"
+          ],
+          "aliasOf": null,
+          "selection": {
+            "editorCommand": 8,
+            "args": [
+              13,
+              1
+            ],
+            "browseIndex": 1,
+            "programChangeIfEngineActive": 1
+          },
+          "verification": "TRACK_DUMP",
+          "status": "BINARY_VERIFIED_DEVICE_PENDING"
+        }
+      ],
+      "selectableCount": 2
+    },
+    {
+      "engineId": 10,
+      "name": "DRUM",
+      "source": "firmware/src/eng_drum.c",
+      "descriptorOffset": 274780,
+      "tableOffset": 410348,
+      "pages": [
+        "KIT",
+        "HIT"
+      ],
+      "rawCount": 4,
+      "presets": [
+        {
+          "presetId": 0,
+          "name": "DRUM KIT",
+          "category": "DRUM",
+          "offset": 410348,
+          "engineValues": [
+            0,
+            64,
+            70,
+            64,
+            64,
+            100,
+            0,
+            0
+          ],
+          "dependencies": [
+            "kit:STD"
+          ],
+          "aliasOf": null,
+          "selection": {
+            "editorCommand": 8,
+            "args": [
+              10,
+              0
+            ],
+            "browseIndex": 0,
+            "programChangeIfEngineActive": null
+          },
+          "verification": "TRACK_DUMP",
+          "status": "BINARY_VERIFIED_DEVICE_PENDING"
+        },
+        {
+          "presetId": 1,
+          "name": "DEEP KIT",
+          "category": "DRUM",
+          "offset": 410372,
+          "engineValues": [
+            9,
+            64,
+            64,
+            64,
+            64,
+            100,
+            0,
+            0
+          ],
+          "dependencies": [
+            "kit:DEEP"
+          ],
+          "aliasOf": null,
+          "selection": {
+            "editorCommand": 8,
+            "args": [
+              10,
+              1
+            ],
+            "browseIndex": 1,
+            "programChangeIfEngineActive": null
+          },
+          "verification": "TRACK_DUMP",
+          "status": "BINARY_VERIFIED_DEVICE_PENDING"
+        },
+        {
+          "presetId": 2,
+          "name": "TIGHT KIT",
+          "category": "DRUM",
+          "offset": 410396,
+          "engineValues": [
+            10,
+            64,
+            64,
+            56,
+            64,
+            100,
+            0,
+            16
+          ],
+          "dependencies": [
+            "kit:TIGHT"
+          ],
+          "aliasOf": null,
+          "selection": {
+            "editorCommand": 8,
+            "args": [
+              10,
+              2
+            ],
+            "browseIndex": 2,
+            "programChangeIfEngineActive": null
+          },
+          "verification": "TRACK_DUMP",
+          "status": "BINARY_VERIFIED_DEVICE_PENDING"
+        },
+        {
+          "presetId": 3,
+          "name": "PERC KIT",
+          "category": "DRUM",
+          "offset": 410420,
+          "engineValues": [
+            11,
+            64,
+            64,
+            64,
+            64,
+            100,
+            0,
+            0
+          ],
+          "dependencies": [
+            "kit:PERC"
+          ],
+          "aliasOf": null,
+          "selection": {
+            "editorCommand": 8,
+            "args": [
+              10,
+              3
+            ],
+            "browseIndex": 3,
+            "programChangeIfEngineActive": null
+          },
+          "verification": "TRACK_DUMP",
+          "status": "BINARY_VERIFIED_DEVICE_PENDING"
+        }
+      ],
+      "selectableCount": 4
+    }
+  ],
+  "sampleSets": {
+    "0": {
+      "source": "PIANO",
+      "zones": 5,
+      "zoneFrames": [
+        16537,
+        16537,
+        16537,
+        16537,
+        16537
+      ]
+    },
+    "2": {
+      "source": "FLUTE",
+      "zones": 3,
+      "zoneFrames": [
+        20947,
+        20947,
+        20947
+      ]
+    },
+    "3": {
+      "source": "SAX",
+      "zones": 3,
+      "zoneFrames": [
+        20947,
+        20947,
+        20947
+      ]
+    }
+  },
+  "breakFrames": 44100,
+  "drumKits": [
+    {
+      "value": 0,
+      "name": "STD",
+      "pc": 0
+    },
+    {
+      "value": 4,
+      "name": "80",
+      "pc": 1
+    },
+    {
+      "value": 5,
+      "name": "10",
+      "pc": 2
+    },
+    {
+      "value": 6,
+      "name": "66",
+      "pc": 3
+    },
+    {
+      "value": 7,
+      "name": "55",
+      "pc": 4
+    },
+    {
+      "value": 8,
+      "name": "77",
+      "pc": 5
+    },
+    {
+      "value": 9,
+      "name": "DEEP",
+      "pc": 6
+    },
+    {
+      "value": 10,
+      "name": "TIGHT",
+      "pc": 7
+    },
+    {
+      "value": 11,
+      "name": "PERC",
+      "pc": 8
+    }
+  ],
+  "drumAliases": {
+    "1": 6,
+    "2": 5,
+    "3": 8
+  },
+  "retired": {
+    "digital": {
+      "engineId": 1,
+      "convertedTo": "FM6 OWN",
+      "legacy": [
+        {
+          "id": 0,
+          "name": "E.PIANO",
+          "fm6Reference": 0
+        },
+        {
+          "id": 1,
+          "name": "BELL",
+          "fm6Reference": 1
+        },
+        {
+          "id": 2,
+          "name": "BASS",
+          "fm6Reference": 2
+        },
+        {
+          "id": 3,
+          "name": "BRASS",
+          "fm6Reference": 3
+        },
+        {
+          "id": 4,
+          "name": "ORGAN",
+          "fm6Reference": 6
+        },
+        {
+          "id": 5,
+          "name": "PAD",
+          "fm6Reference": 4
+        },
+        {
+          "id": 6,
+          "name": "MARIMBA",
+          "fm6Reference": 5
+        },
+        {
+          "id": 7,
+          "name": "FUNK KEY",
+          "fm6Reference": 7
+        }
+      ]
+    },
+    "sampleAliases": {
+      "1": "TRANH -> PIANO",
+      "4": "PERC preset -> DRUM, SET/SRC 4 -> PIANO"
+    },
+    "phys": "legacy MODEL DRUM -> DRUM",
+    "adpcm": {
+      "engineId": 14,
+      "available": false
+    }
+  },
+  "localOnly": {
+    "userPresetSlots": 32,
+    "userListCommand": 16,
+    "userLoadCommand": 20,
+    "userSampleSlots": 3,
+    "fm6OwnValue": 8,
+    "fm6BankSlots": 32,
+    "fm6BankProgramRange": [
+      8,
+      39
+    ],
+    "contents": "unknown until read locally; excluded"
+  }
+}

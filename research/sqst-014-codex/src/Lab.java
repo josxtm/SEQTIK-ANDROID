@@ -258,8 +258,59 @@ public final class Lab extends Activity implements ServiceConnection {
         });
         compact();advancedMode(false);renderChoices();
     }
+    private FirmwareDiscovery catalog;
+    void presets()throws Exception{
+        req(!busy&&verifiedUri!=null,"Importa primero el FWSC");
+        if(catalog==null)catalog=FirmwareDiscovery.open(this,FIRMWARE_SHA);
+        FirmwareDiscovery model=catalog;
+        selection.all(false);confirm.setChecked(false);renderChoices();
+        LinearLayout list=group(false);
+        ScrollView scroll=new ScrollView(this);scroll.addView(list);
+        list.setPadding(dp(18),0,dp(18),0);
+        list.setBackgroundColor(0xff171b24);
+        list.addView(text("Solo diagnóstico local · sin extracción ni guardado",PAPER,16));
+        AlertDialog dialog=new AlertDialog.Builder(this).setView(scroll)
+            .setPositiveButton("Cargar y comprobar",null).setNegativeButton("Cerrar",null).create();
+        Map<FirmwareDiscovery.Preset,CheckBox> boxes=new LinkedHashMap<>();
+        Runnable refresh=()->{
+            dialog.setTitle("Fábrica · "+model.count()+" / "+model.rows.size());
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(model.count()>0);
+            boxes.forEach((p,b)->b.setChecked(model.has(p)));
+        };
+        LinearLayout buttons=group(true);list.addView(buttons);
+        for(boolean all:new boolean[]{true,false})
+            add(buttons,action(all?"Todos":"Ninguno",()->{model.group(null,all);refresh.run();}),1);
+        model.engines.forEach((engine,label)->{
+            list.addView(action(label+"  ·  marcar / quitar motor",()->{
+                boolean missing=false;
+                for(var row:model.rows)if(row.engine()==engine&&!model.has(row))missing=true;
+                model.group(engine,missing);refresh.run();
+            }));
+            for(var p:model.rows)if(p.engine()==engine){
+                CheckBox box=new CheckBox(this);
+                box.setText(p.id()+"  "+p.name()+"  ·  "+p.category());
+                box.setTextSize(17);box.setTextColor(PAPER);
+                box.setButtonTintList(android.content.res.ColorStateList.valueOf(OK));
+                box.setOnClickListener(v->{model.toggle(p,box.isChecked());refresh.run();});
+                list.addView(box);boxes.put(p,box);
+            }
+        });
+        dialog.show();refresh.run();
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
+            dialog.dismiss();
+            safe(()->{
+                req(!busy&&model==catalog&&verifiedUri!=null,"Vuelve a elegir el firmware");
+                Library.admit(this,owner.isChecked());
+                Bundle j=new Bundle();
+                j.putString("action","discover");j.putBoolean("owner",owner.isChecked());
+                j.putString("fw",verifiedUri);j.putByteArray("ids",model.plan());
+                submit(j);
+            });
+        });
+    }
     void renderChoices(){
         choices.removeAllViews();
+        if(verifiedUri!=null)choices.addView(action("Catálogo de fábrica · comprobar",this::presets));
         if(selection.available.isEmpty())choices.addView(text("Elige un firmware para consultar los estados disponibles.",DIM,17));
         for(Recipe r:selection.available.values()){
             CheckBox item=new CheckBox(this);
@@ -385,7 +436,7 @@ public final class Lab extends Activity implements ServiceConnection {
             if(request==1){
                 chooseFolder(u,data.getFlags());
             }else{
-                verifiedUri=null;clear();heard="";approved="";
+                catalog=null;verifiedUri=null;clear();heard="";approved="";
                 firmware.setText("FWSC pendiente de validación");
                 req((data.getFlags()&mask)!=0||checkCallingOrSelfUriPermission(u,mask)==android.content.pm.PackageManager.PERMISSION_GRANTED,
                     "Falta permiso de lectura · elige el archivo en Archivos");

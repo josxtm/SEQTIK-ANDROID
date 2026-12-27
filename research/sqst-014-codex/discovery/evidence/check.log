@@ -1,0 +1,4 @@
+PASS official FWSC pin, 13 engines, 71 single plans, SAMPLE + DRUM, all, clear, PC exceptions, R7 profile
+PASS neutral SysEx fixture, 13 NAMES and 71 PRESET/DUMP pairs, 19 rejected cases. No firmware run.
+PASS Android 36 Java, ARM64 ELF, single JNI export, RELRO, NOW, LOAD 16 KiB
+b4188b6c0e12f8754eef112e4b081d97055299eef91a644b0c9bbc8095a7495e  out/lib/arm64-v8a/libdiscovery.so

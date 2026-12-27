@@ -1,6 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")"
+if [[ ${1:-} != --classes ]]; then echo "SQST-017B · sin empaquetado hasta R8" >&2; exit 1; fi
 export PATH="$SDK/build-tools/35.0.0:$PATH"
 jar=$SDK/platforms/android-36/android.jar
 if [[ ${1:-} != --package ]]; then
@@ -24,15 +25,15 @@ unzip -p "$base" assets/FM1-LICENSE >out/assets/FM1-LICENSE
 cp ../sqst-013b-djos/src/SoundContract.java out/SoundContract.java
 patch --fuzz=0 out/SoundContract.java <r4-storage.patch
 bash music.sh
-cp KOTLIN-LICENSE out/assets/
+cp KOTLIN-LICENSE discovery/felucca-1.8.4.json out/assets/
 java -m jdk.compiler/com.sun.tools.javac.Main -source 17 -target 17 -encoding UTF-8 -cp "$jar:out/classes:out/stdlib.jar" -d out/classes \
- ../sqst-013b-djos/src/CommitIndex.java out/SoundContract.java src/*.java out/Pin.java out/TimedPin.java out/RoutePin.java out/CodePin.java
+ ../sqst-013b-djos/src/CommitIndex.java out/SoundContract.java src/*.java out/Pin.java out/TimedPin.java out/DiscoveryPin.java out/RoutePin.java out/CodePin.java
 if [[ ${1:-} == --classes ]]; then exit 0; fi
 fi
 d8 --release --min-api 31 --lib "$jar" --output out/dex out/stdlib.jar $(find out/classes -name '*.class'|sort)
 aapt2 compile --dir res -o out/res.zip
 aapt2 link -I "$jar" --manifest AndroidManifest.xml -A out/assets -o out/base.apk out/res.zip
-(cd out; zip -q base.apk lib/arm64-v8a/{liblab,libtimed,librouted}.so; cd dex; zip -q ../base.apk classes.dex)
+(cd out; zip -q base.apk lib/arm64-v8a/{liblab,libtimed,librouted,libdiscovery}.so; cd dex; zip -q ../base.apk classes.dex)
 zipalign -f -P 16 4 out/base.apk out/aligned.apk
 apk=SEQTIK-STUDIO-R7-arm64.apk
 apksigner sign --ks "$KEYSTORE" --ks-pass env:STOREPASS --v4-signing-enabled false --out "$apk" out/aligned.apk

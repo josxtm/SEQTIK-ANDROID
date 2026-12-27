@@ -122,6 +122,19 @@ public final class Worker extends Service implements Engine.Updates {
         failure=11;
         update("Verificando de nuevo FWSC y motor JNI…");
         byte[] fw=Library.firmware(this,Uri.parse(j.getString("fw")));
+        if("discover".equals(action)){
+            FirmwareDiscovery profile=FirmwareDiscovery.open(this,hash(fw));
+            profile.restore(j.getByteArray("ids"));
+            File probe=new File(getApplicationInfo().nativeLibraryDir,"libdiscovery.so");
+            req(probe.isFile()&&probe.length()<16777216&&
+                DiscoveryPin.LIB.equals(hash(java.nio.file.Files.readAllBytes(probe.toPath()))),"Adaptador de catálogo alterado");
+            System.load(probe.getAbsolutePath());
+            update("Editor USB emulado · comprobando "+profile.count()+" presets sin extracción…");
+            profile.checkDevice(fw);
+            result.putInt("code",2);
+            result.putString("text","Editor · "+profile.count()+" presets comprobados en sesión temporal · sin extracción");
+            return result;
+        }
         File lib=new File(getApplicationInfo().nativeLibraryDir,"liblab.so");
         req(lib.isFile(),"Falta liblab.so ARM64 en la instalación");
         req(lib.length()<16777216&&Pin.LIB.equals(hash(java.nio.file.Files.readAllBytes(lib.toPath()))),"Motor alterado");
