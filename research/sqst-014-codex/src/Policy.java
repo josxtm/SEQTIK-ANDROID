@@ -50,7 +50,7 @@ final class Policy {
             digest("local-lcd-v1:"+id),id,n,v,lead,gate,tail,"STOCK_240MHz_INTERPRETER_DAC_PCM16");
     }
     static void pilot(Recipe r,boolean accepted){
-        req(accepted||r.note()==60&&r.velocity()==64&&r.gateMs()==1000&&r.leadMs()==200&&r.tailMs()==800,"Primero valida el piloto 60 / 64 / 1000");
+        req(accepted||r.note()==Profiles.part(r).pilotNote()&&r.velocity()==64&&r.gateMs()==1000&&r.leadMs()==200&&r.tailMs()==800,"Primero valida el piloto "+Profiles.part(r).pilotNote()+" / 64 / 1000");
     }
     static long position(long outputFrame){return Math.multiplyExact(outputFrame,750000L);}
     static void cadence(long start,long end,long count,long block){

@@ -1,0 +1,15 @@
+6453cf3eb6b059749cd3ce5ccd3af8eaf8a30ce2
+SEQTIK-SOUND-LAB-R1-arm64.apk: OK
+SEQTIK-SOUND-LAB-R2-arm64.apk: OK
+SEQTIK-SOUND-LAB-R3-arm64.apk: OK
+SEQTIK-SOUND-LAB-R4-arm64.apk: OK
+SEQTIK-SOUND-LAB-R5-arm64.apk: OK
+SEQTIK-SOUND-LAB-R6-arm64.apk: OK
+SEQTIK-STUDIO-R7-arm64.apk: OK
+fbf14a2ee6cdbc985c4cb23e767b7906542ccfb70e400b0e136287de65ef7597  out/lib/arm64-v8a/liblab.so
+392801b0590879541e7f4f5b1ec503102e018884ffcc224fc2e5950bb42e0ef0  out/lib/arm64-v8a/librouted.so
+c35071dc7f7961b4f0248c6728aa5da7231e3b8295a02b46bff8aea67845bc19  out/lib/arm64-v8a/libtimed.so
+fb169596659a518357c4b2c16f43dc75ab1c4980565ed4b4a317a050e5e39006  out/stdlib.jar
+PASS R6 Preview and shared contracts unchanged
+PASS exact TIK Rational and SQST-008 neutral Score fixture
+PASS zipalign -c -P 16 4

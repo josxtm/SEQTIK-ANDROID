@@ -18,10 +18,11 @@ final class Sampler {
     record Sample(SoundIndex.Row row,byte[] wav){}
     static SoundIndex.Row nearest(List<SoundIndex.Row> bank,int pitch,int velocity){
         SoundIndex.Row best=null;int cost=Integer.MAX_VALUE;
+        boolean drums=!bank.isEmpty()&&Profiles.part(bank.get(0).recipe()).channel()==4;
         for(var item:bank){
             Recipe r=item.recipe();
             int score=Math.abs(r.note()-pitch)*128+Math.abs(r.velocity()-velocity);
-            if(Profiles.part(r).channel()==4&&r.note()!=pitch)continue;
+            if(drums&&r.note()!=pitch)continue;
             if(score<cost){best=item;cost=score;}
         }
         req(best!=null,"Falta una muestra de esta nota · no se transpone la batería");

@@ -4,7 +4,9 @@ import java.util.*;
 import static org.mwave.seqtik.soundlab.SoundContract.*;
 
 final class Profiles {
-    record Part(int channel,int engine,int preset,String label){}
+    record Part(int channel,int engine,int preset,String label){
+        int pilotNote(){return channel==4?36:60;}
+    }
     record Firmware(String version,String digest,List<Part> parts){
         Firmware {
             sha(digest);

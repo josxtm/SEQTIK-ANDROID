@@ -1,0 +1,7 @@
+SEQTIK-SOUND-LAB-R1-arm64.apk: OK
+SEQTIK-SOUND-LAB-R5-arm64.apk: OK
+patching file out/SoundContract.java
+warning: [options] system modules path not set in conjunction with -source 17
+1 warning
+warning: [options] system modules path not set in conjunction with -source 17
+1 warning

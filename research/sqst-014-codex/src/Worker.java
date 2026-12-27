@@ -136,7 +136,7 @@ public final class Worker extends Service implements Engine.Updates {
         Recipe r=Policy.recipe(j.getString("flash"),j.getString("witness"),j.getString("id"),
             j.getInt("note"),j.getInt("velocity"),j.getInt("gate"),j.getInt("lead",200),j.getInt("tail",800));
         failure=13;lab.scan();
-        Recipe pilot=Policy.recipe(r.initialFlashSha(),r.presetWitnessSha(),r.soundId(),60,64,1000);
+        Recipe pilot=Policy.recipe(r.initialFlashSha(),r.presetWitnessSha(),r.soundId(),Profiles.part(r).pilotNote(),64,1000);
         boolean accepted=lab.entries.containsKey(pilot.key())&&pilot.key().equals(j.getString("approved"));
         req(!auto||accepted,"Piloto local pendiente");
         Policy.pilot(r,accepted);

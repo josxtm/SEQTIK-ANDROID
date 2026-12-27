@@ -290,7 +290,7 @@ public final class Lab extends Activity implements ServiceConnection {
         int pct=activeCapture?completed*25:Selection.percent(done,n);
         bar.setProgress(pct);percent.setText(pct+" %");
         stats.setText(done+" completados · "+(n-done)+" pendientes\n"+done+" / "+n+" muestras");
-        current.setText(n==0?"Sin selección":n>1?"SQST-015 pendiente · elige una parte":Profiles.label(selection.available.get(selection.chosen.iterator().next()))+" · "+(currentNote.isEmpty()?"Nota MIDI 60":currentNote));
+        current.setText(n==0?"Sin selección":n>1?"SQST-015 pendiente · elige una parte":Profiles.label(selection.available.get(selection.chosen.iterator().next()))+" · "+(currentNote.isEmpty()?"Nota MIDI "+selection.available.get(selection.chosen.iterator().next()).note():currentNote));
         showTime();
         boolean ready=n==1&&n>done&&indexed&&!conflict&&accessible&&owner.isChecked()&&confirm.isChecked()&&verifiedUri!=null&&evidence!=null;
         if(ready&&prefs.contains("job")&&!selection.chosen.contains(prefs.getString("job","")))ready=false;
@@ -310,8 +310,8 @@ public final class Lab extends Activity implements ServiceConnection {
         Recipe r=jobs.get(0);
         req(r.key().equals(preset().key()),"Estado no acreditado para el arranque actual");
         req(!prefs.contains("job")||r.key().equals(prefs.getString("job","")),"Recupera primero el diario en ajustes");
-        note.setText("60");vel.setText("64");duration.setText("1000");
-        req(Library.free()>33554432L+new Batch.Plan(60,60,1,"64",200,1000,800).reserve(1),"Espacio insuficiente");
+        note.setText(""+r.note());vel.setText("64");duration.setText("1000");
+        req(Library.free()>33554432L+new Batch.Plan(r.note(),r.note(),1,"64",200,1000,800).reserve(1),"Espacio insuficiente");
         start("capture");
     }
     @Override protected void onResume(){
@@ -401,7 +401,7 @@ public final class Lab extends Activity implements ServiceConnection {
     private Recipe preset(){
         req(evidence!=null&&confirm.isChecked(),"Analiza y confirma el preset y el canal");
         req(selection.chosen.size()==1,"Selecciona una sola parte de fábrica");
-        return Policy.recipe(evidence.getString("flash"),evidence.getString("witness"),val(name),60,64,1000);
+        return selection.available.get(selection.chosen.iterator().next());
     }
     void queueLabel(){
         queue.setText(prefs.contains("plan")?"Plan local guardado · recalcula para verificar":"Automática · pendiente SQST-015");
@@ -552,7 +552,7 @@ public final class Lab extends Activity implements ServiceConnection {
             else{
                 Recipe r=selected();
                 req(recovering.isEmpty()||recovering.equals(r.key()),"Receta diferente · recuperación bloqueada");
-                Policy.pilot(r,approved.equals(Policy.recipe(r.initialFlashSha(),r.presetWitnessSha(),r.soundId(),60,64,1000).key()));
+                Policy.pilot(r,approved.equals(Policy.recipe(r.initialFlashSha(),r.presetWitnessSha(),r.soundId(),Profiles.part(r).pilotNote(),64,1000).key()));
                 j.putString("id",r.soundId());j.putString("flash",r.initialFlashSha());
                 j.putString("witness",r.presetWitnessSha());j.putString("approved",approved);
                 j.putInt("note",r.note());j.putInt("velocity",r.velocity());j.putInt("gate",r.gateMs());
@@ -680,7 +680,7 @@ public final class Lab extends Activity implements ServiceConnection {
         if(b.containsKey("lcd")){
             for(Profiles.Part part:Profiles.FACTORY.parts()){
                 String w=b.getString("witness");
-                Recipe candidate=Policy.recipe(b.getString("flash"),w,Profiles.identity(w,part),60,64,1000);
+                Recipe candidate=Policy.recipe(b.getString("flash"),w,Profiles.identity(w,part),part.pilotNote(),64,1000);
                 selection.add(candidate);
                 if(prefs.contains("job")&&candidate.soundId().equals(prefs.getString("state","")))
                     selection.toggle(candidate.key(),true);

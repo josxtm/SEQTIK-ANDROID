@@ -1,22 +1,26 @@
-# R6 · prueba física de Sound Lab en la tablet del propietario
+# SQST-017 a SQST-020 · Protocolo único para R7
 
-## Antes de empezar
+La prueba queda en manos del propietario en FM1-TABLET-REF-001. R6 continúa instalada como referencia. Las pruebas virtuales no acreditan el resultado físico.
 
-1. Reservar la FM1-TABLET-REF-001, T60 Pro con producto T60_Pro_EEA, ARM64, API 31 o superior, páginas de 4 o 16 KiB, SELinux activo, RAM disponible superior a 256 MiB, batería y espacio suficientes. Comprobar derechos de uso privado. No conectar el FM-1.
-2. Desactivar datos, sincronización de carpetas y audio, copias, transferencia OEM y duplicación. Mantener el destino excluido de sincronización en el futuro. Android puede dar acceso a otras aplicaciones por separado. Utilizar solo salida de audio local y empezar a volumen bajo.
-3. Verificar el [SHA256](SEQTIK-SOUND-LAB-R6-arm64.apk.sha256) y el certificado 23b06e3da1b4ed1043e079e49d161591883730f75c21d36561df6f3efa84a218. Instalar org.mwave.seqtik.soundlab.r6 junto a R4 y R5. No ejecutar varias versiones a la vez.
+## Preparación
 
-## Tres acciones principales
+1. Comprobar [huella del APK](SEQTIK-STUDIO-R7-arm64.apk.sha256) y certificado 23b06e3da1b4ed1043e079e49d161591883730f75c21d36561df6f3efa84a218. Instalar org.mwave.seqtik.soundlab.r7 sin desinstalar versiones anteriores. No ejecutar dos laboratorios a la vez.
+2. Usar T60_Pro_EEA, ARM64, Android API 31 o superior, páginas de 4 o 16 KiB, SELinux activo, RAM disponible superior a 256 MiB, espacio y batería suficientes. Desactivar sincronización y copias externas, transferencia OEM y duplicación. Mantener el destino excluido también después. Confirmar derechos para el uso privado. No conectar el FM-1. Comenzar con volumen bajo y salida local.
+3. Preparar en memoria interna un proyecto propio JSON de SEQTIK Score v2 con dos pistas melódicas, eventos simultáneos, distintas velocidades, silencios y un cambio de tempo. No se precisa un archivo de audio externo. La entrada de Studio es Score v2, no SMF, proyecto nativo v1 ni una referencia web.
 
-1. **Seleccionar firmware**. Confirmar una vez las condiciones locales de la sesión. Abrir el FWSC original Felucca 1.8.4 desde la memoria interna. Esperar la comprobación y el análisis. Si falla la huella o el arranque, detener la prueba. No intentar identificar otros bancos por semejanza.
-2. **Seleccionar carpeta**. Elegir o crear una carpeta local en SAF, por ejemplo Documents/SEQTIK PCM. Conceder lectura y escritura. Mantener la app en primer plano. Comprobar la ruta, el estado del piloto y la adaptación al girar la tablet. Si el piloto ya existe, comprobar que no se repite y pasar directamente a la escucha. Para comprobar una creación nueva sin tocar la biblioteca histórica se puede elegir otra carpeta vacía local.
-3. **Empezar**. Seleccionar el estado observado y confirmar en la LCD que corresponde a la parte 1 y el canal MIDI 1. Ante dudas, pantalla de inicio o canal incierto, detenerse. La aplicación no conoce el nombre comercial del preset. El piloto usa la nota MIDI 60, velocidad 64, preparación 200 ms, nota 1000 ms y liberación 800 ms. La extracción es silenciosa y hace dos tomas desde cero. Esperar al sellado. No interpretar el avance como tiempo musical.
+## A · Perfil e índice
 
-## Escucha, integridad y recuperación
+1. Seleccionar el FWSC original Felucca 1.8.4 y autorizar una carpeta interna en SAF. Se puede consultar la biblioteca histórica en Documents/SEQTIK PCM. Para una prueba nueva se recomienda una subcarpeta local separada. No modificar los archivos de R4–R6.
+2. Comprobar arranque de fábrica y ROUT CH1-4. Si la LCD, el proyecto de arranque o la configuración no permiten confirmarlo, detener la identificación. Las etiquetas son valores de fábrica de la fuente. No se presupone que una configuración guardada suene igual. Marcar varias partes debe bloquear Empezar mientras siga pendiente SQST-015.
+3. Elegir solo una parte pendiente y pulsar Empezar. Al terminar, abrir ⚙ y escuchar la última toma. Para contrastar cada ruta de manera individual, la nota piloto es 60 para P1 ANALOG ACID, P2 FM6 PAD y P3 LOFI PULSE LD. P4 DRUM KIT usa 36. Velocidad 64, preparación 200 ms, nota 1000 ms, liberación 800 ms. Evaluar ataque, sostenido, cola, ruido, saturación, canales y correspondencia del sonido. Detenerse ante el primer fallo. No validar masivamente a partir de una escucha.
+4. En ⚙, verificar la biblioteca. Comprobar que un piloto existente no se repite. Cerrar y abrir de nuevo, elegir la misma carpeta si el permiso ha caducado. Probar Detener antes de sellar en un trabajo autorizado. Al reabrir, el diario recuerda la parte y los parámetros. Usar Recuperar trabajo y volver a confirmar la misma configuración. Una toma sin marcador no se ofrece. El sellado final no se interrumpe. Cerrar diario parcial no borra archivos.
+5. Para completar una biblioteca parcial, validar una escucha satisfactoria únicamente para esa parte y esa sesión. Usar el modo manual para añadir una combinación pendiente de nota y velocidad. Verificar de nuevo tras cambios externos. La cola masiva continúa bloqueada.
 
-* Abrir ⚙ y pulsar **Escuchar última toma válida**, o **Biblioteca · verificar**, elegir una receta y **Escuchar selección**. Comprobar ataque, sostenido, cola, estéreo, ausencia de cortes y saturación. Verificar que se conserva el original anterior. El botón de validación manual conserva la autorización de sesión para recetas individuales. No certifica SQST-015.
-* En una prueba autorizada, pulsar **Detener** antes del sellado. Si ya empezó el sellado, esperar su verificación. Al volver, reabrir el firmware y la misma carpeta. El escaneo reconoce los trabajos completos. En ⚙, **Recuperar trabajo** recupera los parámetros. Si falta el marcador, reanalizar y confirmar el mismo estado antes de reiniciar desde cero. **Cerrar diario parcial** solo abandona la referencia. No borrar archivos, tampoco los parciales.
-* Cerrar y abrir R6 para verificar que recuerda el destino. Si se revoca el permiso, volver a elegir la carpeta. La pantalla privada puede salir negra en grabaciones. Para consultar el resultado técnico usar ⚙ y **Diagnóstico visible**.
-* En ⚙, **Auto · configurar y calcular** permite preparar un plan. Valores iniciales 48–72, paso 12, velocidades 64 y 100, tiempos 200/1000/800 ms. El rango permite notas 0–127, paso y velocidades 1–127, preparación 200–1000 ms, nota 100–4000 ms y liberación 200–8000 ms. Máximo 256 combinaciones por plan. El canal 1 permanece fijo. La estimación de la cola es orientativa. **Iniciar / reanudar cola** debe permanecer bloqueado hasta una versión autorizada tras SQST-015.
+## B · Studio sin emulador
 
-Comunicar solo versión, paso y resultado. Mantener en la tablet WAV, LCD, metadatos, identificadores, huellas de tomas y registros privados. Parar ante discrepancias.
+1. Reiniciar R7 para comprobar la independencia de la composición. Con la carpeta autorizada y la declaración de sesión confirmada, abrir ⚙ → Studio · Score v2 y sampler sin seleccionar FWSC. Abrir el proyecto JSON desde Almacenamiento interno. Si faltan bancos, volver a Sound Lab y pulsar Biblioteca · verificar.
+2. Elegir un banco por pista. Una pista sin asignación permanece muda. Probar primero una pista y después las dos, con ganancia baja. La asignación se guarda al pulsar Reproducir pistas. Usar notas cubiertas por el banco. En batería hace falta exactamente la nota solicitada. No existe conversión automática a otras piezas.
+3. Comprobar simultaneidad, transposición, dinámica, cambio de tempo, mezcla y cierre de notas. Las muestras son finitas, sin bucle. Comprobar Detener, salida de la pantalla y reapertura del mismo proyecto. Confirmar que no quedan voces y que se recupera el reparto. Comprobar la ausencia de cambios en el JSON y de archivos de audio nuevos durante la composición.
+4. Registrar localmente primer avance del cursor de AudioTrack, CPU del hilo, MiB de PCM, underruns, robos y frames limitados. El primer avance no mide latencia acústica. No declarar PASS de latencia, continuidad o fidelidad sin medidas físicas.
+
+Comunicar solo versión, fase, PASS/BLOCKED/FAIL y métricas técnicas autorizadas. Mantener audio, capturas de LCD, metadatos de tomas, proyectos e identificadores privados en la tablet.

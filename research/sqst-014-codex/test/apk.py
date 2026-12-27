@@ -1,6 +1,6 @@
 import hashlib, pathlib, re, subprocess, zipfile
 from pathlib import Path
-apk="SEQTIK-SOUND-LAB-R6-arm64.apk"
+apk="SEQTIK-STUDIO-R7-arm64.apk"
 def ok(label,value):
     if not value: raise ValueError(label)
     print("PASS",label)
@@ -25,7 +25,7 @@ with zipfile.ZipFile(apk) as z:
     ok("CRC y nombres únicos",not z.testzip() and len(set(names))==len(names))
     lib="lib/arm64-v8a/liblab.so"
     ok("inventario cerrado sin FWSC ni muestras",set(names)=={"AndroidManifest.xml","res/xml/soundlab_extraction_rules.xml",
-        "resources.arsc","assets/FM1-LICENSE",lib,"lib/arm64-v8a/libtimed.so","classes.dex","META-INF/PILOT.SF","META-INF/PILOT.RSA","META-INF/MANIFEST.MF"})
+        "resources.arsc","assets/FM1-LICENSE","assets/KOTLIN-LICENSE","lib/arm64-v8a/librouted.so",lib,"lib/arm64-v8a/libtimed.so","classes.dex","META-INF/PILOT.SF","META-INF/PILOT.RSA","META-INF/MANIFEST.MF"})
     dex=z.read("classes.dex")
     ok("sin ruta fija en DEX", b"primary:Documents/SEQTIK-SOUND-LAB" not in dex)
     with zipfile.ZipFile("SEQTIK-SOUND-LAB-R5-arm64.apk") as previous:
@@ -38,7 +38,7 @@ with zipfile.ZipFile(apk) as z:
         ok("motor R1 idéntico",z.read(lib)==original.read(lib))
 badging=dump("aapt","dump","badging",apk)
 ok("Android 16 API 36","targetSdkVersion:'36'" in badging and "compileSdkVersion='36'" in badging)
-ok("instalación independiente R6","name='org.mwave.seqtik.soundlab.r6'" in badging and "versionCode='6'" in badging)
+ok("instalación independiente R7","name='org.mwave.seqtik.soundlab.r7'" in badging and "versionCode='7'" in badging)
 timed=Path("out/timed.txt").read_text()
 ok("adaptador ARM64 JNI dedicado", "AArch64" in timed and re.findall(r"Java_\w+",timed)==["Java_org_mwave_seqtik_soundlab_Engine_timed"])
 ok("adaptador RELRO NOW NX", "GNU_RELRO" in timed and "NOW" in timed and "GNU_STACK" in timed and
@@ -52,3 +52,14 @@ with zipfile.ZipFile(apk) as z, zipfile.ZipFile("SEQTIK-SOUND-LAB-R5-arm64.apk")
     ok("adaptador R5 idéntico",z.read(adapter)==previous.read(adapter))
     ok("sin orientación fija","screenOrientation" not in manifest)
     ok("catálogo por destino",all(v in dex for v in [b"catalogo.json",b"_CONTROL",b"TreeStore;"]))
+with zipfile.ZipFile(apk) as z, zipfile.ZipFile("SEQTIK-SOUND-LAB-R6-arm64.apk") as previous:
+    ok("binarios R6 intactos", all(z.read(path)==previous.read(path) for path in (lib,adapter)))
+    route="lib/arm64-v8a/librouted.so"
+    ok("canales 2–4 con pin", z.read(route)==Path("out",route).read_bytes() and hashlib.sha256(z.read(route)).hexdigest().encode() in dex)
+    ok("Studio privado separado",":studio" in manifest and "soundlab.Studio" in manifest)
+    ok("Score, TIK, Runtime y sampler",all(x in dex for x in [b"ScoreInput;",b"MusicalTime;",b"Window;",b"Sampler;",b"StudioOutput;"]))
+    elf=Path("out/routed.txt").read_text()
+    ok("adaptador de partes ARM64", "AArch64" in elf and re.findall(r"Java_\w+",elf)==["Java_org_mwave_seqtik_soundlab_Engine_routed"])
+    ok("adaptador 16 KiB, RELRO, NOW y NX", "GNU_RELRO" in elf and "NOW" in elf and "GNU_STACK" in elf and
+        all("E" not in line.split("GNU_STACK")[1] for line in elf.splitlines() if "GNU_STACK" in line) and
+        all(line.endswith("0x4000") and "RWE" not in line for line in elf.splitlines() if " LOAD " in line))

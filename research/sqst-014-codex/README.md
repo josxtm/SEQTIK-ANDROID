@@ -1,59 +1,48 @@
-# SQST-016-R6-FINAL · SEQTIK Sound Lab R6
+# SEQTIK Studio R7 · SQST-017 a SQST-020
 
-[APK ARM64](SEQTIK-SOUND-LAB-R6-arm64.apk) · [SHA256](SEQTIK-SOUND-LAB-R6-arm64.apk.sha256) · [Protocolo físico](PROTOCOLO.md) · [Pruebas](evidence/r6/) · [Manifiesto](SHA256SUMS)
+[APK integrada](SEQTIK-STUDIO-R7-arm64.apk) · [SHA256](SEQTIK-STUDIO-R7-arm64.apk.sha256) · [Protocolo físico único](PROTOCOLO.md) · [Evidencias](evidence/r7/) · [Manifiesto](SHA256SUMS)
 
-## Procedencia y alcance efectivo
+Rama research/sqst-017-020-r7. Instalación independiente org.mwave.seqtik.soundlab.r7. Base 6453cf3eb6b059749cd3ce5ccd3af8eaf8a30ce2, manifiesto 77/77. El propietario comunicó funcionamiento general de R6. La validación SQST-015 sigue pendiente y la extracción masiva permanece bloqueada.
 
-Base verificada en la rama research/sqst-016-auto, commit 9e3eb80c2d06343c9de1ce4cedc7be0f4ffe8e7f. Se comprobaron los 62 archivos del manifiesto, la firma y la huella R5 antes de editar. Instalación independiente org.mwave.seqtik.soundlab.r6. Ambos binarios ARM64 son idénticos a R5. El motor y Preview.java se conservan. Se mantiene la protección de pantalla, el servicio privado, la exclusión de copias y la ausencia de permisos de red.
+## Checkpoints
 
-**SQST-015 sigue pendiente.** El propietario confirmó escucha y almacenamiento con R4. No se ha ejecutado R6 en la tablet. La extracción masiva permanece bloqueada en la interfaz y el servicio. La planificación y la biblioteca local están disponibles.
+| Fase | Commit | Implementación y límites |
+|---|---|---|
+| 017 | [6719266](https://github.com/josxtm/SEQTIK-ANDROID/commit/6719266d9dab1bef5bc9caea74e8bdc82d97d233) | [Perfil Felucca 1.8.4 y fuentes](DISCOVERY.md). Cuatro partes de arranque documentadas, selección individual por canal y comprobación de flash y LCD. La confirmación humana de fábrica es necesaria. No se ha comprobado el resultado acústico, ni hay exploración universal de bancos. |
+| 018 | [9673e6c](https://github.com/josxtm/SEQTIK-ANDROID/commit/9673e6c5eeec7e33b00f1a894faa506578f79a5e) | Índice privado por árbol SAF, escrito con AtomicFile. Agrupa por firmware, flash, estado, parte, runtime y tiempos. Una receta conserva nota y velocidad. El índice acelera la apertura. No sustituye la comprobación de marcador, WAV, QA, estampas y metadatos de cada muestra usada. |
+| 019 | [b7d16d4](https://github.com/josxtm/SEQTIK-ANDROID/commit/b7d16d49c9b56c6866f7859cc7ab8f0d31cecccd) | Sampler estéreo de 24 voces, bloques de 256 frames, hasta 32 MiB de WAV precargados. Selección por distancia de nota y después velocidad, interpolación lineal y transposición desde 750000/17 Hz. Percusión solo en nota exacta. Ataque 5 ms, liberación 65 ms, ganancia por pista y global, limitación estéreo y reutilización de voces. Sin síntesis ni bucles. |
+| 020 | [716d1e3](https://github.com/josxtm/SEQTIK-ANDROID/commit/716d1e3815f25f487e84d36597fb9f3697434001) | Studio en proceso privado separado. Importación de Score v2 JSON, asignaciones locales por proyecto y pista, eventos internos Note On/Off, reproducción conjunta con un reloj y AudioTrack. Sin ejecución de STOCK durante composición ni dependencia del FWSC. No incluye editor, entrada MIDI externa ni importación de SMF. |
 
-| Capacidad | Evidencia y límite |
-|---|---|
-| Firma de firmware | Felucca 1.8.4 FWSC original, 610286 bytes, SHA256 fdc33af18a8af69a5c4a490afe94e116a5b486608ebb0a17ecb6e539ee3c4ebe. El pin exacto acredita la imagen conocida. El arranque STOCK comprueba el paquete, la LCD y el DMA. Se rechazan otras imágenes. |
-| Perfil | [SQST-013B](../sqst-013b-djos/INFORME.md) admite el arranque en frío observado, parte 1 y canal 1 con confirmación humana, salida estéreo. El identificador LCD procede de la evidencia de arranque. No se infieren nombres, bancos ni programas MIDI. |
-| Selector | [SQST-008](https://github.com/josxtm/SEQTIK-ANDROID/blob/b527afe3b463fe4a0ad8858fc8e509f317f75bc0/research/catalog-selector/README.md) solo aporta fichas documentales. No acredita órdenes para cambiar de preset. La selección múltiple, todos, ninguno y exclusión se prueban con estados neutros. La APK solo ofrece un estado real por arranque. No hay recorrido físico de varios instrumentos. |
-| Extracción | La pantalla principal lanza el piloto 60/64 con tiempos 200/1000/800 ms. Revalida el FWSC, la biblioteca, la receta y los recursos. Se comparan dos capturas de arranques independientes. Los planes avanzados no sustituyen el piloto ni habilitan SQST-015. La aprobación local solo permite recetas manuales individuales. |
+La entrega final integra además la nota piloto 36 de DRUM KIT, pruebas y documentación. Las partes melódicas usan 60. Los nombres indican los valores de fábrica de la fuente. Una grabación histórica del canal 1 no adquiere por ello certificación del timbre.
 
-## Interfaz y progreso
+## Uso y límites
 
-[Horizontal 1920 × 1200](evidence/r6/horizontal.png) · [Vertical 1200 × 1920](evidence/r6/vertical.png) · [Selección neutra](evidence/r6/seleccion-neutra.png)
+Se conservan los tres botones de Sound Lab. En ⚙ → Studio se abre un proyecto local y se elige un banco por pista. La asignación sobrescribe solo la selección privada del reproductor, nunca la referencia original de Score. Una pista sin banco queda silenciada. Las asignaciones se recuerdan al reproducir el mismo contenido y destino. El índice se reconstruye al verificar la biblioteca y se actualiza al sellar tomas. Tras cambios externos se debe volver a verificar. Una entrada obsoleta no autoriza reproducir audio alterado.
 
-Capturas del árbol de vistas Android con gráficos nativos Robolectric API 36. Los datos de capacidad, selección y carpeta son de prueba. Se ocultó el contenido LCD en la vista neutra. Estas capturas no proceden del dispositivo.
+Se conserva el esquema plano histórico y el de R6 con carpeta de firmware, identificador de estado, WAV por nota y velocidad y _CONTROL por intento. Las partes 2–4 añaden sufijo de parte al estado. Un reinicio vuelve a leer los marcadores y permite reintentar desde cero lo incompleto. El diario conserva parte y parámetros. No se mueve ni elimina contenido. Los planes se limitan a 256 muestras. No hay transporte hacia la nube, permiso INTERNET ni copia automática. La exclusión de sincronización por aplicaciones externas requiere configuración del propietario.
 
-La selección de FWSC encadena importación, análisis y consulta local si hay destino. La primera autorización privada vale para la sesión. La LCD requiere reconocimiento porque no hay catálogo ejecutable. En el piloto la barra cuenta cuatro hitos con igual peso, verificación previa, primera toma, segunda toma y confirmación de escritura con marcador. El reloj usa tiempo monotónico. La segunda toma se estima a partir de la primera, sin predecir la duración de la escritura. El estado parcial se calcula contra las claves del plan guardado. El engranaje da acceso a parámetros, diagnóstico, reproducción, diario y modo manual.
+### Reutilización musical
 
-## Almacenamiento y recuperación
+Se recuperaron [SQST-CJ-002](https://github.com/josxtm/SEQTIK-ANDROID/tree/b56de23c445e8ea62d856882b1abe1ed15654f84/research/multi) y su TIK. Rational.kt coincide byte a byte. Multi.kt reutiliza las clases, validación musical, cues y frame. Se sustituye el filtro exclusivo de fixtures sintéticos por identificación local y el lector Jackson por JsonReader estricto. Runtime.kt reutiliza Negotiated y Window en la admisión previa, con formato estéreo PCM16 y generación local. El sampler recibe eventos ordenados a offsets de frame y automatización escalonada de ganancia. Los cierres distinguen propietario y pista. El backend H06 continúa bloqueado.
 
-Ejemplo de rutas relativas a la carpeta interna elegida por SAF. Los nombres entre llaves son variables.
+La entrada admite el esquema de [ejemplo neutro existente](test/score-v2.json) con original vacío, 960 PPQN, máximo 512 KiB, 16 pistas, 64 cambios de tempo, 4096 puntos de ganancia, 16384 eventos de nota contando aperturas y cierres, 512 eventos por ventana y 20 minutos. Se admiten NOTE, DRUM, CHORD y ARP de Score. Las notas más largas que la muestra acaban cuando se agota el PCM. La selección por proximidad no reconstruye una articulación ausente. El recorte de preparación usa el tiempo de Note On y no una detección del ataque acústico.
 
-```text
-Felucca 1.8.4/LCD1-{estado}/
-  N060_V064_{uuid}.wav
-  catalogo.json
-  _CONTROL/{uuid}/
-    catalogo.json
-    take-{uuid}.stamps.json
-    qa-{uuid}.wav
-    qa-{uuid}.stamps.json
-    ready-{uuid}.commit
-```
+### Comprobaciones y validación pendiente
 
-El catálogo de preset es un descriptor inmutable. Cada registro adicional contiene receta, identidad de firmware, motor, preset, parámetros, cronología y huellas. Se vuelve a leer y comprobar el conjunto antes de admitirlo. La identidad canónica evita duplicados aunque cambie el nombre del archivo. Cada intento usa un UUID. Un conflicto bloquea la escritura. No se trasladan ni eliminan tomas R4. La biblioteca reconoce también el esquema plano anterior. Las interrupciones pueden dejar archivos sin marcador, que no se ofrecen para escucha. Una vez iniciado el sellado no se cancela la publicación del WAV y su marcador.
+[9 pruebas](evidence/r7/tests.log) JUnit/Robolectric API 36. Se verificaron identidad, exclusión y bloqueo, selección de bombo, índice y corrupción de marcador, capas, factor de transposición, propietarios y liberación de voces, límites de amplitud, asignación de pistas, exclusión de JSON inválido y tiempos compartidos con cambio de tempo del fixture de SQST-008. Se probaron controles con datos neutros, sin invocar el render de audio ni ejecutar firmware. [36 controles del paquete y rechazo de copia alterada](evidence/r7/package.log). [Integridad y alineación](evidence/r7/integrity.log). Una sola APK de entrega.
 
-Se recorren subcarpetas y se envían páginas de hasta 128 entradas al cliente. Se controla la memoria disponible y se acotan los planes a 256 muestras. No hay límite global de 1024 archivos. El escaneo íntegro consume tiempo proporcional a la biblioteca y continúa sujeto al supervisor del proceso. Permanece el requisito de desactivar cualquier sincronización externa del destino local.
+Quedan sin medir la latencia acústica, la calidad de las partes, el comportamiento de 24 voces, el coste real de CPU y RAM, la mezcla audible, la continuidad y las rutas de la tablet. El contador de primer avance mide desde el inicio del flujo hasta observar el cursor en movimiento. La CPU corresponde al hilo de reproducción y la memoria reportada a WAV precargados. Los robos y frames limitados son contadores, no certificación de ausencia de distorsión.
 
-## Verificación virtual y reproducción técnica
+### Construcción
 
-Las pruebas cubren la transición importación–análisis–consulta con respuestas de servicio neutras, rechazo de bytes incompatibles, selección y exclusión, estados parciales, duplicados, progreso, parada y conservación del diario, controles manuales, planificación, SAF persistente y revocado, estructura anidada, archivos antiguos, colisiones y más de 1024 entradas. No se ejecutó el FWSC, no se sintetizó audio y no se subieron muestras. El funcionamiento de JNI, calidad sonora, escritura de WAV reales, tiempos, permisos tras reinicio y reproducción final quedan sujetos al protocolo físico.
-
-Con JDK 21, SDK 36, Build Tools 35.0.0, GNU patch, zip, unzip y readelf, definir SDK, KEYSTORE y STOREPASS. Preparar dependencias con gradle -p test deps y apuntar ROBO_SDK al directorio de android-all-16-robolectric-13921718.jar. Una firma distinta cambia la huella.
+JDK 21, SDK 36, Build Tools 35.0.0, NDK r27c, Rust aarch64-linux-android, GNU patch, zip, unzip y readelf. Definir EMU con fm1-emu 6aa022580b3f264b58ff60a73896436c0775c5e8, SDK, NDK, KLIB con lib de Gradle 8.11.1, KEYSTORE y STOREPASS. Kotlin 2.0.20 y su licencia se incluyen en el paquete. Preparar las dependencias con gradle -p test deps y ROBO_SDK apuntando a la carpeta de android-all-16-robolectric-13921718.jar. Ejecutar en un árbol limpio.
 
 ```sh
+bash native.sh &&
 bash build.sh --classes &&
-bash test/r6.sh &&
-bash build.sh &&
+bash test/r7.sh &&
+bash build.sh --package &&
 bash test.sh --package
 ```
 
-Resultado de esta entrega en [tests.log](evidence/r6/tests.log), 24 pruebas superadas. [package.log](evidence/r6/package.log) recoge 30 comprobaciones del paquete y el rechazo de una copia alterada. [integrity.log](evidence/r6/integrity.log) recoge la comprobación de las versiones anteriores y de la alineación.
+La clave privada no se distribuye. Otra firma cambia la huella.
