@@ -1,0 +1,3 @@
+Pkg.Revision = 27.3.13750724
+PASS 4 parts x 8 descriptors, readback, range, held guard, part isolation, DRUM oneshot; no boot or render
+48c8bd5c934c46ae6a68fcb2909020f05d8792c03914de5b058ef29db8305f2b  libns.so

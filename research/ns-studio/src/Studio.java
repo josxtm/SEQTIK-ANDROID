@@ -19,7 +19,7 @@ public class Studio extends Activity {
     Output output,last;
     int lane,tool=1,step=960,zoom=32,bar,index=-1,first;
     boolean loop,grid=true,snap=true,light,record;
-    Note copy;
+    Output audition;
     String slot="Proyecto";
     Track track(){return project.tracks.get(lane);}
     interface Action{void run()throws Exception;}
@@ -48,14 +48,17 @@ public class Studio extends Activity {
     void history(boolean back)throws Exception{
         idle();Deque<String> from=back?undo:redo,to=back?redo:undo;
         if(from.isEmpty())return;
-        to.push(project.save());reset(open(from.pop(),sounds.keySet()));
+        to.push(project.save());project=open(from.pop(),sounds.keySet());
+        quiet();screen.roll.cancel();screen.roll.e.clear();
+        lane=Math.min(lane,project.tracks.size()-1);first=lane/6*6;
+        if(screen.roll.mode==Roll.DRUMS&&!screen.roll.drum())screen.roll.mode=Roll.PIANO;
     }
-    void reset(Plan p){project=p;index=-1;first=lane=bar=0;last=null;record=false;}
+    void reset(Plan p){screen.roll.open(0);screen.roll.e.clear();screen.roll.cursor=0;project=p;index=-1;first=lane=bar=0;last=null;record=false;}
     void choose(String title,String[] names,java.util.function.IntConsumer action){
         new AlertDialog.Builder(this).setTitle(title).setItems(names,(d,i)->safe(()->action.accept(i))).show();
     }
-    interface Edit{void apply(String text)throws Exception;}
-    void edit(String title,String initial,Edit action){
+    interface TextEdit{void apply(String text)throws Exception;}
+    void edit(String title,String initial,TextEdit action){
         EditText text=new EditText(this);text.setSingleLine();text.setText(initial);text.selectAll();
         new AlertDialog.Builder(this).setTitle(title).setView(text).setNegativeButton("Cancelar",null)
             .setPositiveButton("Aceptar",(d,i)->safe(()->action.apply(text.getText().toString().trim()))).show();
@@ -94,7 +97,7 @@ public class Studio extends Activity {
                 List<Integer> ids=new ArrayList<>();
                 for(int k:sounds.keySet())if(k>>8==id)ids.add(k);
                 choose(names.get(i),ids.stream().map(sounds::get).toArray(String[]::new),j->safe(()->{
-                    remember();track().id=ids.get(j);track().file="";Arrays.fill(track().params,Track.DEFAULT);
+                    remember();quiet();track().id=ids.get(j);track().file="";screen.roll.e.clear();Arrays.fill(track().params,Track.DEFAULT);screen.roll.open(screen.roll.drum()?Roll.DRUMS:Roll.PIANO);
                 }));
             }
         });
@@ -106,49 +109,90 @@ public class Studio extends Activity {
             req("content".equals(uri.getScheme())&&"com.android.externalstorage.documents".equals(uri.getAuthority())
                 &&DocumentsContract.getDocumentId(uri).startsWith("primary:"),"Usa almacenamiento interno");
             byte[] b=read(getContentResolver().openInputStream(uri),8<<20);wav(b);String hash=sha(b);
-            edit("Nota raíz MIDI · 1–127","60",v->{
-                int key=Integer.parseInt(v);req(key>0&&key<128,"Nota inválida");
+            slider("Nota raíz",1,127,60,key->{
+                req(key>0&&key<128,"Nota inválida");
                 File f=new File(getFilesDir(),hash);
                 if(!f.exists()){try(FileOutputStream s=new FileOutputStream(f)){s.write(b);}catch(Exception e){f.delete();throw e;}}
-                remember();track().file=hash;track().root=key;
+                remember();track().file=hash;track().root=key;screen.roll.open(Roll.PIANO);
             });
         });
     }
+    void quiet(){if(audition!=null){audition.stop=true;audition=null;}}
+    int preview(List<Integer> keys,int v,boolean held)throws Exception{
+        if(!tablet())return 0;
+        if(output!=null){
+            req(output.readyForKeys&&!output.pause&&
+                (output.plan.parts[lane]>=0||output.samples[lane]!=null),"Pista sin parte activa");
+            return output.live.press(lane,keys,v,held?5200:90);
+        }
+        if(audition!=null&&audition.audition==lane){
+            synchronized(audition){
+                if(audition.accepting&&!audition.stop)return audition.live.press(lane,keys,v,held?5200:90);
+            }
+        }
+        quiet();
+        Output o=new Output(this,open(project.save(),sounds.keySet()));
+        o.audition=lane;audition=o;
+        int token=o.live.press(lane,keys,v,held?5200:90);
+        Output.owner.execute(o::play);return token;
+    }
+    void up(int token){
+        Output o=output==null?audition:output;
+        if(o!=null&&token>0)o.live.up(token);
+    }
     void play()throws Exception{
+        screen.roll.cancel();quiet();
         if(output!=null){output.pause=!output.pause;return;}
         req(tablet(),"Solo tablet T60 Pro ARM64");
         Output o=new Output(this,open(project.save(),sounds.keySet()));
+        if(record&&screen.roll.mode==Roll.KEYS)o.armed=lane;
         o.loop=loop;output=o;Output.owner.execute(o::play);
     }
-    void stop(){if(output!=null)output.stop=true;record=false;}
+    void stop(){screen.roll.cancel();quiet();if(output!=null)output.stop=true;record=false;}
     @Override protected void onPause(){stop();super.onPause();}
     void done(Output o,String text){
+        if(o==audition){audition=null;if(!o.stop&&!"Fin".equals(text))msg(text);return;}
         if(output!=o)return;
-        output=null;last=o;record=false;screen.invalidate();if(text!=null)msg(text);
+        screen.roll.cancel();output=null;last=o;record=false;screen.invalidate();if(text!=null)msg(text);
     }
     int requested;
     void inspect(int k){
         idle();req(!track().pcm(),"PCM · nota raíz "+track().root);
-        req(tablet(),"Consulta en la T60 Pro");requested=k;
+        req(tablet(),"Consulta en la T60 Pro");quiet();requested=k;
         Output o=new Output(this,project);output=o;Track t=track();Output.owner.execute(()->o.inspect(t));
     }
     void parameters(Output o,String[] labels){
         if(output!=o)return;
         output=null;screen.invalidate();if(o.stop||isFinishing())return;
-        String[] items=new String[8];
-        for(int i=0;i<8;i++){
-            if(labels[i]==null){items[i]="—";continue;}
+        String[] items=new String[labels.length];
+        for(int i=0;i<labels.length;i++){
+            if(labels[i]==null){items[i]="No disponible";continue;}
             String[] a=labels[i].split(",",4);items[i]=a[3]+"   "+a[2];
         }
         java.util.function.IntConsumer adjust=i->{
             if(labels[i]==null){msg("Parámetro reservado");return;}
             String[] a=labels[i].split(",",4);
-            edit(a[3]+" · "+a[0]+" … "+a[1],a[2],v->{
-                int n=Integer.parseInt(v);req(n>=Integer.parseInt(a[0])&&n<=Integer.parseInt(a[1]),"Fuera de rango");
-                remember();track().params[i]=n;
+            slider(a[3],Integer.parseInt(a[0]),Integer.parseInt(a[1]),Integer.parseInt(a[2]),n->{
+                if(i==0&&screen.roll.drum()&&n>=1&&n<=3)throw new IllegalArgumentException("Kit retirado · elige 0 o 4–11");
+                quiet();remember();track().params[i]=n;
             });
         };
         if(requested<0)choose(sounds.get(track().id),items,adjust);else adjust.accept(requested);
+    }
+    interface SetValue{void set(int value)throws Exception;}
+    void slider(String label,int min,int max,int value,SetValue action){
+        SeekBar seek=new SeekBar(this);seek.setMax(max-min);seek.setProgress(value-min);
+        int pad=(int)(24*getResources().getDisplayMetrics().density);seek.setPadding(pad,pad,pad,pad);
+        java.util.function.IntFunction<String> show=n->label+"   ·   "+(label.equals("Nota raíz")?Edit.name(n):n);
+        AlertDialog dialog=new AlertDialog.Builder(this).setTitle(show.apply(value)).setView(seek)
+            .setPositiveButton("Aplicar",(d,i)->safe(()->action.set(min+seek.getProgress())))
+            .setNegativeButton("Cancelar",null).create();
+        seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
+            public void onProgressChanged(SeekBar s,int v,boolean user){dialog.setTitle(show.apply(min+v));}
+            public void onStartTrackingTouch(SeekBar s){}
+            public void onStopTrackingTouch(SeekBar s){}
+        });
+        dialog.show();
     }
     void metrics(){
         Output o=output==null?last:output;
@@ -157,7 +201,7 @@ public class Studio extends Activity {
     void arm()throws Exception{
         if(record){record=false;return;}
         idle();remember();record=true;
-        msg("REC · toca filas para anotar al final o durante Play. Escucha en el siguiente pase.");
+        msg(screen.roll.mode==Roll.KEYS?"REC · toca el teclado por pasos o pulsa Play sobre una base":"REC · toca filas en Pistas o usa el teclado.");
     }
     void capture(int i){
         Track t=project.tracks.get(i);
@@ -173,30 +217,6 @@ public class Studio extends Activity {
         for(Note n:t.notes)req(n.start()+n.length()<=tick||n.start()>=tick+step,"Paso ocupado");
         int pitch=t.pcm()?t.root:(t.id>>8)==10?(i==1?38:36):60;
         t.notes.add(new Note(tick,step,96,List.of(pitch)));
-        lane=i;index=t.notes.size()-1;
+        lane=i;screen.roll.e.select(t.notes.size()-1,false);
     }
-    void note(int tick)throws Exception{
-        List<Note> ns=track().notes;index=-1;
-        for(int i=0;i<ns.size();i++)if(ns.get(i).start()<=tick&&ns.get(i).start()+ns.get(i).length()>tick){index=i;break;}
-        if(tool==0)return;
-        if(tool==2){remove();return;}
-        if(tool==3){
-            req(index>=0,"Selecciona una nota");Note n=ns.get(index);
-            int cut=tick-n.start();req(cut>0,"Corta dentro de la nota");
-            remember();ns.set(index,new Note(n.start(),cut,n.velocity(),n.pitches()));ns.add(new Note(tick,n.length()-cut,n.velocity(),n.pitches()));return;
-        }
-        if(tool==4&&copy!=null){remember();ns.add(new Note(tick,copy.length(),copy.velocity(),copy.pitches()));return;}
-        Note old=index<0?null:ns.get(index);
-        String keys=old==null?(track().id>>8==10?(lane==1?"38":"36"):"60"):old.pitches().toString().replaceAll("[^0-9,]","");
-        edit("Notas MIDI separadas por coma / velocidad / ticks",keys+"/"+(old==null?"96/"+step:old.velocity()+"/"+old.length()),v->{
-            String[] a=v.split("/");List<Integer> notes=new ArrayList<>();
-            for(String token:a[0].split(",")){
-                int k=Integer.parseInt(token.trim());req(k>=1&&k<=127&&!notes.contains(k),"Nota no válida");notes.add(k);
-            }
-            int vel=Integer.parseInt(a[1]),len=Integer.parseInt(a[2]),at=old==null?tick:old.start();
-            req(vel>=1&&vel<=127&&len>=30&&len<=122880-at&&notes.size()<=16&&!notes.isEmpty(),"Valor fuera de rango");
-            remember();Note n=new Note(at,len,vel,notes);if(old==null)ns.add(n);else ns.set(index,n);
-        });
-    }
-    void remove()throws Exception{req(index>=0,"Selecciona una nota");remember();track().notes.remove(index);index=-1;}
 }

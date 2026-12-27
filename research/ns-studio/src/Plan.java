@@ -7,7 +7,7 @@ import java.nio.*;
 import java.security.*;
 
 final class Plan {
-    static final String DSP="7ccf0d4e7731528f6e6eda6a4197f8b00b26dfbfcbacbbf80f6a0566828e8cda";
+    static final String DSP=Pin.DSP, NS006="7ccf0d4e7731528f6e6eda6a4197f8b00b26dfbfcbacbbf80f6a0566828e8cda";
     static void req(boolean b,String why){if(!b)throw new IllegalArgumentException(why);}
     static String sha(byte[] b)throws Exception{
         StringBuilder s=new StringBuilder();
@@ -34,7 +34,7 @@ final class Plan {
         String name,file="";
         int id,root=60;
         boolean mute,solo;
-        int[] params=new int[8];
+        int[] params=new int[16];
         static final int DEFAULT=-999;
         List<Note> notes=new ArrayList<>();
         Track(String n,int i){name=n;id=i;Arrays.fill(params,DEFAULT);}
@@ -62,7 +62,7 @@ final class Plan {
     }
     static Plan open(String json,Set<Integer> ids)throws Exception{
         JSONObject o=new JSONObject(json);
-        req(o.getInt("version")==2&&o.getInt("ppqn")==960&&DSP.equals(o.getString("dsp")),"Versión incompatible");
+        req(o.getInt("version")==2&&o.getInt("ppqn")==960&&(DSP.equals(o.getString("dsp"))||NS006.equals(o.getString("dsp"))),"Versión incompatible");
         Plan p=new Plan();p.bpm=o.getInt("bpm");
         JSONArray a=o.getJSONArray("tracks");
         req(a.length()>0&&a.length()<=16&&p.bpm>=30&&p.bpm<=300,"Proyecto inválido");
@@ -71,7 +71,8 @@ final class Plan {
             Track t=new Track(x.getString("name"),256*x.getInt("engine")+x.getInt("preset"));
             t.file=x.getString("wav");t.root=x.getInt("root");
             req(ids.contains(t.id)&&(!t.pcm()||t.file.matches("[a-f0-9]{64}"))&&t.root>=1&&t.root<=127,"Instrumento desconocido");
-            for(int k=0;k<8;k++)t.params[k]=x.getJSONArray("E").getInt(k);
+            req(x.getJSONArray("E").length()==8||x.getJSONArray("E").length()==16,"Parámetros");
+            for(int k=0;k<x.getJSONArray("E").length();k++)t.params[k]=x.getJSONArray("E").getInt(k);
             t.mute=x.getBoolean("mute");t.solo=x.getBoolean("solo");
             JSONArray ns=x.getJSONArray("notes");
             for(int j=0;j<ns.length();j++){

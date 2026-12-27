@@ -1,4 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.mwave.seqtik.nativestudio" android:versionCode="2" android:versionName="2.0-pilot">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.mwave.seqtik.nativestudio" android:versionCode="3" android:versionName="3.0-gui1">
   <uses-sdk android:minSdkVersion="31" android:targetSdkVersion="36"/>
   <application android:label="SEQTIK Studio" android:theme="@android:style/Theme.Material.NoActionBar"
       android:allowBackup="false" android:fullBackupContent="false" android:allowAudioPlaybackCapture="false"

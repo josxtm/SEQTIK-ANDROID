@@ -1,0 +1,4 @@
+PASS GUI JNI ARM64 SHA256 48c8bd5c934c46ae6a68fcb2909020f05d8792c03914de5b058ef29db8305f2b
+PASS 10 engines / 62 presets, assets identical, only one native library
+PASS DEX contains Studio, JNI bridge, R9 sampler, Score, Runtime, Multi and TIK
+PASS no Android permissions, backup, playback capture and cleartext disabled

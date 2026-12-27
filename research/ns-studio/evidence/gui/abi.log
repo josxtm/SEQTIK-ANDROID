@@ -1,0 +1,24 @@
+package: name='org.mwave.seqtik.nativestudio' versionCode='3' versionName='3.0-gui1' platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36' compileSdkVersionCodename='16'
+sdkVersion:'31'
+targetSdkVersion:'36'
+launchable-activity: name='org.mwave.seqtik.soundlab.Studio'  label='' icon=''
+native-code: 'arm64-v8a'
+  LOAD           0x000000 0x0000000000000000 0x0000000000000000 0x024484 0x024484 R   0x4000
+  LOAD           0x024484 0x0000000000028484 0x0000000000028484 0x073c3c 0x073c3c R E 0x4000
+  LOAD           0x0980c0 0x00000000000a00c0 0x00000000000a00c0 0x006af8 0x006f40 RW  0x4000
+  LOAD           0x09ebb8 0x00000000000aabb8 0x00000000000aabb8 0x0001e4 0x1674e4 RW  0x4000
+  GNU_RELRO      0x0980c0 0x00000000000a00c0 0x00000000000a00c0 0x006af8 0x006f40 R   0x1
+Java_org_mwave_seqtik_nativeprobe_NativeSynth_voices@@NS_1
+Java_org_mwave_seqtik_nativeprobe_NativeSynth_boot@@NS_1
+Java_org_mwave_seqtik_nativeprobe_NativeSynth_ready@@NS_1
+Java_org_mwave_seqtik_nativeprobe_NativeSynth_noteOff@@NS_1
+Java_org_mwave_seqtik_nativeprobe_NativeSynth_parameter@@NS_1
+Java_org_mwave_seqtik_nativeprobe_NativeSynth_control@@NS_1
+Java_org_mwave_seqtik_nativeprobe_NativeSynth_select@@NS_1
+Java_org_mwave_seqtik_nativeprobe_NativeSynth_setE@@NS_1
+Java_org_mwave_seqtik_nativeprobe_NativeSynth_noteOn@@NS_1
+Java_org_mwave_seqtik_nativeprobe_NativeSynth_release@@NS_1
+Java_org_mwave_seqtik_nativeprobe_NativeSynth_close@@NS_1
+Java_org_mwave_seqtik_nativeprobe_NativeSynth_render0@@NS_1
+0edbba: 123a                                   |002b: const/4 v10, #int 3 // #3
+0edbbc: 6e20 3000 a900                         |002c: invoke-virtual {v9, v10}, Landroid/media/AudioAttributes$Builder;.setAllowedCapturePolicy:(I)Landroid/media/AudioAttributes$Builder; // method@0030

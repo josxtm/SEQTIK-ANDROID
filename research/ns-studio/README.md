@@ -1,42 +1,47 @@
-# SEQTIK Studio · SQST-NS-005 y NS-006
+# SEQTIK Studio · GUI R1
 
-[APK de prueba ARM64](SEQTIK-STUDIO-NS006-arm64.apk) · [SHA256](SEQTIK-STUDIO-NS006-arm64.apk.sha256) · [Evidencias](evidence/) · [Fuentes y avisos del motor](../sqst-ns-pilot/)
+[Descargar APK ARM64](SEQTIK-STUDIO-GUI-R1-arm64.apk) · [SHA256](SEQTIK-STUDIO-GUI-R1-arm64.apk.sha256) · [Matriz de iconos](ICONOS.md) · [Evidencias](evidence/gui/) · [NS006 original](https://github.com/josxtm/SEQTIK-ANDROID/tree/2592baebe79dd7deaeb40f8d96791a60f8531d49/research/ns-studio)
 
-**Piloto integrado para T60_Pro_EEA. Validación física y normalización visual pendientes.** Se instala junto a los pilotos anteriores como org.mwave.seqtik.nativestudio. No requiere conectar el FM1. No genera ni extrae WAV para instrumentos nativos. Sin permisos, red, backup ni captura de audio. Se permiten capturas visuales. Desactivar micrófono y sincronización de galería. Usar material propio local.
+Actualización para T60 Pro, paquete org.mwave.seqtik.nativestudio, versión 3.0-gui1, código 3. Instalar sobre NS006 sin desinstalar. Se conserva el APK anterior en esta rama. GUI R1 abre proyectos NS006 y completa los campos nuevos con los valores del preset. Al guardar se escribe el formato ampliado con la huella de la nueva biblioteca. Para mantener una copia que NS006 pueda abrir, guardar con un nombre distinto. La desinstalación elimina los proyectos y WAV privados de la aplicación.
 
-## Integración
+## Vistas
 
-- Base Native 26cf913f304bf6a5ee94ef88ccbe08df15885745. Biblioteca, licencias y catálogo extraídos del paquete firmado y comparados byte por byte. Una instancia, un hilo propietario, cuatro partes, ocho voces nativas compartidas con restricciones adicionales por preset. Se asigna una parte por pista nativa audible con notas. Los proyectos pueden tener 16 pistas, visibles de seis en seis. No se reparten automáticamente pistas entre instancias. La admisión rechaza excesos de teclas pulsadas, solapes del mismo tono en la misma pista y duraciones que colapsan al cuantizar. Las colas y el robo de voces dependen del núcleo.
-- [Studio R9](https://github.com/josxtm/SEQTIK-ANDROID/tree/cbcf08bc90453dd2d9556530cd36e84554ebe09d/research/sqst-014-codex). Multi.kt y Rational.kt sin cambios. ScoreInput y Runtime usan un perfil de mezcla a 128 frames sin FRAME_OFFSET. El proyecto local .seq guarda los datos de edición y las asignaciones, incluidas las identidades engine/preset, huella DSP, modificaciones E, raíz y SHA de PCM, mute y solo. Al reproducir se construye un Score v2 en memoria con TIK 960 PPQN. El formato local no es un importador general de proyectos R9.
-- Un reloj de 44 100 Hz, 4/4, 30–300 BPM, 32 compases. Cada borde se redondea al bloque más cercano tras la conversión absoluta de Multi, con Note Off antes de Note On. Resolución de 2,902 ms. La posición visual sigue el cabezal de AudioTrack. La mezcla común suma R2 a 0,5 y PCM a 0,42 con saturación S16 estéreo. La reproducción sin bucle deja dos segundos para colas. La parada interrumpe la salida y libera las notas. Antes de una nueva preparación nativa se drenan las voces en las cuatro partes. Comprobar físicamente los residuos de FX.
-- Sampler.java conserva interpolación, envolvente, asignación, robo y límite PCM de 24 voces de R9. El adaptador de muestra propia usa una raíz por pista y velocidad de referencia 127. Se admite un WAV PCM16 estéreo 44 100 Hz con cabecera canónica de 44 bytes por pista, hasta 8 MiB y 32 MiB activos en total. SAF restringido a almacenamiento interno primario, copia privada por huella y reverificación al reproducir. No se toca la biblioteca histórica. No hay intérprete JieLi ni SAMPLE, GRAIN o SLICE.
+Capturas del Canvas de la aplicación en Robolectric API 36, 1920 × 1200, con datos neutros de prueba. No se generó sonido. El proyecto nuevo arranca sin notas. Los niveles y el espectro se actualizan con salida real en la tablet.
 
-## Uso y límites de la interfaz
+| [Pistas](evidence/gui/studio.png) | [Piano Roll](evidence/gui/piano.png) |
+|---|---|
+| ![Pistas](evidence/gui/studio.png) | ![Piano Roll](evidence/gui/piano.png) |
+| [Drum Grid](evidence/gui/drum.png) | [Teclado](evidence/gui/keys.png) |
+| ![Batería](evidence/gui/drum.png) | ![Teclado](evidence/gui/keys.png) |
 
-La imagen del propietario guía la disposición horizontal, transporte, cuadrícula, seis filas, panel inferior, medidores y leyenda. El catálogo inferior es una leyenda con selector de tema. Las notas y el espectro corresponden a datos reales del proyecto y la reproducción. El proyecto arranca vacío. No hay secuencia de demostración.
+### Uso táctil
 
-1. Pulsar el nombre de pista para elegir entre 10 motores y 62 presets o importar PCM. M silencia y el auricular activa solo. El menú permite cambiar de grupo de pistas. Elegir parámetros desde el selector o tocando el espectro con la reproducción detenida.
-2. Usar lápiz, tocar una posición y escribir notas MIDI separadas por comas, velocidad y duración en ticks. El ajuste inicial es negra. Ampliar con + y tocar la barra para desplazar. Para copiar o eliminar, seleccionar primero la nota con la flecha. Cortar dentro de una nota. Guardar con el disquete. Guardar con el mismo nombre reemplaza el proyecto de forma atómica.
-3. REC registra pulsaciones de fila con duración de rejilla y velocidad 96. En reposo añade pasos al final. Con base musical, armar antes de Play y tocar durante el pase. Los cambios se escuchan al volver a reproducir. Sin entrada MIDI externa ni grabación de audio.
-4. CPU muestra la media del hilo. Tocar el indicador para ver PSS, p99 del trabajo por bloque, cortes y voces nativas. La pausa se incluye en el tiempo de sesión. El espectro es orientativo.
+- Tocar la fila para editar, el nombre para cambiar sonido o una pestaña para cambiar de vista. La barra inferior permite elegir pista y preset sin volver al arreglo.
+- **Piano Roll**. Tocar con lápiz para insertar. Arrastrar el cuerpo para mover y los bordes para cambiar inicio o final. El desplazamiento exclusivamente vertical conserva el tiempo original aunque la nota esté fuera de rejilla. Multi agrupa notas. Copiar y tocar el destino para pegar. Tijeras divide y una pulsación de medio segundo corta al portapapeles. Q acerca el inicio a la figura seleccionada. Deslizar en VEL para editar la selección.
+- **Drum Grid**. Seleccionar una pista DRUM, por ejemplo Kick. Tocar un paso con lápiz lo activa o desactiva. Arrastrar el golpe hacia arriba o abajo modifica la velocidad. Los modos de 16 y 32 pasos comparten el proyecto. El mapa de ocho carriles 36, 38, 39, 42, 46, 45, 37 y 56 se deriva de DRUM_LANE_NOTE, DK_PLAYS y DK_SWAP en firmware/src/eng_drum.c de Felucca 1.8.4. Las sustituciones de cada kit se muestran por nombre.
+- **Teclado**. Escucha activa el monitor. Elegir figura y acorde. Insertar escribe por pasos en el cursor. REC permite escribir directamente en reposo o sobre una base existente. Para grabar sobre una base, armar en el teclado antes de Play. Los eventos se registran con el cabezal de salida y la duración de la figura. El monitor comparte la pista y el mezclador. La secuencia actual conserva su instantánea hasta volver a iniciar Play.
+- **Parámetros**. Tocar el mando o el acceso inferior. Arrastrar y comprobar el valor en el diálogo antes de aplicar. El espectro abre la lista completa. Disponible con el transporte detenido. N/D indica función no expuesta para ese instrumento. En DRUM, Decay modifica DECY y no se ofrece ADSR. No se simulan filtros o efectos en PCM.
+- **Privacidad**. Sin permisos, nube ni backup automático. Solo WAV propio en almacenamiento primario mediante SAF. Captura visual permitida, captura interna de audio excluida. Desactivar micrófono y sincronización de galería si se graba la pantalla.
 
-**Parcial**. La iconografía es una aproximación dibujada en Android y no se ha cotejado píxel a píxel en la tablet. Los controles abren editores numéricos de los parámetros E expuestos por R2. ANALOG ofrece CUT, RES, DRV y KTR. La escala gráfica de edición usa 0–127 y el diálogo informa del rango real. La leyenda de procesamiento de la referencia no garantiza esos parámetros en cada motor. El JNI de R2 no expone setters independientes de decay, delay y reverb. Se conservan los FX de fábrica. No se ha añadido un segundo DSP para simularlos. Falta representación de forma de onda PCM por pista. La validación virtual no certifica el acabado visual, la equivalencia acústica ni la latencia.
+## Arquitectura y pruebas
 
-## Pruebas y protocolo físico único
+Base 2592baebe79dd7deaeb40f8d96791a60f8531d49. Se conservan Score v2, TIK 960, Runtime, el mezclador y Sampler.java de NS006. Un único núcleo de Felucca, diez motores y 62 presets, cuatro partes, ocho voces nativas compartidas y 24 voces PCM. No hay SAMPLE, GRAIN, SLICE, intérprete JieLi ni un segundo sintetizador. El catálogo y recursos del motor se cotejan con R2. La biblioteca ARM64 se ha recompilado por la ampliación JNI. controls.c incluye el anfitrión previo y añade control de ocho campos de pista con los descriptores, memoria y procesamiento originales. defaults.c solo lee metadatos de fábrica. No se han editado algoritmos DSP ni el firmware.
 
-Cinco pruebas Robolectric API 36 sin cargar el motor ni generar sonido. Cubren correspondencia de bordes PCM/nativo, tempo, propiedad y orden de cierre, límites y silencios, persistencia, catálogo completo, rechazo de WAV inválido, creación de la vista, REC por pasos e historial. Ver TestStudio.java y evidence. Firma v3, CRC, DEX, ABI, alineación y paridad de recursos verificadas. No se ejecutó audio fuera de la tablet.
+[TestStudio.java](TestStudio.java) prueba gestos, estados, persistencia, límites y eventos de Score y Live. [Resultados](evidence/gui/tests.log). Se ejercitan las rutas de interfaz con Android virtual, incluidas entradas de punteros simultáneos y cancelaciones. El transporte se prueba con estado y cabezal de ensayo. La prueba de deslizadores inyecta descriptores neutros. La [prueba C independiente](evidence/gui/native.log) verifica las escrituras y lecturas de parámetros en cuatro partes sin arrancar el sintetizador. [Auditoría del paquete](evidence/gui/audit.log), [ELF y DEX](evidence/gui/abi.log) y [firma](evidence/gui/signature.log).
 
-1. Verificar SHA y abrir en T60 Pro a bajo volumen. Comprobar pantalla, iconos, captura y vídeo sin micrófono. Guardar, cerrar y abrir un proyecto con asignaciones y cambios E.
-2. Probar primero una pista. Recorrer motores y presets, velocidad y liberación. Validar luego cuatro pistas nativas, acordes y notas contiguas del mismo tono. Probar ocho teclas y comprobar rechazo de la novena. Una quinta pista nativa con notas debe requerir silenciar otra.
-3. Añadir una pista PCM propia y comparar ataques simultáneos a 60, 120 y 180 BPM. Probar solo, mute, pausa, bucle, parada sobre acorde, segundo plano, reinicio y cambio de preset. Verificar ausencia de notas colgadas, colas indebidas, desfase acumulado y recortes.
-4. Registrar CPU, PSS, p99 de bloque, cortes y voces cada minuto durante diez minutos por carga. Objetivo de p99 inferior a 2,902 ms y cero cortes estables. Las observaciones comunicadas de R1/R2 con tres voces son referencia inicial únicamente.
-5. Se mantienen pendientes [122 + 88 regresiones locales](../sqst-ns-pilot/tablet-tests.zip) con el [procedimiento R1](../sqst-ns-pilot/R1.md). El arnés C no acredita por sí solo JNI, mezcla ni reproducción. No subir sonidos ni capturas sonoras.
+### Límites y protocolo físico pendiente
 
-## Fuentes correspondientes
+1. Instalar sin borrar NS006 y abrir un proyecto anterior. Guardar una copia, reiniciar y comparar pistas, E, notas, velocidad, WAV y FX. Comprobar la legibilidad en horizontal y las capturas visuales. La iconografía se dibuja en Android y falta comprobar su correspondencia física con la referencia.
+2. Bajar el volumen. Probar vista previa, notas breves, teclas solapadas, acordes y cancelación de gestos. Mantener, pausar, detener, mandar a segundo plano y reanudar. Verificar que no persisten notas y distinguir las colas naturales de los FX. El monitor aplica una puerta mínima de 36 bloques al toque breve y un cierre de seguridad a 5200 bloques. No se ha medido la latencia del primer arranque.
+3. Probar edición gráfica y los dos modos de DRUM. Contrastar los ocho carriles en los cuatro kits. Cambiar parámetros en reposo, escuchar y verificar persistencia. El editor trata los acordes insertados como bloques. Las notas concurrentes del mismo tono y pista comparten puerta en monitor y se rechazan si se solapan en la secuencia.
+4. Combinar cuatro pistas nativas y una PCM. Probar grabación de teclado, límites, bucles, cierre y reinicio a 60, 120 y 180 BPM. Tamaño de bloque de 128 frames a 44100 Hz. El registro usa la figura seleccionada, sin medir la duración física de la pulsación. Los proyectos mantienen 32 compases a 4/4 y hasta 16 pistas. El sampler admite WAV PCM16 estéreo 44100 Hz de cabecera canónica, hasta 8 MiB por archivo y 32 MiB activos.
+5. Medir estabilidad durante diez minutos por carga, CPU, PSS, p99, cortes, robos y sincronía. No se ha validado la salida física ni se acredita equivalencia acústica. Permanecen pendientes las [210 regresiones locales](../sqst-ns-pilot/tablet-tests.zip) y su [protocolo](../sqst-ns-pilot/R1.md). No publicar audio.
 
-Adaptación experimental independiente de SEQTIK del 27 de diciembre de 2026 bajo GPL-3.0-only. Felucca © 2026 Leo Kuroshita, Hügelton Instruments. Se mantienen avisos y licencias originales en assets/licenses, KOTLIN-LICENSE, [fuentes originales](../sqst-ns-pilot/upstream.zip) y [contrato JNI](../sqst-ns-001/src/). Conservar el árbol completo de la revisión. Para reconstruir el núcleo consultar R1.md y sustituir out/lib/arm64-v8a/libns.so después de unzip en build.sh. La auditoría de entrega exige el binario acreditado sin modificaciones.
+## Reconstrucción
 
-Desde research/ns-studio con JDK 21, Linux, Python 3, zip y unzip. Definir SDK para API 36 y Build Tools 35.0.0, KLIB para lib de Gradle 8.11.1, KEYSTORE y STOREPASS para firma propia. DEPS debe contener Robolectric 4.16.1, JUnit 4.13.2 y sus dependencias. ROBO_SDK debe contener android-all-16-robolectric-13921718.jar.
+Adaptación experimental independiente de SEQTIK del 27 de diciembre de 2026 bajo GPL-3.0-only. Felucca © 2026 Leo Kuroshita, Hügelton Instruments. Se mantienen los avisos originales en assets/licenses, KOTLIN-LICENSE y [fuentes originales](../sqst-ns-pilot/upstream.zip). Conservar el árbol completo de la revisión con [contrato JNI](../sqst-ns-001/src/), [adaptaciones del host](../sqst-ns-pilot/), catálogo y scripts. Ver [NS006](NS006.md) para procedencia de los componentes de Studio.
+
+Linux, JDK 21, GCC, Python 3 con Pillow y fontTools, zip y unzip. Definir NDK r27d, SDK Android 36 con Build Tools 35.0.0, KLIB para lib de Gradle 8.11.1 y KEYSTORE y STOREPASS para la firma propia. DEPS debe contener Robolectric 4.16.1, JUnit 4.13.2 y dependencias, ROBO_SDK debe contener android-all-16-robolectric-13921718.jar. Desde research/ns-studio en árbol limpio, sin ejecutar audio.
 
 ```bash
 export PATH="$SDK/build-tools/35.0.0:$PATH"
@@ -46,3 +51,5 @@ bash test.sh
 bash build.sh
 python3 audit.py
 ```
+
+La clave propia cambia la firma y requiere instalación separada en una tablet de pruebas sin proyectos que conservar.
