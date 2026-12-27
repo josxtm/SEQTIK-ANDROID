@@ -1,6 +1,6 @@
 import hashlib, pathlib, re, subprocess, zipfile
 from pathlib import Path
-apk="SEQTIK-SOUND-LAB-R5-arm64.apk"
+apk="SEQTIK-SOUND-LAB-R6-arm64.apk"
 def ok(label,value):
     if not value: raise ValueError(label)
     print("PASS",label)
@@ -28,8 +28,8 @@ with zipfile.ZipFile(apk) as z:
         "resources.arsc","assets/FM1-LICENSE",lib,"lib/arm64-v8a/libtimed.so","classes.dex","META-INF/PILOT.SF","META-INF/PILOT.RSA","META-INF/MANIFEST.MF"})
     dex=z.read("classes.dex")
     ok("sin ruta fija en DEX", b"primary:Documents/SEQTIK-SOUND-LAB" not in dex)
-    with zipfile.ZipFile("SEQTIK-SOUND-LAB-R4-arm64.apk") as previous:
-        ok("motor R4 idéntico", z.read(lib)==previous.read(lib))
+    with zipfile.ZipFile("SEQTIK-SOUND-LAB-R5-arm64.apk") as previous:
+        ok("motor R5 idéntico", z.read(lib)==previous.read(lib))
     ok("pin nativo incluido en DEX",hashlib.sha256(z.read(lib)).hexdigest().encode() in dex)
     ok("puente y callback DEX",all(s in dex for s in [b"Engine;",b"accept",b"run",b"Worker;",b"Preview;"]))
     ok("sin envío ni red declarados",not any(s in dex for s in [b"android.permission.INTERNET",b"android.intent.action.SEND",b"Ljava/net/Socket;"]))
@@ -38,7 +38,7 @@ with zipfile.ZipFile(apk) as z:
         ok("motor R1 idéntico",z.read(lib)==original.read(lib))
 badging=dump("aapt","dump","badging",apk)
 ok("Android 16 API 36","targetSdkVersion:'36'" in badging and "compileSdkVersion='36'" in badging)
-ok("instalación independiente R5","name='org.mwave.seqtik.soundlab.r5'" in badging and "versionCode='5'" in badging)
+ok("instalación independiente R6","name='org.mwave.seqtik.soundlab.r6'" in badging and "versionCode='6'" in badging)
 timed=Path("out/timed.txt").read_text()
 ok("adaptador ARM64 JNI dedicado", "AArch64" in timed and re.findall(r"Java_\w+",timed)==["Java_org_mwave_seqtik_soundlab_Engine_timed"])
 ok("adaptador RELRO NOW NX", "GNU_RELRO" in timed and "NOW" in timed and "GNU_STACK" in timed and
@@ -48,3 +48,7 @@ with zipfile.ZipFile(apk) as z:
     adapter="lib/arm64-v8a/libtimed.so"
     ok("huella adaptador y compilación",z.read(adapter)==Path("out",adapter).read_bytes() and hashlib.sha256(z.read(adapter)).hexdigest().encode() in dex)
     ok("planificador y bloqueo SQST-015",b"SQST-015" in dex and b"Batch;" in dex)
+with zipfile.ZipFile(apk) as z, zipfile.ZipFile("SEQTIK-SOUND-LAB-R5-arm64.apk") as previous:
+    ok("adaptador R5 idéntico",z.read(adapter)==previous.read(adapter))
+    ok("sin orientación fija","screenOrientation" not in manifest)
+    ok("catálogo por destino",all(v in dex for v in [b"catalogo.json",b"_CONTROL",b"TreeStore;"]))

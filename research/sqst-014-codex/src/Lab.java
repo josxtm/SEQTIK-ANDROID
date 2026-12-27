@@ -33,7 +33,7 @@ public final class Lab extends Activity implements ServiceConnection {
     private Messenger service;
     private ArrayList<String> keys=new ArrayList<>();
     private String heard="",approved="";
-    private final Messenger client=new Messenger(new Handler(Looper.getMainLooper(),this::receive));
+    private int generation;
     int dp(int d){return (int)(getResources().getDisplayMetrics().density*d);}
     LinearLayout group(boolean horizontal){
         LinearLayout l=new LinearLayout(this);
@@ -72,7 +72,7 @@ public final class Lab extends Activity implements ServiceConnection {
     String val(EditText e){return e.getText().toString().trim();}
     int number(EditText e){return Integer.parseInt(val(e));}
     void clear(){
-        evidence=null;confirm.setChecked(false);lcd.setImageDrawable(null);name.setText("");
+        selection.reset();evidence=null;confirm.setChecked(false);lcd.setImageDrawable(null);name.setText("");renderChoices();
     }
     @Override public void onCreate(Bundle b){
         super.onCreate(b);
@@ -87,50 +87,46 @@ public final class Lab extends Activity implements ServiceConnection {
             v.setPadding(a.left+dp(14),a.top+dp(6),a.right+dp(14),a.bottom);return i;
         });
         screen.addView(head);
-        add(head,text("SEQTIK   /   SOUND LAB   R5",0xff70ead1,21),2);
-        add(head,button("Diagnóstico visible",()->{
-            req(!busy,"Espera al final del trabajo para ver el diagnóstico");
-            startActivity(new Intent(this,Diagnostics.class).putExtra("code",code));
-        }),1);
-        space=text("",Color.WHITE,16);space.setGravity(Gravity.END);add(head,space,1);
-        status=text("Selecciona FWSC · la carpeta solo se necesita para guardar o abrir sonidos",0xffffd78d,17);
-        status.setMinHeight(dp(32));screen.addView(status);
-        meter=text("DAC · sin medición en esta sesión",0xffc2cddd,14);screen.addView(meter);
-        wav=text("WAV · pendiente de verificación · reproducción detenida",0xff70ead1,14);screen.addView(wav);
+        space=text("",DIM,15);space.setGravity(Gravity.CENTER);
+        status=text("Selecciona el firmware y una carpeta local",0xffffd78d,17);
+        meter=text("DAC · sin medición",DIM,14);
+        wav=text("WAV · pendiente de verificación",OK,14);
         owner=new CheckBox(this);owner.setSaveEnabled(false);
         owner.setText("Soy el propietario de esta T60 Pro · SELinux activo · sin copias ni sincronización · uso local autorizado");
         owner.setOnCheckedChangeListener((v,checked)->{if(!checked){if(busy&&!"import".equals(pending.getString("action")))cancel();clear();approved="";heard="";}
-            if(!busy)status.setText(checked?"Declaración confirmada · "+(verifiedUri==null?"selecciona FWSC":"pulsa Analizar"):"Puedes seleccionar FWSC · confirma la declaración antes de analizar");});
-        screen.addView(owner);
+            syncHome();if(!busy)status.setText(checked?"Declaración confirmada · "+(verifiedUri==null?"selecciona FWSC":"selecciona el estado"):"Puedes seleccionar FWSC · confirma la declaración antes de analizar");});
         ScrollView scroll=new ScrollView(this);scroll.addView(cols);
         screen.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         LinearLayout left=group(false),mid=group(false),right=group(false);
         for(LinearLayout col:new LinearLayout[]{left,mid,right}){col.setPadding(dp(6),0,dp(6),0);add(cols,col,1);}
-        left.addView(text("01    ORIGEN LOCAL",0xff70ead1,16));
-        left.addView(button("Seleccionar FWSC",()->pick(false)));
-        firmware=text("Sin validar · Felucca 1.8.4 · 610286 bytes",0xffc2cddd,14);left.addView(firmware);
-        left.addView(button("Analizar Felucca 1.8.4",()->start("analyze")));
-        left.addView(button("Elegir / cambiar carpeta",()->pick(true)));
-        folder=text("",0xffc2cddd,14);left.addView(folder);
+        firmware=text("Sin seleccionar · FWSC",DIM,17);folder=text("",DIM,17);
+        left.addView(text("PRIVACIDAD Y DIAGNÓSTICO",RED,16));
+        left.addView(owner);left.addView(meter);left.addView(wav);
+        left.addView(button("Diagnóstico visible",()->{
+            req(!busy,"Espera al final del trabajo");
+            startActivity(new Intent(this,Diagnostics.class).putExtra("code",code));
+        }));
+        left.addView(button("Reanalizar firmware",()->start("analyze")));
         left.addView(button("Recuperar trabajo",this::recover));
         left.addView(button("Cerrar diario parcial",()->{
             req(!busy,"Trabajo en curso");
-            recovering="";prefs.edit().remove("job").apply();
+            recovering="";prefs.edit().remove("job").apply();syncHome();
             status.setText("Diario cerrado · archivos locales conservados");
         }));
         left.addView(text("Carpeta local sin sincronización\nRecuperar vuelve a leer los marcadores. Las tomas parciales se reinician desde cero.",0xffc2cddd,14));
         mid.addView(text("02    PRESET DE ARRANQUE",0xff70ead1,16));
         lcd=new ImageView(this);lcd.setBackgroundColor(Color.BLACK);
-        mid.addView(lcd,new LinearLayout.LayoutParams(-1,dp(190)));
+        mid.addView(text("Canal MIDI 1 · parte 1 · único perfil acreditado",DIM,16));
         name=input("Sin preset identificado","");name.setFocusable(false);mid.addView(name);
-        confirm=new CheckBox(this);confirm.setText("Seleccionar este preset · parte 1 / canal 1 confirmado");mid.addView(confirm);
-        right.addView(text("03    EXTRACCIÓN   ·   2×",0xff70ead1,16));
-        right.addView(text("Nota       Velocity      Gate ms",Color.WHITE,14));
-        LinearLayout params=group(true);right.addView(params);
+        confirm=new CheckBox(this);confirm.setText("Reconozco el estado de la LCD · parte 1, canal 1");
+        mid.addView(text("EXTRACCIÓN MANUAL   ·   2×",RED,16));
+        mid.addView(text("Nota       Velocity      Gate ms",Color.WHITE,14));
+        LinearLayout params=group(true);mid.addView(params);
         note=input("Nota","60");vel=input("Vel","64");duration=input("ms","1000");
         for(EditText e:new EditText[]{note,vel,duration})add(params,e,1);
-        right.addView(text("Preparación 200 ms   ·   Cola 800 ms",0xffc2cddd,14));
-        right.addView(button("Extraer dos tomas",()->start("capture")));
+        mid.addView(text("Preparación 200 ms   ·   Cola 800 ms",0xffc2cddd,14));
+        mid.addView(button("Extraer dos tomas",()->start("capture")));
+        right.addView(text("BIBLIOTECA Y COLA",RED,16));
         right.addView(button("▶ Escuchar última toma válida",()->start("last")));
         right.addView(button("Biblioteca · verificar",()->start("scan")));
         list=new Spinner(this);right.addView(list,new LinearLayout.LayoutParams(-1,dp(48)));
@@ -144,9 +140,173 @@ public final class Lab extends Activity implements ServiceConnection {
             batch.pause();queue.setText("Pausa solicitada · acabando muestra");
         }));
         right.addView(button("Cancelar cola",this::cancelBatch));
-        Button stop=button("■     Cancelar trabajo / escucha",this::cancel);
-        stop.setTextColor(0xffffb19f);screen.addView(stop);setContentView(screen);
-        if(prefs.contains("job"))status.setText("Diario pendiente · confirma la declaración y recupera, o selecciona FWSC");
+        dashboard(screen,head,scroll,cols);setContentView(screen);
+        if(prefs.contains("job"))status.setText("Trabajo pendiente · selecciona el firmware para recuperar");
+    }
+    private static final int PAPER=0xfff5f6fa,DIM=0xffb3becd,RED=0xffff5560,OK=0xff4dd99c;
+    private final Selection selection=new Selection();
+    private final ArrayList<String> pageKeys=new ArrayList<>(),pageLabels=new ArrayList<>();
+    private boolean accessible,indexed,conflict,stopping;
+    private long started,elapsed,firstStart,secondEnd;
+    private int completed;
+    private LinearLayout pair,lower,controls,home,choices;
+    private ScrollView advanced;
+    private Button primary,gear,fwButton,folderButton;
+    private TextView counter,current,stats,clock,percent;
+    private ProgressBar bar;
+    private String currentNote="";
+    private final Runnable tick=new Runnable(){
+        public void run(){
+            if(!busy)return;
+            elapsed=SystemClock.elapsedRealtime()-started;
+            showTime();timer.postDelayed(this,1000);
+        }
+    };
+    void showTime(){
+        long sec=elapsed/1000;
+        clock.setText(String.format(Locale.ROOT,"%02d:%02d   ·   %s",sec/60,sec%60,
+            !busy?"Tiempo transcurrido":secondEnd>elapsed?"≈ "+((secondEnd-elapsed+999)/1000)+" s de toma + guardado":"Restante sin estimación"));
+    }
+    android.graphics.drawable.GradientDrawable box(int color,int border){
+        var g=new android.graphics.drawable.GradientDrawable();g.setColor(color);
+        g.setCornerRadius(dp(14));if(border!=0)g.setStroke(dp(1),border);return g;
+    }
+    LinearLayout panel(String title){
+        LinearLayout l=group(false);l.setBackground(box(0xff191e26,0xff303641));
+        l.setPadding(dp(18),dp(13),dp(18),dp(13));
+        TextView t=text(title,RED,15);t.setLetterSpacing(0.08f);t.setTypeface(Typeface.DEFAULT_BOLD);
+        l.addView(t);return l;
+    }
+    Button action(String title,Task task){
+        Button b=button(title,task);b.setTextSize(16);b.setTextColor(PAPER);
+        b.setBackground(box(0xff2b323e,0xff434c5a));b.setTypeface(Typeface.DEFAULT_BOLD);
+        b.setMinimumHeight(dp(48));return b;
+    }
+    void compact(){
+        boolean wide=getResources().getConfiguration().orientation==android.content.res.Configuration.ORIENTATION_LANDSCAPE;
+        controls.setOrientation(wide?LinearLayout.HORIZONTAL:LinearLayout.VERTICAL);
+        for(LinearLayout row:new LinearLayout[]{pair,lower,controls}){
+            row.setOrientation(wide?LinearLayout.HORIZONTAL:LinearLayout.VERTICAL);
+            for(int i=0;i<row.getChildCount();i++){
+                LinearLayout.LayoutParams lp=wide?new LinearLayout.LayoutParams(0,-2,1):new LinearLayout.LayoutParams(-1,-2);
+                lp.setMargins(dp(5),dp(5),dp(5),dp(5));row.getChildAt(i).setLayoutParams(lp);
+            }
+        }
+    }
+    @Override public void onConfigurationChanged(android.content.res.Configuration c){
+        super.onConfigurationChanged(c);compact();
+    }
+    void advancedMode(boolean show){
+        advanced.setVisibility(show?View.VISIBLE:View.GONE);
+        home.setVisibility(show?View.GONE:View.VISIBLE);
+        gear.setText(show?"‹ Volver":"⚙");gear.setTextSize(show?16:27);
+    }
+    void askOwner(Task next)throws Exception{
+        if(owner.isChecked()){next.run();return;}
+        new AlertDialog.Builder(this).setTitle("Uso privado en esta tablet")
+            .setMessage(owner.getText()+"\n\nConfirma estos requisitos para la sesión. No uses carpetas sincronizadas.")
+            .setPositiveButton("Confirmo",(d,w)->{owner.setChecked(true);safe(next);}).setNegativeButton("Cancelar",null).show();
+    }
+    void dashboard(LinearLayout screen,LinearLayout head,ScrollView technical,LinearLayout cols){
+        advanced=technical;controls=cols;
+        TextView logo=text("SEQTIK   /   SOUND LAB",PAPER,22);logo.setTypeface(Typeface.DEFAULT_BOLD);
+        add(head,logo,3);add(head,space,1);
+        gear=action("⚙",()->advancedMode(advanced.getVisibility()!=View.VISIBLE));
+        gear.setContentDescription("Ajustes y biblioteca");head.addView(gear,new LinearLayout.LayoutParams(dp(100),dp(48)));
+        home=group(false);screen.addView(home,new LinearLayout.LayoutParams(-1,0,1));
+        ScrollView scroll=new ScrollView(this);home.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        LinearLayout stack=group(false);scroll.addView(stack);
+        pair=group(true);lower=group(true);stack.addView(pair);stack.addView(lower);
+        LinearLayout fw=panel("01    FIRMWARE"),dest=panel("02    CARPETA DESTINO");
+        pair.addView(fw);pair.addView(dest);
+        fwButton=action("SELECCIONAR FIRMWARE",()->askOwner(()->pick(false)));
+        folderButton=action("SELECCIONAR CARPETA",()->pick(true));
+        for(TextView t:new TextView[]{firmware,folder}){
+            t.setTextSize(17);t.setMinHeight(dp(55));t.setGravity(Gravity.CENTER_VERTICAL);t.setTextColor(DIM);
+        }
+        fw.addView(firmware);fw.addView(fwButton);dest.addView(folder);dest.addView(folderButton);
+        LinearLayout presets=panel("03    PRESETS"),progress=panel("04    EXTRACCIÓN");
+        lower.addView(presets);lower.addView(progress);
+        LinearLayout picks=group(true);presets.addView(picks);
+        counter=text("",PAPER,17);add(picks,counter,1);
+        for(boolean all:new boolean[]{true,false}){
+            TextView t=text(all?"Todos":"Ninguno",RED,16);
+            t.setPadding(dp(10),dp(12),dp(10),dp(12));
+            t.setOnClickListener(v->{if(!busy){selection.all(all);renderChoices();}});
+            picks.addView(t);
+        }
+        choices=group(false);presets.addView(choices);
+        presets.addView(lcd,new LinearLayout.LayoutParams(-1,dp(130)));
+        presets.addView(confirm);
+        percent=text("0 %",OK,30);percent.setTypeface(Typeface.DEFAULT_BOLD);progress.addView(percent);
+        bar=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
+        bar.setProgressTintList(android.content.res.ColorStateList.valueOf(OK));bar.setMax(100);
+        progress.addView(bar,new LinearLayout.LayoutParams(-1,dp(16)));
+        stats=text("",PAPER,17);current=text("",DIM,16);clock=text("",DIM,16);
+        for(TextView t:new TextView[]{stats,current,clock}){t.setPadding(0,dp(5),0,0);progress.addView(t);}
+        status.setTextSize(16);status.setPadding(dp(8),dp(6),dp(8),dp(6));screen.addView(status);
+        primary=action("EMPEZAR",()->{if(busy)cancel();else begin();});
+        primary.setTextSize(20);screen.addView(primary,new LinearLayout.LayoutParams(-1,dp(56)));
+        confirm.setButtonTintList(android.content.res.ColorStateList.valueOf(OK));
+        confirm.setOnCheckedChangeListener((v,c)->{
+            syncHome();
+            if(c&&indexed&&!conflict&&primary.isEnabled())status.setText("Piloto individual · listo para empezar");
+        });
+        compact();advancedMode(false);renderChoices();
+    }
+    void renderChoices(){
+        choices.removeAllViews();
+        if(selection.available.isEmpty())choices.addView(text("Elige un firmware para consultar los estados disponibles.",DIM,17));
+        for(Recipe r:selection.available.values()){
+            CheckBox item=new CheckBox(this);
+            item.setTextColor(PAPER);item.setTextSize(17);
+            int done=keys.contains(r.key())?1:0,total=1;
+            if(prefs.contains("plan")&&r.key().equals(prefs.getString("pilot",""))){
+                Batch x=new Batch(Batch.Plan.decode(prefs.getString("plan","")),r,new HashSet<>(keys));
+                total=x.plan.count();done=total-x.todo.size();
+            }
+            item.setText("Estado de arranque · "+(indexed?Selection.state(done,total):"Sin verificar"));
+            item.setButtonTintList(android.content.res.ColorStateList.valueOf(OK));
+            item.setChecked(selection.chosen.contains(r.key()));
+            item.setEnabled(!busy);
+            item.setOnCheckedChangeListener((v,c)->{selection.toggle(r.key(),c);syncHome();});
+            choices.addView(item);
+        }
+        lcd.setVisibility(evidence==null?View.GONE:View.VISIBLE);
+        confirm.setVisibility(evidence==null?View.GONE:View.VISIBLE);
+        syncHome();
+    }
+    void syncHome(){
+        if(primary==null)return;
+        int n=selection.chosen.size(),done=n-selection.jobs(new HashSet<>(keys)).size();
+        counter.setText(n+" de "+selection.available.size());
+        boolean activeCapture=busy&&"capture".equals(pending.getString("action"));
+        int pct=activeCapture?completed*25:Selection.percent(done,n);
+        bar.setProgress(pct);percent.setText(pct+" %");
+        stats.setText(done+" completados · "+(n-done)+" pendientes\n"+done+" / "+n+" muestras");
+        current.setText(n==0?"Sin selección": "Estado de arranque · "+(currentNote.isEmpty()?"Nota MIDI 60":currentNote));
+        showTime();
+        boolean ready=n>done&&indexed&&!conflict&&accessible&&owner.isChecked()&&confirm.isChecked()&&verifiedUri!=null&&evidence!=null;
+        if(ready&&prefs.contains("job")&&!selection.chosen.contains(prefs.getString("job","")))ready=false;
+        primary.setEnabled(busy?!stopping:ready);
+        primary.setText(busy?(stopping?"DETENIENDO…":"DETENER"):"EMPEZAR");
+        primary.setBackground(box(primary.isEnabled()?0xffd12b3d:0xff343943,0));
+        primary.setTextColor(primary.isEnabled()?Color.WHITE:DIM);
+        fwButton.setEnabled(!busy);folderButton.setEnabled(!busy);confirm.setEnabled(!busy);
+        for(int i=0;i<choices.getChildCount();i++)choices.getChildAt(i).setEnabled(!busy);
+        firmware.setTextColor(verifiedUri==null?DIM:OK);folder.setTextColor(accessible?OK:DIM);
+    }
+    void begin(){
+        req(!busy&&indexed&&!conflict&&accessible,"Comprueba la biblioteca");
+        List<Recipe> jobs=selection.jobs(new HashSet<>(keys));
+        req(!jobs.isEmpty(),"Elige un estado pendiente");
+        if(selection.chosen.size()>1)Batch.authorize();
+        Recipe r=jobs.get(0);
+        req(r.key().equals(preset().key()),"Estado no acreditado para el arranque actual");
+        req(!prefs.contains("job")||r.key().equals(prefs.getString("job","")),"Recupera primero el diario en ajustes");
+        note.setText("60");vel.setText("64");duration.setText("1000");
+        req(Library.free()>33554432L+new Batch.Plan(60,60,1,"64",200,1000,800).reserve(1),"Espacio insuficiente");
+        start("capture");
     }
     @Override protected void onResume(){
         super.onResume();refresh();
@@ -157,17 +317,19 @@ public final class Lab extends Activity implements ServiceConnection {
         prefs=getSharedPreferences(tree==null?"pilot":"pilot-"+Policy.digest(tree.toString()),MODE_PRIVATE);
     }
     void showFolder(){
+        accessible=false;
         if(destination==null){
             folder.setText("Sin carpeta · puedes importar y analizar");
-            return;
+            syncHome();return;
         }
         String path=Library.path(destination);
         try{
             Library.access(this,destination);
-            folder.setText(path+" · lectura y escritura");
+            accessible=true;folder.setText(path);
         }catch(RuntimeException e){
             folder.setText(path+" · "+reason(e));
         }
+        syncHome();
     }
     void chooseFolder(Uri u,int flags){
         req(!busy,"Trabajo en curso · espera o cancela");
@@ -179,14 +341,15 @@ public final class Lab extends Activity implements ServiceConnection {
         Library.access(this,u);
         if(!u.equals(destination)){
             req(settings.edit().putString("tree",u.toString()).commit(),"No se pudo recordar la carpeta");
-            useFolder(u);batch=null;queueLabel();
+            indexed=false;useFolder(u);batch=null;queueLabel();
             keys.clear();list.setAdapter(null);recovering="";approved="";heard="";
             meter.setText("DAC · sin medición en esta carpeta");
             wav.setText("WAV · verifica la biblioteca de esta carpeta");
         }
         showFolder();
         status.setText(prefs.contains("job")?"Carpeta elegida · hay un diario pendiente de recuperación":
-            "Carpeta local autorizada · no cambia el firmware");
+            "Carpeta local autorizada");
+        renderChoices();if(evidence!=null&&owner.isChecked())start("scan");
     }
     void refresh(){
         try{space.setText((Library.free()/1048576)+" MiB libres");}
@@ -259,7 +422,7 @@ public final class Lab extends Activity implements ServiceConnection {
         java.util.function.Supplier<Batch.Plan> read=()->new Batch.Plan(number(first),number(last),number(step),
             val(vs),number(lead),number(gate),number(tail));
         form.addView(button("Calcular antes de verificar",()->{
-            try{Batch.Plan x=read.get();info.setText(x.estimate(x.count())+(x.count()>Batch.FILE_LIMIT/6?" · supera capacidad":""));}
+            try{Batch.Plan x=read.get();info.setText(x.estimate(x.count())+(x.count()>Batch.PLAN_LIMIT?" · supera capacidad":""));}
             catch(Exception e){info.setText(reason(e));}
         }));
         d.show();
@@ -273,7 +436,7 @@ public final class Lab extends Activity implements ServiceConnection {
     }
     void savePlan(Batch.Plan p){
         req(!busy&&destination!=null,"Selecciona carpeta sin trabajos activos");
-        req(p.count()<=Batch.FILE_LIMIT/6,"Reduce la cola a 170 muestras o menos");
+        req(p.count()<=Batch.PLAN_LIMIT,"Reduce la cola a 256 muestras o menos");
         Recipe pilot=preset();
         req(!prefs.contains("plan")||p.encode().equals(prefs.getString("plan",""))&&pilot.key().equals(prefs.getString("pilot","")),
             "Cancela la cola guardada antes de sustituirla");
@@ -367,6 +530,8 @@ public final class Lab extends Activity implements ServiceConnection {
         Library.admit(this,owner.isChecked());
         Bundle j=new Bundle();j.putString("action",action);j.putBoolean("owner",owner.isChecked());
         if(scan!=null)j.putString("batchScan",scan);
+        if(action.equals("capture")&&prefs.contains("job"))
+            req(selected().key().equals(prefs.getString("job","")),"Trabajo distinto pendiente · recupera o cierra el diario");
         if(Policy.needsTree(action)){
             req(destination!=null,"Elige una carpeta del almacenamiento interno");
             Library.access(this,destination);
@@ -402,19 +567,24 @@ public final class Lab extends Activity implements ServiceConnection {
         submit(j);
     }
     void submit(Bundle j){
-        pending=j;
+        pending=j;stopping=false;completed=0;secondEnd=0;firstStart=0;started=SystemClock.elapsedRealtime();elapsed=0;
+        currentNote="capture".equals(j.getString("action"))?"Nota MIDI "+j.getInt("note")+" · V"+j.getInt("velocity"):"";
+        if("scan".equals(j.getString("action"))){
+            pageKeys.clear();pageLabels.clear();indexed=false;
+        }
         if("capture".equals(j.getString("action"))){
             meter.setText("DAC · esperando frames");wav.setText("WAV · extracción silenciosa en curso");
         }
         bound=bindService(new Intent(this,Worker.class),this,BIND_AUTO_CREATE);
         req(bound,"Proceso privado no disponible");
-        busy=true;timer.postDelayed(timeout,12000);status.setText("Conectando al servicio local…");getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        busy=true;syncHome();timer.post(tick);timer.postDelayed(timeout,12000);status.setText("Conectando al servicio local…");getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
     }
     @Override public void onServiceConnected(ComponentName n,IBinder binder){
         if(!busy)return;
         if(binder==null){lost();return;}
         service=new Messenger(binder);
-        Message m=Message.obtain(null,1);m.replyTo=client;m.setData(pending);
+        Message m=Message.obtain(null,1);int token=++generation;
+        m.replyTo=new Messenger(new Handler(Looper.getMainLooper(),msg->token!=generation||receive(msg)));m.setData(pending);
         try{service.send(m);}catch(RemoteException e){lost();}
     }
     @Override public void onServiceDisconnected(ComponentName n){lost();}
@@ -425,14 +595,14 @@ public final class Lab extends Activity implements ServiceConnection {
         code=15;wav.setText("Proceso interrumpido · verifica la biblioteca");release();status.setText("Servicio detenido o cancelado · vuelve a intentar la operación; si extrajiste, verifica la biblioteca");
     }
     void release(){
-        timer.removeCallbacks(timeout);
+        timer.removeCallbacks(timeout);timer.removeCallbacks(tick);
         if(bound)unbindService(this);
-        bound=false;busy=false;service=null;
+        generation++;bound=false;busy=false;service=null;syncHome();
         getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);refresh();
     }
     void cancel(){
         if(busy){
-            batch=null;
+            stopping=true;syncHome();batch=null;
             if(pending.containsKey("batchScan"))pending.remove("batchScan");
         }
         if(!busy){status.setText("No hay trabajo activo");return;}
@@ -445,6 +615,16 @@ public final class Lab extends Activity implements ServiceConnection {
     boolean receive(Message msg){
         if(!busy)return true;
         Bundle b=msg.getData();
+        if(b.containsKey("completed")&&"capture".equals(pending.getString("action"))){
+            completed=b.getInt("completed");
+            elapsed=SystemClock.elapsedRealtime()-started;
+            if(completed==1)firstStart=elapsed;
+            secondEnd=completed==2?elapsed+(elapsed-firstStart):0;
+            syncHome();
+        }
+        if(b.containsKey("page")){
+            pageKeys.addAll(b.getStringArrayList("page"));pageLabels.addAll(b.getStringArrayList("titles"));
+        }
         if(b.containsKey("meter"))meter.setText(b.getString("meter"));
         if(b.containsKey("text"))status.setText(b.getString("text"));
         if(msg.what!=3)return true;
@@ -456,8 +636,8 @@ public final class Lab extends Activity implements ServiceConnection {
         if("import".equals(pending.getString("action"))){
             if(b.getBoolean("verified")){
                 verifiedUri=pending.getString("fw");
-                firmware.setText("Felucca 1.8.4 · "+Policy.SIZE+" bytes · SHA-256 correcto");
-            }else firmware.setText("Firmware no validado · vuelve a seleccionar");
+                firmware.setText("Felucca 1.8.4 · original verificado");
+            }else firmware.setText("Firmware no validado · perfil no compatible o lectura fallida");
         }
         if(b.containsKey("lcd")){
             evidence=b;name.setText(Policy.observedId(b.getString("witness")));
@@ -465,16 +645,22 @@ public final class Lab extends Activity implements ServiceConnection {
             image.copyPixelsFromBuffer(ByteBuffer.wrap(b.getByteArray("lcd")));lcd.setImageBitmap(image);
         }
         if(b.containsKey("keys")){
-            keys=b.getStringArrayList("keys");
-            list.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_spinner_dropdown_item,b.getStringArrayList("labels")));
+            pageKeys.addAll(b.getStringArrayList("keys"));pageLabels.addAll(b.getStringArrayList("labels"));
+            keys=new ArrayList<>(pageKeys);indexed=true;conflict=b.getInt("rejected")>0;
+            if(conflict)status.setText("Conflicto de integridad · revisa la biblioteca en ajustes");
+            else if(evidence!=null)status.setText(!selection.available.isEmpty()&&keys.containsAll(selection.available.keySet())?
+                "Piloto ya disponible · abre la biblioteca en ajustes para escucharlo":
+                "Confirma el estado de arranque en la LCD · solo piloto individual hasta SQST-015");
+            list.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_spinner_dropdown_item,new ArrayList<>(pageLabels)));
             if(keys.contains(prefs.getString("job",""))){
                 recovering="";prefs.edit().putString("last",prefs.getString("job","")).remove("job").apply();
             }
-            else if(prefs.contains("job"))status.append(" · Reanaliza y confirma el preset para reiniciar");
+            else if(prefs.contains("job"))status.append(" · Trabajo pendiente, recuperable en ajustes");
         }
         if(b.getBoolean("committed")){
             recovering="";prefs.edit().putString("last",b.getString("last")).remove("job").apply();
-            keys.clear();list.setAdapter(null);
+            if(!keys.contains(b.getString("last")))keys.add(b.getString("last"));
+            list.setAdapter(null);status.setText("WAV verificado y guardado · escucha en ⚙ → Biblioteca");
         }
         if(pending.containsKey("batchScan")&&b.containsKey("keys")&&prefs.contains("plan"))
             safe(()->afterScan(b,"run".equals(pending.getString("batchScan"))));
@@ -483,6 +669,14 @@ public final class Lab extends Activity implements ServiceConnection {
             else {batch=null;queue.setText("Cola interrumpida · vuelve a verificar");}
         }
         if(b.getBoolean("heard"))heard=b.getString("played","");
+        if(b.containsKey("lcd")){
+            Recipe observed=Policy.recipe(b.getString("flash"),b.getString("witness"),val(name),60,64,1000);
+            selection.add(observed);
+            status.setText("Sin catálogo ejecutable · confirma el estado de arranque en la LCD");
+        }
+        renderChoices();
+        if(!stopping&&b.getBoolean("verified"))safe(()->start("analyze"));
+        else if(!stopping&&b.containsKey("lcd")&&accessible)safe(()->start("scan"));
         return true;
     }
 }

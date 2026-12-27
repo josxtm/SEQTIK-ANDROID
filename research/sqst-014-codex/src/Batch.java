@@ -10,7 +10,7 @@ final class Batch {
     static void authorize(){
         req(released(),"Extracción automática bloqueada · pendiente SQST-015");
     }
-    static final int FILE_LIMIT=1024;
+    static final int PLAN_LIMIT=256;
     record Plan(int first,int last,int step,String velocities,int lead,int gate,int tail){
         Plan {
             req(first>=0&&last<=127&&first<=last,"Rango MIDI 0–127 en orden ascendente");
@@ -65,7 +65,7 @@ final class Batch {
     String progress(){return (plan.count()-todo.size())+"/"+plan.count()+" verificadas";}
     void check(int files,int rejected,long free){
         req(rejected==0,"Biblioteca con marcadores rechazados");
-        req(files+6L*todo.size()<=FILE_LIMIT,"Supera 1024 archivos · reduce la cola o cambia de carpeta");
+        req(plan.count()<=PLAN_LIMIT,"Reduce el plan a 256 muestras");
         req(free>33554432L+plan.reserve(todo.size()),"Espacio insuficiente para la cola");
     }
     void pause(){paused=true;}

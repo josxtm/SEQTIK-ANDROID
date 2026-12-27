@@ -8,6 +8,11 @@ echo "d8ce75886e086b69696837462edbc0a5ce3bacb5039cb8b01e1c10d2c2c306b0  $base" |
 apksigner verify "$base"
 lib=lib/arm64-v8a/liblab.so
 mkdir -p out/lib/arm64-v8a
+prev=SEQTIK-SOUND-LAB-R5-arm64.apk
+echo "6a9e222dd1b40138a3d6ada29325b4e3b3f421d25a1ed7ed1eecde846a8ba1ad  $prev" | sha256sum -c -
+unzip -p "$prev" lib/arm64-v8a/libtimed.so >out/lib/arm64-v8a/libtimed.so
+readelf -W -hdl --dyn-syms out/lib/arm64-v8a/libtimed.so >out/timed.txt
+echo "package org.mwave.seqtik.soundlab; final class TimedPin { static final String LIB=\"$(sha256sum out/lib/arm64-v8a/libtimed.so|cut -d' ' -f1)\"; }" >out/TimedPin.java
 unzip -p "$base" "$lib" >"out/$lib"
 readelf -W -hdl --dyn-syms "out/$lib" >out/elf.txt
 echo "package org.mwave.seqtik.soundlab; final class Pin { static final String LIB=\"$(sha256sum "out/$lib"|cut -d' ' -f1)\"; }" >out/Pin.java
@@ -25,7 +30,7 @@ aapt2 compile --dir res -o out/res.zip
 aapt2 link -I "$jar" --manifest AndroidManifest.xml -A out/assets -o out/base.apk out/res.zip
 (cd out; zip -q base.apk lib/arm64-v8a/{liblab,libtimed}.so; cd dex; zip -q ../base.apk classes.dex)
 zipalign -f -P 16 4 out/base.apk out/aligned.apk
-apk=SEQTIK-SOUND-LAB-R5-arm64.apk
+apk=SEQTIK-SOUND-LAB-R6-arm64.apk
 apksigner sign --ks "$KEYSTORE" --ks-pass env:STOREPASS --v4-signing-enabled false --out "$apk" out/aligned.apk
 apksigner verify --verbose --print-certs "$apk"
 aapt dump badging "$apk"

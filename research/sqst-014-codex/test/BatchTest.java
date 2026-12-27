@@ -50,7 +50,9 @@ public class BatchTest {
     @Test public void capacity(){
         Batch q=new Batch(p,pilot,Set.of());
         q.check(988,0,Long.MAX_VALUE);
-        assertThrows(IllegalArgumentException.class,()->q.check(989,0,Long.MAX_VALUE));
+        q.check(100000,0,Long.MAX_VALUE);
+        Batch large=new Batch(Batch.Plan.decode("0/127/1/1,2,3/200/1000/800"),pilot,Set.of());
+        assertThrows(IllegalArgumentException.class,()->large.check(0,0,Long.MAX_VALUE));
         assertThrows(IllegalArgumentException.class,()->q.check(0,1,Long.MAX_VALUE));
         assertThrows(IllegalArgumentException.class,()->q.check(0,0,p.reserve(6)));
         assertTrue(p.estimate(5).contains("10 tomas"));

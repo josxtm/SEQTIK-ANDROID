@@ -31,7 +31,7 @@ final class Proof {
         return Policy.recipe(j.getString("flashSha"),j.getString("presetWitnessSha"),j.getString("soundId"),
             j.getInt("note"),j.getInt("velocity"),j.getInt("gateMs"),j.getInt("leadMs"),j.getInt("tailMs"));
     }
-    Proof(Recipe r,String uuid,byte[] wav,byte[] stamps)throws Exception{
+    Proof(Recipe r,String uuid,byte[] wav,byte[] stamps,boolean organized)throws Exception{
         recipe=r;
         long frames=(wav.length-44)/4;
         verifyHeader(Arrays.copyOf(wav,44),frames,wav.length);
@@ -77,7 +77,7 @@ final class Proof {
             "presetWitnessSha",r.presetWitnessSha(),"catalogSha",r.catalogRevisionSha(),"soundId",r.soundId(),
             "note",r.note(),"velocity",r.velocity(),"leadMs",r.leadMs(),"gateMs",r.gateMs(),"tailMs",r.tailMs(),
             "captureMode",r.mode(),"clockHz",240000000,"sourceRate",obj("num",DAC_NUM,"den",DAC_DEN),
-            "wav",obj("filename","take-"+uuid+".wav","rateHeader",WAV_HZ,"channels",2,"bits",16,
+            "wav",obj("filename",organized?TreeStore.wav(r,uuid):"take-"+uuid+".wav","rateHeader",WAV_HZ,"channels",2,"bits",16,
                 "frames",frames,"size",wav.length,"sha256",ws,"pcmSha256",ps),
             "timeline",obj("startCycle",start,"commandOnCycle",on,"commandOffCycle",off,"endCycle",end,
                 "firstDmaCycleLo",lo,"firstDmaCycleHi",hi,"halves",halves,"midiDroppedDelta",0,

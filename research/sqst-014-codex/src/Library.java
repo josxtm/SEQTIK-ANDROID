@@ -106,10 +106,13 @@ final class Library {
         return read(resolver,u,max);
     }
     byte[] put(String name,byte[] bytes)throws Exception{
+        return put(base,name,name,bytes);
+    }
+    byte[] put(Uri parent,String file,String name,byte[] bytes)throws Exception{
         req(!children.containsKey(name)&&name.matches("[A-Za-z0-9._-]{1,100}"),"Conflicto de nombre");
-        Uri target=buildDocumentUriUsingTree(tree,prefix+name);
+        Uri target=new TreeStore(this).child(parent,file);
         String mime=android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(name.substring(name.lastIndexOf('.')+1));
-        Uri made=createDocument(resolver,base,mime==null?"application/octet-stream":mime,name);
+        Uri made=createDocument(resolver,parent,mime==null?"application/octet-stream":mime,file);
         req(made!=null,"No se pudo crear el archivo · revisa la carpeta y el espacio");
         req(target.equals(made),"SAF cambió el destino");
         ParcelFileDescriptor fd=Objects.requireNonNull(resolver.openFileDescriptor(target,"rwt"));
@@ -125,28 +128,14 @@ final class Library {
         byte[] meta=get(m.sidecarName(),65536), stamps=get(m.stampsName(),2097152);
         req(hash(meta).equals(m.sidecarSha())&&hash(stamps).equals(m.stampsSha())
             &&hash(wav).equals(m.wavSha()),"Integridad");
-        Proof p=new Proof(Proof.decode(meta),m.attempt(),wav,stamps);
+        Proof p=new Proof(Proof.decode(meta),m.attempt(),wav,stamps,!getDocumentId(children.get(m.wavName())).equals(prefix+m.wavName()));
         req(hash(get("qa-"+m.attempt()+".wav",2647124)).equals(m.wavSha())
             &&hash(get("qa-"+m.attempt()+".stamps.json",2097152)).equals(m.stampsSha()),"QA alterada");
         req(p.marker.equals(m)&&Arrays.equals(meta,p.metadata),"Receta o evidencia alterada");
         return p;
     }
     void scan()throws Exception{
-        Uri list=buildChildDocumentsUriUsingTree(tree,treeId);
-        try(Cursor cur=Objects.requireNonNull(resolver.query(list,new String[]{Document.COLUMN_DOCUMENT_ID},null,null,null))){
-            req(!cur.getExtras().getBoolean(EXTRA_LOADING),"Listado incompleto · vuelve a intentar");
-            while(cur.moveToNext()){
-                String id=cur.getString(0);
-                req(id!=null&&id.startsWith(prefix),"Fuera de carpeta");
-                String name=id.substring(prefix.length());
-                req(!name.contains("/")&&!name.equals(".")&&!name.equals(".."),"Documento fuera del destino");
-                // Unrelated documents in shared folders do not consume the library limit.
-                if(name.matches("(ready|take|qa)-[A-Za-z0-9._-]{1,94}")){
-                    req(children.size()<1024,"Demasiados archivos de biblioteca en esta carpeta");
-                    req(children.put(name,buildDocumentUriUsingTree(tree,id))==null,"Identidad duplicada");
-                }
-            }
-        }
+        new TreeStore(this).scan();
         for(String name:children.keySet()){
             if(!name.matches("ready-[a-f0-9-]{36}\\.commit"))continue;
             try{
@@ -190,18 +179,22 @@ final class Library {
         raw.write(header(first.length/4)); raw.write(first);
         Policy.same(hash(first),hash(second));Policy.same(hash(stamps),hash(other));
         byte[] wav=raw.toByteArray();
-        Proof p=new Proof(r,id,wav,stamps);
+        Proof p=new Proof(r,id,wav,stamps,true);
         storing.run();
-        put("take-"+id+".wav",wav);
-        put("take-"+id+".stamps.json",stamps);
+        TreeStore.Target target=new TreeStore(this).prepare(r,id);
+        Uri dir=target.control();
+        put(dir,"take-"+id+".stamps.json","take-"+id+".stamps.json",stamps);
         raw.reset();raw.write(header(second.length/4));raw.write(second);
-        put("qa-"+id+".wav",raw.toByteArray());
-        put("qa-"+id+".stamps.json",other);
+        put(dir,"qa-"+id+".wav","qa-"+id+".wav",raw.toByteArray());
+        put(dir,"qa-"+id+".stamps.json","qa-"+id+".stamps.json",other);
         CommitIndex.Marker m=p.marker;
-        put(m.sidecarName(),p.metadata);
+        put(dir,TreeStore.RECORD,m.sidecarName(),p.metadata);
+        // Defer the visible WAV until the non-cancellable seal. The marker is always last.
+        validate(admitted);
+        seal.run();
+        put(target.preset(),target.file(),m.wavName(),wav);
         Proof check=verify(m,get(m.wavName(),2647124));
         req(index.admit(m,r,check.receipt,hash(stamps),validate(admitted))==CommitIndex.Result.INSERTED,"Conflicto");
-        seal.run();
-        req(CommitIndex.Marker.parse(put(m.markerName(),m.encode())).equals(m),"Marcador inválido");
+        req(CommitIndex.Marker.parse(put(dir,m.markerName(),m.markerName(),m.encode())).equals(m),"Marcador inválido");
     }
 }

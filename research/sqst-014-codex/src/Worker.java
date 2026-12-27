@@ -20,11 +20,14 @@ public final class Worker extends Service implements Engine.Updates {
     }
     private synchronized void seal(){
         sealing=true;
-        update("Verificando marcador · ya no se puede cancelar");
+        update("Sellando WAV y marcador · ya no se puede cancelar");
     }
     private void send(int what,Bundle data){
         Message msg=Message.obtain(null,what);msg.setData(data);
         try{reply.send(msg);}catch(RemoteException e){stop();}
+    }
+    private void milestone(int completed){
+        Bundle b=new Bundle();b.putInt("completed",completed);send(2,b);
     }
     public void metrics(String line){Bundle b=new Bundle();b.putString("meter",line);send(2,b);}
     public void update(String text){Bundle b=new Bundle();b.putString("text",text);send(2,b);}
@@ -73,7 +76,7 @@ public final class Worker extends Service implements Engine.Updates {
             update("Importación · leyendo FWSC y comprobando SHA-256…");
             Library.firmware(this,Uri.parse(j.getString("fw")));
             result.putBoolean("verified",true);
-            result.putString("text","Firmware válido · confirma la declaración y pulsa Analizar. No hace falta carpeta.");
+            result.putString("text","Firmware válido · iniciando análisis…");
             return result;
         }
         Library.admit(this,owner);
@@ -100,12 +103,16 @@ public final class Worker extends Service implements Engine.Updates {
                 ordered.sort(Comparator.comparing(Recipe::firmwareSha).thenComparing(Recipe::soundId)
                     .thenComparingInt(Recipe::note).thenComparingInt(Recipe::velocity));
                 for(Recipe r:ordered){
+                    if(keys.size()==128){
+                        Bundle page=new Bundle();page.putStringArrayList("page",keys);page.putStringArrayList("titles",labels);
+                        send(2,page);keys=new ArrayList<>();labels=new ArrayList<>();
+                    }
                     keys.add(r.key());
                     labels.add("1.8.4 / "+r.soundId()+" / N"+r.note()+" V"+r.velocity()+" · "+
                         r.leadMs()+"/"+r.gateMs()+"/"+r.tailMs()+" ms");
                 }
                 result.putStringArrayList("keys",keys);result.putStringArrayList("labels",labels);
-                result.putString("text",keys.size()+" verificadas  ·  "+lab.rejected+" marcadores rechazados");
+                result.putString("text",lab.entries.size()+" verificadas  ·  "+lab.rejected+" marcadores rechazados");
             }
             return result;
         }
@@ -133,7 +140,7 @@ public final class Worker extends Service implements Engine.Updates {
         boolean accepted=lab.entries.containsKey(pilot.key())&&pilot.key().equals(j.getString("approved"));
         req(!auto||accepted,"Piloto local pendiente");
         Policy.pilot(r,accepted);
-        req(lab.children.size()+6<=Batch.FILE_LIMIT,"Carpeta llena");
+
         if(r.runtimeSha().equals(TimedPin.LIB)){
             File timed=new File(getApplicationInfo().nativeLibraryDir,"libtimed.so");
             req(timed.isFile()&&timed.length()<16777216&&TimedPin.LIB.equals(hash(java.nio.file.Files.readAllBytes(timed.toPath()))),"Adaptador alterado");
@@ -141,13 +148,13 @@ public final class Worker extends Service implements Engine.Updates {
         }
         req(lab.index.select(r.key())==null,"Ya existe esta toma · verifica la biblioteca y escúchala");
         req(lab.rejected==0,"Biblioteca en conflicto · verifica los marcadores");
-        failure=12;
+        milestone(1);failure=12;
         Engine a=new Engine(r,1,this),b=new Engine(r,2,this);
         update("1/2 · restaurando estado inicial");
-        a.execute(fw);
+        a.execute(fw);milestone(2);
         main.removeCallbacks(kill);main.postDelayed(kill,180000);
         update("2/2 · nuevo arranque limpio");
-        b.execute(fw);
+        b.execute(fw);milestone(3);
         update("Comparando PCM, ciclos y relectura SAF…");
         lab.commit(r,a,b,this::seal,()->{failure=13;update("WAV · guardando y releyendo en la carpeta local…");});
         result.putString("last",r.key());result.putInt("code",3);

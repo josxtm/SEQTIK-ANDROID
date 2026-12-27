@@ -1,29 +1,59 @@
-# SQST-016 · Sound Lab R5 ARM64
+# SQST-016-R6-FINAL · SEQTIK Sound Lab R6
 
-[APK firmada](SEQTIK-SOUND-LAB-R5-arm64.apk) · [SHA256](SEQTIK-SOUND-LAB-R5-arm64.apk.sha256) · [Protocolo](PROTOCOLO.md) · [Evidencias](evidence/r5/)
+[APK ARM64](SEQTIK-SOUND-LAB-R6-arm64.apk) · [SHA256](SEQTIK-SOUND-LAB-R6-arm64.apk.sha256) · [Protocolo físico](PROTOCOLO.md) · [Pruebas](evidence/r6/) · [Manifiesto](SHA256SUMS)
 
-R5 se instala aparte como `org.mwave.seqtik.soundlab.r5`. La base es el extremo de `research/sqst-014-r4`, commit `22020a494b6a9fc5e4caa1877b03983bd4a5283f`. Antes de modificar el proyecto se verificaron los 50 archivos del manifiesto R4, la firma y la huella SHA256 `89f33b26810c6c2e6cad8565e555964c1799fb7ef11b6b6a37db2613b00e8459`. Las APK R1–R4 conservan sus huellas.
+## Procedencia y alcance efectivo
 
-## Alcance y límites
+Base verificada en la rama research/sqst-016-auto, commit 9e3eb80c2d06343c9de1ce4cedc7be0f4ffe8e7f. Se comprobaron los 62 archivos del manifiesto, la firma y la huella R5 antes de editar. Instalación independiente org.mwave.seqtik.soundlab.r6. Ambos binarios ARM64 son idénticos a R5. El motor y Preview.java se conservan. Se mantiene la protección de pantalla, el servicio privado, la exclusión de copias y la ausencia de permisos de red.
 
-* El modo manual, la escucha y el selector de carpetas locales continúan disponibles. El binario liblab.so coincide byte a byte con R4. Preview.java permanece intacto. Los tiempos originales conservan la misma identidad de receta para reconocer tomas anteriores.
-* El planificador ordena y deduplica las velocidades. La carpeta y la identidad del piloto vinculan cada plan. La biblioteca ordena lógicamente por firmware, preset, nota y velocidad. No mueve archivos. Antes de despachar cada muestra, el servicio vuelve a comprobar el piloto, la receta, la ausencia de duplicados y los marcadores. Cada captura conserva dos arranques independientes, comparación de PCM y tiempos, relectura y marcador final.
-* El adaptador JNI libtimed.so pasa preparación y liberación al contrato existente para tiempos distintos de 200/800 ms. Usa las mismas fuentes STOCK fijadas y offline.rs sin modificaciones. El metadato identifica el binario efectivo y los tres tiempos. Ninguna biblioteca nativa se ejecutó en el host.
-* La carpeta admite hasta 1024 archivos de biblioteca, seis por muestra completa, hasta 170 muestras por plan. Las tomas parciales consumen espacio y se conservan. Se comprueba la capacidad tras descontar coincidencias exactas. La reserva contempla dos WAV, margen DMA, estampas, metadatos y 32 MiB libres adicionales. El tiempo se estima con dos arranques de 3 s emulados por muestra y un factor aproximado de 7 observado en PERF 011. No hay medición física de rendimiento R5.
-* SQST-015 pendiente. El bloqueo de versión se comprueba en Lab y Worker. La aprobación manual de sesión no lo libera. La planificación, guardado y consulta están disponibles. La pausa, el avance y la recuperación se han probado como lógica de cola. Quedan pendientes el ciclo automático real, los tiempos personalizados con firmware, las interrupciones físicas y la validación del fabricante en tablet. No se han generado ni transferido sonidos.
+**SQST-015 sigue pendiente.** El propietario confirmó escucha y almacenamiento con R4. No se ha ejecutado R6 en la tablet. La extracción masiva permanece bloqueada en la interfaz y el servicio. La planificación y la biblioteca local están disponibles.
 
-## Pruebas y compilación
+| Capacidad | Evidencia y límite |
+|---|---|
+| Firma de firmware | Felucca 1.8.4 FWSC original, 610286 bytes, SHA256 fdc33af18a8af69a5c4a490afe94e116a5b486608ebb0a17ecb6e539ee3c4ebe. El pin exacto acredita la imagen conocida. El arranque STOCK comprueba el paquete, la LCD y el DMA. Se rechazan otras imágenes. |
+| Perfil | [SQST-013B](../sqst-013b-djos/INFORME.md) admite el arranque en frío observado, parte 1 y canal 1 con confirmación humana, salida estéreo. El identificador LCD procede de la evidencia de arranque. No se infieren nombres, bancos ni programas MIDI. |
+| Selector | [SQST-008](https://github.com/josxtm/SEQTIK-ANDROID/blob/b527afe3b463fe4a0ad8858fc8e509f317f75bc0/research/catalog-selector/README.md) solo aporta fichas documentales. No acredita órdenes para cambiar de preset. La selección múltiple, todos, ninguno y exclusión se prueban con estados neutros. La APK solo ofrece un estado real por arranque. No hay recorrido físico de varios instrumentos. |
+| Extracción | La pantalla principal lanza el piloto 60/64 con tiempos 200/1000/800 ms. Revalida el FWSC, la biblioteca, la receta y los recursos. Se comparan dos capturas de arranques independientes. Los planes avanzados no sustituyen el piloto ni habilitan SQST-015. La aprobación local solo permite recetas manuales individuales. |
 
-Pasaron 15 pruebas JUnit, incluidas las de interfaz y SAF simulado con Robolectric API 36, antes del empaquetado. Pasaron 27 controles del paquete y el rechazo de una copia alterada. Se verificaron la firma v3, la alineación y las fuentes de emulación. Los avisos de compilación quedan en los registros.
+## Interfaz y progreso
 
-Usar JDK 21, SDK 36, Build Tools 35.0.0, NDK r27c, Rust con aarch64-linux-android, GNU patch, zip, unzip y readelf. Definir EMU con el repositorio STOCK en 6aa022580b3f264b58ff60a73896436c0775c5e8, NDK, SDK, KEYSTORE y STOREPASS. Preparar dependencias con `gradle -p test deps` y apuntar ROBO_SDK a la carpeta de android-all-16-robolectric-13921718.jar. La secuencia de compilación es la siguiente.
+[Horizontal 1920 × 1200](evidence/r6/horizontal.png) · [Vertical 1200 × 1920](evidence/r6/vertical.png) · [Selección neutra](evidence/r6/seleccion-neutra.png)
+
+Capturas del árbol de vistas Android con gráficos nativos Robolectric API 36. Los datos de capacidad, selección y carpeta son de prueba. Se ocultó el contenido LCD en la vista neutra. Estas capturas no proceden del dispositivo.
+
+La selección de FWSC encadena importación, análisis y consulta local si hay destino. La primera autorización privada vale para la sesión. La LCD requiere reconocimiento porque no hay catálogo ejecutable. En el piloto la barra cuenta cuatro hitos con igual peso, verificación previa, primera toma, segunda toma y confirmación de escritura con marcador. El reloj usa tiempo monotónico. La segunda toma se estima a partir de la primera, sin predecir la duración de la escritura. El estado parcial se calcula contra las claves del plan guardado. El engranaje da acceso a parámetros, diagnóstico, reproducción, diario y modo manual.
+
+## Almacenamiento y recuperación
+
+Ejemplo de rutas relativas a la carpeta interna elegida por SAF. Los nombres entre llaves son variables.
+
+```text
+Felucca 1.8.4/LCD1-{estado}/
+  N060_V064_{uuid}.wav
+  catalogo.json
+  _CONTROL/{uuid}/
+    catalogo.json
+    take-{uuid}.stamps.json
+    qa-{uuid}.wav
+    qa-{uuid}.stamps.json
+    ready-{uuid}.commit
+```
+
+El catálogo de preset es un descriptor inmutable. Cada registro adicional contiene receta, identidad de firmware, motor, preset, parámetros, cronología y huellas. Se vuelve a leer y comprobar el conjunto antes de admitirlo. La identidad canónica evita duplicados aunque cambie el nombre del archivo. Cada intento usa un UUID. Un conflicto bloquea la escritura. No se trasladan ni eliminan tomas R4. La biblioteca reconoce también el esquema plano anterior. Las interrupciones pueden dejar archivos sin marcador, que no se ofrecen para escucha. Una vez iniciado el sellado no se cancela la publicación del WAV y su marcador.
+
+Se recorren subcarpetas y se envían páginas de hasta 128 entradas al cliente. Se controla la memoria disponible y se acotan los planes a 256 muestras. No hay límite global de 1024 archivos. El escaneo íntegro consume tiempo proporcional a la biblioteca y continúa sujeto al supervisor del proceso. Permanece el requisito de desactivar cualquier sincronización externa del destino local.
+
+## Verificación virtual y reproducción técnica
+
+Las pruebas cubren la transición importación–análisis–consulta con respuestas de servicio neutras, rechazo de bytes incompatibles, selección y exclusión, estados parciales, duplicados, progreso, parada y conservación del diario, controles manuales, planificación, SAF persistente y revocado, estructura anidada, archivos antiguos, colisiones y más de 1024 entradas. No se ejecutó el FWSC, no se sintetizó audio y no se subieron muestras. El funcionamiento de JNI, calidad sonora, escritura de WAV reales, tiempos, permisos tras reinicio y reproducción final quedan sujetos al protocolo físico.
+
+Con JDK 21, SDK 36, Build Tools 35.0.0, GNU patch, zip, unzip y readelf, definir SDK, KEYSTORE y STOREPASS. Preparar dependencias con gradle -p test deps y apuntar ROBO_SDK al directorio de android-all-16-robolectric-13921718.jar. Una firma distinta cambia la huella.
 
 ```sh
-bash native.sh &&
 bash build.sh --classes &&
-bash test/r5.sh &&
+bash test/r6.sh &&
 bash build.sh &&
 bash test.sh --package
 ```
 
-La clave privada no se distribuye. Otra firma cambia la huella.
+Resultado de esta entrega en [tests.log](evidence/r6/tests.log), 24 pruebas superadas. [package.log](evidence/r6/package.log) recoge 30 comprobaciones del paquete y el rechazo de una copia alterada. [integrity.log](evidence/r6/integrity.log) recoge la comprobación de las versiones anteriores y de la alineación.
