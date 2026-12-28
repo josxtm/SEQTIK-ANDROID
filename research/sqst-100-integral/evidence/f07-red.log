@@ -1,0 +1,67 @@
+tests/TestMidiConnect.java:9: error: package MidiWire does not exist
+  List<MidiWire.Message> messages=new ArrayList<>();MidiWire wire=new MidiWire(messages::add);
+               ^
+tests/TestMidiConnect.java:9: error: cannot find symbol
+  List<MidiWire.Message> messages=new ArrayList<>();MidiWire wire=new MidiWire(messages::add);
+                                                    ^
+  symbol:   class MidiWire
+  location: class TestMidiConnect
+tests/TestMidiConnect.java:9: error: cannot find symbol
+  List<MidiWire.Message> messages=new ArrayList<>();MidiWire wire=new MidiWire(messages::add);
+                                                                      ^
+  symbol:   class MidiWire
+  location: class TestMidiConnect
+tests/TestMidiConnect.java:16: error: package MidiWire does not exist
+  var map=new MidiWire.Learn(2,74,0,14,0);ok(map.value(new MidiWire.Message(b(0xb2,74,127)))==127&&map.value(new MidiWire.Message(b(0xb3,74,127)))==null,"exact CC binding");
+                      ^
+tests/TestMidiConnect.java:16: error: package MidiWire does not exist
+  var map=new MidiWire.Learn(2,74,0,14,0);ok(map.value(new MidiWire.Message(b(0xb2,74,127)))==127&&map.value(new MidiWire.Message(b(0xb3,74,127)))==null,"exact CC binding");
+                                                                   ^
+tests/TestMidiConnect.java:16: error: package MidiWire does not exist
+  var map=new MidiWire.Learn(2,74,0,14,0);ok(map.value(new MidiWire.Message(b(0xb2,74,127)))==127&&map.value(new MidiWire.Message(b(0xb3,74,127)))==null,"exact CC binding");
+                                                                                                                         ^
+tests/TestMidiConnect.java:17: error: package MidiWire does not exist
+  var pan=new MidiWire.Learn(0,10,1,Automation.PAN,2);ok(pan.value(new MidiWire.Message(b(0xb0,10,0)))==-64&&pan.value(new MidiWire.Message(b(0xb0,10,127)))==63,"PAN exact range");
+                      ^
+tests/TestMidiConnect.java:17: error: package MidiWire does not exist
+  var pan=new MidiWire.Learn(0,10,1,Automation.PAN,2);ok(pan.value(new MidiWire.Message(b(0xb0,10,0)))==-64&&pan.value(new MidiWire.Message(b(0xb0,10,127)))==63,"PAN exact range");
+                                                                               ^
+tests/TestMidiConnect.java:17: error: package MidiWire does not exist
+  var pan=new MidiWire.Learn(0,10,1,Automation.PAN,2);ok(pan.value(new MidiWire.Message(b(0xb0,10,0)))==-64&&pan.value(new MidiWire.Message(b(0xb0,10,127)))==63,"PAN exact range");
+                                                                                                                                   ^
+tests/TestMidiConnect.java:18: error: cannot find symbol
+  ok(MidiWire.clockTick(24)==960&&MidiWire.clockTick(96)==3840,"24PPQN -> TIK960");
+     ^
+  symbol:   variable MidiWire
+  location: class TestMidiConnect
+tests/TestMidiConnect.java:18: error: cannot find symbol
+  ok(MidiWire.clockTick(24)==960&&MidiWire.clockTick(96)==3840,"24PPQN -> TIK960");
+                                  ^
+  symbol:   variable MidiWire
+  location: class TestMidiConnect
+tests/TestMidiConnect.java:19: error: cannot find symbol
+  BigScreenV2 v=new BigScreenV2();
+  ^
+  symbol:   class BigScreenV2
+  location: class TestMidiConnect
+tests/TestMidiConnect.java:19: error: cannot find symbol
+  BigScreenV2 v=new BigScreenV2();
+                    ^
+  symbol:   class BigScreenV2
+  location: class TestMidiConnect
+tests/TestMidiConnect.java:20: error: package BigScreenV2 does not exist
+  ok(v.accept(b(0xf0,0x7d,0x42,0x53,1,2,112,1,112,1,0,0xf7))==BigScreenV2.Result.INFO,"pinned INFO 240x240");
+                                                                         ^
+tests/TestMidiConnect.java:24: error: package BigScreenV2 does not exist
+  byte[] full=b(x.stream().mapToInt(Integer::intValue).toArray());ok(v.accept(full)==BigScreenV2.Result.RECT&&v.frame()==null,"not published before SYNC");
+                                                                                                ^
+tests/TestMidiConnect.java:25: error: package BigScreenV2 does not exist
+  ok(v.accept(b(0xf0,0x7d,0x42,0x53,3,0xf7))==BigScreenV2.Result.FRAME&&v.frame().length==57600&&(v.frame()[0]&65535)==0xf800&&(v.frame()[57599]&65535)==0xf800,"complete coverage then frame");
+                                                         ^
+tests/TestMidiConnect.java:28: error: package BigScreenV2 does not exist
+  byte[] bad=patch.clone();bad[13]=0x41;ok(v.accept(bad)==BigScreenV2.Result.REJECTED&&v.frame()==null,"overrun invalidates frame");
+                                                                     ^
+tests/TestMidiConnect.java:29: error: package BigScreenV2 does not exist
+  v.disconnect();ok(v.accept(patch)==BigScreenV2.Result.REJECTED,"require fresh geometry on reconnect");
+                                                ^
+18 errors

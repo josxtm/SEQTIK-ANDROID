@@ -1,0 +1,9 @@
+PASS 1 fragment, real-time interleave, running status velocity0
+PASS 2 SysEx and realtime separate
+PASS 3 stale running status rejected
+PASS 4 bounded SysEx
+PASS 5 exact CC binding
+PASS 6 PAN exact range
+PASS 7 24PPQN -> TIK960
+PASS 8 pinned INFO 240x240
+PASS 9 not published before SYNC

@@ -21,6 +21,7 @@ public class Studio extends Activity {
     final AutomationUi automationUi=new AutomationUi(this);
     final CatalogUi catalogUi=new CatalogUi(this);
     final ProductionUi production=new ProductionUi(this);
+    final ConnectUi connect=new ConnectUi(this);
     boolean backupBusy(){return projectBackupUi.busy();}
     void projectsMenu(){projects.menu();}
     void projectBackups(){projectBackupUi.menu();}
