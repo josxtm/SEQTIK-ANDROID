@@ -1,0 +1,6 @@
+SEQTIK-STUDIO-GUI-R4-arm64.apk: OK
+SEQTIK-STUDIO-GUI-R1-arm64.apk: OK
+SEQTIK-STUDIO-GUI-R2-arm64.apk: OK
+out/libns.so: OK
+Note: src/SeqDialog.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.

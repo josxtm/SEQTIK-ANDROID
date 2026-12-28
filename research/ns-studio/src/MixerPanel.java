@@ -93,9 +93,9 @@ final class MixerPanel {
             d.stroke(c,d.line,x+w+1,y,x+w+5,y);
         }
     }
-    private String readingLabel(MeterTelemetry.Reading r){
+    private String readingLabel(MeterTelemetry.Reading r,Output o){
         return switch(r.state()){
-            case UNAVAILABLE->"N/D";
+            case UNAVAILABLE->ResourcePanel.idleMeasurement(o).equals("N/D")?"N/D":"—";
             case SILENT->"Silencio";
             case ACTIVE->MeterTelemetry.decibels(r.value())+" dB";
         };
@@ -110,7 +110,8 @@ final class MixerPanel {
         d.box(c,LEFT,TOP,1256,47,d.card);
         d.text(c,"MEZCLADOR",114,121,22,d.accent);
         d.text(c,"Canales · desliza ↔",311,121,15,d.muted);
-        String status=o==null?"Detenido":o.pause?"Pausa":frame==null?"Medición N/D":o.mixPending()?"Aplicando…":"En reproducción";
+        String status=ResourcePanel.transportState(o);
+        if(status.equals("PLAY"))status=frame==null?"PLAY · N/D":o.mixPending()?"PLAY · Ajustando…":"PLAY";
         d.text(c,status,528,121,15,d.fg);
         button(c,676,100,122,"Recursos",false,true,-1,Kind.RESOURCES);
         String indices=(s.project.tracks.isEmpty()?"0":(Math.min(s.project.tracks.size(),(int)(offset/STRIDE)+1)))+"–"+
@@ -131,7 +132,8 @@ final class MixerPanel {
                 c.drawRoundRect(x+1,STRIP_TOP+1,x+STRIP-1,STRIP_BOTTOM-1,7,7,d.p);
             }
             fill(c,x+7,STRIP_TOP+8,STRIP-14,4,color);
-            d.text(c,shortName(t.name,15),x+STRIP/2,179,17,d.fg);
+            InstrumentIcon.draw(c,d.p,t,x+20,179,color);
+            d.text(c,shortName(t.name,12),x+92,179,16,d.fg);
             String sound=t.pcm()?"PCM · raíz "+t.root:s.sounds.getOrDefault(t.id,"N/D");
             d.text(c,shortName(sound,20),x+STRIP/2,201,13,d.muted);
             target(x+2,STRIP_TOP,STRIP-4,63,i,Kind.SELECT);
@@ -141,12 +143,11 @@ final class MixerPanel {
             volume(c,x+48,i,t.volume,color,active);
             MeterTelemetry.Reading r=read(frame,i);
             meter(c,x+106,23,r);
-            d.text(c,readingLabel(r),x+111,540,12,d.fg);
+            d.text(c,readingLabel(r,o),x+111,540,12,d.fg);
             button(c,x+9,555,66,"M",t.mute,active,i,Kind.MUTE);
             button(c,x+86,555,66,"S",t.solo,active,i,Kind.SOLO);
             d.text(c,"Pico "+MeterTelemetry.decibels(r.peak())+(r.peak()>0?" dB":""),x+82,608,13,d.muted);
-            d.text(c,t.pcm()?"PCM · pre maestro":"NAT · pre pan/bus",x+82,627,11,d.muted);
-            d.text(c,!active?"No ajustable":o==null?"Ajustes guardables":o.mixAvailable(i)?"Ruta reservada":"Sin ruta",x+82,642,10,d.muted);
+            if(!active)d.text(c,"No ajustable",x+82,632,12,d.muted);
         }
         c.restore();
         // Master is drawn outside the scroll clip and never offset.
@@ -165,19 +166,18 @@ final class MixerPanel {
         MeterTelemetry.Reading l=read(frame,MeterTelemetry.LEFT),r=read(frame,MeterTelemetry.RIGHT);
         boolean clip=frame!=null&&frame.clipped;
         boolean lu=l.state()==MeterTelemetry.State.UNAVAILABLE,ru=r.state()==MeterTelemetry.State.UNAVAILABLE;
-        String status=clip?"CLIP REAL":frame==null||lu&&ru?"N/D":lu||ru?"Parcial · N/D":l.value()==0&&r.value()==0?"Silencio":"Señal real";
+        String status=clip?"CLIP":frame==null?ResourcePanel.idleMeasurement(o):lu&&ru?"N/D":lu||ru?"Parcial · N/D":l.value()==0&&r.value()==0?"Silencio":"Señal real";
         d.text(c,status,x+112,241,16,clip?RED:d.fg);
-        d.text(c,"Pico retenido 1 s",x+112,273,12,d.muted);
+
         d.text(c,s.project.master+"%",x+47,309,14,d.fg);
         d.text(c,"L",x+129,309,14,d.fg);d.text(c,"R",x+181,309,14,d.fg);
         volume(c,x+47,-1,s.project.master,d.accent,enabled(-1));
         meter(c,x+118,23,l);meter(c,x+170,23,r);
-        d.text(c,readingLabel(l),x+122,539,12,d.fg);
-        d.text(c,readingLabel(r),x+185,539,12,d.fg);
+        d.text(c,readingLabel(l,o),x+122,539,12,d.fg);
+        d.text(c,readingLabel(r,o),x+185,539,12,d.fg);
         d.text(c,"Pico L "+MeterTelemetry.decibels(l.peak()),x+112,575,13,d.muted);
         d.text(c,"Pico R "+MeterTelemetry.decibels(r.peak()),x+112,596,13,d.muted);
-        d.text(c,"dBFS · salida final",x+112,627,11,d.muted);
-        d.text(c,clip?"Limitado al rango PCM":"CLIP: antes del límite final",x+112,642,10,clip?RED:d.muted);
+        if(clip)d.text(c,"CLIP",x+112,632,13,RED);
     }
     private Hit hitAt(float x,float y){
         for(Hit h:hits)if(h.bounds.contains(x,y)&&(h.lane<0||x>=LEFT&&x<RIGHT))return h;

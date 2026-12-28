@@ -1,0 +1,6 @@
+PASS mdpi 48 108 exact resample and adaptive zone
+PASS hdpi 72 162 exact resample and adaptive zone
+PASS xhdpi 96 216 exact resample and adaptive zone
+PASS xxhdpi 144 324 exact resample and adaptive zone
+PASS xxxhdpi 192 432 exact resample and adaptive zone
+PASS original SHA-256, five densities, no re-design

@@ -1,0 +1,23 @@
+SEQTIK-STUDIO-GUI-R4-arm64.apk: OK
+SEQTIK-STUDIO-GUI-R1-arm64.apk: OK
+SEQTIK-STUDIO-GUI-R2-arm64.apk: OK
+out/libns.so: OK
+Note: src/SeqDialog.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): false
+Verified using v3 scheme (APK Signature Scheme v3): true
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+Signer #1 certificate DN: CN=SEQTIK Studio R5 QA
+Signer #1 certificate SHA-256 digest: 186178715f0c435a313827f67b6fa30f7f1dcf20a960c0b6cb3f01cc0733596c
+Signer #1 certificate SHA-1 digest: 22976b1398bab83c65ba014a4e87703f73d52070
+Signer #1 certificate MD5 digest: b789c655a50556f83c566f4b6132e8de
+Signer #1 key algorithm: RSA
+Signer #1 key size (bits): 3072
+Signer #1 public key SHA-256 digest: f6cefb15683422d87623e1aac5baabad2edcd42f3df083acd74fd53adacaa710
+Signer #1 public key SHA-1 digest: 83ca643021823771ace0c6c60411a150cf5da2a3
+Signer #1 public key MD5 digest: 354df6b154e3aa5eeafcab3f29f0a12c

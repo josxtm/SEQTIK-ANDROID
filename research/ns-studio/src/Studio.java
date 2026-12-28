@@ -20,18 +20,38 @@ public class Studio extends Activity {
     int lane,tool=1,step=960,zoom=8,bar,index=-1,first;
     boolean loop,grid=true,snap=true,light,record,follow=true;
     boolean panelExpanded=true;
+    boolean fullscreen;
+    boolean isFullscreen(){return fullscreen;}
+    void toggleFullscreen(){
+        fullscreen=!fullscreen;
+        getPreferences(MODE_PRIVATE).edit().putBoolean("fullscreen",fullscreen).apply();
+        applyFullscreen();
+    }
+    void applyFullscreen(){
+        android.view.WindowInsetsController c=getWindow().getInsetsController();
+        if(c==null)return;
+        c.setSystemBarsBehavior(android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+        if(fullscreen)c.hide(android.view.WindowInsets.Type.systemBars());
+        else c.show(android.view.WindowInsets.Type.systemBars());
+    }
+    @Override public void onWindowFocusChanged(boolean focused){
+        super.onWindowFocusChanged(focused);
+        if(focused)applyFullscreen();
+    }
+    @Override protected void onResume(){super.onResume();applyFullscreen();}
     final Map<Integer,LiveParams.Change> pendingParams=new HashMap<>();
     Output audition;
     String slot="Proyecto";
     Track track(){return project.tracks.get(lane);}
     interface Action{void run()throws Exception;}
     void safe(Action a){try{a.run();}catch(Exception e){msg(e.getMessage()==null?e.toString():e.getMessage());}screen.invalidate();}
-    void msg(String text){Toast.makeText(this,text,Toast.LENGTH_LONG).show();}
+    void msg(String text){SeqDialog.toast(this,text);}
     @Override public void onCreate(Bundle b){
         super.onCreate(b);
         screen=new Desk(this);
         setContentView(screen);
-        screen.post(()->{if(screen.getWindowInsetsController()!=null)screen.getWindowInsetsController().hide(android.view.WindowInsets.Type.systemBars());});
+        fullscreen=getPreferences(MODE_PRIVATE).getBoolean("fullscreen",true);
+        screen.post(this::applyFullscreen);
         safe(()->{
             JSONArray a=new JSONObject(new String(read(getAssets().open("catalog.json"),64000),"UTF-8")).getJSONArray("engines");
             for(int i=0;i<a.length();i++){
@@ -60,15 +80,24 @@ public class Studio extends Activity {
         int id=getResources().getIdentifier(light?"SeqtikDialogLight":"SeqtikDialogDark","style",getPackageName());
         return new android.view.ContextThemeWrapper(this,id!=0?id:(light?android.R.style.Theme_Material_Light_Dialog_Alert:android.R.style.Theme_Material_Dialog_Alert));
     }
-    AlertDialog.Builder dialogBuilder(){return new AlertDialog.Builder(dialogContext());}
     void choose(String title,String[] names,java.util.function.IntConsumer action){
-        dialogBuilder().setTitle(title).setItems(names,(d,i)->safe(()->action.accept(i))).show();
+        SeqDialog d=new SeqDialog(this,title);d.selection(names,action);d.showWindow();
+    }
+    void notice(String title,String message){SeqDialog.message(this,title,message);}
+    void pickTrack(java.util.function.IntConsumer action){
+        SeqDialog d=new SeqDialog(this,"Pistas");d.label(project.tracks.size()+" pistas · selecciona para editar");
+        ArrayList<SeqDialog.Card> cards=new ArrayList<>();
+        for(int i=0;i<project.tracks.size();i++){
+            int index=i;Track t=project.tracks.get(i);
+            String sound=t.pcm()?"PCM · "+Edit.name(t.root):sounds.getOrDefault(t.id,"N/D");
+            cards.add(new SeqDialog.Card(t.name,sound+(t.mute?" · M":"" )+(t.solo?" · S":""),"",t,i,i==lane,()->action.accept(index)));
+        }
+        d.grid(cards,3);d.showWindow();
     }
     interface TextEdit{void apply(String text)throws Exception;}
     void edit(String title,String initial,TextEdit action){
-        EditText text=new EditText(dialogContext());text.setSingleLine();text.setText(initial);text.selectAll();
-        dialogBuilder().setTitle(title).setView(text).setNegativeButton("Cancelar",null)
-            .setPositiveButton("Aceptar",(d,i)->safe(()->action.apply(text.getText().toString().trim()))).show();
+        SeqDialog d=new SeqDialog(this,title);
+        EditText text=d.input(initial);d.add(text);d.footer("Aceptar",()->action.apply(text.getText().toString().trim()));d.showWindow();
     }
     void files(boolean save){
         idle();
@@ -91,23 +120,37 @@ public class Studio extends Activity {
     }
     void instrument(){
         idle();
-        ArrayList<String> names=new ArrayList<>(engines.values());
-        names.add("PCM · importar WAV local");names.add("Nombre de pista");names.add("Parámetros");
-        choose(track().name+" · "+(track().pcm()?"PCM":sounds.get(track().id)),names.toArray(new String[0]),i->{
-            if(i==10){
-                startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("audio/*")
-                    .addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_LOCAL_ONLY,true),7);
-            }else if(i==11)edit("Nombre",track().name,n->{req(!n.isEmpty()&&n.length()<=18,"1–18 caracteres");remember();track().name=n;});
-            else if(i==12)inspect(-1);
-            else{
-                int id=new ArrayList<>(engines.keySet()).get(i);
-                List<Integer> ids=new ArrayList<>();
-                for(int k:sounds.keySet())if(k>>8==id)ids.add(k);
-                choose(names.get(i),ids.stream().map(sounds::get).toArray(String[]::new),j->safe(()->{
-                    remember();quiet();track().id=ids.get(j);track().file="";screen.roll.e.clear();Arrays.fill(track().params,Track.DEFAULT);screen.roll.open(screen.roll.drum()?Roll.DRUMS:Roll.PIANO);
-                }));
-            }
-        });
+        SeqDialog d=new SeqDialog(this,track().name+" · Instrumento");
+        d.label("MOTORES NATIVOS · 10 motores / 62 presets");
+        ArrayList<SeqDialog.Card> cards=new ArrayList<>();
+        for(int id:engines.keySet()){
+            String name=engines.get(id);long count=sounds.keySet().stream().filter(k->k>>8==id).count();
+            cards.add(SeqDialog.caption(name,count+" presets",name,!track().pcm()&&track().id>>8==id,()->presets(id)));
+        }
+        d.grid(cards,3);d.label("PISTA");
+        d.grid(List.of(
+            SeqDialog.card("PCM · importar WAV local","pcm",()->startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("audio/*")
+                .addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_LOCAL_ONLY,true),7)),
+            SeqDialog.card("Nombre de pista","edit",()->edit("Nombre",track().name,n->{req(!n.isEmpty()&&n.length()<=18,"1–18 caracteres");remember();track().name=n;})),
+            SeqDialog.card("Parámetros","params",()->inspect(-1))
+        ),3);d.showWindow();
+    }
+    void presets(int id){
+        idle();
+        String engine=engines.get(id);
+        req(engine!=null,"Motor inválido");
+        SeqDialog d=new SeqDialog(this,engine+" · PRESETS");
+        d.label("Selecciona el preset de "+track().name);
+        ArrayList<SeqDialog.Card> cards=new ArrayList<>();
+        for(int k:sounds.keySet())if(k>>8==id){
+            String name=sounds.get(k);cards.add(SeqDialog.caption(name,engine,engine,!track().pcm()&&track().id==k,()->{
+                remember();quiet();track().id=k;track().file="";screen.roll.e.clear();Arrays.fill(track().params,Track.DEFAULT);screen.roll.open(screen.roll.drum()?Roll.DRUMS:Roll.PIANO);
+                if(screen.roll.listen&&tablet()) preview(List.of(screen.roll.drum()?36:60),screen.roll.vel,false);
+            }));
+        }
+        d.grid(cards,3);
+        d.paragraph(!tablet()?"Preescucha: disponible únicamente en la tablet autorizada.":screen.roll.listen?"Preescucha activada al elegir preset.":"Preescucha desactivada en Ajustes.");
+        d.showWindow();
     }
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
@@ -250,18 +293,15 @@ public class Studio extends Activity {
     }
     interface SetValue{void set(int value)throws Exception;}
     void slider(String label,int min,int max,int value,SetValue action){
-        SeekBar seek=new SeekBar(dialogContext());seek.setMax(max-min);seek.setProgress(value-min);
-        int pad=(int)(24*getResources().getDisplayMetrics().density);seek.setPadding(pad,pad,pad,pad);
         java.util.function.IntFunction<String> show=n->label+"   ·   "+(label.equals("Nota raíz")?Edit.name(n):n);
-        AlertDialog dialog=dialogBuilder().setTitle(show.apply(value)).setView(seek)
-            .setPositiveButton("Aplicar",(d,i)->safe(()->action.set(min+seek.getProgress())))
-            .setNegativeButton("Cancelar",null).create();
+        SeqDialog d=new SeqDialog(this,show.apply(value));
+        SeekBar seek=d.seek(min,max,value);d.add(seek);
+        d.footer("Aplicar",()->action.set(min+seek.getProgress()));
         seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
-            public void onProgressChanged(SeekBar s,int v,boolean user){dialog.setTitle(show.apply(min+v));}
+            public void onProgressChanged(SeekBar s,int v,boolean user){d.heading.setText(show.apply(min+v));}
             public void onStartTrackingTouch(SeekBar s){}
             public void onStopTrackingTouch(SeekBar s){}
-        });
-        dialog.show();
+        });d.showWindow();
     }
     void metrics(){ResourcePanel.show(this);}
     void arm()throws Exception{

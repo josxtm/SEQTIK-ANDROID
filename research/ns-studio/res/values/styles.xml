@@ -11,4 +11,9 @@
     <item name="android:textColorPrimary">#191B20</item>
     <item name="android:textColorSecondary">#585C64</item>
   </style>
+  <style name="SeqtikLaunch" parent="android:style/Theme.Material.NoActionBar">
+    <item name="android:windowSplashScreenBackground">#000000</item>
+    <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
+    <item name="android:windowBackground">#101116</item>
+  </style>
 </resources>

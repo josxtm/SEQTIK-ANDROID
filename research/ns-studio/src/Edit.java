@@ -31,7 +31,7 @@ final class Edit {
     static Note shift(Note n,int dt,int dy,int edge){
         int at=n.start(),len=n.length();
         if(edge<0){at+=dt;len-=dt;}else if(edge>0)len+=dt;else at+=dt;
-        req(at>=0&&len>=30&&at+len<=END,"Fuera de la cuadrícula");
+        req(at>=0&&len>=(edge==0?1:30)&&(long)at+len<=END,"Fuera de la cuadrícula");
         List<Integer> pitches=new ArrayList<>();
         for(int k:n.pitches()){
             int moved=k+(edge==0?dy:0);req(moved>0&&moved<128,"Nota fuera del teclado");pitches.add(moved);
@@ -41,7 +41,8 @@ final class Edit {
     static void validate(List<Note> notes){
         Map<Integer,TreeMap<Integer,Integer>> spans=new HashMap<>();
         for(Note n:notes)for(int k:n.pitches()){
-            req(n.start()>=0&&n.length()>=1&&n.start()+n.length()<=END,"Fin de proyecto");
+            req(n.start()>=0&&n.length()>=1&&(long)n.start()+n.length()<=END,"Fin de proyecto");
+            req(k>=1&&k<=127&&n.velocity()>=1&&n.velocity()<=127,"Nota o velocidad fuera de rango");
             var map=spans.computeIfAbsent(k,x->new TreeMap<>());
             var left=map.floorEntry(n.start());var right=map.ceilingKey(n.start());
             req((left==null||left.getValue()<=n.start())&&(right==null||n.start()+n.length()<=right),"Nota solapada · "+name(k));
@@ -51,6 +52,69 @@ final class Edit {
     final Studio s;
     final TreeSet<Integer> selected=new TreeSet<>();
     List<Note> clip=new ArrayList<>();
+    int clipLane=-1,clipInstrument=-1;
+    String clipFile="",clipTrackName="";
+    int clipRoot=60;
+    record Delta(int tick,int pitch){}
+    // Selection belongs exclusively to the current track. Identity is by
+    // immutable position in its note list; commits never reorder the list.
+    void restore(Collection<Integer> indices){
+        selected.clear();
+        for(int i:indices)if(i>=0&&i<notes().size())selected.add(i);
+        s.index=selected.isEmpty()?-1:selected.first();
+    }
+    void selectAll(){
+        ArrayList<Integer> all=new ArrayList<>();
+        for(int i=0;i<notes().size();i++)all.add(i);
+        restore(all);
+    }
+    void selectRectangle(Collection<Integer> hit,boolean accumulate){
+        TreeSet<Integer> set=new TreeSet<>();
+        if(accumulate)set.addAll(selected);
+        set.addAll(hit);restore(set);
+    }
+    /** A single bounded delta for the whole cohort. Snap is relative to the
+        dragged anchor (not the starts of its neighbours). At project and MIDI
+        limits the group stops together. Collisions are rejected atomically. */
+    Delta boundedDelta(int requestedTick,int requestedPitch,int edge,int anchor,int quantum){
+        req(!selected.isEmpty(),"Selecciona notas");
+        int lo=-END,hi=END,low=-127,high=127;
+        for(int i:selected){
+            Note n=notes().get(i);
+            if(edge<0){lo=Math.max(lo,-n.start());hi=Math.min(hi,n.length()-30);}
+            else if(edge>0){lo=Math.max(lo,30-n.length());hi=Math.min(hi,END-n.start()-n.length());}
+            else {
+                lo=Math.max(lo,-n.start());hi=Math.min(hi,END-n.start()-n.length());
+                for(int k:n.pitches()){low=Math.max(low,1-k);high=Math.min(high,127-k);}
+            }
+        }
+        req(lo<=hi&&low<=high,"Grupo fuera de rango");
+        int dt=clamp(requestedTick,lo,hi);
+        if(quantum>0&&requestedTick!=0){
+            int minGrid=-Math.floorDiv(-(anchor+lo),quantum),maxGrid=Math.floorDiv(anchor+hi,quantum);
+            // No legal snapped target: preserve the entire group instead of
+            // quantizing individual events or silently deforming intervals.
+            req(minGrid<=maxGrid,"No hay destino Snap dentro del límite");
+            int grid=clamp(Math.round((anchor+requestedTick)/(float)quantum),minGrid,maxGrid);
+            dt=grid*quantum-anchor;
+        }
+        return new Delta(dt,edge==0?clamp(requestedPitch,low,high):0);
+    }
+    List<Note> shifted(Delta d,int edge){
+        ArrayList<Note> next=new ArrayList<>(notes());
+        for(int i:selected)next.set(i,shift(next.get(i),d.tick,d.pitch,edge));
+        validate(next);
+        return next;
+    }
+    void duration(int length)throws Exception{
+        req(length>=1&&length<=END,"Duración fuera de rango");
+        req(!selected.isEmpty(),"Selecciona notas");
+        ArrayList<Note> next=new ArrayList<>(notes());
+        for(int i:selected){
+            Note n=next.get(i);next.set(i,new Note(n.start(),length,n.velocity(),n.pitches()));
+        }
+        commit(next);
+    }
     Edit(Studio s){this.s=s;}
     List<Note> notes(){return s.track().notes;}
     void clear(){selected.clear();s.index=-1;}
@@ -77,6 +141,8 @@ final class Edit {
         commit(next);
     }
     void velocity(int v)throws Exception{
+        req(v>=1&&v<=127,"Velocidad fuera de rango");
+        req(!selected.isEmpty(),"Selecciona notas");
         List<Note> next=new ArrayList<>(notes());
         for(int i:selected){Note n=next.get(i);next.set(i,new Note(n.start(),n.length(),v,n.pitches()));}
         commit(next);
@@ -85,16 +151,50 @@ final class Edit {
         req(!selected.isEmpty(),"Selecciona notas");List<Note> next=new ArrayList<>(notes());
         for(int i:selected.descendingSet())next.remove(i);commit(next);clear();
     }
-    void copy(){
-        req(!selected.isEmpty(),"Selecciona notas");clip=new ArrayList<>();
-        for(int i:selected)clip.add(notes().get(i));
+    List<Note> snapshotSelection(){
+        req(!selected.isEmpty(),"Selecciona notas");
+        ArrayList<Note> values=new ArrayList<>();
+        for(int i:selected){Note v=notes().get(i);values.add(new Note(v.start(),v.length(),v.velocity(),List.copyOf(v.pitches())));}
+        return values;
     }
-    void paste(int at)throws Exception{
+    void storeClip(List<Note> values){
+        clip=new ArrayList<>(values);
+        clipLane=s.lane;clipInstrument=s.track().id;clipRoot=s.track().root;clipFile=s.track().file;clipTrackName=s.track().name;
+    }
+    void copy(){storeClip(snapshotSelection());}
+    void cut()throws Exception{
+        List<Note> values=snapshotSelection();
+        remove(); // single transaction; clipboard changes only after success
+        storeClip(values);
+    }
+    boolean originalDestination(){
+        return clipLane==s.lane&&clipInstrument==s.track().id&&clipRoot==s.track().root&&clipFile.equals(s.track().file);
+    }
+    void paste(int at)throws Exception{paste(at,false);}
+    void paste(int at,boolean explicitDestination)throws Exception{
         req(!clip.isEmpty(),"Copia primero");
-        int first=clip.stream().mapToInt(Note::start).min().getAsInt(),n=notes().size();
-        List<Note> next=new ArrayList<>(notes());
-        for(Note v:clip)next.add(shift(v,at-first,0,0));
-        commit(next);clear();for(int i=n;i<next.size();i++)selected.add(i);s.index=n;
+        // R4 permits copying to another lane. Keep this deliberate operation,
+        // but require a visible confirmation before changing the association.
+        req(originalDestination()||explicitDestination,"Confirma el nuevo destino de la copia");
+        if(!s.track().pcm()&&s.track().id>>8==10)
+            req(clip.stream().flatMap(v->v.pitches().stream()).allMatch(k->Arrays.stream(DRUM).anyMatch(n->n==k)),
+                "La copia contiene notas sin instrumento DRUM");
+        appendAt(clip,at);
+    }
+    private void appendAt(List<Note> values,int at)throws Exception{
+        int first=values.stream().mapToInt(Note::start).min().getAsInt(),n=notes().size();
+        ArrayList<Note> next=new ArrayList<>(notes());
+        for(Note v:values)next.add(shift(v,at-first,0,0));
+        commit(next);
+        ArrayList<Integer> appended=new ArrayList<>();
+        for(int i=n;i<next.size();i++)appended.add(i);
+        restore(appended);
+    }
+    void duplicate(int quantum)throws Exception{
+        List<Note> values=snapshotSelection();
+        int at=values.stream().mapToInt(v->v.start()+v.length()).max().getAsInt();
+        if(quantum>0)at=(at+quantum-1)/quantum*quantum;
+        appendAt(values,at);
     }
     void split(int tick)throws Exception{
         List<Note> next=new ArrayList<>(notes());

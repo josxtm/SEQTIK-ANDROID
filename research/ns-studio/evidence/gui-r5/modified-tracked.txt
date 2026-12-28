@@ -1,0 +1,7 @@
+research/ns-studio/res/values/styles.xml
+research/ns-studio/src/Desk.java
+research/ns-studio/src/Edit.java
+research/ns-studio/src/MixerPanel.java
+research/ns-studio/src/ResourcePanel.java
+research/ns-studio/src/Roll.java
+research/ns-studio/src/Studio.java

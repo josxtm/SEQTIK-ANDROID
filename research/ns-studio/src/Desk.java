@@ -38,15 +38,15 @@ final class Desk extends View {
             case "■" -> "Stop · detiene el transporte.";
             case "▶" -> "Play · inicia o reanuda.";
             case "Ⅱ" -> "Pause · pausa la reproducción.";
-            case "Seg." -> "Seguimiento · sigue el cabezal durante Play.";
+            case "icon:follow" -> "Seguimiento · sigue el cabezal durante PLAY. Si desplazas el editor, toca este botón para reanudarlo.";
             case "M" -> "Mute · silencia esta pista.";
             case "S" -> "Solo · escucha las pistas en solo.";
             case "Q" -> "Cuantizar · ajusta los inicios seleccionados.";
-            case "Multi" -> "Selección múltiple · agrupa notas.";
+            case "Multi" -> "Selección acumulativa · toca notas o arrastra un rectángulo desde una zona vacía.";
             case "16","32" -> "Resolución Drum Grid · pasos por compás.";
             case "Escucha" -> "Preescucha · activa o desactiva la audición al editar.";
             case "Insertar" -> "Insertar · introduce notas desde el teclado.";
-            default -> icon.replace("icon:","")+" · control contextual.";
+            default -> icon.startsWith("Grupo")?"Grupo · selecciona todas, copia, duplica, corta, elimina y modifica duración o velocidad.":icon.replace("icon:","")+" · control contextual.";
         };
     }
     void box(Canvas c,float x,float y,float w,float h,int color){
@@ -81,22 +81,30 @@ final class Desk extends View {
             case "loop" -> {stroke(c,color,-11,-2,-11,-8,9,-8,5,-12,9,-8,5,-4);stroke(c,color,11,2,11,8,-9,8,-5,12,-9,8,-5,4);}
             case "save" -> {stroke(c,color,-11,-11,8,-11,11,-8,11,11,-11,11,-11,-11);stroke(c,color,-5,-11,-5,-3,5,-3,5,-11);stroke(c,color,-6,11,-6,2,6,2,6,11);}
             case "home" -> {stroke(c,color,-10,-11,-10,11);stroke(c,color,9,-10,-6,0,9,10,9,-10);}
+            case "follow" -> {stroke(c,color,-11,-5,-11,-11,-5,-11);stroke(c,color,5,-11,11,-11,11,-5);stroke(c,color,11,5,11,11,5,11);stroke(c,color,-5,11,-11,11,-11,5);stroke(c,color,-12,0,12,0);}
             default -> text(c,name,0,0,15,color);
         }
         c.restore();
     }
     void mark(Canvas c,int i,float x,float y,int color){
-        c.save();c.translate(x,y);
-        switch(i%6){
-            case 0,1 -> {
-                stroke(c,color,-10,-5,-10,5,10,5,10,-5);
-                c.drawOval(-10,-8,10,-2,p);
-                if(i==1)for(int j=-7;j<10;j+=5)stroke(c,color,j,-2,j-1,5);
-            }
-            case 2 -> {stroke(c,color,-4,4,8,-8,10,-6,0,4);c.drawCircle(-5,5,5,p);}
-            case 3 -> {stroke(c,color,-12,-7,12,-7,12,7,-12,7,-12,-7);for(int j=-8;j<12;j+=4)stroke(c,color,j,-6,j,6);}
-            case 4 -> {for(int j=-2;j<=2;j++){int h=10-4*Math.abs(j);stroke(c,color,j*5,-h,j*5,h);}}
-            case 5 -> {stroke(c,color,-7,0,-6,4,0,6,6,4,7,0);stroke(c,color,0,6,0,10);c.drawRoundRect(-3,-10,3,3,3,3,p);}
+        InstrumentIcon.draw(c,p,s.project.tracks.get(i),x,y,color);
+    }
+    /** Both musical timelines use the same markers, colors and bounds. Cursor
+        is the actual transport position when active, editing cursor at rest. */
+    static int endingColor(boolean light){return light?0xff285fae:0xff78bfff;}
+    void timelineMarkers(Canvas c,float left,float right,float top,float bottom,float head,float limit,boolean hasEnd){
+        c.save();c.clipRect(left,top,right,bottom);
+        if(hasEnd&&limit>=left&&limit<=right){
+            float end=Math.max(left+1,Math.min(right-1,limit));int color=endingColor(s.light);
+            for(float y=top+11;y<bottom;y+=11)stroke(c,color,end,y,end,Math.min(bottom,y+6));
+            p.setStyle(Paint.Style.FILL);p.setColor(color);Path marker=new Path();
+            float y=hasEnd&&head>=left&&head<=right&&Math.abs(head-limit)<2?top+11:top;
+            marker.moveTo(end,y);marker.lineTo(Math.max(left,end-6),y+5);marker.lineTo(end,y+10);marker.lineTo(Math.min(right,end+6),y+5);marker.close();c.drawPath(marker,p);
+        }
+        if(head>=left&&head<=right){
+            float x=Math.max(left+1,Math.min(right-1,head));stroke(c,accent,x,top+10,x,bottom);
+            p.setStyle(Paint.Style.FILL);p.setColor(accent);Path marker=new Path();
+            marker.moveTo(Math.max(left,x-7),top);marker.lineTo(Math.min(right,x+7),top);marker.lineTo(x,top+10);marker.close();c.drawPath(marker,p);
         }
         c.restore();
     }
@@ -104,7 +112,7 @@ final class Desk extends View {
         if(roll.mode==Roll.MIXER){
             box(c,10,53,1260,38,card);
             text(c,"MIXER · volumen, panorama, Mute y Solo",231,72,16,fg);
-            text(c,"NAT: pre pan/bus   ·   PCM: pre maestro   ·   MASTER: salida L/R",836,72,14,muted);
+            text(c,"Medidores de nivel y pico · MASTER L/R",836,72,14,muted);
             return;
         }
         key(c,36,73,47,"+",false,()->{s.idle();req(s.project.tracks.size()<16,"Máximo 16 pistas");s.remember();
@@ -143,7 +151,7 @@ final class Desk extends View {
         else roll.e.remove();
     }
     void cutSelection()throws Exception{
-        s.idle();req(!roll.e.selected.isEmpty(),"Selecciona notas primero");roll.e.copy();roll.e.remove();
+        s.idle();roll.e.cut();
         if(roll.mode==0||roll.mode==Roll.KEYS||roll.mode==Roll.MIXER)roll.open(roll.drum()?Roll.DRUMS:Roll.PIANO);
         s.tool=4;s.msg("Cortado · toca para pegar");
     }
@@ -151,27 +159,44 @@ final class Desk extends View {
         s.idle();s.choose("Nuevo proyecto",new String[]{"Crear proyecto vacío"},i->s.safe(()->{s.remember();s.reset(initial());s.slot="Proyecto";}));
     }
     void settings(){
-        s.choose("Ajustes",new String[]{"Escucha previa · "+(roll.listen?"Sí":"No"),"Tema claro / oscuro","Velocidad de entrada","Instrumento y parámetros","Añadir pista DRUMS"},i->{
-            if(i==0){roll.listen=!roll.listen;if(!roll.listen)s.quiet();}
-            if(i==1)s.light=!s.light;
-            if(i==2)s.slider("Velocidad",1,127,roll.vel,v->roll.vel=v);
-            if(i==3)s.instrument();
-            if(i==4)s.safe(s::addDrumKit);
+        SeqDialog d=new SeqDialog(s,"Ajustes");
+        d.label("INTERFAZ Y ENTRADA");
+        d.toggle("Escucha previa",roll.listen,on->{roll.listen=on;if(!on)s.quiet();});
+        d.label("Tema");d.theme();
+        d.toggle("Pantalla completa",s.isFullscreen(),on->{if(s.isFullscreen()!=on)s.toggleFullscreen();});
+        android.widget.TextView velocity=d.text("Velocidad de entrada · "+roll.vel,16,d.fg,true);
+        d.add(velocity);android.widget.SeekBar seek=d.seek(1,127,roll.vel);d.add(seek);
+        seek.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener(){
+            public void onProgressChanged(android.widget.SeekBar bar,int v,boolean user){if(user){roll.vel=v+1;velocity.setText("Velocidad de entrada · "+roll.vel);invalidate();}}
+            public void onStartTrackingTouch(android.widget.SeekBar bar){}
+            public void onStopTrackingTouch(android.widget.SeekBar bar){}
         });
+        d.label("INSTRUMENTOS");
+        d.grid(List.of(SeqDialog.card("Instrumento y parámetros","params",s::instrument),
+            SeqDialog.card("Añadir pista DRUMS","DRUM",s::addDrumKit)),2);
+        d.closeButton();d.showWindow();
     }
     void menu(){
-        s.choose("SEQTIK STUDIO · "+s.slot,new String[]{"Instrumento","Pistas anteriores","Pistas siguientes","Tema claro / oscuro","Rendimiento","Ayuda","Cortar selección al portapapeles"},i->s.safe(()->{
-            switch(i){
-                case 0->s.instrument();
-                case 1->s.first=Math.max(0,s.first-6);
-                case 2->s.first=Math.min(Math.max(0,s.project.tracks.size()-6),s.first+6);
-                case 3->s.light=!s.light;
-                case 4->s.metrics();
-                case 5->s.dialogBuilder().setTitle("SEQTIK Studio · GUI R4").setMessage(
-                    "Pulsa una fila para editar o su nombre para elegir sonido. Lápiz añade notas. Arrastra el cuerpo para mover y los bordes para ajustar. Multi agrupa notas y Q ajusta el inicio a la figura. Copia y toca el destino. Mantén un icono para ver su ayuda. Menú → Cortar selección al portapapeles. Desliza VEL para editar. En DRUM toca un paso o arrastra su velocidad.\n\nTeclado permite escuchar, insertar por figura o grabar con REC. Arma antes de Play. Baja el volumen antes de tocar. Pistas: arrastra los mandos hacia arriba/abajo y toca o desliza las barras FX. Se aplican durante Play en pistas nativas activas. Usa FX para plegar el panel. Cuatro partes y ocho voces nativas compartidas.").setPositiveButton("Cerrar",null).show();
-                case 6->cutSelection();
-            }
-        }));
+        SeqDialog d=new SeqDialog(s,"SEQTIK STUDIO · "+s.slot);
+        d.label("PROYECTO");
+        d.grid(List.of(SeqDialog.card("Instrumento","params",s::instrument),
+            SeqDialog.card("Pistas anteriores","prev",()->s.first=Math.max(0,s.first-6)),
+            SeqDialog.card("Pistas siguientes","next",()->s.first=Math.min(Math.max(0,s.project.tracks.size()-6),s.first+6)),
+            SeqDialog.card("Seleccionar pista","tracks",()->s.pickTrack(roll::lane)),
+            SeqDialog.card("Cortar selección","cut",this::cutSelection)),3);
+        d.label("ARCHIVOS LOCALES");
+        d.grid(List.of(SeqDialog.card("Nuevo","new",this::newProject),
+            SeqDialog.card("Abrir","open",()->s.files(false)),SeqDialog.card("Guardar","save",()->s.files(true))),3);
+        d.label("SISTEMA");
+        d.grid(List.of(SeqDialog.card("Tema claro / oscuro","theme",()->s.light=!s.light),
+            SeqDialog.card("Rendimiento","resources",s::metrics),
+            SeqDialog.card("Ayuda","help",this::help),
+            SeqDialog.card("Ajustes","settings",this::settings)),3);
+        d.showWindow();
+    }
+    void help(){
+        s.notice("SEQTIK Studio · GUI R5",
+            "Pulsa una fila para editar o su nombre para elegir sonido. Lápiz añade notas. Arrastra el cuerpo para mover y los bordes para ajustar. Multi agrupa notas y Q ajusta el inicio a la figura. Copia y toca el destino. Mantén un icono para ver su ayuda. Menú → Cortar selección. Desliza VEL para editar. En DRUM toca un paso o arrastra su velocidad.\n\nTeclado permite escuchar, insertar por figura o grabar con REC. Arma antes de Play. Baja el volumen antes de tocar. Pistas: arrastra los mandos hacia arriba/abajo y toca o desliza las barras FX. Se aplican durante Play en pistas nativas activas. Usa FX para plegar el panel. Cuatro partes y ocho voces nativas compartidas.");
     }
     void header(Canvas c,int tick){
         box(c,0,0,1280,48,card);text(c,"☰",35,24,24,fg);zone(0,0,68,48,this::menu,"Menú · funciones generales y ayuda.");
@@ -189,8 +214,9 @@ final class Desk extends View {
         text(c,String.format(Locale.ROOT,"%03d.%d.%d",tick/3840+1,tick/960%4+1,tick/240%4+1),914,24,19,fg);zone(863,0,97,48,s::home,"Posición · vuelve al inicio.");
         int used=s.project.usedBars();text(c,used+"c · "+String.format(Locale.ROOT,"%.1fs",used*240.0/s.project.bpm),993,24,13,fg);zone(968,0,61,48,()->s.msg(used+" compases · "+stringDuration(used)));
         Output o=s.output;
-        text(c,"CPU "+(o==null||o.meterNow()==null||o.resourceFrame==null||!Double.isFinite(o.resourceFrame.cpu())?"N/D":Math.round(o.resourceFrame.cpu())+"%"),1098,24,17,fg);
-        key(c,1175,24,48,"Seg.",s.follow&&!roll.manualNavigation,s::followHead);zone(1040,0,100,48,s::metrics,"Recursos · diagnóstico de CPU, voces, memoria y audio.");
+        text(c,ResourcePanel.headerStatus(o),1098,24,15,fg);
+        box(c,1151,7,48,34,card);drawIcon(c,"follow",1175,24,s.follow&&!roll.manualNavigation?accent:muted);
+        zone(1151,3,48,42,s::followHead,helpFor("icon:follow"));zone(1040,0,100,48,s::metrics,"Recursos · diagnóstico de CPU, voces, memoria y audio.");
         text(c,"⚙",1245,24,26,fg);zone(1210,0,70,48,this::settings,"Ajustes · tema, preescucha e instrumentos.");
     }
     String stringDuration(int bars){return String.format(Locale.ROOT,"%.1f s",bars*240.0/s.project.bpm);}
@@ -259,9 +285,9 @@ final class Desk extends View {
                 roll.open(roll.drum()?Roll.DRUMS:Roll.PIANO);roll.setStart(selectedTick/3840*3840);roll.cursor=selectedTick;
             });
         }
-        float limit=248+(s.project.usedBars()*3840-start)*unit;if(limit>=248&&limit<=1268)stroke(c,0xffff8c56,limit,laneTop(),limit,bottom);
+        float limit=248+(s.project.usedBars()*3840-start)*unit;
         float x=248+(tick-start)*unit;
-        if(x>=248&&x<1268)stroke(c,accent,x,laneTop(),x,bottom);
+        timelineMarkers(c,248,1268,laneTop(),bottom,x,limit,s.project.usedBars()>0);
     }
     int fx(int i){
         if(s.track().pcm())return -1;
@@ -331,7 +357,7 @@ final class Desk extends View {
             for(int k=1;k<64;k++)stroke(c,accent,400+(k-1)*7.3f,y0+72-b[k-1]*60,400+k*7.3f,y0+72-b[k]*60);
         }
         text(c,s.track().name+"  ·  "+(s.track().pcm()?"PCM":s.sounds.get(s.track().id)),635,y0+11,15,fg);
-        if(measured==null)text(c,"Espectro de salida · N/D",635,y0+51,15,muted);
+        if(measured==null)text(c,"Espectro · "+ResourcePanel.idleMeasurement(o),635,y0+51,15,muted);
         else if(measured.channel(MeterTelemetry.LEFT).state()==MeterTelemetry.State.SILENT&&measured.channel(MeterTelemetry.RIGHT).state()==MeterTelemetry.State.SILENT)text(c,"Silencio medido",635,y0+51,15,muted);
         else text(c,"Salida común L/R",635,y0+109,12,muted);
         for(int k=0;k<4;k++)text(c,new String[]{"20 Hz","200 Hz","2 kHz","20 kHz"}[k],420+140*k,y0+91,13,muted);
@@ -348,7 +374,7 @@ final class Desk extends View {
         for(int i=0;i<2;i++){
             int x=1202+i*25;MeterTelemetry.Reading reading=measured==null?MeterTelemetry.Reading.absent():measured.channel(i==0?MeterTelemetry.LEFT:MeterTelemetry.RIGHT);double peak=Math.max(0,reading.value());
             box(c,x-6,y0+20,12,62,line);p.setStyle(Paint.Style.FILL);p.setColor(accent);
-            c.drawRect(x-6,y0+82-62*(float)Math.min(1,peak),x+6,y0+82,p);text(c,(i==0?"L":"R")+(reading.state()==MeterTelemetry.State.UNAVAILABLE?" N/D":""),x,y0+95,10,fg);
+            c.drawRect(x-6,y0+82-62*(float)Math.min(1,peak),x+6,y0+82,p);text(c,(i==0?"L":"R")+(reading.state()==MeterTelemetry.State.UNAVAILABLE&&measured!=null?" N/D":""),x,y0+95,10,fg);
         }
         zone(380,y0+19,475,114,()->s.inspect(-1));
     }

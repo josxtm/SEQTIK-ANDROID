@@ -8,6 +8,24 @@ import java.util.Locale;
 /** Measured resources only. Shared engine/process totals are never attributed
  * to an individual instrument. No audio or file access is performed here. */
 final class ResourcePanel {
+    static String transportState(Output o){
+        if(o==null||o.stop)return "REPOSO";
+        if(o.pause)return "PAUSA";
+        if(!o.readyForKeys)return "PREPARANDO";
+        return o.accepting?"PLAY":"FINALIZANDO";
+    }
+    static String idleMeasurement(Output o){
+        String state=transportState(o);
+        return state.equals("PLAY")||state.equals("FINALIZANDO")?"N/D":state;
+    }
+    static String headerStatus(Output o){
+        String state=transportState(o);
+        if(!state.equals("PLAY"))return state;
+        Output.ResourceFrame r=o.resourceFrame;
+        if(o.meterNow()==null||r==null||!Double.isFinite(r.cpu()))return "PLAY · N/D";
+        long age=SystemClock.elapsedRealtime()-r.when();
+        return age<0||age>MeterTelemetry.FRESH_MS?"PLAY · N/D":"CPU "+Math.round(r.cpu())+"%";
+    }
     static String describe(Studio s){
         Output current=s.output;
         Output observed=current!=null?current:s.last;
@@ -15,6 +33,7 @@ final class ResourcePanel {
         int nativeConfigured=0,pcmConfigured=0;
         for(var t:s.project.tracks)if(t.pcm())pcmConfigured++;else nativeConfigured++;
         StringBuilder b=new StringBuilder();
+        b.append("TRANSPORTE: ").append(transportState(current)).append("\n");
         b.append("PROYECTO: ").append(s.project.tracks.size()).append(" pistas (")
             .append(nativeConfigured).append(" nativas, ").append(pcmConfigured).append(" PCM)\n");
         var selected=s.project.tracks.get(Math.min(s.lane,s.project.tracks.size()-1));
@@ -24,7 +43,7 @@ final class ResourcePanel {
             b.append("Ruta seleccionada: ").append(current.mixAvailable(s.lane)?selected.pcm()?"PCM preparada":"Parte nativa "+(current.plan.parts[s.lane]+1)+" reservada":"no preparada").append("\n");
         b.append("Las pistas configuradas no equivalen a voces. El motor comparte cuatro partes / ocho voces nativas; PCM comparte 24 voces.\n\n");
         if(r==null){
-            b.append("MEDICIÓN DE SALIDA: N/D · no hay una ventana real publicada\n")
+            b.append("MEDICIÓN DE SALIDA: ").append(idleMeasurement(current)).append(" · no hay una ventana real publicada\n")
              .append("Partes nativas reservadas/4: N/D\nVoces nativas activas/8: N/D\nVoces PCM activas/24: N/D\n")
              .append("CPU hilo salida, p99, PCM cargado y cortes: N/D\n")
              .append("Rechazos de despacho: ").append(observed==null||observed.rejectedDispatch==0?"N/D":Long.toString(observed.rejectedDispatch)).append("\n");
@@ -51,10 +70,10 @@ final class ResourcePanel {
             long pss=Debug.getPss();
             b.append(pss>0?String.format(Locale.ROOT,"PSS del proceso: %.1f MiB\n",pss/1024.0):"PSS del proceso: N/D\n");
         }else b.append("PSS del proceso en tablet: N/D\n");
-        b.append("\nCPU/RAM por instrumento, voces nativas individuales y saturación del limitador interno nativo: N/D; no son métricas aisladas publicadas por el motor. Los niveles por pista nativa se miden antes de la panorámica y buses compartidos; los PCM antes del maestro.\n");
+        b.append("\nCPU/RAM por instrumento, voces nativas individuales y saturación del limitador interno nativo: N/D; no son métricas aisladas publicadas por el motor. Los niveles por pista nativa se miden antes de la panorámica y buses compartidos; los PCM antes del maestro. El pico retenido corresponde a una observación durante el último segundo. CLIP indica saturación observada antes del límite final, no el limitador interno de un instrumento. Los ajustes de volumen, PAN, Mute y Solo se guardan en el proyecto; durante PLAY requieren una ruta reservada.\n");
         return b.toString();
     }
     static void show(Studio s){
-        s.dialogBuilder().setTitle("Recursos · SEQTIK STUDIO").setMessage(describe(s)).setPositiveButton("Cerrar",null).show();
+        s.notice("Recursos · SEQTIK STUDIO",describe(s));
     }
 }

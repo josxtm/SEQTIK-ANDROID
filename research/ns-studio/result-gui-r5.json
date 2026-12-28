@@ -1,0 +1,76 @@
+{
+  "mission": "SQST-GUI-005",
+  "base": "348ab40a5474724c05698161c03aff1d74b10542",
+  "branch": "research/sqst-gui-005",
+  "result": "GO_QA_VIRTUAL_PARTIAL_INTEGRAL",
+  "apk": {
+    "name": "SEQTIK-STUDIO-GUI-R5-arm64.apk",
+    "bytes": 1379000,
+    "sha256": "079deef7b64099d230bd496c4c33645b5e66aa2c4b777ad059578fcdb2d80ec8",
+    "package": "org.mwave.seqtik.nativestudio.r5",
+    "versionCode": 7,
+    "certSha256": "186178715f0c435a313827f67b6fa30f7f1dcf20a960c0b6cb3f01cc0733596c",
+    "crc": "PASS",
+    "zipalign16KiB": "PASS",
+    "v3": "PASS"
+  },
+  "nativeSha256": "09dbf845e6fb1992d6916d14c78383d036479c5350d38998dbde9aebf6fac469",
+  "catalog": {
+    "engines": 10,
+    "presets": 62,
+    "nativeParts": 4,
+    "nativeVoices": 8,
+    "pcmVoices": 24
+  },
+  "icon": {
+    "sha256": "a0bfacc6910038858045d19f2e1137d1d205488aae0586f1ce0a00a43ef4eae1",
+    "originalBytes": 1159987,
+    "densityChecks": 5,
+    "adaptive": true,
+    "physicalLauncher": "NOT_EXECUTED"
+  },
+  "tests": {
+    "junit": {
+      "pass": 66,
+      "total": 66,
+      "seconds": 76.313,
+      "r4Regressions": 46,
+      "new": 20
+    },
+    "neutralEdit": {
+      "pass": 27,
+      "total": 27
+    },
+    "neutralViewport": {
+      "pass": 24,
+      "total": 24
+    },
+    "capturedPng": 74,
+    "captureResolution": [
+      1920,
+      1200
+    ],
+    "physical": "NOT_EXECUTED",
+    "acoustic": "NOT_EXECUTED"
+  },
+  "gates": {
+    "G33": "PASS_VIRTUAL_PHYSICAL_PENDING",
+    "G34": "PASS_VIRTUAL",
+    "G35": "PASS_VIRTUAL",
+    "G36": "PASS_VIRTUAL",
+    "G37": "PASS_VIRTUAL_PHYSICAL_PENDING",
+    "G38": "PASS_VIRTUAL",
+    "G39": "PASS_VIRTUAL",
+    "G40": "PASS_VIRTUAL",
+    "G41": "PASS_VIRTUAL_PHYSICAL_PENDING",
+    "G42": "PASS_VIRTUAL_PHYSICAL_PENDING"
+  },
+  "audioGenerated": false,
+  "previousApksPreserved": 5,
+  "costAdditionalEUR": 0,
+  "F04": "BLOCKED",
+  "expansion1_0": "STAND_BY",
+  "merge": false,
+  "permissionsChanged": false,
+  "signingContinuity": "BLOCKED_NO_PERSISTENT_R4_SIGNER"
+}

@@ -20,7 +20,17 @@ final class Roll {
     static final int GRID_TOP=178, ROLL_BOTTOM=649, VEL_MIN=48, VEL_MAX=176;
     int velHeight=72,resizeOrigin;
     boolean velExpanded=true;
-    TreeSet<Integer> velocitySelectionBefore;
+    TreeSet<Integer> gestureSelectionBefore;
+    boolean rectSelecting,drumVelocityDrag;
+    float rectX,rectY;
+    List<Note> groupPreview;
+    String groupError;
+    void restoreGestureSelection(){
+        if(gestureSelectionBefore!=null){e.restore(gestureSelectionBefore);gestureSelectionBefore=null;}
+    }
+    void resetGroupGesture(){
+        rectSelecting=drumVelocityDrag=false;groupPreview=null;groupError=null;
+    }
     // Each musical view owns its visual scale and scroll position. Keyboard keeps
     // using the piano viewport for its insertion cursor, never for key gestures.
     final Viewport[] views={new Viewport(100),new Viewport(800),new Viewport(800)};
@@ -150,7 +160,7 @@ final class Roll {
         String[] names={"▤ Pistas","▥ Piano Roll","▦ Drum Grid","♬ Teclado","≡ Mixer"};
         for(int i=0;i<names.length;i++){int k=i;d.key(c,80+i*151,y,146,names[i],mode==i,()->open(k));}
         d.key(c,875,y,211,s.track().name+"  ▾",false,()->{
-            s.choose("Pista",s.project.tracks.stream().map(t->t.name).toArray(String[]::new),this::lane);
+            s.pickTrack(this::lane);
         });
         d.key(c,1127,y,276,(s.track().pcm()?"PCM":s.sounds.get(s.track().id))+"  ▾",false,s::instrument);
     }
@@ -267,7 +277,10 @@ final class Roll {
         if(mode==DRUMS){
             d.key(c,265,122,85,"16",steps==16,()->steps=16);
             d.key(c,360,122,85,"32",steps==32,()->steps=32);
-            d.text(c,"FELUCCA  /  DRUM",557,122,18,d.accent);
+            d.text(c,"DRUM",520,122,18,d.accent);
+            d.key(c,642,122,75,"Multi",multi,()->{multi=!multi;s.tool=0;});
+            d.key(c,717,122,62,"Q",false,e::quantize);
+            d.key(c,821,122,128,"Grupo "+e.selected.size(),false,this::groupMenu);
         }else{
             for(int i=0;i<2;i++){
                 int by=i==0?-12:12;
@@ -284,7 +297,10 @@ final class Roll {
                 d.key(c,520,122,185,"Insertar",insert,()->insert=!insert);
                 d.key(c,682,122,115,"⌖ Inicio",false,()->cursor=viewStart());
             }
-            d.key(c,830,122,151,CHORD[shape]+"  ▾",shape!=0,()->s.choose("Acorde",CHORD,i->shape=i));
+            if(mode==PIANO){
+                d.key(c,790,122,80,"Grupo"+(e.selected.isEmpty()?"":" "+Math.min(99,e.selected.size())+(e.selected.size()>99?"+":"")),false,this::groupMenu);
+                d.key(c,875,122,86,CHORD[shape]+" ▾",shape!=0,()->s.choose("Acorde",CHORD,i->shape=i));
+            }else d.key(c,830,122,151,CHORD[shape]+"  ▾",shape!=0,()->s.choose("Acorde",CHORD,i->shape=i));
         }
         d.key(c,986,122,129,"Escucha",listen,()->{listen=!listen;if(!listen)s.quiet();});
         d.key(c,1165,122,208,"♪   1/"+(3840/unit())+"    ·    "+vel,false,()->s.slider("Velocidad",1,127,vel,v->{vel=v;if(mode!=KEYS&&!e.selected.isEmpty())e.velocity(v);}));
@@ -293,17 +309,32 @@ final class Roll {
         int subdivision=mode==DRUMS?unit():Math.min(240,s.step);
         int start=viewStart(),last=start+span();
         int gridUnit=gridStep(span(),subdivision,1134f),gridFirst=start/gridUnit*gridUnit;
-        float gridW=1134f*gridUnit/span();
         c.save();c.clipRect(134,145,1268,175);
-        for(int t=gridFirst;t<=last;t+=gridUnit){
+        if(mode==DRUMS){
+            // Two independent rulers: musical beats above, numbered steps below.
+            // When all digits cannot fit at overview zoom, consecutive ranges
+            // retain the actual step numbers (never replace them with C./P.).
+            float stepWidth=1134f*unit()/span();int stride=drumRulerStride(steps,stepWidth);
+            int rulerUnit=unit()*stride;
+            for(int t=start/960*960;t<=last;t+=960){
+                float xx=x(t),beatW=1134f*960/span();
+                if(t%3840==0&&beatW*4>=24)d.text(c,"C."+(t/3840+1),xx+16,151,11,d.fg);
+                else if(t%3840!=0&&beatW>=28)d.text(c,"P"+(t%3840/960+1),xx+10,151,11,d.fg);
+            }
+            for(int t=start/rulerUnit*rulerUnit;t<=last;t+=rulerUnit){
+                float xx=x(t);int first=t%3840/unit()+1,end=Math.min(steps,first+stride-1);
+                float available=stepWidth*(end-first+1);
+                d.text(c,first==end?""+first:first+"–"+end,xx+available/2,168,11,d.muted);
+            }
+        }else for(int t=gridFirst;t<=last;t+=gridUnit){
             float xx=x(t);
             if(t%3840==0){
                 int every=1134f*3840/span()<38?2:1;
                 if(t/3840%every==0)d.text(c,"C."+(t/3840+1),xx+16,161,13,d.fg);
-            }else if(t%960==0&&1134f*960/span()>=27)d.text(c,mode==DRUMS?"P"+(t%3840/960+1):""+(t%3840/960+1),xx+(mode==DRUMS?16:9),161,13,d.fg);
-            else if(mode==DRUMS&&gridW>=40)d.text(c,""+(t%3840/unit()+1),xx+12,161,12,d.muted);
+            }else if(t%960==0&&1134f*960/span()>=27)d.text(c,""+(t%3840/960+1),xx+9,161,13,d.fg);
         }
         c.restore();
+        if(mode==DRUMS){d.text(c,"Compás · pulso",69,151,10,d.muted);d.text(c,"Pasos 1–"+steps,69,168,12,d.fg);}
         if(mode==PIANO)sideKeys(c);
         for(int i=0;i<rowCount();i++){
             float y=GRID_TOP+i*h();int k=noteAt(y+Math.min(1,h()/2));
@@ -337,9 +368,11 @@ final class Roll {
             c.restore();
         }
         c.save();c.clipRect(134,GRID_TOP-1,1268,gridBottom());
+        RectF cohort=null;
+        Set<Integer> marked=rectSelecting&&moved?rectangleHits():Collections.emptySet();
         for(int i=0;i<e.notes().size();i++){
-            Note n=e.notes().get(i);boolean sel=e.selected.contains(i);
-            if(sel&&moved&&drag==1)try{n=shift(n,delta,pitchDelta,edge);}catch(IllegalArgumentException ex){}
+            Note n=groupPreview!=null?groupPreview.get(i):e.notes().get(i);
+            boolean sel=e.selected.contains(i)||marked.contains(i);
             int value=sel&&dragVel>0?dragVel:n.velocity();
             float left=x(n.start()),w=Math.max(2,x(n.start()+n.length())-left);
             if(mode==DRUMS)w=Math.max(2,x(n.start()+unit()-n.start()%unit())-left-1);
@@ -360,20 +393,36 @@ final class Roll {
                 float gap=Math.min(1.7f,w*.16f);
                 c.drawRoundRect(left+gap,top+2,left+w-gap,top+h()-2,5,5,d.p);
                 if(w>41&&h()>20)d.text(c,mode==DRUMS?""+value:name(k),left+w/2,top+h()/2,13,Color.luminance(fill)>.179f?Color.BLACK:Color.WHITE);
-                if(sel&&w>30&&mode==PIANO)for(float px:new float[]{left+6,left+w-6})d.stroke(c,0xff235447,px,top+6,px,top+h()-6);
+                if(sel){
+                    d.p.setColor(groupError==null?d.accent:0xffe05555);d.p.setStyle(Paint.Style.STROKE);d.p.setStrokeWidth(1.7f);
+                    c.drawRoundRect(left+gap,top+2,left+w-gap,top+h()-2,5,5,d.p);
+                    RectF cell=noteBounds(n,k);
+                    if(cell!=null&&cell.intersect(134,GRID_TOP,1268,gridBottom())){
+                        if(cohort==null)cohort=cell;else cohort.union(cell);
+                    }
+                }
             }
+        }
+        if(cohort!=null&&e.selected.size()>1){
+            d.p.setColor(groupError==null?d.accent:0xffe05555);d.p.setStyle(Paint.Style.STROKE);d.p.setStrokeWidth(1.5f);
+            d.p.setPathEffect(new DashPathEffect(new float[]{6,4},0));
+            c.drawRect(cohort,d.p);d.p.setPathEffect(null);
+        }
+        if(rectSelecting&&moved){
+            RectF box=selectionRect();
+            d.p.setStyle(Paint.Style.FILL);d.p.setColor((d.accent&0xffffff)|0x20000000);c.drawRect(box,d.p);
+            d.p.setColor(d.accent);d.p.setStyle(Paint.Style.STROKE);d.p.setStrokeWidth(1.6f);c.drawRect(box,d.p);
         }
         c.restore();
         velocityPanel(c,gridUnit,gridFirst,last);
-        c.save();c.clipRect(134,GRID_TOP,1268,velExpanded?ROLL_BOTTOM:gridBottom());
         int used=s.project.usedBars();
-        if(used>0){
-            float limit=x(used*3840);
-            if(limit>=134&&limit<=1268)d.stroke(c,0xffff8c56,Math.min(1267,limit),GRID_TOP,Math.min(1267,limit),velExpanded?ROLL_BOTTOM:gridBottom());
-        }
-        float head=x(s.output==null?cursor:tick);
-        if(head>=134&&head<=1268)d.stroke(c,s.light?0xffc12435:0xffff5757,Math.min(1267,head),GRID_TOP,Math.min(1267,head),velExpanded?ROLL_BOTTOM:gridBottom());
-        c.restore();
+        d.timelineMarkers(c,134,1268,GRID_TOP,velExpanded?ROLL_BOTTOM:gridBottom(),x(s.output==null?cursor:tick),x(used*3840),used>0);
+    }
+    static int drumRulerStride(int steps,float stepWidth){
+        int stride=1;
+        if(stepWidth>=16)return stride;
+        while(stride<steps&&stepWidth*stride<33)stride*=2;
+        return Math.min(steps,stride);
     }
     int drumColor(int i){return (s.light?Desk.TRACK_LIGHT:Desk.TRACK_DARK)[i%8];}
     final int[] white={0,2,4,5,7,9,11,12,14,16,17,19,21,23};
@@ -406,10 +455,7 @@ final class Roll {
     void cancel(){
         for(int p:new ArrayList<>(held.keySet()))release(p);
         if(drag==5)velHeight=resizeOrigin;
-        if(velocitySelectionBefore!=null){
-            e.selected.clear();e.selected.addAll(velocitySelectionBefore);
-            s.index=e.selected.isEmpty()?-1:e.selected.first();velocitySelectionBefore=null;
-        }
+        restoreGestureSelection();resetGroupGesture();
         drag=-1;dragVel=0;moved=false;
     }
     void touchKey(int pointer,int pitch)throws Exception{
@@ -449,7 +495,8 @@ final class Roll {
         if(listen)tokens.put(-1,s.preview(List.of(pitch),vel,true));
     }
     void down(float x,float y)throws Exception{
-        x0=x;y0=y;delta=pitchDelta=dragVel=edge=0;moved=false;
+        x0=x;y0=y;delta=pitchDelta=dragVel=edge=0;moved=false;resetGroupGesture();
+        gestureSelectionBefore=null;
         if(y>=gridBottom()){
             if(!velExpanded||x<134&&y>=velTop()+12){drag=4;return;}
             if(y<velTop()||x<134){
@@ -457,8 +504,8 @@ final class Roll {
             }
             s.idle();drag=0;
             int near=velocityHit(x);
-            velocitySelectionBefore=new TreeSet<>(e.selected);
-            if(near>=0&&(!multi||!e.selected.contains(near)))e.select(near,false);
+            gestureSelectionBefore=new TreeSet<>(e.selected);
+            if(near>=0&&!e.selected.contains(near))e.select(near,false);
             if(!e.selected.isEmpty()){drag=2;move(x,y);}
             return;
         }
@@ -468,6 +515,10 @@ final class Roll {
         startTick=raw(x);
         hit=find(startPitch,startTick);
         drag=1;
+        gestureSelectionBefore=new TreeSet<>(e.selected);
+        rectSelecting=hit<0&&s.tool==0;
+        rectX=x;rectY=y;
+        drumVelocityDrag=mode==DRUMS&&s.tool==1;
         if(hit>=0&&mode==PIANO){
             Note n=e.notes().get(hit);
             float a=x(n.start()),b=x(n.start()+n.length()),limit=Math.min(17,(b-a)*.22f);
@@ -479,44 +530,121 @@ final class Roll {
         if(drag==3){sidePress(x,y);return;}
         if(drag==5){velHeight=clamp(resizeOrigin+Math.round(y0-y),VEL_MIN,VEL_MAX);return;}
         if(drag==2)dragVel=velocityAt(y);
-        if(drag!=1||!moved||hit<0||(s.tool!=0&&s.tool!=1))return;
+        if(drag!=1||!moved)return;
+        if(rectSelecting){
+            rectX=Math.max(134,Math.min(1268,x));rectY=Math.max(GRID_TOP,Math.min(gridBottom(),y));
+            return;
+        }
+        if(hit<0||(s.tool!=0&&s.tool!=1))return;
         if(!e.selected.contains(hit))e.select(hit,false);
         Note n=e.notes().get(hit);
-        if(mode==DRUMS){if(e.selected.size()>1)e.select(hit,false);dragVel=clamp(n.velocity()+Math.round(y0-y),1,127);return;}
+        // Keep R4's quick velocity gesture in the pencil tool. The cursor
+        // tool moves Drum steps horizontally without changing their lanes.
+        if(drumVelocityDrag){
+            dragVel=clamp(n.velocity()+Math.round(y0-y),1,127);return;
+        }
         int anchor=n.start()+(edge>0?n.length():0);
-        delta=Math.abs(x-x0)<6?0:snap(anchor+raw(x)-startTick)-anchor;
-        pitchDelta=edge==0?noteAt(y)-startPitch:0;
+        int requestTick=Math.abs(x-x0)<6?0:raw(x)-startTick;
+        int requestPitch=mode==PIANO&&edge==0?noteAt(y)-startPitch:0;
+        groupPreview=null;groupError=null;
+        try{
+            Edit.Delta next=e.boundedDelta(requestTick,requestPitch,edge,anchor,s.snap?unit():0);
+            delta=next.tick();pitchDelta=next.pitch();
+            groupPreview=e.shifted(next,edge);
+        }catch(IllegalArgumentException ex){groupError=ex.getMessage();}
+    }
+    RectF noteBounds(Note n,int pitch){
+        int rr=row(pitch);if(rr<0||rr>=rowCount())return null;
+        float left=x(n.start()),w=Math.max(2,x(n.start()+n.length())-left);
+        if(mode==DRUMS)w=Math.max(2,x(n.start()+unit()-n.start()%unit())-left-1);
+        return new RectF(left,GRID_TOP+rr*h(),left+w,GRID_TOP+(rr+1)*h());
+    }
+    RectF selectionRect(){
+        return new RectF(Math.min(x0,rectX),Math.min(y0,rectY),Math.max(x0,rectX),Math.max(y0,rectY));
+    }
+    Set<Integer> rectangleHits(){
+        RectF selection=selectionRect();Set<Integer> hits=new TreeSet<>();
+        for(int i=0;i<e.notes().size();i++){
+            Note n=e.notes().get(i);
+            for(int k:n.pitches()){
+                RectF b=noteBounds(n,k);
+                if(b!=null&&RectF.intersects(selection,b)){hits.add(i);break;}
+            }
+        }
+        return hits;
+    }
+    void pasteAt(int at)throws Exception{
+        if(e.originalDestination()){e.paste(at);s.tool=0;return;}
+        // Preserve the existing deliberate cross-track paste operation, never
+        // an implicit instrument change. Destination is pinned across dialog.
+        int lane=s.lane,instrument=s.track().id,root=s.track().root;
+        String file=s.track().file;
+        s.choose("Pegar · "+e.clipTrackName+" → "+s.track().name,
+            new String[]{"Confirmar nuevo destino","Cancelar"},i->s.safe(()->{
+                if(i!=0)return;
+                s.idle();req(s.lane==lane&&s.track().id==instrument&&s.track().root==root&&s.track().file.equals(file),"Destino cambiado");
+                e.paste(at,true);s.tool=0;
+            }));
+    }
+    void groupMenu(){
+        int count=e.selected.size();
+        s.choose("Grupo · "+count+" seleccionadas",
+            new String[]{"Seleccionar todas (pista)","Deseleccionar","Copiar grupo","Pegar · tocar destino",
+                "Duplicar a continuación","Cortar al portapapeles","Eliminar grupo","Duración · 1/"+(3840/s.step),"Velocidad del grupo"},i->s.safe(()->{
+            s.idle();
+            switch(i){
+                case 0 -> {e.selectAll();multi=true;s.tool=0;}
+                case 1 -> e.clear();
+                case 2 -> {e.copy();s.msg("Copiado · toca Pegar");}
+                case 3 -> {req(!e.clip.isEmpty(),"Copia primero");s.tool=4;}
+                case 4 -> e.duplicate(s.snap?unit():0);
+                case 5 -> {e.cut();s.tool=4;s.msg("Cortado · toca para pegar");}
+                case 6 -> e.remove();
+                case 7 -> e.duration(s.step);
+                case 8 -> {
+                    req(!e.selected.isEmpty(),"Selecciona notas");
+                    int lane=s.lane;
+                    TreeSet<Integer> group=new TreeSet<>(e.selected);
+                    s.slider("Velocidad del grupo",1,127,e.notes().get(group.first()).velocity(),v->{
+                        s.idle();req(s.lane==lane&&e.selected.equals(group),"Selección cambiada");e.velocity(v);vel=v;
+                    });
+                }
+            }
+        }));
     }
     void up(float x,float y)throws Exception{
         try{
             if(drag==3){release(-1);return;}
             if(drag==4){move(x,y);if(!moved)velExpanded=!velExpanded;return;}
             if(drag==5){move(x,y);return;}
-            if(drag==2){move(x,y);e.velocity(dragVel);vel=dragVel;return;}
+            if(drag==2){move(x,y);e.velocity(dragVel);vel=dragVel;gestureSelectionBefore=null;return;}
             if(drag!=1)return;
             move(x,y);
             int tick=mode==DRUMS||s.snap?startTick/unit()*unit():startTick;
             cursor=tick;
             if(s.tool==4){
-                if(!moved){e.paste(tick);s.tool=0;}
+                if(!moved)pasteAt(tick);
                 return;
+            }
+            if(rectSelecting&&moved){
+                e.selectRectangle(rectangleHits(),multi);gestureSelectionBefore=null;return;
             }
             if(moved&&(s.tool==2||s.tool==3))return;
             if(moved&&hit>=0){
-                if(mode==DRUMS){e.velocity(dragVel);return;}
-                List<Note> next=new ArrayList<>(e.notes());
-                for(int i:e.selected)next.set(i,shift(next.get(i),delta,pitchDelta,edge));
-                e.commit(next);preview(next.get(hit));return;
+                if(drumVelocityDrag){e.velocity(dragVel);gestureSelectionBefore=null;return;}
+                req(groupPreview!=null,groupError==null?"Movimiento no válido":groupError);
+                e.commit(groupPreview);gestureSelectionBefore=null;preview(groupPreview.get(hit));return;
             }
             if(hit>=0){
-                if(s.tool==2||mode==DRUMS&&s.tool==1){e.select(hit,false);e.remove();return;}
-                if(s.tool==3){if(!e.selected.contains(hit))e.select(hit,false);e.split(mode==DRUMS?startTick:snap(startTick));return;}
-                e.select(hit,multi);preview(e.notes().get(hit));return;
+                if(s.tool==2||mode==DRUMS&&s.tool==1){e.select(hit,false);e.remove();gestureSelectionBefore=null;return;}
+                if(s.tool==3){if(!e.selected.contains(hit))e.select(hit,false);e.split(mode==DRUMS?startTick:snap(startTick));gestureSelectionBefore=null;return;}
+                e.select(hit,multi);gestureSelectionBefore=null;preview(e.notes().get(hit));return;
             }
-            if(s.tool!=1){e.clear();return;}
+            if(s.tool!=1){e.clear();gestureSelectionBefore=null;return;}
             Note n=new Note(tick,mode==DRUMS?unit()/2:s.step,vel,chord(startPitch,mode==DRUMS?0:shape));
-            e.add(n);preview(n);
-        }finally{drag=-1;dragVel=0;moved=false;velocitySelectionBefore=null;}
+            e.add(n);gestureSelectionBefore=null;preview(n);
+        }catch(Exception ex){restoreGestureSelection();throw ex;}
+        finally{drag=-1;dragVel=0;moved=false;gestureSelectionBefore=null;resetGroupGesture();}
     }
     void preview(Note n)throws Exception{if(listen)s.preview(n.pitches(),n.velocity(),false);}
     boolean input(MotionEvent ev){
