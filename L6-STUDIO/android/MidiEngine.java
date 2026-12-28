@@ -40,6 +40,7 @@ final class MidiEngine {
     private MidiOutputPort editorOut;
     private int editorGeneration;
     static boolean original(String name){
+        if(name==null)return false;
         String n=name.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]","");
         return n.matches("(zoom)?(livetrak)?l6(usb|midi|usbmidi)?");
     }
@@ -52,7 +53,7 @@ final class MidiEngine {
             int mask=0;
             for(Endpoint p:ports)if(p.device.getId()==e.device.getId()&&p.index>=0&&p.index<=2)
                 mask|=1<<(p.index+(p.tx?3:0));
-            if(mask==63)result.add(e);
+            if(mask==63&&e.device.getPorts().length==6)result.add(e);
         }
         return result;
     }

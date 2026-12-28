@@ -84,7 +84,7 @@ final class Surface extends View {
             if(!app.ready())return;
             if(m.cc(i)<0){app.notice("CC sin asignación única");return;}
             if(v<0 && !mute)app.confirm("Estado desconocido. ¿Activar "+Studio.name(i)+"?",()->m.set(i,127));
-            else m.set(i,v>=64?0:127);
+            else m.set(i,m.get(i)>=64?0:127);
         });
     }
     void page(int n){
@@ -92,7 +92,7 @@ final class Surface extends View {
     }
     void show(int n){section=n;page(2);}
     void fx(int i,float x,float y,float w,float h){
-        button(Studio.FX[i],x,y,w,h,m.get(64)==Studio.TYPES[i]?GREEN:KEY,
+        button(Studio.FX[i],x,y,w,h,m.get(64)>=(i==0?0:Studio.TYPES[i])&&(i==4||m.get(64)<Studio.TYPES[i+1])?GREEN:KEY,
             ()->{if(app.ready())m.set(64,Studio.TYPES[i]);});
     }
     void scene(int i,float x,float y,float w){

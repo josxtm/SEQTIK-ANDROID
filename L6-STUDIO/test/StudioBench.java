@@ -20,6 +20,10 @@ public final class StudioBench {
         assert a.get(48)==117;
         List<String> capture=Files.readAllLines(Paths.get("test/capture.txt"));
         byte[] f=parse(capture.get(0));
+        assert "260303_190013.WAV".equals(Snapshot.file(parse(capture.get(1))));
+        List<Integer> scenes=new ArrayList<>();
+        new L6.Decoder().feed(new byte[]{-64,0,1,-8,2},0,5,a::receive,(ch,pc)->scenes.add(pc));
+        assert scenes.equals(Arrays.asList(0,1,2));
         Snapshot s=new Snapshot(f);
         for(int i=0;i<66;i++){
             assert a.cc(i)==s.at(21+i);
@@ -65,6 +69,21 @@ public final class StudioBench {
         f[100]=11;link.accept(f,4);
         assert done.get(1).equals("Cambio verificado");
         link.start(0,s,95,11);link.tick(2000);assert !link.busy();
+        int count=tx.size();
+        identity[12]=49;
+        link.start(0,s,95,11);link.accept(identity,1);
+        assert tx.size()==count+1&&!link.busy();
+        identity[12]=50;
+        link.start(0,s,95,11);link.accept(identity,1);link.accept(f,2);
+        assert tx.size()==count+3&&!link.busy();
+        for(int shape=0;shape<3;shape++){
+            a.reset();a.receive(1,83,4);a.mods[48].shape=shape;
+            a.mods[48].depth=63;a.toggle(48,5000);
+            for(int t=0;t<2000;t+=25){a.tick(5000+shape*2000+t);assert a.get(48)>=0&&a.get(48)<=127;}
+        }
+        a.reset();tx.clear();
+        a.set(48,50);a.set(48,117);a.tick(12000);
+        assert tx.size()==1&&tx.get(0)[2]==117;
         System.out.println("OK: 117 sin eco, 66 CC, LFO, mapa, límites, captura MIT, sesión y ACK simulados");
     }
 }

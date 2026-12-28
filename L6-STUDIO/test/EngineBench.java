@@ -18,6 +18,10 @@ public class EngineBench extends Context implements MidiEngine.Events {
         MidiEngine e=new MidiEngine(this,this);
         e.start();
         List<MidiEngine.Endpoint> p=e.ports();
+        assert MidiEngine.original("ZOOM LiveTrak L6") && !MidiEngine.original("ZOOM L6max");
+        assert MidiEngine.candidates(p).size()==2;
+        assert MidiEngine.candidates(p.subList(0,5)).isEmpty();
+        assert MidiEngine.candidates(p.subList(6,12)).get(0).device.getId()==8;
         Set<String> labels=new HashSet<>();
         for(MidiEngine.Endpoint endpoint:p) labels.add(endpoint.label);
         assert p.size()==12 && labels.size()==12;

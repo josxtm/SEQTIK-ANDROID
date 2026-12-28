@@ -30,7 +30,7 @@ public final class GuiBench extends Instrumentation {
     }
     void render(Surface v,Bitmap b,String name)throws Exception{
         v.draw(new Canvas(b));
-        if(name!=null)try(FileOutputStream file=new FileOutputStream(new File(v.getContext().getFilesDir(),name+".png"))){
+        if(name!=null)try(FileOutputStream file=new FileOutputStream(new File(getContext().getExternalFilesDir(null),name+".png"))){
             b.compress(Bitmap.CompressFormat.PNG,100,file);
         }
     }
@@ -40,10 +40,10 @@ public final class GuiBench extends Instrumentation {
         v.setPadding(0,0,0,0);v.layout(0,0,1200,720);
         Bitmap b=Bitmap.createBitmap(1200,720,Bitmap.Config.ARGB_8888);
         v.page(1);render(v,b,null);
-        if(a.model.get(48)!=-1||b.getPixel(38,489)==Surface.TEXT)throw new AssertionError("estado inicial");
+        if(a.model.get(48)!=-1||b.getPixel(54,489)==Surface.TEXT)throw new AssertionError("estado inicial");
         new L6.Decoder().feed(new byte[]{-80,83,117,93,127},0,5,a::cc);
         render(v,b,"mixer117");
-        if(b.getPixel(38,489)!=Surface.TEXT||b.getPixel(34,640)!=Surface.RED)throw new AssertionError("fader o mute");
+        if(b.getPixel(54,489)!=Surface.TEXT||b.getPixel(34,640)!=Surface.RED)throw new AssertionError("fader "+Integer.toHexString(b.getPixel(54,489))+" mute "+Integer.toHexString(b.getPixel(34,640))+" value "+a.model.get(48));
         tap(v,225,30);render(v,b,"hardware");
         if(v.page!=0||a.model.get(48)!=117)throw new AssertionError("hardware");
         tap(v,710,115);render(v,b,null);

@@ -25,7 +25,6 @@ public final class MainActivity extends Activity implements MidiEngine.Events,Ed
             if(writable){
                 model.tick(t);
                 link.tick(t);
-                desk.invalidate();
             }
             if(started)timer.postDelayed(this,model.running()?13:25);
         }
@@ -34,7 +33,7 @@ public final class MainActivity extends Activity implements MidiEngine.Events,Ed
         super.onCreate(b);
         prefs=getSharedPreferences("studio",MODE_PRIVATE);
         engine=new MidiEngine(this,this);
-        model=new Studio(engine::send);
+        model=new Studio(bytes->{engine.send(bytes);desk.invalidate();});
         link=new EditorLink(this);
         desk=new Surface(this);
         setContentView(desk);
@@ -48,7 +47,11 @@ public final class MainActivity extends Activity implements MidiEngine.Events,Ed
     public void onStop(){
         started=false;timer.removeCallbacksAndMessages(null);engine.stop();super.onStop();
     }
-    public void onPause(){model.stop();super.onPause();}
+    public void onPause(){
+        model.stop();
+        for(Runnable release:new ArrayList<>(held.values()))release.run();
+        super.onPause();
+    }
     public void log(String line){
         lines.addFirst(android.text.format.DateFormat.format("HH:mm:ss",System.currentTimeMillis())+"  "+line);
         if(lines.size()>160)lines.removeLast();
@@ -56,6 +59,7 @@ public final class MainActivity extends Activity implements MidiEngine.Events,Ed
     void notice(String line){Toast.makeText(this,line,Toast.LENGTH_SHORT).show();log(line);}
     public void state(String label,boolean open,boolean write){
         session++;
+        held.clear();
         connected=open;writable=write;opening=label.equals("Abriendo…");
         model.reset();link.cancel();Arrays.fill(link.files,null);
         editor="Sin lectura";
@@ -70,7 +74,7 @@ public final class MainActivity extends Activity implements MidiEngine.Events,Ed
         if(ch==model.channel&&number<=2)clearScene();
     }
     void clearScene(){
-        model.reset();link.cancel();engine.closeEditor();
+        model.forget();link.cancel();engine.closeEditor();
         Arrays.fill(link.files,null);
         editor="Escena · releer";desk.invalidate();
     }
@@ -103,6 +107,7 @@ public final class MainActivity extends Activity implements MidiEngine.Events,Ed
         labels.add("Desconectar");
         new AlertDialog.Builder(this).setTitle("USB MIDI   ·   0 DIN   /   1 Mezcla   /   2 Editor")
             .setItems(labels.toArray(new String[0]),(d,n)->{
+                for(Runnable release:new ArrayList<>(held.values()))release.run();
                 paused=true;engine.close("Desconectado");
                 if(n<options.size()*2){
                     prefs.edit().putBoolean("tx",n%2==0).apply();
@@ -125,6 +130,7 @@ public final class MainActivity extends Activity implements MidiEngine.Events,Ed
           }).show();
     }
     boolean ready(){
+        if(link.busy()){notice("Espera a que termine la sesión de editor");return false;}
         if(!writable)notice("Selecciona la L6 con TX en USB");
         return writable;
     }
@@ -139,21 +145,33 @@ public final class MainActivity extends Activity implements MidiEngine.Events,Ed
             clearScene();
         });
     }
+    private final Map<Integer,Runnable> held=new HashMap<>();
     void pad(int n){
         if(!ready())return;
         Snapshot s=model.snapshot;
         if(s==null||s.at(91+n)!=0){notice("Lee el editor y verifica la nota asignada");return;}
         int key=session,ch=model.channel,note=s.at(87+n);
+        if(held.containsKey(note))return;
+        Runnable release=new Runnable(){
+            public void run(){
+                if(key==session&&held.get(note)==this){
+                    held.remove(note);
+                    engine.send(new byte[]{(byte)(127+ch),(byte)note,0});
+                }
+            }
+        };
+        held.put(note,release);
         engine.send(new byte[]{(byte)(143+ch),(byte)note,100});
-        timer.postDelayed(()->{if(key==session)engine.send(new byte[]{(byte)(127+ch),(byte)note,0});},180);
+        timer.postDelayed(release,180);
     }
     void read(){
         if(ready())confirm("Cierra otros editores. ¿Leer configuración por el puerto 2?",()->request(-1,0));
     }
     void request(int index,int value){
         if(link.busy()){notice("Editor ocupado");return;}
+        if(!held.isEmpty()){notice("Espera al final del pad");return;}
         if(!engine.editor()){notice("Editor USB 2 no disponible");return;}
-        editor="Consultando…";
+        editor="Consultando…";desk.invalidate();
         model.stop();
         link.start(now(),model.snapshot,index,value);
     }
