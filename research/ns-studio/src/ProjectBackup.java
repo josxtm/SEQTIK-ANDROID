@@ -61,7 +61,7 @@ final class ProjectBackup {
     private record Description(String dsp,int bpm,long end,Set<String> samples){}
     private Description project(byte[] bytes)throws IOException{
         need(bytes.length>0&&bytes.length<=PROJECT,"Tamaño de proyecto");
-        Map<String,Object> p=obj(BackupJson.parse(bytes));keys(p,"version ppqn dsp bpm tracks","master automation");
+        Map<String,Object> p=obj(BackupJson.parse(bytes));keys(p,"version ppqn dsp bpm tracks","master automation arrangement");
         n(p.get("version"),2,2);n(p.get("ppqn"),960,960);String dsp=str(p.get("dsp"));need(dspPins.contains(dsp),"DSP no admitido");
         int bpm=(int)n(p.get("bpm"),30,300);if(p.containsKey("master"))n(p.get("master"),0,100);
         List<Object> tracks=arr(p.get("tracks"));need(tracks.size()>0&&tracks.size()<=16,"Pistas");long end=0,pitchCount=0;Set<String> refs=new TreeSet<>();
@@ -86,15 +86,17 @@ final class ProjectBackup {
             List<Object> points=arr(p.get("automation"));need(points.size()<=Automation.MAX,"Demasiados puntos");
             Set<String> seen=new HashSet<>();
             for(Object v:points){
-                List<Object> a=arr(v);need(a.size()==5,"Punto inválido");
+                List<Object> a=arr(v);need(a.size()==5||a.size()==6&&a.get(5) instanceof Boolean,"Punto inválido");
                 int tick=(int)n(a.get(0),0,122879),lane=(int)n(a.get(1),0,tracks.size()-1),instrument=(int)n(a.get(2),0,65535),param=(int)n(a.get(3),-2,15);
                 n(a.get(4),param==Automation.PAN?-64:0,param==Automation.PAN?63:param==Automation.VOL?100:127);
                 Map<String,Object> tr=obj(tracks.get(lane));
                 int actual=(int)n(tr.get("engine"),0,255)*256+(int)n(tr.get("preset"),0,255);
                 need(actual==instrument&&(param<0||str(tr.get("wav")).isEmpty()&&LiveParams.supports(instrument>>8,param)),"Ruta de automatización incompatible");
                 need(seen.add(tick+":"+lane+":"+param),"Punto duplicado");
+                need(a.size()!=6||!Boolean.TRUE.equals(a.get(5))||Automation.linearAllowed(param),"Curva no admitida");
             }
         }
+        if(p.containsKey("arrangement")){try{var clip=ClipArrangement.decode(p.get("arrangement"),tracks.size());if(clip.enabled)end=(long)clip.project().bars()*3840;}catch(RuntimeException invalid){throw new IOException("Clips inválidos",invalid);}}
         return new Description(dsp,bpm,end,Set.copyOf(refs));
     }
     private void sample(String hash,byte[] content)throws IOException{

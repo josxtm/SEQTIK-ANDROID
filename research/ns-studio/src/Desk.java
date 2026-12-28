@@ -120,7 +120,7 @@ final class Desk extends View {
             text(c,"Medidores de nivel y pico · MASTER L/R",836,72,14,muted);
             return;
         }
-        key(c,36,73,47,"+",false,()->{s.idle();req(s.project.tracks.size()<16,"Máximo 16 pistas");s.remember();
+        key(c,36,73,47,"+",false,()->{s.idle();req(s.project.arrangement==null,"Elimina o materializa clips antes de añadir pista");req(s.project.tracks.size()<16,"Máximo 16 pistas");s.remember();
             s.project.tracks.add(new Track("Pista "+(s.project.tracks.size()+1),0));roll.lane(s.project.tracks.size()-1);s.instrument();});
         key(c,123,73,46,"▦",s.grid,()->s.grid=!s.grid);
         int[] steps={3840,1920,960,480,240,120};
@@ -303,7 +303,7 @@ final class Desk extends View {
         text(c,s.record?"REC":"●",788,24,s.record?16:26,0xffff4444);zone(766,0,44,48,s::arm,"REC · arma o desarma captura.");
         key(c,837,24,47,"icon:loop",s.loop,()->{s.loop=!s.loop;if(s.output!=null)s.output.loop=s.loop;});
         text(c,String.format(Locale.ROOT,"%03d.%d.%d",tick/3840+1,tick/960%4+1,tick/240%4+1),914,24,19,fg);zone(863,0,97,48,s::home,"Posición · vuelve al inicio.");
-        int used=s.project.usedBars();text(c,used+"c · "+String.format(Locale.ROOT,"%.1fs",used*240.0/s.project.bpm),993,24,13,fg);zone(968,0,61,48,()->s.msg(used+" compases · "+stringDuration(used)));
+        int used=s.project.usedBars();text(c,(s.project.arrangement!=null&&s.project.arrangement.enabled?"CLIPS ":"")+used+"c · "+String.format(Locale.ROOT,"%.1fs",used*240.0/s.project.bpm),993,24,13,fg);zone(968,0,61,48,()->s.msg(used+" compases · "+stringDuration(used)));
         Output o=s.output;
         text(c,ResourcePanel.headerStatus(o),1098,24,15,fg);
         box(c,1151,7,48,34,card);drawIcon(c,"follow",1175,24,s.follow&&!roll.manualNavigation?accent:muted);

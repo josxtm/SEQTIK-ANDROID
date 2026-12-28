@@ -11,11 +11,13 @@ final class Automation {
  record Key(int lane,int param) implements Comparable<Key>{
   public int compareTo(Key k){int c=Integer.compare(lane,k.lane);return c!=0?c:Integer.compare(param,k.param);}
  }
- record Point(int tick,int lane,int instrument,int param,int value){
+ static boolean linearAllowed(int p){return p==VOL||p==PAN||p==9||p>=12&&p<=15;}
+ record Point(int tick,int lane,int instrument,int param,int value,boolean linear){
+  Point(int tick,int lane,int instrument,int param,int value){this(tick,lane,instrument,param,value,false);}
   Point{
    req(tick>=0&&tick<Edit.END&&lane>=0&&lane<16&&instrument>=0&&instrument<=65535&&param>=PAN&&param<16,"Punto fuera de rango");
    req(param==VOL?value>=0&&value<=100:param==PAN?value>=-64&&value<=63:value>=0&&value<=127,"Valor de automatización");
-   req(param<0||LiveParams.supports(instrument>>8,param),"Parámetro no disponible");
+   req(param<0||LiveParams.supports(instrument>>8,param),"Parámetro no disponible");req(!linear||linearAllowed(param),"Curva no admitida");
   }
   Key key(){return new Key(lane,param);}
  }
@@ -36,9 +38,9 @@ final class Automation {
  interface Sink {void set(Key key,int value);}
  static final class Runner{
   static final class Lane{
-   final Key key;final long[] frames;final int[] values;final int base;
+   final Key key;final long[] frames;final int[] values;final boolean[] linear;final int base;
    int cursor,last;boolean sent;
-   Lane(Key k,List<Point> ps,int bpm,int base){this.key=k;this.base=base;frames=new long[ps.size()];values=new int[ps.size()];for(int i=0;i<ps.size();i++){frames[i]=frame(ps.get(i).tick,bpm);values[i]=ps.get(i).value;}}
+   Lane(Key k,List<Point> ps,int bpm,int base){this.key=k;this.base=base;frames=new long[ps.size()];values=new int[ps.size()];linear=new boolean[ps.size()];for(int i=0;i<ps.size();i++){frames[i]=frame(ps.get(i).tick,bpm);values[i]=ps.get(i).value;linear[i]=ps.get(i).linear;}}
   }
   private final Lane[] lanes;private long prior=-1;
   Runner(List<Point> points,int bpm,ToIntFunction<Key> base){
@@ -51,6 +53,7 @@ final class Automation {
     if(reset)lane.cursor=0;
     while(lane.cursor<lane.frames.length&&lane.frames[lane.cursor]<=frame)lane.cursor++;
     int v=lane.cursor==0?lane.base:lane.values[lane.cursor-1];
+    int prev=lane.cursor-1,next=lane.cursor;if(prev>=0&&next<lane.frames.length&&lane.linear[prev]&&lane.frames[next]>lane.frames[prev]){long span=lane.frames[next]-lane.frames[prev],dt=frame-lane.frames[prev];long num=(long)(lane.values[next]-v)*dt;v+=(int)(num>=0?(num+span/2)/span:-((-num+span/2)/span));}
     if(!lane.sent||lane.last!=v){sink.set(lane.key,v);lane.sent=true;lane.last=v;}
    }
   }

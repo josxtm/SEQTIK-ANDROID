@@ -1,0 +1,13 @@
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+JUnit version 4.13.2
+.PASS actual clip menu save, project backup validation, playback projection, Undo/Redo and bypass
+.PASS actual interpolation JSON backup validation, Undo/Redo
+.PASS TransportCycle callback before note dispatch, loop, no project mutation, wrong instrument rejection
+.PASS automation UI point, .seq exact roundtrip/backup validation, undo/redo
+.PASS arranger actual menu capture/repeat/review/undo
+
+Time: 25.878
+
+OK (5 tests)
+

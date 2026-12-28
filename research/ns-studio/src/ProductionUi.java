@@ -20,7 +20,7 @@ final class ProductionUi{
   s.idle();s.startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_LOCAL_ONLY,true).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION),MIDI_IMPORT);
  }
  void exportPicker()throws Exception{
-  s.idle();exportBytes=MidiScore.write(MidiScore.fromPlan(s.project));exportRevision=s.autosaveSnapshot().sha256();
+  s.idle();exportBytes=MidiScore.write(MidiScore.fromPlan(s.project.materialized(s.sounds.keySet())));exportRevision=s.autosaveSnapshot().sha256();
   s.startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).putExtra(Intent.EXTRA_LOCAL_ONLY,true).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION),MIDI_EXPORT);
  }
  static boolean localMidi(Uri uri){
@@ -52,7 +52,7 @@ final class ProductionUi{
  void template(boolean instrument)throws Exception{
   s.idle();Plan p=Plan.open(s.project.save(),s.sounds.keySet());
   if(instrument){Plan.Track t=p.tracks.get(s.lane);p.tracks.clear();p.tracks.add(t);}
-  p.automation=List.of();for(var t:p.tracks)t.notes.clear();
+  p.automation=List.of();p.arrangement=null;for(var t:p.tracks)t.notes.clear();
   String prefix=instrument?"Instrumento ":"Plantilla ";String defaultName=prefix+s.track().name.replaceAll("[^\\p{L}0-9 _-]","_");
   s.edit("Guardar "+(instrument?"instrumento":"plantilla")+" sin notas",defaultName.substring(0,Math.min(defaultName.length(),48)),v->{s.saveTemplate(p,v);});
  }

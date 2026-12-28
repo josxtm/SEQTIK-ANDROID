@@ -42,7 +42,11 @@ final class Plan {
     }
     int bpm=120,master=100;
     List<Automation.Point> automation=List.of();
+    ClipArrangement arrangement;
+    List<List<Note>> effectiveNotes(){return arrangement!=null&&arrangement.enabled?arrangement.project().notes():tracks.stream().map(t->t.notes).toList();}
+    Plan materialized(Set<Integer> ids)throws Exception{Plan p=open(save(),ids);if(p.arrangement!=null&&p.arrangement.enabled){var notes=p.effectiveNotes();for(int i=0;i<p.tracks.size();i++)p.tracks.get(i).notes=new ArrayList<>(notes.get(i));}p.arrangement=null;return p;}
     int usedBars(){
+        if(arrangement!=null&&arrangement.enabled)return arrangement.project().bars();
         long last=0;
         for(Track t:tracks)for(Note n:t.notes)last=Math.max(last,(long)n.start+n.length);
         return (int)Math.min(32,(last+3839)/3840);
@@ -67,9 +71,10 @@ final class Plan {
         }
         JSONObject result=new JSONObject().put("version",2).put("ppqn",960).put("dsp",DSP).put("bpm",bpm).put("master",master).put("tracks",a);
         if(!automation.isEmpty()){
-            JSONArray points=new JSONArray();for(var p:Automation.validate(automation,tracks))points.put(new JSONArray().put(p.tick()).put(p.lane()).put(p.instrument()).put(p.param()).put(p.value()));
+            JSONArray points=new JSONArray();for(var p:Automation.validate(automation,tracks)){JSONArray row=new JSONArray().put(p.tick()).put(p.lane()).put(p.instrument()).put(p.param()).put(p.value());if(p.linear())row.put(true);points.put(row);}
             result.put("automation",points);
         }
+        if(arrangement!=null){req(arrangement.lanes==tracks.size(),"Pistas de clips cambiadas");result.put("arrangement",new JSONObject(arrangement.encode()));}
         return result.toString();
     }
     static Plan open(String json,Set<Integer> ids)throws Exception{
@@ -98,9 +103,10 @@ final class Plan {
         }
         if(o.has("automation")){
             JSONArray points=o.getJSONArray("automation");req(points.length()<=Automation.MAX,"Demasiados puntos");ArrayList<Automation.Point> parsed=new ArrayList<>();
-            for(int j=0;j<points.length();j++){JSONArray x=points.getJSONArray(j);req(x.length()==5,"Punto inválido");parsed.add(new Automation.Point(x.getInt(0),x.getInt(1),x.getInt(2),x.getInt(3),x.getInt(4)));}
+            for(int j=0;j<points.length();j++){JSONArray x=points.getJSONArray(j);req(x.length()==5||x.length()==6&&x.get(5) instanceof Boolean,"Punto inválido");parsed.add(new Automation.Point(x.getInt(0),x.getInt(1),x.getInt(2),x.getInt(3),x.getInt(4),x.length()==6&&x.getBoolean(5)));}
             p.automation=Automation.validate(parsed,p.tracks);
         }
+        if(o.has("arrangement"))p.arrangement=ClipArrangement.decode(((Map<?,?>)BackupJson.parse(json.getBytes("UTF-8"))).get("arrangement"),p.tracks.size());
         return p;
     }
     int[] parts=new int[16];
@@ -110,7 +116,7 @@ final class Plan {
     // No rerouting or silent replacement of an existing voice.
     List<Edge7> playbackTimeline(){
         boolean soloed=tracks.stream().anyMatch(t->t.solo);
-        req(tracks.stream().anyMatch(t->!t.notes.isEmpty()&&!t.mute&&(!soloed||t.solo)),"Añade notas a una pista audible");
+        var audible=effectiveNotes();req(java.util.stream.IntStream.range(0,tracks.size()).anyMatch(i->!audible.get(i).isEmpty()&&!tracks.get(i).mute&&(!soloed||tracks.get(i).solo)),"Añade notas a una pista audible");
         try{return timeline(true);}catch(IllegalArgumentException ex){return timeline(false);}
     }
     List<Edge7> timeline(){return timeline(false);}
@@ -118,16 +124,16 @@ final class Plan {
         boolean solo=tracks.stream().anyMatch(t->t.solo);
         List<Lane> lanes=new ArrayList<>();List<Part> patterns=new ArrayList<>();
         List<Placement> clips=new ArrayList<>();
-        Arrays.fill(parts,-1);int used=0;end=0;
+        Arrays.fill(parts,-1);int used=0;end=0;var effective=effectiveNotes();
         for(Track t:tracks){
             int i=lanes.size();String key="t"+i;
             List<Hit> hits=new ArrayList<>();
-            if((reserveMasked||!t.mute&&(!solo||t.solo))&&!t.notes.isEmpty()){
+            if((reserveMasked||!t.mute&&(!solo||t.solo))&&!effective.get(i).isEmpty()){
                 if(!t.pcm()){
                     req(used<4,"Máximo 4 pistas nativas activas · silencia una pista");
                     parts[i]=used++;
                 }
-                for(Note n:t.notes){
+                for(Note n:effective.get(i)){
                     req(!n.pitches.contains(0),"Nota mínima 1");
                     hits.add(new Hit("h"+hits.size(),n.pitches.size()>1?Form.CHORD:Form.NOTE,
                         ""+n.start,""+n.length,n.pitches,n.velocity,"0"));

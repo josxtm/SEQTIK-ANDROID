@@ -26,7 +26,7 @@ final class UniverseUi{
   s.idle();s.startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_LOCAL_ONLY,true).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION),SCORE_IMPORT);
  }
  void exportPicker()throws Exception{
-  s.idle();pending=UniverseScore.write(s.project);revision=s.autosaveSnapshot().sha256();
+  s.idle();pending=UniverseScore.write(s.project.materialized(s.sounds.keySet()));revision=s.autosaveSnapshot().sha256();
   s.startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).putExtra(Intent.EXTRA_LOCAL_ONLY,true).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION),SCORE_EXPORT);
  }
  boolean handle(int request,int result,Intent data){

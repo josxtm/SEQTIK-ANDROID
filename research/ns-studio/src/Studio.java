@@ -345,7 +345,7 @@ public class Studio extends Activity {
         mixTrack(i,t.volume,t.pan,mute?!t.mute:t.mute,mute?t.solo:!t.solo,true);
     }
     void addDrumKit()throws Exception{
-        idle();req(project.tracks.size()<16,"Máximo 16 pistas");remember();
+        idle();req(project.arrangement==null,"Elimina o materializa los clips antes de cambiar pistas");req(project.tracks.size()<16,"Máximo 16 pistas");remember();
         project.tracks.add(new Track("DRUMS",2560));screen.roll.lane(project.tracks.size()-1);
         screen.roll.open(Roll.DRUMS);
     }
@@ -366,7 +366,7 @@ public class Studio extends Activity {
     void validateCandidatePlan(Plan candidate)throws Exception{
         projectBackupUi.validateProject(candidate.save().getBytes("UTF-8"));
         boolean soloed=candidate.tracks.stream().anyMatch(t->t.solo);
-        if(candidate.tracks.stream().anyMatch(t->!t.notes.isEmpty()&&!t.mute&&(!soloed||t.solo)))candidate.playbackTimeline();
+        var effective=candidate.effectiveNotes();if(java.util.stream.IntStream.range(0,candidate.tracks.size()).anyMatch(i->!effective.get(i).isEmpty()&&!candidate.tracks.get(i).mute&&(!soloed||candidate.tracks.get(i).solo)))candidate.playbackTimeline();
     }
     CompositionPort.Context compositionContext(int start,int end,int seed)throws Exception{
         idle();req(!screen.roll.drum(),"Selecciona una pista melódica");
@@ -378,7 +378,7 @@ public class Studio extends Activity {
     Plan compositionPreviewPlan(CompositionPort.Proposal p)throws Exception{
         checkComposition(p.context());req(!p.notes().isEmpty(),"Propuesta vacía");
         Plan model=open(project.save(),sounds.keySet());
-        model.automation=List.of();
+        model.automation=List.of();model.arrangement=null;
         for(Track t:model.tracks){t.notes.clear();t.mute=false;t.solo=false;}
         Track target=model.tracks.get(lane);int offset=p.context().startTick();
         for(Note n:p.notes())target.notes.add(new Note(n.start()-offset,n.length(),n.velocity(),n.pitches()));
@@ -397,7 +397,7 @@ public class Studio extends Activity {
         Plan candidate=open(project.save(),sounds.keySet());candidate.tracks.get(lane).notes=notes;
         projectBackupUi.validateProject(candidate.save().getBytes("UTF-8"));
         boolean soloed=candidate.tracks.stream().anyMatch(t->t.solo);
-        if(candidate.tracks.stream().anyMatch(t->!t.notes.isEmpty()&&!t.mute&&(!soloed||t.solo)))candidate.playbackTimeline();
+        var effective=candidate.effectiveNotes();if(java.util.stream.IntStream.range(0,candidate.tracks.size()).anyMatch(i->!effective.get(i).isEmpty()&&!candidate.tracks.get(i).mute&&(!soloed||candidate.tracks.get(i).solo)))candidate.playbackTimeline();
         quiet();screen.roll.e.commit(notes);screen.roll.open(Roll.PIANO);
         screen.roll.cursor=p.context().startTick();screen.roll.setStart((p.context().startTick()/3840)*3840);
         // Reveal inserted pitches instead of leaving a valid bass/chord proposal
@@ -484,7 +484,7 @@ public class Studio extends Activity {
     void metrics(){ResourcePanel.show(this);}
     void arm()throws Exception{
         if(record){record=false;return;}
-        idle();remember();record=true;
+        idle();req(project.arrangement==null||!project.arrangement.enabled,"Desactiva clips antes de grabar sobre notas base");remember();record=true;
         msg(screen.roll.mode==Roll.KEYS?"REC · toca el teclado por pasos o pulsa Play sobre una base":"REC · toca filas en Pistas o usa el teclado.");
     }
     void capture(int i){

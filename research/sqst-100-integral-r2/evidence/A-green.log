@@ -1,0 +1,10 @@
+PASS 1 base intact, repeat projected
+PASS 2 strict roundtrip exact tick
+PASS 3 lane geometry rejection
+PASS 4 disable no deletion
+PASS 5 linear initial
+PASS 6 bounded midpoint
+PASS 7 linear endpoint
+PASS 8 rewind reset
+PASS 9 legacy step unchanged
+PASS 10 unadmitted interpolation rejected
