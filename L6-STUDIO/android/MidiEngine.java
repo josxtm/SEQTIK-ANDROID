@@ -12,6 +12,8 @@ final class MidiEngine {
         void state(String label, boolean connected, boolean writable);
         void cc(int channel,int number,int value);
         void refresh();
+        default void frame(byte[] bytes){}
+        default void scene(int ch,int program){}
     }
     static final class Endpoint {
         final MidiDeviceInfo device;
@@ -34,6 +36,63 @@ final class MidiEngine {
     private final Handler main=new Handler(Looper.getMainLooper());
     private final Events events;
     private MidiDevice device;
+    private MidiInputPort editorIn;
+    private MidiOutputPort editorOut;
+    private int editorGeneration;
+    static boolean original(String name){
+        String n=name.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]","");
+        return n.matches("(zoom)?(livetrak)?l6(usb|midi|usbmidi)?");
+    }
+    static List<Endpoint> candidates(List<Endpoint> ports){
+        List<Endpoint> result=new ArrayList<>();
+        for(Endpoint e:ports){
+            if(e.tx||e.index!=1)continue;
+            Bundle props=e.device.getProperties();
+            if(!original(props.getString(MidiDeviceInfo.PROPERTY_PRODUCT,props.getString(MidiDeviceInfo.PROPERTY_NAME,""))))continue;
+            int mask=0;
+            for(Endpoint p:ports)if(p.device.getId()==e.device.getId()&&p.index>=0&&p.index<=2)
+                mask|=1<<(p.index+(p.tx?3:0));
+            if(mask==63)result.add(e);
+        }
+        return result;
+    }
+    void closeEditor(){
+        editorGeneration++;
+        release(editorIn); release(editorOut);
+        editorIn=null; editorOut=null;
+    }
+    boolean editor(){
+        closeEditor();
+        if(device==null)return false;
+        int token=editorGeneration;
+        try{
+            editorOut=device.openOutputPort(2);
+            editorIn=device.openInputPort(2);
+            if(editorOut==null||editorIn==null)throw new IOException("Puerto 2 ocupado");
+            Snapshot.Frames frames=new Snapshot.Frames();
+            editorOut.connect(new MidiReceiver(){
+                public void onSend(byte[] bytes,int off,int len,long timestamp){
+                    byte[] copy=Arrays.copyOfRange(bytes,off,off+len);
+                    main.post(()->{
+                        if(token!=editorGeneration)return;
+                        frames.feed(copy,f->{
+                            if(token!=editorGeneration)return;
+                            events.log("SX RX "+L6.hex(f,0,f.length));
+                            events.frame(f);
+                        });
+                    });
+                }
+            });
+            return true;
+        }catch(IOException|RuntimeException ex){events.log(ex.toString());closeEditor();return false;}
+    }
+    void sysex(byte[] data){
+        try{
+            if(editorIn==null)return;
+            editorIn.send(data,0,data.length);
+            events.log("SX TX "+L6.hex(data,0,data.length));
+        }catch(IOException|RuntimeException ex){closeEditor();events.log(ex.toString());}
+    }
     private MidiInputPort input;
     private MidiOutputPort output;
     private int generation, selected=-1;
@@ -71,6 +130,7 @@ final class MidiEngine {
     }
     void close(String reason){
         generation++;
+        closeEditor();
         selected=-1;
         release(output); release(input); release(device);
         output=null; input=null; device=null;
@@ -102,7 +162,7 @@ final class MidiEngine {
                                 main.post(()->{
                                     if(token!=generation) return;
                                     events.log("RX "+L6.hex(copy,0,len));
-                                    decoder.feed(copy,0,len,events::cc);
+                                    decoder.feed(copy,0,len,events::cc,events::scene);
                                 });
                             }
                         });
@@ -117,7 +177,7 @@ final class MidiEngine {
         if(input==null){ events.log("TX cerrado"); return; }
         try {
             input.send(data,0,data.length);
-            events.log("TX "+L6.hex(data,0,data.length)+"CC"+(data[1]&127)+" = "+data[2]);
+            events.log("TX "+L6.hex(data,0,data.length));
         } catch(IOException|RuntimeException e){ close("Error TX: "+e.getMessage()); }
     }
 }
