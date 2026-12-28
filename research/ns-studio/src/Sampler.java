@@ -38,6 +38,9 @@ final class Sampler {
     }
     private final Voice[] voices=new Voice[POLYPHONY];
     private final float[] lanes=new float[16];
+    private final float[] balancesLeft=new float[16],balancesRight=new float[16];
+    private final double[] laneMixL=new double[16],laneMixR=new double[16];
+    final float[] lanePeak=new float[16];
     final int rate,attack,tail;
     final float master;
     long steals,limited,pcmBytes;
@@ -45,7 +48,7 @@ final class Sampler {
     Sampler(int rate,float master){
         req(rate>=32000&&rate<=192000&&master>=0&&master<=1,"Formato de salida o ganancia");
         this.rate=rate;this.master=master;attack=rate*ATTACK/1000;tail=rate*RELEASE/1000;
-        Arrays.fill(lanes,1);
+        Arrays.fill(lanes,1);Arrays.fill(balancesLeft,1);Arrays.fill(balancesRight,1);
         for(int i=0;i<voices.length;i++)voices[i]=new Voice();
     }
     Voice allocate(){
@@ -62,25 +65,38 @@ final class Sampler {
             for(Voice v:voices)if(v.wav!=null&&v.owner==e.owner&&v.lane==e.lane)v.off();
         }else allocate().start(e,s.root,s.wav,rate);
     }
+    static float leftBalance(int pan){return 1f-Math.max(0,pan)/63f;}
+    static float rightBalance(int pan){return 1f+Math.min(0,pan)/64f;}
+    void mix(int lane,int volume,int pan,boolean mute){
+        req(lane>=0&&lane<16&&Plan.mixRange(volume,pan),"Mezcla fuera de rango");
+        lanes[lane]=mute?0:volume/100f;
+        balancesLeft[lane]=leftBalance(pan);balancesRight[lane]=rightBalance(pan);
+    }
     static int read(byte[] b,int at){return (b[at]&255)|(b[at+1]<<8);}
     void render(short[] out,int begin,int end){
         for(int i=begin;i<end;i++){
             double l=0,r=0;
+            Arrays.fill(laneMixL,0);Arrays.fill(laneMixR,0);
             for(Voice v:voices){
                 byte[] b=v.wav;if(b==null)continue;
                 int k=(int)v.phase,at=44+4*k;
                 if(at+7>=b.length||v.release>=tail){v.wav=null;continue;}
                 double f=v.phase-k;
                 double g=v.level*lanes[v.lane]*v.envelope(attack,tail);
-                l+=g*((1-f)*read(b,at)+f*read(b,at+4));
-                r+=g*((1-f)*read(b,at+2)+f*read(b,at+6));
+                double vl=g*balancesLeft[v.lane]*((1-f)*read(b,at)+f*read(b,at+4));
+                double vr=g*balancesRight[v.lane]*((1-f)*read(b,at+2)+f*read(b,at+6));
+                laneMixL[v.lane]+=vl;laneMixR[v.lane]+=vr;
+                l+=vl;r+=vr;
                 v.phase+=v.increment;v.age++;if(v.release>=0)v.release++;
             }
             double peak=Math.max(Math.abs(l),Math.abs(r))*master;
             double scale=master;
             if(peak>32760){scale*=32760/peak;limited++;}
+            for(int lane=0;lane<16;lane++)
+                lanePeak[lane]=Math.max(lanePeak[lane],(float)(Math.max(Math.abs(laneMixL[lane]),Math.abs(laneMixR[lane]))*scale/32768));
             out[2*i]=(short)limit(l*scale);out[2*i+1]=(short)limit(r*scale);
         }
     }
+    void clearPeaks(){Arrays.fill(lanePeak,0);}
     void panic(){for(Voice v:voices)v.wav=null;loaded.clear();pcmBytes=0;}
 }

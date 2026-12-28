@@ -16,9 +16,76 @@ final class Output {
     final Spectrum meter=new Spectrum();
     volatile long head;
     volatile long period;
+    volatile long positionFrame=-1; // absolute-head epoch translated by owner
     int position(){
-        long frame=loop&&period>0?head%period:head;
-        return (int)(frame*plan.bpm*960/(60*44100L));
+        long frame=positionFrame>=0?positionFrame:head;
+        long tick=frame*plan.bpm*960/(60*44100L);
+        if(positionFrame<0)return (int)tick; // before first block / QA cursor
+        int limit=plan.usedBars()*3840;
+        return frame>=period?limit:(int)Math.min(limit,tick);
+    }
+    private volatile boolean rewindRequested;
+    synchronized boolean rewind(){
+        if(!readyForKeys||stop||pause||audition>=0)return false;
+        rewindRequested=true;return true;
+    }
+    private synchronized boolean takeRewind(){boolean v=rewindRequested;rewindRequested=false;return v;}
+    record Mix(int lane,int volume,int pan,boolean mute,boolean solo){}
+    final Mix[] pendingMix=new Mix[16];
+    private int pendingMaster=-1;
+    volatile boolean mixInFlight;
+    static float[] absentLevels(){float[] v=new float[16];Arrays.fill(v,-1);return v;}
+    volatile float[] levels=absentLevels();
+    volatile boolean clipped;
+    boolean mixAvailable(int lane){
+        return lane>=0&&lane<plan.tracks.size()&&(plan.parts[lane]>=0||samples[lane]!=null);
+    }
+    synchronized boolean mix(int lane,int volume,int pan,boolean mute,boolean solo){
+        if(!readyForKeys||!accepting||stop||pause||!mixAvailable(lane)||!mixRange(volume,pan))return false;
+        pendingMix[lane]=new Mix(lane,volume,pan,mute,solo);return true;
+    }
+    synchronized boolean master(int volume){
+        if(!readyForKeys||!accepting||stop||pause||!mixRange(volume,0))return false;
+        pendingMaster=volume;return true;
+    }
+    synchronized boolean mixPending(){
+        if(mixInFlight||pendingMaster>=0)return true;
+        for(Mix x:pendingMix)if(x!=null)return true;
+        return false;
+    }
+    private void applyMix(){
+        if(stop)return;
+        boolean changed=false;
+        synchronized(this){
+            for(int i=0;i<pendingMix.length;i++)if(pendingMix[i]!=null){
+                Mix x=pendingMix[i];pendingMix[i]=null;
+                Track t=plan.tracks.get(i);
+                t.volume=x.volume;t.pan=x.pan;t.mute=x.mute;t.solo=x.solo;
+                changed=true;
+            }
+            if(pendingMaster>=0){plan.master=pendingMaster;pendingMaster=-1;changed=true;}
+            mixInFlight=changed;
+        }
+        try{if(changed)applyMixFields();}finally{mixInFlight=false;}
+    }
+    private void applyMixFields(){
+        boolean soloed=plan.tracks.stream().anyMatch(t->t.solo);
+        for(int i=0;i<plan.tracks.size();i++){
+            Track t=plan.tracks.get(i);
+            boolean mute=audition<0&&(t.mute||(soloed&&!t.solo));
+            if(plan.parts[i]>=0){
+                req(mixPart(plan.parts[i],t.volume,t.pan,mute)>=0,"Mezcla Felucca rechazada");
+            }else if(samples[i]!=null)pcm.mix(i,t.volume,t.pan,mute);
+        }
+    }
+    private void releaseGates(Live.Sink sink){
+        live.flush(sink);
+        for(int lane=0;lane<16;lane++)for(int key=1;key<128;key++){
+            if(live.refs[lane][key]>0){
+                sink.send(new Sampler.Event(0,live.owners[lane][key],lane,lane+1,key,0,1));
+                live.refs[lane][key]=0;
+            }
+        }
     }
     final Plan plan;
     final ByteBuffer buffer=ByteBuffer.allocateDirect(1024).order(ByteOrder.nativeOrder());
@@ -105,10 +172,33 @@ final class Output {
             if(audition>=0){
                 edges=List.of();Arrays.fill(plan.parts,-1);
                 if(plan.tracks.get(audition).pcm())loadSample(audition);else plan.parts[audition]=0;
-            }else edges=plan.timeline();
+            }else{
+                edges=plan.playbackTimeline();
+                // Reserving masked tracks must not consume the native part
+                // needed by a historical REC project.
+                if(armed>=0&&!plan.tracks.get(armed).pcm()&&plan.parts[armed]<0&&
+                    Arrays.stream(plan.parts).max().orElse(-1)==3)edges=plan.timeline();
+                boolean maskedReserve=false,soloed=plan.tracks.stream().anyMatch(t->t.solo);
+                for(Edge7 e:edges)if(e.getOwner()>0){
+                    Track t=plan.tracks.get(e.getLane());
+                    if(t.pcm()&&(t.mute||soloed&&!t.solo))maskedReserve=true;
+                }
+                try{for(Edge7 e:edges)if(e.getOwner()>0)loadSample(e.getLane());}
+                catch(Exception unavailable){
+                    if(!maskedReserve)throw unavailable;
+                    // A masked sample may be unverifiable or exceed the
+                    // aggregate memory limit. Keep the audible project, but
+                    // the unprepared sample cannot be activated during PLAY.
+                    Arrays.fill(samples,null);pcm.panic();edges=plan.timeline();
+                    for(Edge7 e:edges)if(e.getOwner()>0)loadSample(e.getLane());
+                }
+            }
+            if(armed>=0){
+                Track armedTrack=plan.tracks.get(armed);
+                req(!armedTrack.mute&&(armedTrack.solo||plan.tracks.stream().noneMatch(a->a.solo)),"Pista REC silenciada");
+            }
             if(armed>=0&&plan.parts[armed]<0){
                 Track t=plan.tracks.get(armed);
-                req(!t.mute&&(t.solo||plan.tracks.stream().noneMatch(a->a.solo)),"Pista REC silenciada");
                 if(t.pcm())loadSample(armed);
                 else{
                     int free=1+Arrays.stream(plan.parts).max().orElse(-1);
@@ -124,11 +214,14 @@ final class Output {
             }
             // apply_preset_to raises panic_req even when the engine stays the same.
             if(nativeOn&&!stop)block();
-            if(!stop){readyForKeys=true;stream(events);}
+            if(!stop){applyMixFields();readyForKeys=true;stream(events);}
         }catch(Throwable e){result=e.getMessage()==null?e.toString():e.getMessage();}
         finally{
             if(nativeOn&&booted)release();
-            changes.close();accepting=false;readyForKeys=false;Arrays.fill(samples,null);pcm.panic();finish(stop?"Detenido":result);
+            changes.close();accepting=false;readyForKeys=false;
+            synchronized(this){Arrays.fill(pendingMix,null);pendingMaster=-1;mixInFlight=false;}
+            Arrays.fill(samples,null);pcm.panic();left=right=0;levels=absentLevels();clipped=false;
+            finish(stop?"Detenido":result);
         }
     }
     void stream(List<Sampler.Event> events)throws Exception{
@@ -147,25 +240,25 @@ final class Output {
             long[] times=new long[256],sorted=new long[256];
             long start=System.nanoTime(),base=Debug.threadCpuTimeNanos(),written=0;
             Live.Sink sink=this::dispatch;
-            long last=events.isEmpty()?0:events.get(events.size()-1).frame();
+            long last=0;
             period=plan.period;
-            long frame=0;int cursor=0,count=0;
-            double l=0,r=0;
+            TransportCycle cycle=audition<0?new TransportCycle(events,period):null;
+            long frame=0,previousHead=0;int count=0;
+            double l=0,r=0;boolean clip=false;
+            float[] peaks=absentLevels();
             track.play();req(track.getPlayState()==AudioTrack.PLAYSTATE_PLAYING,"Audio detenido");
             while(!stop){
                 if(pause){
-                    live.flush(sink);track.pause();while(pause&&!stop)Thread.sleep(20);
+                    live.flush(sink);track.pause();
+                    left=right=0;clipped=false;levels=absentLevels();ui.screen.postInvalidate();while(pause&&!stop)Thread.sleep(20);
                     if(stop)return;
                     track.play();
                 }
                 long time=System.nanoTime();
                 applyChanges(); // before dispatch and next 128-frame render, same DSP owner
-                while(cursor<events.size()&&events.get(cursor).frame()==frame){
-                    Sampler.Event e=events.get(cursor++);
-                    live.route(e,sink);
-                }
-                if(loop&&frame>=period){
-                    frame=0;cursor=0;continue;
+                applyMix();
+                if(cycle!=null&&!cycle.begin(loop,takeRewind(),e->live.route(e,sink),()->releaseGates(sink))){
+                    accepting=false;readyForKeys=false;releaseGates(sink);break;
                 }
                 boolean pressed=live.pump(sink);
                 if(audition>=0){
@@ -175,14 +268,25 @@ final class Output {
                             if(live.incoming.isEmpty()){accepting=false;break;}
                         }
                     }
-                }else if(frame>=last+88200&&!loop)break;
+                }
                 pcm.render(out,0,128);
                 if(nativeOn)block();
+                for(int i=0;i<plan.tracks.size();i++){
+                    float v;
+                    if(plan.parts[i]>=0){int pk=partPeak(plan.parts[i]);v=Math.max(0,pk)/32768f;}
+                    else if(samples[i]!=null)v=pcm.lanePeak[i];
+                    else v=-1;
+                    peaks[i]=Math.max(peaks[i],v);
+                }
+                pcm.clearPeaks();
+                double masterGain=plan.master/100.0;
                 for(int i=0;i<256;i++){
-                    double v=out[i]+(nativeOn?floats.get(i)*16384:0);
+                    double v=(out[i]+(nativeOn?floats.get(i)*16384:0))*masterGain;
                     req(Double.isFinite(v),"Nivel inválido");
+                    if(v>32767||v<-32768)clip=true;
                     out[i]=(short)Sampler.limit(v);
-                    if(i%2==0)l=Math.max(l,Math.abs(v));else r=Math.max(r,Math.abs(v));
+                    double actual=Math.abs((int)out[i]);
+                    if(i%2==0)l=Math.max(l,actual);else r=Math.max(r,actual);
                 }
                 meter.feed(out,count%32==31);
                 times[count++%256]=System.nanoTime()-time;
@@ -190,12 +294,15 @@ final class Output {
                     int n=track.write(out,i,256-i,AudioTrack.WRITE_BLOCKING);
                     req(n>0,"Fallo de salida");i+=n;
                 }
-                written+=128;frame+=128;
-                if(count%4==0)head=Integer.toUnsignedLong(track.getPlaybackHeadPosition());
+                written+=128;frame+=128;if(cycle!=null)cycle.blockWritten();
+                long raw=Integer.toUnsignedLong(track.getPlaybackHeadPosition());
+                head+=(raw-previousHead)&0xffffffffL;previousHead=raw;
+                if(cycle!=null)positionFrame=cycle.position(head);
                 if(count%32==0){
                     tick=position();
                     cuts=track.getUnderrunCount();active=nativeOn?voices():0;
                     left=l/32768;right=r/32768;l=r=0;
+                    levels=peaks.clone();Arrays.fill(peaks,-1);clipped=clip;clip=false;
                     cpu=100.0*(Debug.threadCpuTimeNanos()-base)/(System.nanoTime()-start);
                     int n=Math.min(count,256);System.arraycopy(times,0,sorted,0,n);Arrays.sort(sorted,0,n);
                     p99=sorted[(99*n-1)/100]/1e6;
@@ -203,9 +310,13 @@ final class Output {
                 }
             }
             long deadline=SystemClock.elapsedRealtime()+3000;
-            while(!stop&&Integer.toUnsignedLong(track.getPlaybackHeadPosition())<written){
+            while(!stop&&head<written){
                 req(SystemClock.elapsedRealtime()<deadline,"Salida incompleta");Thread.sleep(5);
+                long raw=Integer.toUnsignedLong(track.getPlaybackHeadPosition());
+                head+=(raw-previousHead)&0xffffffffL;previousHead=raw;
+                if(cycle!=null)positionFrame=cycle.position(head);
             }
+            if(cycle!=null){tick=position();ui.screen.postInvalidate();}
         }finally{try{if(stop){track.pause();track.flush();}}finally{track.release();}}
     }
 }

@@ -1,0 +1,7 @@
+../sqst-ns-pilot/SEQTIK-NATIVE-SYNTH-PILOT-R2-arm64.apk: OK
+SEQTIK-STUDIO-GUI-R1-arm64.apk: OK
+Pkg.Revision = 27.3.13750724
+PASS G16 Felucca level table, pan, mute ownership, separate part and stock peak readback; no render
+PASS active-note live write, no reset, part isolation, rejected unsupported indices/ranges
+PASS 4 parts x 8 descriptors, readback, range, held guard, part isolation, DRUM oneshot; no boot or render
+09dbf845e6fb1992d6916d14c78383d036479c5350d38998dbde9aebf6fac469  libns.so

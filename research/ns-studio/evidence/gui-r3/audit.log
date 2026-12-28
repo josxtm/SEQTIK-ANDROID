@@ -1,0 +1,6 @@
+PASS native ARM64 SHA256 09dbf845e6fb1992d6916d14c78383d036479c5350d38998dbde9aebf6fac469
+PASS 10 engines / 62 presets, assets identical, only one native library, no audio files
+PASS DEX contains Studio, JNI bridge, sampler, Score, Runtime, Multi, TIK, TransportCycle, Viewport, LiveParams
+PASS no Android permissions, backup, playback capture and cleartext disabled
+PASS three historical APKs byte-identical; new independent package R3; versionCode 5; arm64-v8a; CRC
+PASS 16KiB zipalign

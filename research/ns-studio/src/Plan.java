@@ -7,7 +7,7 @@ import java.nio.*;
 import java.security.*;
 
 final class Plan {
-    static final String DSP=Pin.DSP, NS006="7ccf0d4e7731528f6e6eda6a4197f8b00b26dfbfcbacbbf80f6a0566828e8cda";
+    static final String DSP=Pin.DSP, R2="bb7d9a2a42db8a32f726fed177b53b077d834c491e997c6ccccbe5a26f54d143", NS006="7ccf0d4e7731528f6e6eda6a4197f8b00b26dfbfcbacbbf80f6a0566828e8cda";
     static void req(boolean b,String why){if(!b)throw new IllegalArgumentException(why);}
     static String sha(byte[] b)throws Exception{
         StringBuilder s=new StringBuilder();
@@ -32,7 +32,7 @@ final class Plan {
     record Note(int start,int length,int velocity,List<Integer> pitches){}
     static class Track {
         String name,file="";
-        int id,root=60;
+        int id,root=60,volume=100,pan=0;
         boolean mute,solo;
         int[] params=new int[16];
         static final int DEFAULT=-999;
@@ -40,12 +40,18 @@ final class Plan {
         Track(String n,int i){name=n;id=i;Arrays.fill(params,DEFAULT);}
         boolean pcm(){return !file.isEmpty();}
     }
-    int bpm=120;
+    int bpm=120,master=100;
+    int usedBars(){
+        long last=0;
+        for(Track t:tracks)for(Note n:t.notes)last=Math.max(last,(long)n.start+n.length);
+        return (int)Math.min(32,(last+3839)/3840);
+    }
+    static boolean mixRange(int volume,int pan){return volume>=0&&volume<=100&&pan>=-64&&pan<=63;}
     ArrayList<Track> tracks=new ArrayList<>();
     static Plan initial(){
         Plan p=new Plan();
-        String[] names={"Kick","Snare","Bass","Lead","Pad","Vox"};
-        int[] ids={2560,2560,2,0,1,1280};
+        String[] names={"DRUMS","Bass","Lead","Pad","Vox","Extra"};
+        int[] ids={2560,2,0,1,1280,0};
         for(int i=0;i<6;i++)p.tracks.add(new Track(names[i],ids[i]));
         return p;
     }
@@ -56,14 +62,14 @@ final class Plan {
             for(Note n:t.notes)notes.put(new JSONArray().put(n.start).put(n.length).put(n.velocity).put(new JSONArray(n.pitches)));
             a.put(new JSONObject().put("name",t.name).put("engine",t.id>>8).put("preset",t.id&255)
                 .put("E",new JSONArray(t.params)).put("wav",t.file).put("root",t.root)
-                .put("mute",t.mute).put("solo",t.solo).put("notes",notes));
+                .put("mute",t.mute).put("solo",t.solo).put("volume",t.volume).put("pan",t.pan).put("notes",notes));
         }
-        return new JSONObject().put("version",2).put("ppqn",960).put("dsp",DSP).put("bpm",bpm).put("tracks",a).toString();
+        return new JSONObject().put("version",2).put("ppqn",960).put("dsp",DSP).put("bpm",bpm).put("master",master).put("tracks",a).toString();
     }
     static Plan open(String json,Set<Integer> ids)throws Exception{
         JSONObject o=new JSONObject(json);
-        req(o.getInt("version")==2&&o.getInt("ppqn")==960&&(DSP.equals(o.getString("dsp"))||Pin.R1.equals(o.getString("dsp"))||NS006.equals(o.getString("dsp"))),"Versión incompatible");
-        Plan p=new Plan();p.bpm=o.getInt("bpm");
+        req(o.getInt("version")==2&&o.getInt("ppqn")==960&&(DSP.equals(o.getString("dsp"))||Pin.R1.equals(o.getString("dsp"))||R2.equals(o.getString("dsp"))||NS006.equals(o.getString("dsp"))),"Versión incompatible");
+        Plan p=new Plan();p.bpm=o.getInt("bpm");p.master=o.has("master")?o.getInt("master"):100;req(mixRange(p.master,0),"Volumen maestro");
         JSONArray a=o.getJSONArray("tracks");
         req(a.length()>0&&a.length()<=16&&p.bpm>=30&&p.bpm<=300,"Proyecto inválido");
         for(int i=0;i<a.length();i++){
@@ -74,6 +80,7 @@ final class Plan {
             req(x.getJSONArray("E").length()==8||x.getJSONArray("E").length()==16,"Parámetros");
             for(int k=0;k<x.getJSONArray("E").length();k++)t.params[k]=x.getJSONArray("E").getInt(k);
             t.mute=x.getBoolean("mute");t.solo=x.getBoolean("solo");
+            t.volume=x.has("volume")?x.getInt("volume"):100;t.pan=x.has("pan")?x.getInt("pan"):0;req(mixRange(t.volume,t.pan),"Mezcla fuera de rango");
             JSONArray ns=x.getJSONArray("notes");
             for(int j=0;j<ns.length();j++){
                 JSONArray n=ns.getJSONArray(j),keys=n.getJSONArray(3);
@@ -87,7 +94,16 @@ final class Plan {
     }
     int[] parts=new int[16];
     int end;long period;
-    List<Edge7> timeline(){
+    // Keep the admitted historical path. Reserve masked routes when the complete
+    // project fits all original part/voice limits; otherwise keep its audible subset.
+    // No rerouting or silent replacement of an existing voice.
+    List<Edge7> playbackTimeline(){
+        boolean soloed=tracks.stream().anyMatch(t->t.solo);
+        req(tracks.stream().anyMatch(t->!t.notes.isEmpty()&&!t.mute&&(!soloed||t.solo)),"Añade notas a una pista audible");
+        try{return timeline(true);}catch(IllegalArgumentException ex){return timeline(false);}
+    }
+    List<Edge7> timeline(){return timeline(false);}
+    private List<Edge7> timeline(boolean reserveMasked){
         boolean solo=tracks.stream().anyMatch(t->t.solo);
         List<Lane> lanes=new ArrayList<>();List<Part> patterns=new ArrayList<>();
         List<Placement> clips=new ArrayList<>();
@@ -95,7 +111,7 @@ final class Plan {
         for(Track t:tracks){
             int i=lanes.size();String key="t"+i;
             List<Hit> hits=new ArrayList<>();
-            if(!t.mute&&(!solo||t.solo)&&!t.notes.isEmpty()){
+            if((reserveMasked||!t.mute&&(!solo||t.solo))&&!t.notes.isEmpty()){
                 if(!t.pcm()){
                     req(used<4,"Máximo 4 pistas nativas activas · silencia una pista");
                     parts[i]=used++;
@@ -114,7 +130,7 @@ final class Plan {
         req(end>0,"Añade notas a una pista audible");
         Score s=new Score(2,960,"studio",1,Map.of(),List.of(new Change("0",""+bpm)),List.of(new Meter("0",4,4)),lanes,patterns,clips,"");
         List<Edge7> edges=ScoreInput.timeline(s,44100,Pin.PCM,DSP);
-        long wholeBars=((end+3839L)/3840)*3840;
+        long wholeBars=usedBars()*3840L;
         period=(Multi.INSTANCE.frame(s,MultiKt.q(""+wholeBars),MultiKt.q("44100"))+64)/128*128;
         Map<Integer,Integer> held=new HashMap<>();
         for(Edge7 e:edges)if(e.getOwner()>0&&parts[e.getLane()]>=0){

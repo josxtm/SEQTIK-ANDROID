@@ -18,7 +18,7 @@ public class Studio extends Activity {
     Desk screen;
     Output output,last;
     int lane,tool=1,step=960,zoom=8,bar,index=-1,first;
-    boolean loop,grid=true,snap=true,light,record;
+    boolean loop,grid=true,snap=true,light,record,follow=true;
     boolean panelExpanded=true;
     final Map<Integer,LiveParams.Change> pendingParams=new HashMap<>();
     Output audition;
@@ -55,7 +55,7 @@ public class Studio extends Activity {
         lane=Math.min(lane,project.tracks.size()-1);first=lane/6*6;
         if(screen.roll.mode==Roll.DRUMS&&!screen.roll.drum())screen.roll.mode=Roll.PIANO;
     }
-    void reset(Plan p){screen.roll.open(0);screen.roll.e.clear();screen.roll.cursor=0;project=p;index=-1;first=lane=bar=0;last=null;record=false;}
+    void reset(Plan p){screen.roll.open(0);screen.roll.resetViews();screen.roll.e.clear();screen.roll.cursor=0;project=p;index=-1;first=lane=bar=0;last=null;record=false;}
     android.content.Context dialogContext(){
         int id=getResources().getIdentifier(light?"SeqtikDialogLight":"SeqtikDialogDark","style",getPackageName());
         return new android.view.ContextThemeWrapper(this,id!=0?id:(light?android.R.style.Theme_Material_Light_Dialog_Alert:android.R.style.Theme_Material_Dialog_Alert));
@@ -159,6 +159,33 @@ public class Studio extends Activity {
         }
         screen.invalidate();
     }
+    void followHead(){follow=screen.roll.manualNavigation||!follow;screen.roll.manualNavigation=false;if(follow&&output!=null)screen.roll.follow(output.position());}
+    void home(){
+        screen.roll.setStart(0);screen.roll.manualNavigation=false;screen.roll.cursor=0;
+        if(output!=null&&!output.stop&&!output.rewind())msg("El transporte se está preparando");
+    }
+    void mixTrack(int i,int volume,int pan,boolean mute,boolean solo,boolean snapshot)throws Exception{
+        Track t=project.tracks.get(i);
+        req(volume>=0&&volume<=100&&pan>=-64&&pan<=63,"Mezcla fuera de rango");
+        if(output==null){if(snapshot)remember();}
+        else req(output.mix(i,volume,pan,mute,solo),"Mezcla no disponible en esta reproducción");
+        t.volume=volume;t.pan=pan;t.mute=mute;t.solo=solo;
+    }
+    void master(int value,boolean snapshot)throws Exception{
+        req(value>=0&&value<=100,"Nivel maestro fuera de rango");
+        if(output==null){if(snapshot)remember();}
+        else req(output.master(value),"Transporte no disponible");
+        project.master=value;
+    }
+    void toggleMix(int i,boolean mute)throws Exception{
+        Track t=project.tracks.get(i);
+        mixTrack(i,t.volume,t.pan,mute?!t.mute:t.mute,mute?t.solo:!t.solo,true);
+    }
+    void addDrumKit()throws Exception{
+        idle();req(project.tracks.size()<16,"Máximo 16 pistas");remember();
+        project.tracks.add(new Track("DRUMS",2560));screen.roll.lane(project.tracks.size()-1);
+        screen.roll.open(Roll.DRUMS);
+    }
     void quiet(){if(audition!=null){audition.stop=true;audition=null;}}
     int preview(List<Integer> keys,int v,boolean held)throws Exception{
         if(!tablet())return 0;
@@ -188,7 +215,7 @@ public class Studio extends Activity {
         req(tablet(),"Solo tablet T60 Pro ARM64");
         Output o=new Output(this,open(project.save(),sounds.keySet()));
         if(record&&screen.roll.mode==Roll.KEYS)o.armed=lane;
-        o.loop=loop;output=o;Output.owner.execute(o::play);
+        o.loop=loop;screen.roll.manualNavigation=false;output=o;Output.owner.execute(o::play);
     }
     void stop(){screen.roll.cancel();quiet();if(output!=null)output.stop=true;record=false;}
     @Override protected void onPause(){stop();super.onPause();}
@@ -257,7 +284,7 @@ public class Studio extends Activity {
         }
         req(tick+step<=122880,"Fin del proyecto");
         for(Note n:t.notes)req(n.start()+n.length()<=tick||n.start()>=tick+step,"Paso ocupado");
-        int pitch=t.pcm()?t.root:(t.id>>8)==10?(i==1?38:36):60;
+        int pitch=t.pcm()?t.root:(t.id>>8)==10?(t.name.equalsIgnoreCase("Snare")?38:36):60;
         t.notes.add(new Note(tick,step,96,List.of(pitch)));
         lane=i;screen.roll.e.select(t.notes.size()-1,false);
     }
