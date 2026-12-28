@@ -1,0 +1,26 @@
+warning: [options] system modules path not set in conjunction with -source 17
+1 warning
+PASS native project exact export/import
+PASS legacy E8/default fields original bytes
+PASS sample reference and exact opaque byte transport (test-only validator)
+PASS reject malformed WAV in production validator seam
+PASS reject missing sample
+PASS reject duplicate JSON keys
+PASS reject unknown format/version
+PASS reject wrong DSP
+PASS reject unknown preset
+PASS reject range/time/velocity/duplicate pitch
+PASS ZIP extra and traversal reject
+PASS manifest mismatch
+PASS truncated ZIP
+PASS duplicate archive restore rejected without overwrite
+PASS existing archive name not overwritten
+PASS sample hash collision rejected preserves original
+PASS interruption before publication leaves prior project
+PASS legacy external receipt requires hash and exact filename
+PASS sample source symlink rejected
+PASS ZIP symlink metadata rejected
+PASS ZIP trailing data rejected
+PASS project source immutable
+TOTAL 22/22 no audio; one positive sample transport uses opaque test-only payload
+PASS actual R7 Plan.wav rejects opaque non-WAV; no real waveform/PCM rendered

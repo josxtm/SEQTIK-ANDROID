@@ -1,0 +1,17 @@
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): false
+Verified using v3 scheme (APK Signature Scheme v3): true
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+Signer #1 certificate DN: CN=SEQTIK Studio R8 TEST ONLY, O=MWAVE-FM1
+Signer #1 certificate SHA-256 digest: 5d9a09982b8e095c52e21a5f9b98a615ab883f8a387dfc3c9b5577c1d958cf8e
+Signer #1 certificate SHA-1 digest: 1eabbfecc5d4616bf4ed7dd5c9115a13e4576e03
+Signer #1 certificate MD5 digest: 26a23294f082605b9e6d72054cc1707f
+Signer #1 key algorithm: RSA
+Signer #1 key size (bits): 3072
+Signer #1 public key SHA-256 digest: 569ac7d4c392ceb29021aaec95b52ddbca114664baaa3755144a3b97352833ea
+Signer #1 public key SHA-1 digest: b67f662de792fab1b74ed7ef07351b2a3c61be2a
+Signer #1 public key MD5 digest: f7b57b5b6ead3dd3a5a3d43308db8549

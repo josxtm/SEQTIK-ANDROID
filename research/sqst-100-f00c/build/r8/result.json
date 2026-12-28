@@ -1,0 +1,21 @@
+{
+  "zip_entries": 35,
+  "dsp_sha256": "09dbf845e6fb1992d6916d14c78383d036479c5350d38998dbde9aebf6fac469",
+  "elf_load_alignments": [
+    16384,
+    16384,
+    16384,
+    16384
+  ],
+  "icon_png_identical": 10,
+  "identical_dex_and_dsp_to_QA1": true,
+  "sha256": "f2db291d022eae0c58731171f1049746af3eeaddc576ad80860821dd49f5184f",
+  "size": 1411780,
+  "application_id": "org.mwave.seqtik.nativestudio.r8",
+  "version_code": 10,
+  "version_name": "3.0-gui8",
+  "certificate_sha256": "5d9a09982b8e095c52e21a5f9b98a615ab883f8a387dfc3c9b5577c1d958cf8e",
+  "signature": "VERIFIED_QA_TEST_ONLY",
+  "zipalign_16KiB": "PASS",
+  "permanent_key_not_used": true
+}

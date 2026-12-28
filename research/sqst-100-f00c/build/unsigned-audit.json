@@ -1,0 +1,16 @@
+{
+  "zip_entries": 32,
+  "dsp_sha256": "09dbf845e6fb1992d6916d14c78383d036479c5350d38998dbde9aebf6fac469",
+  "elf_load_alignments": [
+    16384,
+    16384,
+    16384,
+    16384
+  ],
+  "icon_png_identical": 10,
+  "sha256": "4090ac596363c92af6bdc754e03589c668a62d41270c2b01c3c527ecf2b2bd0e",
+  "size": 1401194,
+  "application_id": "org.mwave.seqtik.studio.qa",
+  "version_code": 10000,
+  "signature": "UNSIGNED"
+}
