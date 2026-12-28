@@ -1,0 +1,59 @@
+c972bff1b8a373880787cf480fb81a401a3d731f0fcacd13053a408718c1cb16  out/libdockfx-candidate.so
+ELF Header:
+  Magic:   7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 
+  Class:                             ELF64
+  Data:                              2's complement, little endian
+  Version:                           1 (current)
+  OS/ABI:                            UNIX - System V
+  ABI Version:                       0
+  Type:                              DYN (Shared object file)
+  Machine:                           AArch64
+  Version:                           0x1
+  Entry point address:               0x0
+  Start of program headers:          64 (bytes into file)
+  Start of section headers:          6928 (bytes into file)
+  Flags:                             0x0
+  Size of this header:               64 (bytes)
+  Size of program headers:           56 (bytes)
+  Number of program headers:         9
+  Size of section headers:           64 (bytes)
+  Number of section headers:         23
+  Section header string table index: 21
+
+Elf file type is DYN (Shared object file)
+Entry point 0x0
+There are 9 program headers, starting at offset 64
+
+Program Headers:
+  Type           Offset             VirtAddr           PhysAddr
+                 FileSiz            MemSiz              Flags  Align
+  PHDR           0x0000000000000040 0x0000000000000040 0x0000000000000040
+                 0x00000000000001f8 0x00000000000001f8  R      0x8
+  LOAD           0x0000000000000000 0x0000000000000000 0x0000000000000000
+                 0x00000000000007c8 0x00000000000007c8  R      0x4000
+  LOAD           0x00000000000007c8 0x00000000000047c8 0x00000000000047c8
+                 0x0000000000000a28 0x0000000000000a28  R E    0x4000
+  LOAD           0x00000000000011f0 0x00000000000091f0 0x00000000000091f0
+                 0x00000000000001c8 0x0000000000000e10  RW     0x4000
+  DYNAMIC        0x0000000000001208 0x0000000000009208 0x0000000000009208
+                 0x0000000000000170 0x0000000000000170  RW     0x8
+  GNU_RELRO      0x00000000000011f0 0x00000000000091f0 0x00000000000091f0
+                 0x00000000000001c8 0x0000000000000e10  R      0x1
+  GNU_EH_FRAME   0x00000000000005f0 0x00000000000005f0 0x00000000000005f0
+                 0x0000000000000064 0x0000000000000064  R      0x4
+  GNU_STACK      0x0000000000000000 0x0000000000000000 0x0000000000000000
+                 0x0000000000000000 0x0000000000000000  RW     0x0
+  NOTE           0x0000000000000238 0x0000000000000238 0x0000000000000238
+                 0x0000000000000098 0x0000000000000098  R      0x4
+
+ Section to Segment mapping:
+  Segment Sections...
+   00     
+   01     .note.android.ident .dynsym .gnu.version .gnu.version_r .gnu.hash .dynstr .rela.dyn .rela.plt .rodata .eh_frame_hdr .eh_frame 
+   02     .text .plt 
+   03     .data.rel.ro .fini_array .dynamic .got.plt .relro_padding 
+   04     .dynamic 
+   05     .data.rel.ro .fini_array .dynamic .got.plt .relro_padding 
+   06     .eh_frame_hdr 
+   07     
+   08     .note.android.ident 

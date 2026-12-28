@@ -1,0 +1,5 @@
+PASS independent state and bounds kind 0, 2144 bytes
+PASS independent state and bounds kind 1, 2144 bytes
+PASS independent state and bounds kind 2, 2144 bytes
+PASS independent state and bounds kind 3, 2144 bytes
+PASS 983025 integer rounding cases; zero render calls, 4 independent controls

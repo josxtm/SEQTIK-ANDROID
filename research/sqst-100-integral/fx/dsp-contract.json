@@ -1,0 +1,445 @@
+{
+  "effects": [
+    {
+      "id": "fxtrio",
+      "sources": [
+        {
+          "file": "modules/fxtrio/trio.c",
+          "sha256": "fee6d970944b944ee9b95571f68f97c545711e759fd823078e29435efc0f21d5",
+          "literal_parameters": [
+            {
+              "name": "MODE",
+              "unit": "",
+              "min": 0,
+              "max": 2,
+              "default": 0,
+              "step": 1
+            },
+            {
+              "name": "RATE",
+              "unit": "%",
+              "min": 0,
+              "max": 100,
+              "default": 30,
+              "step": 1
+            },
+            {
+              "name": "DEPTH",
+              "unit": "%",
+              "min": 0,
+              "max": 100,
+              "default": 50,
+              "step": 1
+            },
+            {
+              "name": "MIX",
+              "unit": "%",
+              "min": 0,
+              "max": 100,
+              "default": 50,
+              "step": 1
+            }
+          ],
+          "static_declarations": [
+            "static int16_t buf[N];",
+            "static coef_t c_run, c_next;",
+            "static volatile uint32_t t_new;",
+            "static uint32_t w, ph, odd, mode_was = ~0u;",
+            "static int32_t lp, y0, y1, val[4];"
+          ]
+        }
+      ],
+      "config": "# TRIO: an effect (hb_module.h \"Effects\"): a chorus, a flanger or a delay, one at a time, by its MODE\nname = TRIO\nversion = 1\nkind = effect\n",
+      "status": "SOURCE_REVIEW_ONLY",
+      "parameter_coverage": "literal initializers only; macros and shared includes may require follow-up"
+    },
+    {
+      "id": "fxchorus",
+      "sources": [
+        {
+          "file": "modules/fxchorus/chorus.c",
+          "sha256": "8ecce0d3d100ef1732783e511faf8706b0679f2caa21514e671da142e255d9db",
+          "literal_parameters": [
+            {
+              "name": "RATE",
+              "unit": "%",
+              "min": 0,
+              "max": 100,
+              "default": 30,
+              "step": 1
+            },
+            {
+              "name": "DEPTH",
+              "unit": "%",
+              "min": 0,
+              "max": 100,
+              "default": 50,
+              "step": 1
+            },
+            {
+              "name": "MIX",
+              "unit": "%",
+              "min": 0,
+              "max": 100,
+              "default": 50,
+              "step": 1
+            }
+          ],
+          "static_declarations": [
+            "static int32_t val[3];"
+          ]
+        }
+      ],
+      "config": "# CHORUS: an effect (hb_module.h \"Effects\"): a stereo chorus under whatever synth plays\nname = CHORUS\nversion = 1\nkind = effect\nincludes = ../lib\n",
+      "status": "SOURCE_REVIEW_ONLY",
+      "parameter_coverage": "literal initializers only; macros and shared includes may require follow-up"
+    },
+    {
+      "id": "fxflanger",
+      "sources": [
+        {
+          "file": "modules/fxflanger/flanger.c",
+          "sha256": "30b0d21c01d31480693d116e50d3bd0dca024e1b63ae0a147785ffffe08ed3fa",
+          "literal_parameters": [
+            {
+              "name": "RATE",
+              "unit": "%",
+              "min": 0,
+              "max": 100,
+              "default": 20,
+              "step": 1
+            },
+            {
+              "name": "DEPTH",
+              "unit": "%",
+              "min": 0,
+              "max": 100,
+              "default": 60,
+              "step": 1
+            },
+            {
+              "name": "FEEDBACK",
+              "unit": "%",
+              "min": 0,
+              "max": 90,
+              "default": 55,
+              "step": 1
+            },
+            {
+              "name": "MIX",
+              "unit": "%",
+              "min": 0,
+              "max": 100,
+              "default": 50,
+              "step": 1
+            }
+          ],
+          "static_declarations": [
+            "static int32_t val[4];"
+          ]
+        }
+      ],
+      "config": "# FLANGER: an effect (hb_module.h \"Effects\"): a stereo flanger under whatever synth plays\nname = FLANGER\nversion = 1\nkind = effect\nincludes = ../lib\n",
+      "status": "SOURCE_REVIEW_ONLY",
+      "parameter_coverage": "literal initializers only; macros and shared includes may require follow-up"
+    },
+    {
+      "id": "fxdelay",
+      "sources": [
+        {
+          "file": "modules/fxdelay/delay.c",
+          "sha256": "d6cfddaa2dbcfaa5d31ece83f1ed1de2fcfb1efe95fd80b7ef8be3e646032de6",
+          "literal_parameters": [
+            {
+              "name": "TIME",
+              "unit": "ms",
+              "min": 30,
+              "max": 500,
+              "default": 185,
+              "step": 5
+            },
+            {
+              "name": "FEEDBACK",
+              "unit": "%",
+              "min": 0,
+              "max": 85,
+              "default": 35,
+              "step": 1
+            },
+            {
+              "name": "MIX",
+              "unit": "%",
+              "min": 0,
+              "max": 100,
+              "default": 30,
+              "step": 1
+            }
+          ],
+          "static_declarations": [
+            "static int16_t d_buf[D_N];",
+            "static d_coef_t d_c, d_next;",
+            "static volatile uint32_t d_new;",
+            "static uint32_t d_w, d_odd;",
+            "static int32_t d_lp, d_y0, d_y1, val[3];"
+          ]
+        }
+      ],
+      "config": "# DELAY: an effect (hb_module.h \"Effects\"): a short delay under whatever synth plays\nname = DELAY\nversion = 1\nkind = effect\n",
+      "status": "SOURCE_REVIEW_ONLY",
+      "parameter_coverage": "literal initializers only; macros and shared includes may require follow-up"
+    },
+    {
+      "id": "fxphaser",
+      "sources": [
+        {
+          "file": "modules/fxphaser/phaser.c",
+          "sha256": "af8690c6539eed3c06ffaacccd3c8ae4ed08e5da522f2af000a9562e772412e9",
+          "literal_parameters": [
+            {
+              "name": "RATE",
+              "unit": "%",
+              "min": 0,
+              "max": 100,
+              "default": 25,
+              "step": 1
+            },
+            {
+              "name": "DEPTH",
+              "unit": "%",
+              "min": 0,
+              "max": 100,
+              "default": 70,
+              "step": 1
+            },
+            {
+              "name": "FEEDBACK",
+              "unit": "%",
+              "min": 0,
+              "max": 100,
+              "default": 40,
+              "step": 1
+            },
+            {
+              "name": "MIX",
+              "unit": "%",
+              "min": 0,
+              "max": 100,
+              "default": 50,
+              "step": 1
+            }
+          ],
+          "static_declarations": [
+            "static volatile uint32_t inc;                   /* the LFO's phase a sample (2^32 a turn) */",
+            "static volatile int32_t half;                   /* Q15: how far the coefficient moves either side of its centre */",
+            "static volatile int32_t fb;                     /* Q15 */",
+            "static volatile int32_t wetg, dryg;             /* Q16: what the sum is scaled by */",
+            "static int32_t val[4];",
+            "static uint32_t ph;",
+            "static int32_t zs[2][STAGES], last[2];"
+          ]
+        }
+      ],
+      "config": "# PHASER: an effect (hb_module.h \"Effects\"): a four-stage stereo phaser under whatever synth plays\nname = PHASER\nversion = 1\nkind = effect\n",
+      "status": "SOURCE_REVIEW_ONLY",
+      "parameter_coverage": "literal initializers only; macros and shared includes may require follow-up"
+    },
+    {
+      "id": "fxtremolo",
+      "sources": [
+        {
+          "file": "modules/fxtremolo/tremolo.c",
+          "sha256": "ed5007f1a3c8383b341ce4c4ab20e965668c56f5a0468ca86c572d7f3c2c367f",
+          "literal_parameters": [
+            {
+              "name": "RATE",
+              "unit": "/10 Hz",
+              "min": 1,
+              "max": 100,
+              "default": 40,
+              "step": 1
+            },
+            {
+              "name": "DEPTH",
+              "unit": "%",
+              "min": 0,
+              "max": 100,
+              "default": 60,
+              "step": 1
+            }
+          ],
+          "static_declarations": [
+            "static volatile uint32_t inc;                   /* the triangle's phase a sample (2^32 a turn) */",
+            "static volatile int32_t depth;                  /* Q16 */",
+            "static uint32_t ph;"
+          ]
+        }
+      ],
+      "config": "# TREMOLO: an effect (hb_module.h \"Effects\"), and the example of one in the developer's guide (docs/develop.html)\nname = TREMOLO\nversion = 1\nkind = effect\n",
+      "status": "SOURCE_REVIEW_ONLY",
+      "parameter_coverage": "literal initializers only; macros and shared includes may require follow-up"
+    },
+    {
+      "id": "fxdrive",
+      "sources": [
+        {
+          "file": "modules/fxdrive/drive.c",
+          "sha256": "323027353a9f56e356551fd5f438b6f933dce75c30ce2c3e776f8d672ccd5dcc",
+          "literal_parameters": [
+            {
+              "name": "DRIVE",
+              "unit": "%",
+              "min": 0,
+              "max": 100,
+              "default": 40,
+              "step": 1
+            },
+            {
+              "name": "TONE",
+              "unit": "%",
+              "min": 0,
+              "max": 100,
+              "default": 60,
+              "step": 1
+            },
+            {
+              "name": "LEVEL",
+              "unit": "%",
+              "min": 0,
+              "max": 100,
+              "default": 50,
+              "step": 1
+            },
+            {
+              "name": "MIX",
+              "unit": "%",
+              "min": 0,
+              "max": 100,
+              "default": 100,
+              "step": 1
+            }
+          ],
+          "static_declarations": [
+            "static volatile int32_t gain;                   /* Q8: the lift before the shaper */",
+            "static volatile int32_t lp;                     /* Q16: the tone's one-pole coefficient */",
+            "static volatile int32_t level;                  /* Q16 */",
+            "static volatile int32_t wet;                    /* Q16: how much of the shaped sound */",
+            "static int32_t val[4];",
+            "static int32_t z[2];                            /* the tone's state, a side each */"
+          ]
+        }
+      ],
+      "config": "# DRIVE: an effect (hb_module.h \"Effects\"): an overdrive / distortion under whatever synth plays\nname = DRIVE\nversion = 1\nkind = effect\n",
+      "status": "SOURCE_REVIEW_ONLY",
+      "parameter_coverage": "literal initializers only; macros and shared includes may require follow-up"
+    },
+    {
+      "id": "fxcrush",
+      "sources": [
+        {
+          "file": "modules/fxcrush/crush.c",
+          "sha256": "467a7de27e83269f5e26c6e5bef88c65d3c823421444b3869ca84e4145e79214",
+          "literal_parameters": [
+            {
+              "name": "BITS",
+              "unit": "bit",
+              "min": 2,
+              "max": 16,
+              "default": 8,
+              "step": 1
+            },
+            {
+              "name": "RATE",
+              "unit": "frames",
+              "min": 1,
+              "max": 40,
+              "default": 4,
+              "step": 1
+            },
+            {
+              "name": "MIX",
+              "unit": "%",
+              "min": 0,
+              "max": 100,
+              "default": 100,
+              "step": 1
+            }
+          ],
+          "static_declarations": [
+            "static volatile int32_t shift;                  /* 16 - BITS */",
+            "static volatile int32_t hold;                   /* frames a value is kept */",
+            "static volatile int32_t wet;                    /* Q16 */",
+            "static int32_t val[3];",
+            "static int32_t held[2], count;"
+          ]
+        }
+      ],
+      "config": "# CRUSH: an effect (hb_module.h \"Effects\"): a bit crusher and sample-rate reducer under whatever synth plays\nname = CRUSH\nversion = 1\nkind = effect\n",
+      "status": "SOURCE_REVIEW_ONLY",
+      "parameter_coverage": "literal initializers only; macros and shared includes may require follow-up"
+    },
+    {
+      "id": "freeverb",
+      "sources": [
+        {
+          "file": "modules/freeverb/freeverb.c",
+          "sha256": "2a4c85223d72d6b759ff75bd8795fab0d9defd36846d7e52d501f20361e5442a",
+          "literal_parameters": [
+            {
+              "name": "ROOM",
+              "unit": "%",
+              "min": 0,
+              "max": 101,
+              "default": 50,
+              "step": 1
+            },
+            {
+              "name": "DAMP",
+              "unit": "%",
+              "min": 0,
+              "max": 100,
+              "default": 50,
+              "step": 1
+            },
+            {
+              "name": "WIDTH",
+              "unit": "%",
+              "min": 0,
+              "max": 100,
+              "default": 100,
+              "step": 1
+            },
+            {
+              "name": "MIX",
+              "unit": "%",
+              "min": 0,
+              "max": 100,
+              "default": 30,
+              "step": 1
+            }
+          ],
+          "static_declarations": [
+            "static int16_t pool[2][POOL_R]; /* [0] uses POOL_L of it: the left lines, then the right's */",
+            "static uint16_t cpos[2][NC], apos[2][NA], clen[2][NC], alen[2][NA], cbase[2][NC], abase[2][NA];",
+            "static int32_t fstore[2][NC];",
+            "static int32_t x0, x1, x2, x3, x4, yl0, yr0, yl1, yr1;",
+            "static uint32_t odd;",
+            "static coef_t c, next;",
+            "static volatile uint32_t is_new;",
+            "static int32_t val[4];"
+          ]
+        }
+      ],
+      "config": "# FREEVERB: Jeremy-MW/freeverb-fm1-dock (c9d272f), Jeremy-MW's Freeverb as an effect (hb_module.h \"Effects\"), under whatever synth plays (take.py: its output not clamped, for the host since #139)\n# SPDX-License-Identifier: GPL-3.0-only\n# FREEVERB: an effect (hb_module.h \"Effects\"): Jezar's Freeverb reverb under whatever synth plays\nname = FREEVERB\nversion = 1\nkind = effect\n",
+      "status": "SOURCE_REVIEW_ONLY",
+      "parameter_coverage": "literal initializers only; macros and shared includes may require follow-up"
+    }
+  ],
+  "crush_candidate_sha256": "fef4ef7b01dcf241cf023509da853b79ef4e2a1cb790d90ca708459fa84da3e6",
+  "prior_regression": {
+    "pcm_bytes": 1733632,
+    "identical": true,
+    "differs_from_dry": true,
+    "sha256": "38126b5ea1505b03fae5e451f61aa431e49374774a6d5a1873a5d21d651286ef"
+  },
+  "adapter": "F32 interleaved to bounded integer domain, explicit gain and saturation policy, independent effect state per instance, block-boundary updates, no allocation in render, original 44100 Hz; do not assume volatile is thread synchronization"
+}

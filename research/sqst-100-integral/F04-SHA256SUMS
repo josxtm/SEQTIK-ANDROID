@@ -1,0 +1,13 @@
+a930f7f4c7d65051d6e36ecc40ac344b3c1807201cf14ff1af548307afb9d0f8  research/sqst-100-integral/F04.md
+3554843ffe5ade7b0f2fa3f58f8d5ef3e70b9fc1b216235b71af9c715b3d9a7a  research/sqst-100-integral/fx/dock_fx.c
+2c91bc8293a70bc2040aa6050bd9457bfa0d8beb9593c891c3dea3cfc002d98b  research/sqst-100-integral/fx/dock_fx.h
+fef4ef7b01dcf241cf023509da853b79ef4e2a1cb790d90ca708459fa84da3e6  research/sqst-100-integral/fx/crush-fixed.c
+20e827968d4a9d3a7be0509f853948e8d725c2fc17770bcd32d869445d2d395b  research/sqst-100-integral/fx/port.py
+b8dbf09f3030786db833562c76b00f0f7604040029fe06274b4beed63d3a4da5  research/sqst-100-integral/fx/test_control.c
+3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986  research/sqst-100-integral/fx/LICENSE
+5e0f88191c76bfaf111ab915d08171e5f668f4321f376e9c36b20cd3197efd90  research/sqst-100-integral/fx/dsp-contract.json
+9ed781a850ce003205e1c655f6d0f2ffa9818b3603790005a8d8dac6ccd524bb  research/sqst-100-integral/fx/fetch-dock.py
+fbf6277e65f35556ef83cfc95db2f22b408cc11bee937c359fe2bae85d7de653  research/sqst-100-integral/evidence/f04-source.log
+1ea1ffebc280d3cab02376028fb1cb40fd24a2c9e7014a0bee1146410d363861  research/sqst-100-integral/evidence/f04-controls.log
+3af9eb15e7b3379c2e73599776a5ac6d460a6a298a81b1b774af6847c68cd416  research/sqst-100-integral/evidence/f04-arm64.log
+09d1397ebe52b3b8c076532c48707fbc36ca3cf5aefb0291e5732750abf5040c  research/sqst-100-integral/fx/ndk.py
