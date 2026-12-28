@@ -263,10 +263,7 @@ public class Studio extends Activity {
         });
         dialog.show();
     }
-    void metrics(){
-        Output o=output==null?last:output;
-        msg(o==null?"Sin medición":String.format(Locale.ROOT,"CPU %.1f %% · PSS %.1f MiB · p99 %.3f ms · %d cortes · %d voces nativas",o.cpu,Debug.getPss()/1024.,o.p99,o.cuts,o.active));
-    }
+    void metrics(){ResourcePanel.show(this);}
     void arm()throws Exception{
         if(record){record=false;return;}
         idle();remember();record=true;

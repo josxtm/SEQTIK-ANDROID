@@ -1,0 +1,61 @@
+{
+  "mission": "SQST-GUI-004",
+  "base": "1070ac2a04cdcf07262381b830649a91a4116d58",
+  "branch": "research/sqst-gui-004",
+  "verdict": "GO_QA_VIRTUAL_PARTIAL_INTEGRAL",
+  "apk": {
+    "name": "SEQTIK-STUDIO-GUI-R4-arm64.apk",
+    "size": 1193742,
+    "sha256": "194cca590918658261220b8f323ca48850ac32a30acdb6c01e2fb30d4be9da7b",
+    "package": "org.mwave.seqtik.nativestudio.r4",
+    "cert_sha256": "a4dd25b049f27febcf0fdec6e1877d7369a62c07296430aadb626beae945fa93",
+    "v3": true,
+    "crc": true,
+    "native_abi": "arm64-v8a",
+    "native_sha256": "09dbf845e6fb1992d6916d14c78383d036479c5350d38998dbde9aebf6fac469",
+    "native_identical_r3": true
+  },
+  "tests": {
+    "final": {
+      "passed": 46,
+      "total": 46,
+      "seconds": 100.28,
+      "exit": 0
+    },
+    "preliminary": {
+      "passed": 45,
+      "total": 45,
+      "not_additive": true
+    },
+    "geometry_neutral": {
+      "passed": 24,
+      "total": 24
+    },
+    "png": {
+      "count": 33,
+      "size": [
+        1920,
+        1200
+      ],
+      "pairs": 15
+    }
+  },
+  "gates": {
+    "G25": "PASS_VIRTUAL",
+    "G26": "PASS_VIRTUAL",
+    "G27": "PARTIAL_PHYSICAL",
+    "G28": "PASS_VIRTUAL",
+    "G29": "PASS_VIRTUAL",
+    "G30": "PASS_VIRTUAL",
+    "G31": "PASS_VIRTUAL",
+    "G32": "PARTIAL_PHYSICAL",
+    "G33": "BLOCKED_MISSING_ORIGINAL"
+  },
+  "audio_generated": false,
+  "physical": false,
+  "original_dsp_unchanged": true,
+  "previous_apks_unchanged": true,
+  "same_package_update": false,
+  "cost_eur": 0,
+  "all_1_0_expansions": "STAND_BY"
+}

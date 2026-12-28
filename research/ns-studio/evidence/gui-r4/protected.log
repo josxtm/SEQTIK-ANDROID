@@ -1,0 +1,12 @@
+Base 1070ac2a04cdcf07262381b830649a91a4116d58
+05e314e1f96cb0504614bacaa8eb497a479b108e7cbaffcc9dbb7fec56677113  SEQTIK-STUDIO-NS006-arm64.apk
+e8d5f66b839d545a3a3b46f0f444366659cd95a81de627bdaabe84f618b0646a  SEQTIK-STUDIO-GUI-R1-arm64.apk
+9cd6105ae58ec5fa89cdbaf5b73035824feab5756adae36701e2574a6dc49e9c  SEQTIK-STUDIO-GUI-R2-arm64.apk
+6b94289ef2dc06fe50968d683ded98a45fef1a1d44d42ab433d519586c8299b9  SEQTIK-STUDIO-GUI-R3-arm64.apk
+194cca590918658261220b8f323ca48850ac32a30acdb6c01e2fb30d4be9da7b  SEQTIK-STUDIO-GUI-R4-arm64.apk
+Native library R3/R4
+09dbf845e6fb1992d6916d14c78383d036479c5350d38998dbde9aebf6fac469  -
+09dbf845e6fb1992d6916d14c78383d036479c5350d38998dbde9aebf6fac469  -
+Protected source files verified by git diff
+PASS: original source/engine and Score v2/TIK/Runtime/Live/TransportCycle/Viewport unchanged. Only wrapper/UI telemetry.
+G33: message had no image attachment, no approved icon found in base; default launcher retained, no new graphic.

@@ -1,0 +1,21 @@
+SEQTIK-STUDIO-GUI-R3-arm64.apk: OK
+SEQTIK-STUDIO-GUI-R1-arm64.apk: OK
+SEQTIK-STUDIO-GUI-R2-arm64.apk: OK
+out/libns.so: OK
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): false
+Verified using v3 scheme (APK Signature Scheme v3): true
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+Signer #1 certificate DN: CN=SEQTIK Studio R4 QA, O=MWAVE-FM1
+Signer #1 certificate SHA-256 digest: a4dd25b049f27febcf0fdec6e1877d7369a62c07296430aadb626beae945fa93
+Signer #1 certificate SHA-1 digest: ba5f0a92f668698b9acf5213a94820fc8136c1a6
+Signer #1 certificate MD5 digest: 4db7f74942b5d6346ad45b4038259f63
+Signer #1 key algorithm: RSA
+Signer #1 key size (bits): 3072
+Signer #1 public key SHA-256 digest: f9aa5f4b40406d1aaaa9a1075d5b12dbad132247ff98177a0fe83ea6ddc6f957
+Signer #1 public key SHA-1 digest: 74bcbadb82fbd1fd4e835c7dd61dfcf827344038
+Signer #1 public key MD5 digest: 92d13ce59cf12924a4cd1554424f3247

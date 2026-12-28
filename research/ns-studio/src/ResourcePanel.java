@@ -1,0 +1,60 @@
+// SPDX-License-Identifier: GPL-3.0-only
+package org.mwave.seqtik.soundlab;
+
+import android.os.Debug;
+import android.os.SystemClock;
+import java.util.Locale;
+
+/** Measured resources only. Shared engine/process totals are never attributed
+ * to an individual instrument. No audio or file access is performed here. */
+final class ResourcePanel {
+    static String describe(Studio s){
+        Output current=s.output;
+        Output observed=current!=null?current:s.last;
+        Output.ResourceFrame r=observed==null?null:observed.resourceFrame;
+        int nativeConfigured=0,pcmConfigured=0;
+        for(var t:s.project.tracks)if(t.pcm())pcmConfigured++;else nativeConfigured++;
+        StringBuilder b=new StringBuilder();
+        b.append("PROYECTO: ").append(s.project.tracks.size()).append(" pistas (")
+            .append(nativeConfigured).append(" nativas, ").append(pcmConfigured).append(" PCM)\n");
+        var selected=s.project.tracks.get(Math.min(s.lane,s.project.tracks.size()-1));
+        b.append("Instrumento seleccionado: ").append(selected.name).append(" · ")
+            .append(selected.pcm()?"PCM":s.sounds.getOrDefault(selected.id,"N/D")).append("\n");
+        if(current!=null&&current.meterNow()!=null)
+            b.append("Ruta seleccionada: ").append(current.mixAvailable(s.lane)?selected.pcm()?"PCM preparada":"Parte nativa "+(current.plan.parts[s.lane]+1)+" reservada":"no preparada").append("\n");
+        b.append("Las pistas configuradas no equivalen a voces. El motor comparte cuatro partes / ocho voces nativas; PCM comparte 24 voces.\n\n");
+        if(r==null){
+            b.append("MEDICIÓN DE SALIDA: N/D · no hay una ventana real publicada\n")
+             .append("Partes nativas reservadas/4: N/D\nVoces nativas activas/8: N/D\nVoces PCM activas/24: N/D\n")
+             .append("CPU hilo salida, p99, PCM cargado y cortes: N/D\n")
+             .append("Rechazos de despacho: ").append(observed==null||observed.rejectedDispatch==0?"N/D":Long.toString(observed.rejectedDispatch)).append("\n");
+        }else{
+            long age=SystemClock.elapsedRealtime()-r.when();
+            boolean fresh=current!=null&&current.meterNow()!=null&&age>=0&&age<=MeterTelemetry.FRESH_MS;
+            b.append(fresh?"MEDICIÓN ACTUAL":"ÚLTIMA MEDICIÓN (no representa el estado actual)").append("\n");
+            b.append(String.format(Locale.ROOT,"Partes nativas reservadas: %d/4 · libres %d\n",r.reservedNative(),4-r.reservedNative()));
+            b.append("Partes nativas con señal medida: ").append(r.nativeMeasuredParts()==0&&r.reservedNative()>0?"N/D":r.nativeSignalParts()+" / "+r.nativeMeasuredParts()+" medidas").append(" (no es el número de voces activas)\n");
+            b.append("Voces nativas activas: ").append(r.nativeVoices()<0?"N/D":Integer.toString(r.nativeVoices())).append("/8 · contador original compartido\n");
+            b.append("Voces PCM activas: ").append(r.pcmVoices()).append("/24 · incluye liberación\n");
+            b.append(String.format(Locale.ROOT,"PCM cargado: %.2f / %.0f MiB\n",r.pcmBytes()/1048576.0,Sampler.PCM_LIMIT/1048576.0));
+            b.append("CPU hilo salida (media): ").append(Double.isFinite(r.cpu())?String.format(Locale.ROOT,"%.1f %%",r.cpu()):"N/D").append("\n");
+            b.append(String.format(Locale.ROOT,"p99 procesamiento de bloque: %.3f ms / %.3f ms disponibles\n",r.p99(),128000.0/44100));
+            b.append("Cortes de AudioTrack: ").append(r.underruns()<0?"N/D":Integer.toString(r.underruns())).append("\n");
+            b.append("Robos de voces PCM: ").append(r.pcmSteals()).append("\nFrames PCM limitados: ").append(r.pcmLimited()).append("\n");
+            b.append("Rechazos de despacho medidos: ").append(observed.rejectedDispatch).append("\n");
+            MeterTelemetry.Frame f=fresh?current.meterNow():null;
+            b.append("Saturación final: ").append(f==null?"N/D":f.clipped?"Sí (antes del límite PCM)":f.channel(MeterTelemetry.LEFT).state()==MeterTelemetry.State.UNAVAILABLE||f.channel(MeterTelemetry.RIGHT).state()==MeterTelemetry.State.UNAVAILABLE?"N/D (lectura estéreo incompleta)":"No observada en esta ventana").append("\n");
+        }
+        // PSS measures the whole process, only query on the physical admitted
+        // tablet; the neutral Android environment is not a hardware profile.
+        if(s.tablet()){
+            long pss=Debug.getPss();
+            b.append(pss>0?String.format(Locale.ROOT,"PSS del proceso: %.1f MiB\n",pss/1024.0):"PSS del proceso: N/D\n");
+        }else b.append("PSS del proceso en tablet: N/D\n");
+        b.append("\nCPU/RAM por instrumento, voces nativas individuales y saturación del limitador interno nativo: N/D; no son métricas aisladas publicadas por el motor. Los niveles por pista nativa se miden antes de la panorámica y buses compartidos; los PCM antes del maestro.\n");
+        return b.toString();
+    }
+    static void show(Studio s){
+        s.dialogBuilder().setTitle("Recursos · SEQTIK STUDIO").setMessage(describe(s)).setPositiveButton("Cerrar",null).show();
+    }
+}

@@ -37,6 +37,26 @@ final class Output {
     static float[] absentLevels(){float[] v=new float[16];Arrays.fill(v,-1);return v;}
     volatile float[] levels=absentLevels();
     volatile boolean clipped;
+    // Published atomically by the existing render owner. Never extrapolate
+    // level from a note event or from a selected preset.
+    volatile MeterTelemetry.Frame meterFrame;
+    record ResourceFrame(long when,int reservedNative,int nativeMeasuredParts,int nativeSignalParts,int nativeVoices,
+                         int pcmVoices,long pcmBytes,long pcmSteals,long pcmLimited,
+                         double cpu,double p99,int underruns,long rejectedDispatch){}
+    volatile ResourceFrame resourceFrame;
+    volatile long rejectedDispatch;
+    MeterTelemetry.Frame meterNow(){
+        MeterTelemetry.Frame f=meterFrame;
+        return readyForKeys&&!pause&&!stop&&f!=null&&f.fresh(SystemClock.elapsedRealtime())?f:null;
+    }
+    private void resourcePublish(long now,float[] peaks){
+        int reserved=0,valid=0,signal=0;
+        for(int i=0;i<plan.tracks.size();i++)if(plan.parts[i]>=0){
+            reserved++;if(peaks[i]>=0)valid++;if(peaks[i]>0)signal++;
+        }
+        resourceFrame=new ResourceFrame(now,reserved,valid,signal,active,pcm.voiceCount(),
+            pcm.pcmBytes,pcm.steals,pcm.limited,cpu,p99,cuts,rejectedDispatch);
+    }
     boolean mixAvailable(int lane){
         return lane>=0&&lane<plan.tracks.size()&&(plan.parts[lane]>=0||samples[lane]!=null);
     }
@@ -102,9 +122,11 @@ final class Output {
     volatile boolean accepting=true,readyForKeys;
     final String[] fx={"Ataque","Decay","Sustain","Release","Drive","Chorus","Delay","Reverb"};
     void dispatch(Sampler.Event e){
-        int p=plan.parts[e.lane()];
-        if(p<0)pcm.event(e,samples[e.lane()]);
-        else check(e.velocity()==0?noteOff(p,e.pitch()):noteOn(p,e.pitch(),e.velocity()));
+        try{
+            int p=plan.parts[e.lane()];
+            if(p<0)pcm.event(e,samples[e.lane()]);
+            else check(e.velocity()==0?noteOff(p,e.pitch()):noteOn(p,e.pitch(),e.velocity()));
+        }catch(RuntimeException refused){rejectedDispatch++;throw refused;}
     }
     Output(Studio ui,Plan p){this.ui=ui;plan=p;}
     static void check(int rc){if(rc!=0)throw new IllegalStateException("Felucca · código "+rc);}
@@ -220,7 +242,7 @@ final class Output {
             if(nativeOn&&booted)release();
             changes.close();accepting=false;readyForKeys=false;
             synchronized(this){Arrays.fill(pendingMix,null);pendingMaster=-1;mixInFlight=false;}
-            Arrays.fill(samples,null);pcm.panic();left=right=0;levels=absentLevels();clipped=false;
+            Arrays.fill(samples,null);pcm.panic();left=right=0;levels=absentLevels();clipped=false;meterFrame=null;
             finish(stop?"Detenido":result);
         }
     }
@@ -246,11 +268,14 @@ final class Output {
             long frame=0,previousHead=0;int count=0;
             double l=0,r=0;boolean clip=false;
             float[] peaks=absentLevels();
+            MeterTelemetry.Recorder measured=new MeterTelemetry.Recorder();
             track.play();req(track.getPlayState()==AudioTrack.PLAYSTATE_PLAYING,"Audio detenido");
             while(!stop){
                 if(pause){
                     live.flush(sink);track.pause();
-                    left=right=0;clipped=false;levels=absentLevels();ui.screen.postInvalidate();while(pause&&!stop)Thread.sleep(20);
+                    left=right=0;clipped=false;levels=absentLevels();meterFrame=null;
+                    measured.clear();Arrays.fill(peaks,-1);l=r=0;clip=false;
+                    ui.screen.postInvalidate();while(pause&&!stop)Thread.sleep(20);
                     if(stop)return;
                     track.play();
                 }
@@ -273,7 +298,7 @@ final class Output {
                 if(nativeOn)block();
                 for(int i=0;i<plan.tracks.size();i++){
                     float v;
-                    if(plan.parts[i]>=0){int pk=partPeak(plan.parts[i]);v=Math.max(0,pk)/32768f;}
+                    if(plan.parts[i]>=0){int pk=partPeak(plan.parts[i]);v=pk<0?-1:pk/32768f;}
                     else if(samples[i]!=null)v=pcm.lanePeak[i];
                     else v=-1;
                     peaks[i]=Math.max(peaks[i],v);
@@ -302,10 +327,15 @@ final class Output {
                     tick=position();
                     cuts=track.getUnderrunCount();active=nativeOn?voices():0;
                     left=l/32768;right=r/32768;l=r=0;
-                    levels=peaks.clone();Arrays.fill(peaks,-1);clipped=clip;clip=false;
-                    cpu=100.0*(Debug.threadCpuTimeNanos()-base)/(System.nanoTime()-start);
+                    levels=peaks.clone();clipped=clip;
+                    long now=SystemClock.elapsedRealtime();
+                    meterFrame=measured.capture(now,peaks,left,right,clip);
+                    clip=false;
+                    long measuredCpu=Debug.threadCpuTimeNanos(),elapsed=System.nanoTime()-start;
+                    cpu=base>=0&&measuredCpu>=base&&elapsed>0?100.0*(measuredCpu-base)/elapsed:Double.NaN;
                     int n=Math.min(count,256);System.arraycopy(times,0,sorted,0,n);Arrays.sort(sorted,0,n);
                     p99=sorted[(99*n-1)/100]/1e6;
+                    resourcePublish(now,peaks);Arrays.fill(peaks,-1);
                     ui.screen.postInvalidate();
                 }
             }

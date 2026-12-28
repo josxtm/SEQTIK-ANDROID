@@ -97,6 +97,11 @@ final class Sampler {
             out[2*i]=(short)limit(l*scale);out[2*i+1]=(short)limit(r*scale);
         }
     }
+    int voiceCount(){
+        int n=0;
+        for(Voice v:voices)if(v.wav!=null)n++;
+        return n;
+    }
     void clearPeaks(){Arrays.fill(lanePeak,0);}
     void panic(){for(Voice v:voices)v.wav=null;loaded.clear();pcmBytes=0;}
 }
