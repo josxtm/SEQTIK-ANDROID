@@ -10,7 +10,7 @@ final class Hardware {
         u.panel(10,66,1180,614,PANEL);
         u.panel(18,484,653,155,0xff31345e);
         u.panel(678,74,108,595,0xff323467);
-        u.dot(48,108,19,EDGE);u.power(48,108);
+        u.dot(40,100,17,EDGE);u.power(40,100);
         u.text("MIC / LINE",145,93,15,DIM);
         jack(u,77,151,27);jack(u,183,151,27);
         for(int i=0;i<6;i++){
