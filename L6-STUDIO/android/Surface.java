@@ -4,13 +4,17 @@ import android.graphics.*;
 import android.view.*;
 import java.util.*;
 
-final class Surface extends View {
+final class Surface extends ViewGroup {
     static final int BG=0xff0c1119,PANEL=0xff171f2b,KEY=0xff263344,EDGE=0xff51667e,
         TEXT=0xffeff5ff,DIM=0xffc0cedf,GREEN=0xff58e4a8,RED=0xffff5265,
         GOLD=0xffffb562,BLUE=0xff79beff,VIOLET=0xffb49aff;
     final MainActivity app;
     final Studio m;
     int page,bank=8,section,slot=48;
+    final BankButton[] keys=new BankButton[9];
+    final BankFollow follow;
+    boolean following;
+    private String source="LOCAL";
     final Hardware hardware=new Hardware();
     final Mixer mixer=new Mixer();
     final Advanced editor=new Advanced();
@@ -31,8 +35,19 @@ final class Surface extends View {
     Surface(MainActivity a){
         super(a);app=a;m=a.model;
         bank=a.prefs.getInt("bank",8);
+        if(bank<0||bank>=9)bank=8;
+        setWillNotDraw(false);
+        follow=new BankFollow(m);
+        following=a.prefs.getBoolean("followCC",true);
         section=a.prefs.getInt("section",0);
         page=a.prefs.getInt("page",1);
+        for(int i=0;i<keys.length;i++){
+            BankButton key=new BankButton(this,i);
+            keys[i]=key;
+            key.setVisibility(page==0?VISIBLE:GONE);
+            key.highlight(i==bank);
+            addView(key);
+        }
         p.setTextAlign(Paint.Align.CENTER);
         p.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
         for(int i=0;i<54;i++){
@@ -73,11 +88,58 @@ final class Surface extends View {
         if(m.get(i)>=0)return ""+m.get(i);
         return m.previous(i)<0?"—":"~"+m.previous(i);
     }
+    protected void onMeasure(int widthSpec,int heightSpec){
+        super.onMeasure(widthSpec,heightSpec);
+        int width=Math.max(1,getMeasuredWidth()-getPaddingLeft()-getPaddingRight());
+        int height=Math.max(1,getMeasuredHeight()-getPaddingTop()-getPaddingBottom());
+        for(BankButton key:keys)key.measure(
+            MeasureSpec.makeMeasureSpec(Math.round(width*100f/1200),MeasureSpec.EXACTLY),
+            MeasureSpec.makeMeasureSpec(Math.round(height*59f/720),MeasureSpec.EXACTLY));
+    }
+    protected void onLayout(boolean changed,int left,int top,int right,int bottom){
+        float w=(getWidth()-getPaddingLeft()-getPaddingRight())/1200f;
+        float h=(getHeight()-getPaddingTop()-getPaddingBottom())/720f;
+        for(int i=0;i<keys.length;i++){
+            int x=getPaddingLeft()+Math.round(682*w);
+            int y=getPaddingTop()+Math.round((83+65*i)*h);
+            keys[i].layout(x,y,x+Math.round(100*w),y+Math.round(59*h));
+        }
+    }
     void select(int n){
-        bank=n;
+        if(n<0||n>=keys.length)return;
+        follow.clearBuffer();
         app.prefs.edit().putInt("bank",n).apply();
+        applyBank(n,"LOCAL");
+    }
+    private void applyBank(int n,String origin){
+        if(n!=bank||!source.equals(origin))app.log("BANCO "+Studio.BANK[n]+" · "+origin);
+        bank=n;
+        source=origin;
+        for(int i=0;i<keys.length;i++)keys[i].highlight(i==bank);
         invalidate();
     }
+    void resetFollow(){
+        follow.reset();
+        source="LOCAL";
+        active=null;
+    }
+    void switchFollow(){
+        following=!following;
+        follow.clearBuffer();
+        app.prefs.edit().putBoolean("followCC",following).apply();
+        source="LOCAL";
+        invalidate();
+    }
+    void followSlot(int id){
+        if(!following||id<0||id>=54||active!=null)return;
+        for(BankButton key:keys)if(key.isPressed())return;
+        if(id/6!=bank||!source.equals("RX CC"))applyBank(id/6,"RX CC");
+    }
+    void bankStatus(){
+        text(Studio.BANK[bank]+"    /    "+source,130,356,15,source.equals("LOCAL")?TEXT:GREEN);
+        button(following?"SEGUIR CC   ON":"SEGUIR CC   OFF",25,369,207,40,following?BLUE:KEY,this::switchFollow);
+    }
+    int encoder(int strip){return 6*bank+strip;}
     void segment(float x,float y,float radius,float start,float sweep,float width,int color){
         p.setColor(color);p.setStrokeWidth(width);p.setStyle(Paint.Style.STROKE);
         g.drawArc(x-radius,y-radius,x+radius,y+radius,start,sweep,false,p);
@@ -120,7 +182,9 @@ final class Surface extends View {
         });
     }
     void page(int n){
-        page=n;app.prefs.edit().putInt("page",n).apply();invalidate();
+        page=n;
+        for(BankButton key:keys)key.setVisibility(n==0?VISIBLE:GONE);
+        app.prefs.edit().putInt("page",n).apply();invalidate();
     }
     void show(int n){section=n;app.prefs.edit().putInt("section",n).apply();page(2);}
     void fx(int i,float x,float y,float w,float h){
@@ -167,6 +231,8 @@ final class Surface extends View {
                 Hit h=hits.get(j);
                 if(!h.box.contains(x,y))continue;
                 active=h;start=y;moved=false;
+                // Handle a second touch before the newly selected bank has painted.
+                if(page==0&&h.id>=0)h.id=encoder(h.id%6);
                 if(h.id>=0){
                     if(!app.ready()){active=null;break;}
                     if(m.cc(h.id)<0){active=null;app.notice("CC sin asignación única");break;}

@@ -11,7 +11,7 @@ final class Hardware {
         u.panel(18,484,653,155,0xff31345e);
         u.panel(678,74,108,595,0xff323467);
         u.dot(40,100,17,EDGE);u.power(40,100);
-        u.text("MIC / LINE",145,93,15,DIM);
+        u.text("MIC / LINE · 48 V físico",144,92,13,DIM);
         jack(u,77,151,27);jack(u,183,151,27);
         for(int i=0;i<6;i++){
             int x=74+i*108;
@@ -31,15 +31,13 @@ final class Hardware {
                 u.text(u.val(id),x,y+41,20,u.m.get(id)<0?DIM:TEXT);
             }
             u.toggle(54+i,"MUTE",x-50,414,100,54);
-            u.knob(x,551,44,u.bank*6+i);
-            u.text(Studio.BANK[u.bank],x,618,15,u.color(u.bank*6+i));
+            u.knob(x,551,44,u.encoder(i));
+            int cc=u.m.cc(u.encoder(i));
+            u.text(Studio.BANK[u.bank],x,611,15,u.color(u.encoder(i)));
+            u.text(cc<0?"SIN CC":"CC "+cc,x,629,13,DIM);
             u.text("CH "+(i+1)+(i>1?" ST":""),x,658,17,TEXT);
         }
-        u.button("48 V   ·   FÍSICO",28,351,202,47,BG,null);
-        for(int b=0;b<9;b++){
-            final int n=b;
-            u.button(Studio.BANK[b],684,84+65*b,96,57,b==u.bank?GREEN:KEY,()->u.select(n));
-        }
+        u.bankStatus();
         String[] ports={"MIDI","AUX SEND","MASTER","MONITOR"};
         String[] bottom={"PAD","FX RTN","MASTER","MONITOR"};
         for(int j=0;j<4;j++){

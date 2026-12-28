@@ -49,7 +49,7 @@ public final class MainActivity extends Activity implements MidiEngine.Events,Ed
         super.onCreate(b);
         prefs=getSharedPreferences("studio",MODE_PRIVATE);
         engine=new MidiEngine(this,this);
-        model=new Studio(bytes->{engine.send(bytes);desk.invalidate();});
+        model=new Studio(bytes->{desk.follow.outgoing(bytes,now());engine.send(bytes);desk.invalidate();});
         link=new EditorLink(this);
         desk=new Surface(this);
         setContentView(desk);
@@ -81,13 +81,14 @@ public final class MainActivity extends Activity implements MidiEngine.Events,Ed
         session++;
         held.clear();
         connected=open;writable=write;opening=label.equals("Abriendo…");
-        model.reset();link.cancel();Arrays.fill(link.files,null);
+        model.reset();desk.resetFollow();link.cancel();Arrays.fill(link.files,null);
         editor=auto.pending()?"USB 2 · iniciando":open?"RX · sin consulta":"Sin lectura";
         status=open?(write?"USB  1  ⇄  1":"Solo RX 1"):label;
         log(label);desk.invalidate();
     }
     public void cc(int ch,int id,int v){
         model.receive(ch,id,v);
+        if(desk.following)desk.followSlot(desk.follow.receive(ch,id,v,now(),awaiting()&&!link.writing()));
         log("RX CH"+ch+" CC"+id+" = "+v);desk.invalidate();
     }
     public void scene(int ch,int number){
@@ -98,7 +99,7 @@ public final class MainActivity extends Activity implements MidiEngine.Events,Ed
         sceneNumber=number;
         session++;
         prefs.edit().remove("profile").apply();
-        model.scene();link.cancel();engine.closeEditor();
+        model.scene();desk.resetFollow();link.cancel();engine.closeEditor();
         Arrays.fill(link.files,null);
         auto.arm(now(),writable);
         editor=writable?"Escena · leyendo":"Escena · solo RX";desk.invalidate();
@@ -247,6 +248,7 @@ public final class MainActivity extends Activity implements MidiEngine.Events,Ed
         auto.cancel();
         boolean first=model.snapshot==null;
         model.load(s);
+        desk.followSlot(desk.follow.resolve());
         if(first)restoreHistory();
         editor="Mapa OK · FW "+link.firmware;
         log(editor+" · CH "+model.channel);
@@ -254,6 +256,7 @@ public final class MainActivity extends Activity implements MidiEngine.Events,Ed
     }
     public void finish(String msg){
         engine.closeEditor();
+        if(!auto.pending())desk.followSlot(desk.follow.resolve());
         editor=auto.pending()?"USB 2 · reintento":msg;
         log(msg);desk.invalidate();
     }

@@ -4,7 +4,9 @@ import android.app.Instrumentation;
 import android.content.Intent;
 import android.graphics.*;
 import android.os.Bundle;
-import android.view.MotionEvent;
+import android.view.*;
+import android.os.SystemClock;
+import java.util.concurrent.*;
 import java.io.*;
 
 /** Runs against the installed target, on a dedicated emulator without USB devices. */
@@ -15,6 +17,7 @@ public final class GuiBench extends Instrumentation {
         try{
             MainActivity a=(MainActivity)startActivitySync(new Intent(getTargetContext(),MainActivity.class)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            windowTest(a);
             runOnMainSync(()->{
                 try{check(a);result="PASS";}catch(Throwable t){result=t.toString();}
             });
@@ -22,10 +25,54 @@ public final class GuiBench extends Instrumentation {
         Bundle b=new Bundle();b.putString("result",result);
         finish("PASS".equals(result)?-1:0,b);
     }
+    // Go through the Activity's Window and native ViewGroup dispatch. A manual
+    // bitmap draw would hide missed invalidations, so wait for an Android frame.
+    void windowTest(MainActivity a)throws Exception{
+        Surface v=a.desk;
+        runOnMainSync(()->{
+            if(a.connected||a.opening){result="USB conectado";return;}
+            v.select(8);
+            v.page(0);
+        });
+        if(result!=null)throw new AssertionError(result);
+        waitForIdleSync();
+        for(int bank=0;bank<9;bank++){
+            final int n=bank;
+            CountDownLatch draw=new CountDownLatch(1);
+            ViewTreeObserver.OnDrawListener onDraw=()->{
+                if(v.bank==n&&v.keys[n].isChecked())draw.countDown();
+            };
+            runOnMainSync(()->{
+                BankButton key=v.keys[n];
+                int[] pos=new int[2];
+                key.getLocationInWindow(pos);
+                v.getViewTreeObserver().addOnDrawListener(onDraw);
+                long t=SystemClock.uptimeMillis();
+                float x=pos[0]+key.getWidth()*.5f,y=pos[1]+key.getHeight()*.5f;
+                for(int action:new int[]{0,2,1}){
+                    MotionEvent e=MotionEvent.obtain(t,SystemClock.uptimeMillis(),action,x+(action==0?0:3),y,0);
+                    e.setSource(InputDevice.SOURCE_TOUCHSCREEN);
+                    if(!a.dispatchTouchEvent(e))result="evento rechazado "+n;
+                    e.recycle();
+                }
+            });
+            boolean painted=draw.await(20,TimeUnit.SECONDS);
+            runOnMainSync(()->{
+                v.getViewTreeObserver().removeOnDrawListener(onDraw);
+                for(int k=0;k<9;k++)if(v.keys[k].isChecked()!=(n==k))result="radio "+n+" / "+k;
+                for(int strip=0;strip<6;strip++)if(v.encoder(strip)!=6*n+strip)result="destino "+n;
+                if(a.prefs.getInt("bank",-1)!=n)result="persistencia "+n;
+            });
+            if(!painted||result!=null)throw new AssertionError("ventana "+n+" / "+result+" draw="+painted);
+            Bundle event=new Bundle();
+            event.putString("bank",Studio.BANK[n]+" OK · "+v.getWidth()+"x"+v.getHeight());
+            sendStatus(1,event);
+        }
+    }
     void tap(Surface v,int x,int y){
         for(int action:new int[]{0,1}){
             MotionEvent e=MotionEvent.obtain(0,0,action,x,y,0);
-            v.onTouchEvent(e);e.recycle();
+            v.dispatchTouchEvent(e);e.recycle();
         }
     }
     void render(Surface v,Bitmap b,String name)throws Exception{
@@ -41,7 +88,11 @@ public final class GuiBench extends Instrumentation {
     void check(MainActivity a)throws Exception{
         if(a.connected||a.opening)throw new AssertionError("USB conectado");
         Surface v=a.desk;
-        v.setPadding(0,0,0,0);v.layout(0,0,1200,720);
+        v.setPadding(0,0,0,0);
+        v.measure(View.MeasureSpec.makeMeasureSpec(1200,View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(720,View.MeasureSpec.EXACTLY));
+        v.layout(0,0,1200,720);
+        if(!v.following)v.switchFollow();
         Bitmap b=Bitmap.createBitmap(1200,720,Bitmap.Config.ARGB_8888);
         v.select(8);v.section=0;v.page(1);render(v,b,null);
         if(a.model.get(48)!=-1||b.getPixel(54,489)==Surface.TEXT)throw new AssertionError("estado inicial");
@@ -54,12 +105,20 @@ public final class GuiBench extends Instrumentation {
         if(b.getPixel(54,489)!=Surface.TEXT||b.getPixel(34,640)!=Surface.RED)throw new AssertionError("fader "+Integer.toHexString(b.getPixel(54,489))+" mute "+Integer.toHexString(b.getPixel(34,640))+" value "+a.model.get(48));
         tap(v,225,30);render(v,b,"hardware");
         if(v.page!=0||a.model.get(48)!=117)throw new AssertionError("hardware");
-        tap(v,710,115);render(v,b,null);
-        if(v.bank!=0)throw new AssertionError("high");
+
         for(int k=0;k<9;k++){
-            tap(v,720,110+65*k);render(v,b,null);
+            a.cc(1,a.model.cc(6*k+5),32+k);
+            render(v,b,k==4?"aux1":null);
+            if(b.getPixel(693,110+65*k)!=Surface.GREEN)throw new AssertionError("led "+k);
+            for(int j=0;j<9;j++)if(v.keys[j].isChecked()!=(j==k))throw new AssertionError("rx key "+k);
             if(v.bank!=k||a.model.get(48)!=117)throw new AssertionError("selector "+k);
         }
+        tap(v,90,385);render(v,b,null);
+        a.cc(1,1,80);
+        if(v.following||v.bank!=8||a.model.get(0)!=80)throw new AssertionError("follow off");
+        tap(v,90,385);render(v,b,null);
+        a.cc(2,1,55);a.cc(1,119,127);
+        if(v.bank!=8)throw new AssertionError("false selector");
         tap(v,80,300);render(v,b,null);
         if(v.bank!=7)throw new AssertionError("pan");
         tap(v,80,224);render(v,b,null);

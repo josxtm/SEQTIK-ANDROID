@@ -10,6 +10,7 @@ java -ea -cp build/test studio.l6.Bench
 java -ea -cp build/test studio.l6.EngineBench
 java -ea -cp build/test studio.l6.StudioBench
 java -ea -cp build/test studio.l6.ReconnectBench
+java -ea -cp build/test studio.l6.BankBench
 if [[ ${1:-} == test ]]; then exit; fi
 bt=${BT:-${ANDROID_HOME}/build-tools/35.0.0}
 api=${API:-${ANDROID_HOME}/platforms/android-35/android.jar}
@@ -22,7 +23,7 @@ key=build/debug.p12
 if [[ ! -f $key ]]; then
     keytool -genkeypair -keystore "$key" -storepass android -alias debug -dname "CN=L6 Studio Debug" -keyalg RSA -validity 3650
 fi
-apk=build/L6-STUDIO-R02.apk
+apk=build/L6-STUDIO-R03.apk
 "$bt/apksigner" sign --ks "$key" --ks-pass pass:android --out "$apk" build/aligned.apk
 "$bt/apksigner" verify --verbose "$apk"
 "$bt/aapt" dump permissions "$apk"
