@@ -268,6 +268,9 @@ final class Desk extends View {
             SeqDialog.optional("Cortar selección","cut",editEnabled(6),s.output!=null?"Detén PLAY":"Selecciona notas",()->{if(editEnabled(6))cutSelection();}),
             SeqDialog.optional("Pegar","paste",editEnabled(5),s.output!=null?"Detén PLAY":"Portapapeles vacío",()->tool(5)),
             SeqDialog.optional("Duplicar","duplicate",editEnabled(6),s.output!=null?"Detén PLAY":"Selecciona notas",()->tool(6))),4);
+        d.label("COMPOSICIÓN");
+        d.grid(List.of(SeqDialog.optional("XCHORD","tracks",s.output==null&&!roll.drum(),"Pista melódica · detén PLAY",s.composition::chords),
+            SeqDialog.optional("PLAY · Arpegiador","edit",s.output==null&&!roll.drum(),"Pista melódica · detén PLAY",s.composition::arp)),4);
         d.label("SISTEMA");
         d.grid(List.of(SeqDialog.caption("Tema",s.light?"Cambiar a oscuro":"Cambiar a claro",s.light?"moon":"sun",false,()->s.setLight(!s.light)),
             SeqDialog.caption("Recursos","Rendimiento","resources",false,s::metrics),
@@ -276,7 +279,7 @@ final class Desk extends View {
         d.showWindow();
     }
     void help(){
-        s.notice("SEQTIK Studio · GUI R12",
+        s.notice("SEQTIK Studio · GUI R13",
             "Pulsa una fila para editar, toca su nombre para elegir sonido o mantén pulsado el nombre para renombrarla sin cambiar el instrumento. Lápiz añade notas. Una nota: arrastra el cuerpo para mover y los tiradores visibles para cambiar duración. Un grupo: arrastra cualquiera de sus notas para moverlas juntas; duración colectiva solo desde Grupo. Multi agrupa notas y Q ajusta el inicio a la figura. Copia y toca el destino. Piano: dos dedos para desplazar vista o pellizcar; barra lateral recorre las notas MIDI. Los botones Oct siguen disponibles. Mantén un icono para ver su ayuda. Menú → Panic libera las notas y detiene el transporte. Menú → Cortar selección, Pegar o Duplicar. Desliza VEL para editar. En DRUM toca un paso o arrastra su velocidad.\n\nTeclado permite escuchar, insertar por figura o grabar con REC. Arma antes de Play. Baja el volumen antes de tocar. Pistas: arrastra los mandos hacia arriba/abajo y toca o desliza las barras FX. Se aplican durante Play en pistas nativas activas. Usa FX para plegar el panel. Cuatro partes y ocho voces nativas compartidas.");
     }
     void header(Canvas c,int tick){

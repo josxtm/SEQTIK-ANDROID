@@ -1,0 +1,4 @@
+PASS real XCHORD dialog -> bounded generation -> editable insertion -> atomic undo/redo
+actualXChordMenuGenerateAndInsertUndo: 1 executed, 0 failures
+PASS real PLAY controls DOWN/1/8T/50% and TIK960 insertion
+actualPlayMenuModesAndInsertLight: 1 executed, 0 failures

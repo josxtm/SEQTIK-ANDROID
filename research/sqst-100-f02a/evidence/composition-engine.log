@@ -1,0 +1,2 @@
+PASS 7 exact F08 harmony differential vectors
+PASS ARP 5 modes, deterministic seed, rates/gates/range/dedup; reject out-of-range; theory inversion & compound extension

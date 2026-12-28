@@ -1,0 +1,16 @@
+JUnit version 4.13.2
+.PASS isolated preview score, real TransportCycle/Note Ownership route/off and cancellation; tablet audio not executed
+.PASS real PLAY controls DOWN/1/8T/50% and TIK960 insertion
+.PASS stale and overlapping proposals rejected without history/partial edits
+.PASS real XCHORD dialog -> bounded generation -> editable insertion -> atomic undo/redo
+.PASS cancellation does not mutate project
+...PASS manual verified save, recent open, disabled autosave, explicit discard required
+.PASS concurrent edit prevents stale switch, confirmed manual save retires only its draft
+.PASS actual Handler 30s dirty/debounce, no duplicate, no external/manual file
+.PASS outgoing dirty checkpoint before switch, explicit recovery, collision rejected, new file and recent
+.PASS pause checkpoint, UI-only snapshot, new Activity recovery offer, preferences preserved
+
+Time: 117.807
+
+OK (12 tests)
+

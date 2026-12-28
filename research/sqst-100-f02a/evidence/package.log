@@ -1,0 +1,2 @@
+CRC 35 PASS; unchanged protected assets/res/lib 29 PASS; ARM64 16KiB PT_LOAD [16384, 16384, 16384, 16384] ; no INTERNET; tested DEX exact; zipalign PASS
+1477316 de8f98ca0605c32ad9cb75f82445a9e00f176cf4db4a9cee4fda99eb807c6dbe

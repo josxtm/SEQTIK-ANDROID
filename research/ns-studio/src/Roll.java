@@ -409,8 +409,11 @@ final class Roll {
                 d.key(c,875,122,86,CHORD[shape]+" ▾",shape!=0,()->s.choose("Acorde",CHORD,i->shape=i));
             }else d.key(c,830,122,151,CHORD[shape]+"  ▾",shape!=0,()->s.choose("Acorde",CHORD,i->shape=i));
         }
-        d.key(c,986,122,129,"Escucha",listen,()->s.setPreview(!listen));
-        d.key(c,1165,122,208,"♪   1/"+(3840/unit())+"    ·    "+vel,false,()->s.slider("Velocidad",1,127,vel,v->{s.setEntryVelocity(v);if(mode!=KEYS&&!e.selected.isEmpty())e.velocity(v);}));
+        if(mode==PIANO){
+            d.key(c,958,122,75,"Escucha",listen,()->s.setPreview(!listen));
+            d.key(c,1039,122,82,"X/ARP",false,s.composition::menu);
+        }else d.key(c,986,122,129,"Escucha",listen,()->s.setPreview(!listen));
+        d.key(c,mode==PIANO?1175:1165,122,mode==PIANO?176:208,"♪   1/"+(3840/unit())+"    ·    "+vel,false,()->s.slider("Velocidad",1,127,vel,v->{s.setEntryVelocity(v);if(mode!=KEYS&&!e.selected.isEmpty())e.velocity(v);}));
         if(mode==KEYS){keyboard(c);return;}
         // A step has an absolute TIK position, independent of the visible width.
         int subdivision=mode==DRUMS?unit():Math.min(240,s.step);

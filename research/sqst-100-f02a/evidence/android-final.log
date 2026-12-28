@@ -1,0 +1,11 @@
+JUnit version 4.13.2
+.PASS isolated preview score, real TransportCycle/Note Ownership route/off and cancellation; tablet audio not executed
+.PASS real PLAY controls DOWN/1/8T/50% and TIK960 insertion
+.PASS stale and overlapping proposals rejected without history/partial edits
+.PASS real XCHORD dialog -> bounded generation -> editable insertion -> atomic undo/redo
+.PASS cancellation does not mutate project
+
+Time: 66.783
+
+OK (5 tests)
+

@@ -15,10 +15,11 @@ public class Studio extends Activity {
     Plan project=initial();
     private final ProjectBackupUi projectBackupUi=new ProjectBackupUi(this);
     final ProjectManager projects=new ProjectManager(this);
+    final CompositionUi composition=new CompositionUi(this);
     boolean backupBusy(){return projectBackupUi.busy();}
     void projectsMenu(){projects.menu();}
     void projectBackups(){projectBackupUi.menu();}
-    @Override protected void onDestroy(){projects.close();projectBackupUi.close();super.onDestroy();}
+    @Override protected void onDestroy(){composition.close();projects.close();projectBackupUi.close();super.onDestroy();}
     final LinkedHashMap<Integer,String> engines=new LinkedHashMap<>(),sounds=new LinkedHashMap<>();
     final Deque<String> undo=new ArrayDeque<>(),redo=new ArrayDeque<>();
     Desk screen;
@@ -337,6 +338,44 @@ public class Studio extends Activity {
         req(Looper.myLooper()==Looper.getMainLooper(),"Snapshot solo en interfaz");byte[] bytes=project.save().getBytes("UTF-8");req(bytes.length<=ProjectBackup.PROJECT,"Proyecto demasiado grande");
         return new AutosavePort.Snapshot(slot,projectLocation,sha(bytes),bytes);
     }
+    CompositionPort.Context compositionContext(int start,int end,int seed)throws Exception{
+        idle();req(!screen.roll.drum(),"Selecciona una pista melódica");
+        return new CompositionPort.Context(autosaveSnapshot().sha256(),lane,start,end,seed);
+    }
+    void checkComposition(CompositionPort.Context c)throws Exception{
+        idle();req(c.lane()==lane&&!screen.roll.drum()&&c.projectRevision().equals(autosaveSnapshot().sha256()),"Proyecto o pista cambiados; genera de nuevo");
+    }
+    Plan compositionPreviewPlan(CompositionPort.Proposal p)throws Exception{
+        checkComposition(p.context());req(!p.notes().isEmpty(),"Propuesta vacía");
+        Plan model=open(project.save(),sounds.keySet());
+        for(Track t:model.tracks){t.notes.clear();t.mute=false;t.solo=false;}
+        Track target=model.tracks.get(lane);int offset=p.context().startTick();
+        for(Note n:p.notes())target.notes.add(new Note(n.start()-offset,n.length(),n.velocity(),n.pitches()));
+        Edit.validate(target.notes);projectBackupUi.validateProject(model.save().getBytes("UTF-8"));
+        model.playbackTimeline();return model;
+    }
+    Output previewComposition(CompositionPort.Proposal p)throws Exception{
+        req(tablet()&&screen.roll.listen,"Escucha previa solo en tablet autorizada");
+        Plan model=compositionPreviewPlan(p);quiet();
+        Output o=new Output(this,model);audition=o;Output.owner.execute(o::play);return o;
+    }
+    void insertComposition(CompositionPort.Proposal p)throws Exception{
+        checkComposition(p.context());compositionPreviewPlan(p); // exact tick/route admission, no audio
+        ArrayList<Note> notes=new ArrayList<>(track().notes);int first=notes.size();
+        notes.addAll(p.notes());Edit.validate(notes);
+        Plan candidate=open(project.save(),sounds.keySet());candidate.tracks.get(lane).notes=notes;
+        projectBackupUi.validateProject(candidate.save().getBytes("UTF-8"));
+        boolean soloed=candidate.tracks.stream().anyMatch(t->t.solo);
+        if(candidate.tracks.stream().anyMatch(t->!t.notes.isEmpty()&&!t.mute&&(!soloed||t.solo)))candidate.playbackTimeline();
+        quiet();screen.roll.e.commit(notes);screen.roll.open(Roll.PIANO);
+        screen.roll.cursor=p.context().startTick();screen.roll.setStart((p.context().startTick()/3840)*3840);
+        // Reveal inserted pitches instead of leaving a valid bass/chord proposal
+        // outside the old octave viewport. Keep horizontal user zoom intact.
+        int min=127,max=1;for(Note n:p.notes())for(int k:n.pitches()){min=Math.min(min,k);max=Math.max(max,k);}
+        screen.roll.rows=Math.min(24,Math.max(screen.roll.rows,max-min+1));screen.roll.setLow(min);
+        ArrayList<Integer> selected=new ArrayList<>();for(int i=first;i<notes.size();i++)selected.add(i);
+        screen.roll.e.restore(selected);screen.invalidate();msg("Insertados "+p.notes().size()+" eventos editables");
+    }
     int preview(List<Integer> keys,int v,boolean held)throws Exception{
         if(!tablet())return 0;
         if(output!=null){
@@ -368,7 +407,7 @@ public class Studio extends Activity {
         o.loop=loop;screen.roll.manualNavigation=false;output=o;Output.owner.execute(o::play);
     }
     void stop(){screen.roll.cancel();quiet();if(output!=null)output.stop=true;contactOutputs.clear();record=false;}
-    @Override protected void onPause(){saveGuiPreferences();stop();projects.pause();super.onPause();}
+    @Override protected void onPause(){composition.cancelSearch();saveGuiPreferences();stop();projects.pause();super.onPause();}
     void done(Output o,String text){
         contactOutputs.values().removeIf(v->v==o);
         if(o==audition){audition=null;if(!o.stop&&!"Fin".equals(text))msg(text);return;}

@@ -1,0 +1,19 @@
+{
+  "mission": "SQST-100-F02A",
+  "base": "f1c9a7c8f265975ab215bab33b06ea02a4c3c8ff",
+  "android_distinct": 12,
+  "android_final_recheck": 5,
+  "f08_vectors": 7,
+  "p0": 4,
+  "virtual_captures": 5,
+  "unchanged_app_classes_equivalent": 303,
+  "protected_resources": 29,
+  "apk_bytes": 1477316,
+  "apk_sha256": "de8f98ca0605c32ad9cb75f82445a9e00f176cf4db4a9cee4fda99eb807c6dbe",
+  "drive_readback": "byte-identical",
+  "physical": "pending",
+  "audio_outside_tablet": false,
+  "dsp_unchanged": true,
+  "verdict": "GO_QA_VIRTUAL",
+  "f02b": "PREPARED_NOT_ACTIVE"
+}
