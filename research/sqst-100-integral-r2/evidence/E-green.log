@@ -1,0 +1,18 @@
+PASS 1 hardware gate denies
+PASS 2 START plus real logical note
+PASS 3 CC learn active and clock, no echo
+PASS 4 duplicate input note idempotent
+PASS 5 exact note off
+PASS 6 STOP dominates mixed block
+PASS 7 same-packet tap sends on then off
+PASS 8 discard obsolete pre-START notes
+PASS 9 clock loss releases
+PASS 10 BIG SCREEN hello full request exact
+PASS 11 INFO accepted without fake image
+PASS 12 incomplete SYNC does not publish
+PASS 13 full synthetic 240x240 publication after complete coverage
+PASS 14 heartbeat flag0
+PASS 15 timeout invalidates framebuffer
+PASS 16 close idempotent, stale RX denied
+PASS 17 24 F8 per quarter and explicit start/stop
+PASS 18 clock TX gate closed

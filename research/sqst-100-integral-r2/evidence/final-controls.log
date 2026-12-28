@@ -1,0 +1,53 @@
+PASS clean Kotlin + Java classes, no DEX/APK
+======TestClipAutomationR2======
+PASS 1 base intact, repeat projected
+PASS 2 strict roundtrip exact tick
+PASS 3 lane geometry rejection
+PASS 4 disable no deletion
+PASS 5 linear initial
+PASS 6 bounded midpoint
+PASS 7 linear endpoint
+PASS 8 rewind reset
+PASS 9 legacy step unchanged
+PASS 10 unadmitted interpolation rejected
+======TestFxRackR2======
+PASS 1 gate denies before native load
+PASS 2 independent backend handles
+PASS 3 flanger feedback bound
+PASS 4 bypass skips backend
+PASS 5 owner admitted block via fake
+PASS 6 domain refused without backend
+PASS 7 cross-thread control refused
+PASS 8 failed parameter closes handle
+PASS 9 idempotent close; no leaked handles
+======TestOfflinePassR2======
+PASS 1 finite offline length, tail exact
+PASS 2 automation before note dispatch and render
+PASS 3 cancel stops neutral sink before more blocks
+PASS 4 header metadata only, PCM16 stereo
+PASS 5 bounded output
+======TestSampleRangeR2======
+PASS 1 non-destructive frame bounds
+PASS 2 truncation and invalid range rejected
+PASS 3 header geometry arithmetic only
+======TestMidiSessionR2======
+PASS 1 hardware gate denies
+PASS 2 START plus real logical note
+PASS 3 CC learn active and clock, no echo
+PASS 4 duplicate input note idempotent
+PASS 5 exact note off
+PASS 6 STOP dominates mixed block
+PASS 7 same-packet tap sends on then off
+PASS 8 discard obsolete pre-START notes
+PASS 9 clock loss releases
+PASS 10 BIG SCREEN hello full request exact
+PASS 11 INFO accepted without fake image
+PASS 12 incomplete SYNC does not publish
+PASS 13 full synthetic 240x240 publication after complete coverage
+PASS 14 partial staging not published before SYNC
+PASS 15 partial refresh publishes only after SYNC
+PASS 16 heartbeat flag0
+PASS 17 timeout invalidates framebuffer
+PASS 18 close idempotent, stale RX denied
+PASS 19 24 F8 per quarter and explicit start/stop
+PASS 20 clock TX gate closed

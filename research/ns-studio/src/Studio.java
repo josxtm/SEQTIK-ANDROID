@@ -26,7 +26,7 @@ public class Studio extends Activity {
     boolean backupBusy(){return projectBackupUi.busy();}
     void projectsMenu(){projects.menu();}
     void projectBackups(){projectBackupUi.menu();}
-    @Override protected void onDestroy(){composition.close();projects.close();projectBackupUi.close();super.onDestroy();}
+    @Override protected void onDestroy(){connect.close();composition.close();projects.close();projectBackupUi.close();super.onDestroy();}
     final LinkedHashMap<Integer,String> engines=new LinkedHashMap<>(),sounds=new LinkedHashMap<>();
     final Deque<String> undo=new ArrayDeque<>(),redo=new ArrayDeque<>();
     Desk screen;
@@ -442,7 +442,7 @@ public class Studio extends Activity {
         o.loop=loop;screen.roll.manualNavigation=false;output=o;Output.owner.execute(o::play);
     }
     void stop(){screen.roll.cancel();quiet();if(output!=null)output.stop=true;contactOutputs.clear();record=false;}
-    @Override protected void onPause(){composition.cancelSearch();saveGuiPreferences();stop();projects.pause();super.onPause();}
+    @Override protected void onPause(){connect.close();composition.cancelSearch();saveGuiPreferences();stop();projects.pause();super.onPause();}
     void done(Output o,String text){
         contactOutputs.values().removeIf(v->v==o);
         if(o==audition){audition=null;if(!o.stop&&!"Fin".equals(text))msg(text);return;}

@@ -1,0 +1,13 @@
+4f4e02cd23a57c1d66d29bcac5b2265bd60e4a0ca8370c9de604b9306cc7c71a  research/ns-studio/src/MidiSession.java
+6ab95ff829ec0160424b8c9eaa1bed669b944519cc2c43cc4e5c2b4476716543  research/ns-studio/src/ConnectUi.java
+9158164460a1c2bf5a71877ade3cf4101e2276992005ab1f5126202aff7e87f5  research/ns-studio/src/Studio.java
+bc8e8d9d8291973cf04d932f5c7fc1affa407e7b98063ac7a0e63ad7f79b6769  research/ns-studio/src/CandidateCatalog.java
+31319a386967d33a58f4698b6f99e740ccb18c9f8f19c7e6d92a84319be2363e  research/sqst-100-integral-r2/E.md
+d93e4465a7c40eef0605523f368ed64ecf1b1322cc79b5f95904228f6ff7bc93  research/sqst-100-integral-r2/evidence/E-green.log
+a2a8121a59862305267a3080a3b7ff3c939455d65a33bab2092a5889f2e343d9  research/sqst-100-integral-r2/evidence/E-compile.log
+f9a85e17465691b184c3abde4cdfc7212fbcb7cb99baa931281f3d8c18cbe4f6  research/sqst-100-integral-r2/evidence/E-android.log
+a3fdfcb1b6442a2043a9b99a6323c068e61e8d232a569338474c82cccf16cd80  research/sqst-100-integral-r2/evidence/E-red.log
+7c4cc4e0421f30d1e2a3e2e77f40503733b3a94eba9f422ec28779840cb1319a  research/sqst-100-integral-r2/evidence/final-controls.log
+f6336533ac0417886071c6950e6a89ef5dc57e080241c743223ee734ed2b9ee2  research/sqst-100-integral-r2/tests/TestMidiSessionR2.java
+33510cd70c6d20bec645e0ed6a49beb887367794d5efdcc13e26e1cdc4d1c5bb  research/sqst-100-integral-r2/tests/TestConnectR2Android.java
+20cdf7756f988f8e9f18fdb11f81a484e89345c2bf48d104de04e40dd4f8f1a6  research/sqst-100-integral-r2/tests/run-android.sh

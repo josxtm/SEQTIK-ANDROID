@@ -9,7 +9,7 @@ final class CandidateCatalog {
  }
  static final List<Row> ROWS=List.of(
   new Row("cs1","CS-1","analog","0.9.0","GPL-3.0-only","ARM64_OBJECT_ONLY","https://github.com/twochannels/CS-1"),
-  new Row("scintilla","SCINTILLA","analog","0.9.0","GPL-3.0-only","ARM64_CORE_LINKED","https://github.com/joakimeriksson/scintilla-fm1"),
+  new Row("scintilla","SCINTILLA","analog","0.9.0","GPL-3.0-only","ARM64_R2_ISOLATED_SOURCE","https://github.com/joakimeriksson/scintilla-fm1"),
   new Row("obervave","OBERVAVE","analog","4.0","GPL-3.0-only","BLOCKED_JIELI","https://github.com/zvenson/obervave"),
   new Row("fm1-sid","FM-1 SID","digital","0.4","GPL-3.0-only (reSID: GPL-2.0-or-later)","DOCUMENTED_ONLY","https://github.com/joakimeriksson/fm1-sid"),
   new Row("amb","AMB-1","ambient","1.3.3","MPL-2.0","DOCUMENTED_ONLY","https://charlesvestal.github.io/fm1-amb/"),
@@ -31,7 +31,7 @@ final class CandidateCatalog {
   new Row("flat20","FLAT-20","analog","0.3.2","GPL-3.0","DOCUMENTED_ONLY","https://github.com/thenewwazoo/FLAT-20"),
   new Row("jt80x0","JT-80X0","analog","3.0","GPL-3.0","DOCUMENTED_ONLY","https://github.com/bk40-home/M-vance"),
   new Row("vector37","VECTOR37","digital","1","GPL-3.0-only","DOCUMENTED_ONLY","https://github.com/genkigenki/Vector37"),
-  new Row("keys","KEYS","keys","4","GPL-3.0-only (Plaits / stmlib parts: MIT)","ARM64_OBJECT_ONLY","https://github.com/joakimeriksson/fm1-dock/tree/main/modules/keys"),
+  new Row("keys","KEYS","keys","4","GPL-3.0-only (Plaits / stmlib parts: MIT)","ARM64_R2_ISOLATED_SOURCE","https://github.com/joakimeriksson/fm1-dock/tree/main/modules/keys"),
   new Row("esq1","ESQ-1","digital","0.1.0","GPL-3.0-only","DOCUMENTED_ONLY","https://github.com/joakimeriksson/fm1-esq"),
   new Row("arp2600","ARP 2600","analog","1","GPL-3.0-only","DOCUMENTED_ONLY","https://github.com/joakimeriksson/fm1-dock/tree/main/modules/arp2600"),
   new Row("eminent","EMINENT","analog","1","GPL-3.0-only","DOCUMENTED_ONLY","https://github.com/joakimeriksson/fm1-dock/tree/main/modules/eminent"),
@@ -49,6 +49,7 @@ final class CandidateCatalog {
   new Row("kr-1","KR-1","analog","2","GPL-3.0-only","DOCUMENTED_ONLY","https://github.com/cmatsuoka/fm1-dock-module-kr-1")
  );
  static String statusLabel(Row r){return switch(r.status){
+  case "ARM64_R2_ISOLATED_SOURCE"->"ARM64 R2 aislado, sin admisión sonora";
   case "ARM64_CORE_LINKED"->"Núcleo ARM64 enlazado, sin admisión";
   case "ARM64_OBJECT_ONLY"->"Objeto ARM64, host pendiente";
   case "BLOCKED_JIELI"->"Dependencia JieLi, bloqueado";

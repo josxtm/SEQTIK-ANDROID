@@ -1,0 +1,29 @@
+tests/TestMidiSessionR2.java:8: error: package MidiSession does not exist
+ static class Port implements MidiSession.Port{
+                                         ^
+tests/TestMidiSessionR2.java:14: error: package MidiSession does not exist
+  var route=new MidiSession.Route(0,1,2);var map=new MidiWire.Learn(0,74,1,Automation.VOL,2);
+                           ^
+tests/TestMidiSessionR2.java:16: error: cannot find symbol
+  ok(reject(()->new MidiSession(false,port,List.of(route),List.of(map),new Live(),events::add,(x,v)->controls.add(v)))&&port.sent.isEmpty(),"hardware gate denies");
+                    ^
+  symbol:   class MidiSession
+  location: class TestMidiSessionR2
+tests/TestMidiSessionR2.java:17: error: cannot find symbol
+  var s=new MidiSession(true,port,List.of(route),List.of(map),new Live(),events::add,(x,v)->controls.add(v));
+            ^
+  symbol:   class MidiSession
+  location: class TestMidiSessionR2
+tests/TestMidiSessionR2.java:25: error: package MidiSession does not exist
+  s.receive(b(0xf0,0x7d,0x42,0x53,1,2,112,1,112,1,0,0xf7),t+1);ok(s.mirrorState()==MidiSession.MirrorState.WAIT_FRAME,"INFO accepted without fake image");
+                                                                                              ^
+tests/TestMidiSessionR2.java:27: error: package MidiSession does not exist
+  s.poll(t+3_100_000_000L);ok(s.mirrorState()==MidiSession.MirrorState.OFF&&s.frame()==null,"timeout invalidates framebuffer");
+                                                          ^
+tests/TestMidiSessionR2.java:29: error: package MidiSession does not exist
+  var out=new Port();var clock=new MidiSession.ClockOut(true,out);clock.start();clock.advance(960);clock.stop();ok(out.sent.size()==26&&Arrays.equals(out.sent.get(0),b(0xfa))&&Arrays.equals(out.sent.get(25),b(0xfc)),"24 F8 per quarter and explicit start/stop");
+                                              ^
+tests/TestMidiSessionR2.java:30: error: package MidiSession does not exist
+  ok(reject(()->new MidiSession.ClockOut(false,out)),"clock TX gate closed");
+                               ^
+8 errors
