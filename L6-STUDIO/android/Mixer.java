@@ -13,9 +13,11 @@ final class Mixer {
             for(int b=0;b<8;b++){
                 int y=134+b*46;
                 u.panel(x+6,y-21,139,42,b%2==0?0xff1e2b3c:PANEL);
-                u.text(Studio.BANK[b],x+46,y,15,u.color(6*b));
+                int id=6*b+i;
+                u.text(Studio.BANK[b],x+46,y-9,14,u.color(id));
+                u.text(u.val(id),x+46,y+9,16,u.m.requested(id)?GOLD:TEXT);
                 u.knob(x+112,y,19,6*b+i);
-                u.drag(6*b+i,x+5,y-22,141,44,false);
+                u.drag(6*b+i,x+1,y-23,149,46,false);
             }
             int v=u.m.get(48+i);
             u.panel(x+38,483,9,129,BG);
@@ -26,19 +28,11 @@ final class Mixer {
                 u.panel(x+19,top-9,48,18,TEXT);
                 u.panel(x+22,top-1,42,2,BG);
             }
-            u.text("LEVEL",x+109,506,15,DIM);
-            u.text(u.val(48+i),x+109,534,22,GREEN);
-            u.drag(48+i,x+4,483,62,129,true);
+            u.text(v<0?"LEVEL":u.m.received(48+i)?"LEVEL RX":"LEVEL TX",x+109,506,14,DIM);
+            u.text(u.val(48+i),x+109,534,21,u.m.requested(48+i)?GOLD:GREEN);
+            u.drag(48+i,x+1,483,68,129,true);
             if(i>=2){
-                int id=58+i,vv=u.m.get(id);
-                u.button("",x+70,552,76,58,vv>=64?GREEN:KEY,()->{
-                    if(u.app.ready()){
-                        if(u.m.get(id)<0)u.app.choose(id);
-                        else u.m.set(id,u.m.get(id)>=64?0:127);
-                    }
-                });
-                u.text(i<4?"MONO":i==4?"USB 1/2":"USB 3/4",x+108,569,14,vv>=64?BG:TEXT);
-                u.text(vv<0?u.val(id):vv>=64?"ON":"OFF",x+108,592,15,vv>=64?BG:DIM);
+                u.toggle(58+i,i<4?"MONO":i==4?"USB 1/2":"USB 3/4",x+70,552,76,58);
             }
             else u.text("MIC",x+110,584,14,DIM);
             u.toggle(54+i,"MUTE",x+8,626,135,46);

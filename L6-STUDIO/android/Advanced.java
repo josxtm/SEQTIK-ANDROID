@@ -11,7 +11,8 @@ final class Advanced {
         Snapshot s=u.m.snapshot;
         int v=s==null?-1:s.at(i);
         String value=v<0?"—":v<options.length?options[v]:""+v;
-        if(i>=87&&i<=90&&s!=null&&s.at(i+4)!=0)value="Sin nota";
+        if(i>=87&&i<=90&&s!=null)value=s.at(i+4)!=0?"Sin nota":Studio.note(v)+" ("+v+")";
+        if(i>=10&&i<=13&&s!=null)value=Studio.padLevel(v)+" ("+v+")";
         u.button(label+"    "+value,x,y,w,61,KEY,()->u.app.edit((i>=95&&i<115?Studio.FX[(i-95)/4]+" · ":i>=115?"CH"+(1+(i-115)%6)+" · ":i>=6&&i<=13||i>=87&&i<=90?"Pad "+(1+(i>=87?i-87:i>=10?i-10:i-6))+" · ":"")+label,i,options));
     }
     void draw(Surface u){
@@ -35,7 +36,7 @@ final class Advanced {
                 int x=32+289*i;
                 u.button("▶    PAD "+(i+1),x,165,268,75,KEY,()->u.app.pad(n));
                 field(u,"Nota",87+i,x,262,268);
-                field(u,"Nivel · raw",10+i,x,343,268);
+                field(u,"Nivel",10+i,x,343,268);
                 field(u,"Modo",6+i,x,424,268,"One-shot","Loop","Hold");
                 String name=u.app.link.files[i];
                 u.text(name==null?"—":name.substring(0,Math.min(23,name.length())),x+134,531,16,TEXT);
@@ -127,7 +128,7 @@ final class Advanced {
                 try{
                     int v=Integer.parseInt(input.getText().toString());
                     if(v<0||v>127)throw new NumberFormatException();
-                    if(session==u.app.session)u.m.set(id,v);
+                    if(session==u.app.session&&u.app.ready()){u.m.set(id,v);u.invalidate();}
                 }catch(NumberFormatException e){u.app.notice("CC fuera de rango");}
             }).show();
     }

@@ -28,7 +28,7 @@ public final class Studio {
     public String profile(){return channel+Arrays.toString(map);}
     public int rxCount(){
         int n=0;
-        for(boolean seen:rx)if(seen)n++;
+        for(int i=0;i<rx.length;i++)if(received(i))n++;
         return n;
     }
     public static int effect(int v){
@@ -94,8 +94,29 @@ public final class Studio {
         snapshot=s;
     }
     public int cc(int slot){return map[slot];}
-    public int get(int slot){return value[slot];}
-    public boolean received(int slot){return rx[slot];}
+    // Preview the coalesced request immediately. Abandon restores the last wire state.
+    public int get(int slot){return pending[slot]>=0?pending[slot]:value[slot];}
+    public boolean received(int slot){return pending[slot]<0&&rx[slot];}
+    public boolean requested(int slot){return get(slot)>=0&&!received(slot);}
+    public int confirmed(int slot){return rx[slot]?value[slot]:history[slot];}
+    // Reference defaults from Companion d97fb14 (raw MIDI, not a dB calibration).
+    public static int nominal(int slot){
+        if(slot<0||slot>=54)return -1;
+        if(slot>=48)return 100;
+        return slot>=24&&slot<42?0:64;
+    }
+    public static String padLevel(int v){
+        return v==0?"−∞ dB":(v>49?"+":"")+(v-49)+" dB";
+    }
+    public static String note(int n){
+        String[] names={"C","C#","D","D#","E","F","F#","G","G#","A","A#","B"};
+        return names[n%12]+(n/12-2);
+    }
+    public boolean flip(int i){
+        if(i<54||i==64||i>=66||get(i)<0||map[i]<1)return false;
+        set(i,get(i)>=64?0:127);
+        return true;
+    }
     public void receive(int ch,int cc,int v){
         if(ch<1||ch>16||cc<1||cc>119||v<0||v>127)return;
         if(snapshot==null)early[(ch-1)*128+cc]=v;
@@ -128,10 +149,10 @@ public final class Studio {
     }
     public void toggle(int i,long now){
         Mod m=mods[i];
-        if(value[i]<0||map[i]<1)return;
+        if(get(i)<0||map[i]<1)return;
         m.active=!m.active;
+        m.base=get(i);
         pending[i]=-1;
-        m.base=value[i];
         m.start=now;
     }
     public void stop(){for(Mod m:mods)m.active=false;}

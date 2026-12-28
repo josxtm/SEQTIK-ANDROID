@@ -27,14 +27,14 @@ final class Hardware {
                 final int b=8-j,id=b*6+strip;
                 int y=201+70*j;
                 u.button("",x-50,y,100,62,b==u.bank?0xff304655:BG,()->u.select(b));
-                u.text(Studio.BANK[b],x,y+16,13,u.color(id));
+                u.text(Studio.BANK[b],x,y+16,15,u.color(id));
                 u.text(u.val(id),x,y+41,20,u.m.get(id)<0?DIM:TEXT);
             }
             u.toggle(54+i,"MUTE",x-50,414,100,54);
             u.knob(x,551,44,u.encoder(i));
             int cc=u.m.cc(u.encoder(i));
             u.text(Studio.BANK[u.bank],x,611,15,u.color(u.encoder(i)));
-            u.text(cc<0?"SIN CC":"CC "+cc,x,629,13,DIM);
+            u.text(cc<0?"SIN CC":"CC "+cc,x,629,15,DIM);
             u.text("CH "+(i+1)+(i>1?" ST":""),x,658,17,TEXT);
         }
         u.bankStatus();

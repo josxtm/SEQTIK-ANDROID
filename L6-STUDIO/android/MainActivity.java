@@ -22,7 +22,7 @@ public final class MainActivity extends Activity implements MidiEngine.Events,Ed
         if(!connected||serial.isEmpty()||model.snapshot==null)return;
         SharedPreferences.Editor e=prefs.edit();
         e.putString("unit",serial).putString("profile",model.profile());
-        for(int i=0;i<66;i++)e.putInt("rx"+i,model.received(i)?model.get(i):model.previous(i));
+        for(int i=0;i<66;i++)e.putInt("rx"+i,model.confirmed(i));
         e.apply();
     }
     private void restoreHistory(){
@@ -64,6 +64,7 @@ public final class MainActivity extends Activity implements MidiEngine.Events,Ed
         started=false;timer.removeCallbacksAndMessages(null);engine.stop();super.onStop();
     }
     public void onPause(){
+        desk.cancelGesture();
         model.abandon();
         for(Runnable release:new ArrayList<>(held.values()))release.run();
         super.onPause();
@@ -198,6 +199,7 @@ public final class MainActivity extends Activity implements MidiEngine.Events,Ed
         if(link.busy()){notice("Editor ocupado");return;}
         if(!held.isEmpty()){notice("Espera al final del pad");return;}
         if(!engine.editor()){finish("USB 2 ocupado");return;}
+        desk.cancelGesture();
         editor="Consultando…";desk.invalidate();
         model.abandon();
         link.start(now(),model.snapshot,index,value);
@@ -205,6 +207,7 @@ public final class MainActivity extends Activity implements MidiEngine.Events,Ed
     void choose(int id){
         if(!ready())return;
         if(model.cc(id)<1){notice("CC sin asignación única");return;}
+        if(model.flip(id)){desk.invalidate();return;}
         int key=session;
         String[] options=id==64?Studio.FX:new String[]{"OFF  ·  0","ON  ·  127"};
         new AlertDialog.Builder(this).setTitle(Studio.name(id)+"   /   CC "+model.cc(id))

@@ -18,6 +18,7 @@ public final class GuiBench extends Instrumentation {
             MainActivity a=(MainActivity)startActivitySync(new Intent(getTargetContext(),MainActivity.class)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             windowTest(a);
+            longPress(a);
             runOnMainSync(()->{
                 try{check(a);result="PASS";}catch(Throwable t){result=t.toString();}
             });
@@ -68,6 +69,38 @@ public final class GuiBench extends Instrumentation {
             event.putString("bank",Studio.BANK[n]+" OK · "+v.getWidth()+"x"+v.getHeight());
             sendStatus(1,event);
         }
+    }
+    void longPress(MainActivity a){
+        Surface v=a.desk;
+        android.app.UiAutomation ui=getUiAutomation();
+        runOnMainSync(()->{
+            a.writable=true;
+            touch(v,MotionEvent.ACTION_DOWN,v.getPaddingLeft()+(v.getWidth()-v.getPaddingLeft()-v.getPaddingRight())*74/1200,
+                v.getPaddingTop()+(v.getHeight()-v.getPaddingTop()-v.getPaddingBottom())*551/720);
+        });
+        boolean found=false;
+        try{
+            SystemClock.sleep(ViewConfiguration.getLongPressTimeout()+200);
+            for(int i=0;i<30&&!found;i++){
+                android.view.accessibility.AccessibilityNodeInfo root=ui.getRootInActiveWindow();
+                found=root!=null&&!root.findAccessibilityNodeInfosByText("CC83").isEmpty();
+                if(!found)SystemClock.sleep(300);
+            }
+            if(!found)throw new AssertionError("valor exacto CC83");
+            sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
+            waitForIdleSync();
+            Bundle event=new Bundle();
+            event.putString("hold","LEVEL CH1 · CC83 OK");
+            sendStatus(1,event);
+        }finally{
+            runOnMainSync(()->{v.cancelGesture();a.writable=false;});
+        }
+    }
+    void touch(Surface v,int action,int x,int y){
+        long t=SystemClock.uptimeMillis();
+        MotionEvent e=MotionEvent.obtain(t,t,action,x,y,0);
+        v.dispatchTouchEvent(e);
+        e.recycle();
     }
     void tap(Surface v,int x,int y){
         for(int action:new int[]{0,1}){
@@ -131,6 +164,34 @@ public final class GuiBench extends Instrumentation {
         }
         tap(v,400,30);render(v,b,null);
         if(v.page!=1||a.model.get(48)!=117||a.model.running())throw new AssertionError("mixer");
+        // Main thread only, release all requests before the MIDI timer can run.
+        a.writable=true;
+        try{
+            tap(v,42,644);
+            if(a.model.get(54)!=0||!a.model.requested(54))throw new AssertionError("mute");
+            tap(v,42,644);
+            if(a.model.get(54)!=127)throw new AssertionError("mute doble");
+            tap(v,435,580);tap(v,754,580);
+            if(a.model.get(60)!=127||a.model.get(62)!=127)throw new AssertionError("mono/usb");
+            tap(v,22,134);tap(v,22,134);
+            if(a.model.get(0)!=64)throw new AssertionError("nominal");
+            touch(v,0,22,134);touch(v,2,22,94);
+            if(a.model.get(0)!=90)throw new AssertionError("arrastre");
+            touch(v,1,22,54);
+            if(a.model.get(0)!=116)throw new AssertionError("soltar");
+            touch(v,0,48,550);touch(v,1,48,483);
+            if(a.model.get(48)!=127)throw new AssertionError("fader");
+            render(v,b,"solicitud");
+            v.page(0);v.select(4);render(v,b,null);
+            tap(v,74,610);tap(v,74,610);
+            if(a.model.get(24)!=0)throw new AssertionError("aux nominal");
+            touch(v,0,74,550);touch(v,3,74,550);touch(v,1,74,480);
+            if(a.model.get(24)!=0)throw new AssertionError("cancelar");
+            v.show(3);render(v,b,null);
+            tap(v,206,570);tap(v,115,633);
+            if(a.model.get(54)!=0||a.model.get(60)!=0)throw new AssertionError("editor");
+        }finally{a.writable=false;a.model.abandon();}
+        v.page(1);
         a.state("Sin L6",false,false);
         if(a.model.get(48)!=-1||a.awaiting())throw new AssertionError("disconnect");
         a.state("RX",true,false);

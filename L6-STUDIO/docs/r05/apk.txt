@@ -1,0 +1,26 @@
+Verifies
+Verified using v1 scheme (JAR signing): true
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+Signer #1 certificate DN: CN=L6 Studio Debug
+Signer #1 certificate SHA-256 digest: 68891dae29bf96303375e2bdafa7a5b33d7ac2ba2db993a76adb4b136b704e4b
+Signer #1 certificate SHA-1 digest: 9acc0c76cf2701163ad0b1285d57c8eac22ad62b
+Signer #1 certificate MD5 digest: e61d607f433590ac5a79758b902be575
+Signer #1 key algorithm: RSA
+Signer #1 key size (bits): 3072
+Signer #1 public key SHA-256 digest: 41ee7bfe1b59e4ad1252fceddd1d6ea9ca3c86a7935e6c9f64d29318ca9433e2
+Signer #1 public key SHA-1 digest: 49558d3e270de5dbfa66da7fcea00de8e6ce06b7
+Signer #1 public key MD5 digest: cff497d8d70714dbf3e93118fa366d64
+package: studio.l6.r05
+package: name='studio.l6.r05' versionCode='6' versionName='0.5.0' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'
+sdkVersion:'23'
+targetSdkVersion:'35'
+application: label='' icon=''
+launchable-activity: name='studio.l6.MainActivity'  label='' icon=''
+feature-group: label=''
+5936ee8db05a36aa9016c34e9aa85ff0978689c1a6614843ea07dabd61a71f80  entrega/L6-STUDIO-R05.apk
+      A: android:label(0x01010001)="L6 STUDIO R05" (Raw: "L6 STUDIO R05")
