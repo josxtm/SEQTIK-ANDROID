@@ -29,7 +29,7 @@ final class Desk extends View {
         box(c,x-w/2,y-17,w,34,selected?accent:card);
         if(icon.equals("▱"))stroke(c,fg,x-12,y+8,x-12,y-9,x-3,y-9,x,y-6,x+11,y-6,x+11,y-3,x-8,y-3,x-12,y+8,x+9,y+8,x+14,y-3,x+11,y-3);
         else if(icon.equals("▤"))stroke(c,fg,x-10,y+10,x-10,y-10,x+6,y-10,x+10,y-6,x+10,y+10,x-10,y+10,x-5,y+10,x-5,y+1,x+5,y+1,x+5,y+10);
-        else text(c,icon,x,y,icon.length()>4?16:21,selected?bg:fg);zone(x-w/2,y-21,w,42,a);
+        else text(c,icon,x,y,icon.length()>4?16:21,selected?(s.light?Color.WHITE:Color.BLACK):fg);zone(x-w/2,y-21,w,42,a);
     }
     void mark(Canvas c,int i,float x,float y,int color){
         c.save();c.translate(x,y);
@@ -54,7 +54,7 @@ final class Desk extends View {
         for(int i=0;i<6;i++){int n=steps[i];int x=193+i*47;
             boolean selected=s.step==n;
             box(c,x-21,56,42,34,selected?accent:card);
-            int color=selected?bg:fg;
+            int color=selected?(s.light?Color.WHITE:Color.BLACK):fg;
             p.setColor(color);p.setStrokeWidth(2);p.setStyle(i<=1?Paint.Style.STROKE:Paint.Style.FILL);
             c.drawOval(x-8,75,x+4,82,p);
             if(i>0)stroke(c,color,x+4,78,x+4,63);
@@ -97,8 +97,8 @@ final class Desk extends View {
                 case 2->s.first=Math.min(Math.max(0,s.project.tracks.size()-6),s.first+6);
                 case 3->s.light=!s.light;
                 case 4->s.metrics();
-                case 5->new android.app.AlertDialog.Builder(s).setTitle("SEQTIK Studio · GUI R1").setMessage(
-                    "Pulsa una fila para editar o su nombre para elegir sonido. Lápiz añade notas. Arrastra el cuerpo para mover y los bordes para ajustar. Multi agrupa notas y Q ajusta el inicio a la figura. Copia y toca el destino. Mantén tijeras para cortar al portapapeles. Desliza VEL para editar. En DRUM toca un paso o arrastra su velocidad.\n\nTeclado permite escuchar, insertar por figura o grabar con REC. Arma antes de Play. Baja el volumen antes de tocar. Cuatro partes y ocho voces nativas compartidas.").setPositiveButton("Cerrar",null).show();
+                case 5->s.dialogBuilder().setTitle("SEQTIK Studio · GUI R2").setMessage(
+                    "Pulsa una fila para editar o su nombre para elegir sonido. Lápiz añade notas. Arrastra el cuerpo para mover y los bordes para ajustar. Multi agrupa notas y Q ajusta el inicio a la figura. Copia y toca el destino. Mantén tijeras para cortar al portapapeles. Desliza VEL para editar. En DRUM toca un paso o arrastra su velocidad.\n\nTeclado permite escuchar, insertar por figura o grabar con REC. Arma antes de Play. Baja el volumen antes de tocar. Pistas: arrastra los mandos hacia arriba/abajo y toca o desliza las barras FX. Se aplican durante Play en pistas nativas activas. Usa FX para plegar el panel. Cuatro partes y ocho voces nativas compartidas.").setPositiveButton("Cerrar",null).show();
             }
         }));
     }
@@ -110,7 +110,7 @@ final class Desk extends View {
         key(c,444,24,45,"▱",false,()->s.files(false));key(c,498,24,45,"▤",false,()->s.files(true));
         key(c,604,24,84,"♪ "+s.project.bpm,false,()->{s.idle();s.slider("Tempo",30,300,s.project.bpm,v->{s.remember();s.project.bpm=v;});});
         text(c,"■",684,24,23,fg);zone(660,0,48,48,s::stop);
-        p.setColor(accent);c.drawCircle(738,24,19,p);text(c,s.output==null||s.output.pause?"▶":"Ⅱ",738,24,20,bg);zone(710,0,56,48,s::play);
+        p.setColor(accent);c.drawCircle(738,24,19,p);text(c,s.output==null||s.output.pause?"▶":"Ⅱ",738,24,20,s.light?Color.WHITE:Color.BLACK);zone(710,0,56,48,s::play);
         text(c,s.record?"REC":"●",788,24,s.record?16:26,0xffff4444);zone(766,0,44,48,s::arm);
         key(c,837,24,47,"⇄",s.loop,()->{s.loop=!s.loop;if(s.output!=null)s.output.loop=s.loop;});
         text(c,String.format(Locale.ROOT,"%03d.%d.%d",tick/3840+1,tick/960%4+1,tick/240%4+1),914,24,19,fg);
@@ -121,56 +121,68 @@ final class Desk extends View {
         text(c,"⚙",1245,24,26,fg);zone(1210,0,70,48,this::settings);
     }
     float tap;
+    static final int[] TRACK_DARK={0xfff0a34a,0xffed779b,0xff66d3bb,0xffb3df5e,0xff85baff,0xffd5a5ff,0xffffd66b,0xff80dce5};
+    static final int[] TRACK_LIGHT={0xffa65b07,0xffb22e60,0xff087964,0xff58760e,0xff275ea7,0xff7954aa,0xff926700,0xff087985};
+    int trackColor(int lane){return (s.light?TRACK_LIGHT:TRACK_DARK)[lane%TRACK_DARK.length];}
+    float laneTop(){return 137;}
+    float laneBottom(){return s.panelExpanded?514:655;}
+    float laneHeight(){return (laneBottom()-laneTop())/6;}
     void lanes(Canvas c,int tick){
         int start=s.bar*3840;
-        float unit=1020f/(s.zoom*3840);
-        box(c,10,119,229,201,card);box(c,246,119,1024,201,card);
+        float unit=1020f/(s.zoom*3840),bottom=laneBottom(),h=laneHeight();
+        box(c,10,laneTop(),229,bottom-laneTop(),card);box(c,246,laneTop(),1024,bottom-laneTop(),card);
         for(int i=0;i<s.zoom;i++){
             float x=248+i*1020f/s.zoom;
-            if(i%Math.max(1,s.zoom/8)==0)text(c,""+(s.bar+i+1),x+6,107,14,fg);
-            if(s.grid)for(int k=0;k<(s.zoom<=8?4:1);k++){
-                float xx=x+k*255f/s.zoom;stroke(c,line,xx,120,xx,318);
-            }
+            if(i%Math.max(1,s.zoom/8)==0)text(c,""+(s.bar+i+1),x+9,124,14,fg);
         }
         for(int j=0;j<6&&j+s.first<s.project.tracks.size();j++){
-            int i=j+s.first,y=136+33*j;Track t=s.project.tracks.get(i);
+            int i=j+s.first;float y=laneTop()+(j+.5f)*h,top=y-h/2;Track t=s.project.tracks.get(i);
             boolean selected=i==s.lane;
-            if(selected)box(c,11,y-16,1257,33,s.light?0xffffe8d0:0xff253900);
-            mark(c,i,40,y,fg);
-            text(c,t.name.substring(0,Math.min(11,t.name.length())),107,y-5,14,fg);
+            if(selected)box(c,11,top,1257,h,s.light?0xffffe8d0:0xff253900);
+            // Grid over row background, including the selected track.
+            if(s.grid)for(int col=0;col<s.zoom;col++){
+                for(int k=0;k<(s.zoom<=8?4:1);k++){
+                    float xx=248+(col+k/4f)*1020/s.zoom;
+                    stroke(c,k==0?(s.light?0xffa1a5ad:0xff67706b):(s.light?0xffd0c8bf:0xff45504a),xx,top+1,xx,top+h-1);
+                }
+            }
+            mark(c,i,34,y,trackColor(i));
+            text(c,t.name.substring(0,Math.min(11,t.name.length())),107,y-10,16,fg);
             String sound=t.pcm()?"PCM "+t.root:s.sounds.getOrDefault(t.id,"—");
-            text(c,sound,107,y+8,10,selected?accent:muted);
-            zone(10,y-16,150,32,()->{roll.lane(i);s.instrument();});
+            text(c,sound,107,y+10,13,muted);
+            zone(10,top,150,h,()->{roll.lane(i);if(s.output==null)s.instrument();});
             for(int k=0;k<2;k++){
                 boolean mute=k==0;int x=181+36*k;
-                box(c,x-14,y-13,28,26,line);
+                box(c,x-15,y-17,30,34,line);
                 if(mute)text(c,"M",x,y,16,t.mute?accent:fg);
                 else{
                     stroke(c,t.solo?accent:fg,x-8,y,x-8,y+6,x-5,y+6,x-5,y);
                     c.drawArc(x-8,y-7,x+8,y+9,180,180,false,p);
                     stroke(c,t.solo?accent:fg,x+8,y,x+8,y+6,x+5,y+6,x+5,y);
                 }
-                zone(x-17,y-16,34,32,()->{s.remember();if(mute)t.mute=!t.mute;else t.solo=!t.solo;});
+                zone(x-17,top,34,h,()->{s.remember();if(mute)t.mute=!t.mute;else t.solo=!t.solo;});
             }
-            stroke(c,line,246,y+16,1269,y+16);
-            c.save();c.clipRect(248,120,1268,319);
+            stroke(c,line,246,y+h/2-1,1269,y+h/2-1);
+            c.save();c.clipRect(248,top,1268,top+h);
             for(int k=0;k<t.notes.size();k++){
                 Note n=t.notes.get(k);float x=248+(n.start()-start)*unit;
-                p.setStyle(Paint.Style.FILL);p.setColor(selected?(s.index==k?fg:accent):muted);
+                p.setStyle(Paint.Style.FILL);p.setColor(selected&&s.index==k?fg:trackColor(i));
                 for(int pitch:n.pitches()){
-                    float yy=y+Math.max(-12,Math.min(12,(60-pitch)*.47f));
-                    c.drawRect(x,yy-2,x+Math.max(3,n.length()*unit-1),yy+2,p);
+                    float yy=y+Math.max(-h*.33f,Math.min(h*.33f,(60-pitch)*.8f));
+                    c.drawRoundRect(x,yy-3,x+Math.max(4,n.length()*unit-1),yy+3,2,2,p);
                 }
             }
             c.restore();
-            zone(248,y-16,1020,33,()->{
+            zone(248,top,1020,h,()->{
                 if(s.record){s.capture(i);return;}
-                roll.lane(i);s.bar=(start+(int)((tap-248)/unit))/3840;
+                roll.lane(i);
+                if(s.output!=null)return;
+                s.bar=Edit.clamp((start+(int)((tap-248)/unit))/3840,0,31);
                 roll.open(roll.drum()?Roll.DRUMS:Roll.PIANO);
             });
         }
         float x=248+(tick-start)*unit;
-        if(x>=248&&x<1268)stroke(c,accent,x,111,x,320);
+        if(x>=248&&x<1268)stroke(c,accent,x,laneTop(),x,bottom);
     }
     int fx(int i){
         if(s.track().pcm())return -1;
@@ -184,110 +196,101 @@ final class Desk extends View {
         };
     }
     void adjust(int i){int k=fx(i);if(k<0)s.msg("No disponible para este instrumento");else s.inspect(k);}
-    int value(int param){
-        if(param<0)return Track.DEFAULT;
-        int n=s.track().params[param];
-        return n==Track.DEFAULT?Factory.values[s.track().id][param]:n;
+    int value(int param){return param<0?Track.DEFAULT:s.directValue(s.lane,param);}
+    record Adjust(RectF bounds,int index,boolean bar){}
+    final ArrayList<Adjust> adjusts=new ArrayList<>();
+    Adjust dragging;int dragPointer=-1,dragLane,dragStart;float dragY;boolean snapSaved,gestureCaptured;
+    void directZone(float x,float y,float w,float h,int index,boolean bar){
+        if(index>=0)adjusts.add(new Adjust(new RectF(x,y,x+w,y+h),index,bar));
     }
+    void change(float x,float y){
+        if(dragging==null)return;
+        int n=dragging.bar?Edit.clamp(Math.round((x-966)*127/160),0,127):
+            Edit.clamp(dragStart+Math.round((dragY-y)*.7f),0,127);
+        if(n==s.directValue(dragLane,dragging.index))return;
+        if(!s.canDirect(dragLane)){dragging=null;return;}
+        s.safe(()->{s.direct(dragLane,dragging.index,n,!snapSaved);snapSaved=true;});
+    }
+    boolean adjustTouch(MotionEvent e){
+        int a=e.getActionMasked();
+        if(a==MotionEvent.ACTION_DOWN){
+            gestureCaptured=false;
+            float x=e.getX()*1280/getWidth(),y=e.getY()*720/getHeight();
+            for(Adjust z:adjusts)if(z.bounds.contains(x,y)){
+                gestureCaptured=true;
+                if(!s.canDirect(s.lane)){s.msg("Pista no activa o transporte en preparación/pausa");return true;}
+                dragging=z;dragLane=s.lane;dragPointer=e.getPointerId(0);dragY=y;
+                dragStart=value(z.index);snapSaved=false;
+                if(z.bar)change(x,y);
+                invalidate();return true;
+            }
+        }
+        if(dragging==null){boolean was=gestureCaptured;if(a==MotionEvent.ACTION_UP||a==MotionEvent.ACTION_CANCEL)gestureCaptured=false;return was;}
+        if(a==MotionEvent.ACTION_CANCEL||a==MotionEvent.ACTION_POINTER_DOWN){dragging=null;dragPointer=-1;invalidate();return true;}
+        int i=e.findPointerIndex(dragPointer);
+        if(i>=0&&(a==MotionEvent.ACTION_MOVE||a==MotionEvent.ACTION_UP))
+            change(e.getX(i)*1280/getWidth(),e.getY(i)*720/getHeight());
+        if(a==MotionEvent.ACTION_UP||a==MotionEvent.ACTION_POINTER_UP){dragging=null;dragPointer=-1;if(a==MotionEvent.ACTION_UP)gestureCaptured=false;invalidate();}
+        return true;
+    }
+    String pending(int param){return s.pendingParams.containsKey(s.lane*16+param)?" · …":"";}
     void panel(Canvas c){
-        box(c,10,330,1260,96,card);
+        final int y0=522;
+        box(c,10,y0,1260,134,card);
         for(int i=0;i<4;i++){
-            int x=62+i*85;stroke(c,line,x,348,x,348);p.setStrokeWidth(5);c.drawArc(x-24,343,x+24,391,145,250,false,p);
-            int param=fx(i);
-            int v=value(param);
-            if(v!=Track.DEFAULT){p.setColor(accent);float sweep=Math.max(0,Math.min(250,v*250f/127));c.drawArc(x-24,343,x+24,391,145,sweep,false,p);
-                double a=Math.toRadians(145+sweep);p.setStyle(Paint.Style.FILL);c.drawCircle(x+24*(float)Math.cos(a),367+24*(float)Math.sin(a),4,p);}
-            text(c,new String[]{"Filtro","Reson.","Drive","Decay"}[i]+(param<0?" N/D":v==Track.DEFAULT?"":" "+v),x,406,13,param<0?muted:fg);
-            int k=i;zone(x-40,330,80,96,()->adjust(k));
+            int x=62+i*85;stroke(c,line,x,y0+16,x,y0+16);p.setStrokeWidth(5);c.drawArc(x-24,y0+17,x+24,y0+65,145,250,false,p);
+            int param=fx(i),v=value(param);
+            if(v!=Track.DEFAULT){p.setColor(accent);float sweep=Math.max(0,Math.min(250,v*250f/127));c.drawArc(x-24,y0+17,x+24,y0+65,145,sweep,false,p);
+                double a=Math.toRadians(145+sweep);p.setStyle(Paint.Style.FILL);c.drawCircle(x+24*(float)Math.cos(a),y0+41+24*(float)Math.sin(a),4,p);}
+            text(c,new String[]{"Filtro","Reson.","Drive","Decay"}[i]+(param<0?" N/D":" "+v+pending(param)),x,y0+100,14,param<0?muted:fg);
+            directZone(x-40,y0,80,134,param,false);
         }
         Output o=s.output;
         if(o!=null){
-            o.meter.update();
-            float[] b=o.meter.bands;
-            for(int k=1;k<64;k++)stroke(c,accent,400+(k-1)*7.3f,398-b[k-1]*60,400+k*7.3f,398-b[k]*60);
+            o.meter.update();float[] b=o.meter.bands;
+            for(int k=1;k<64;k++)stroke(c,accent,400+(k-1)*7.3f,y0+72-b[k-1]*60,400+k*7.3f,y0+72-b[k]*60);
         }
-        for(int k=0;k<4;k++)text(c,new String[]{"20 Hz","200 Hz","2 kHz","20 kHz"}[k],420+140*k,412,12,muted);
+        text(c,s.track().name+"  ·  "+(s.track().pcm()?"PCM":s.sounds.get(s.track().id)),635,y0+11,15,fg);
+        for(int k=0;k<4;k++)text(c,new String[]{"20 Hz","200 Hz","2 kHz","20 kHz"}[k],420+140*k,y0+91,13,muted);
         for(int i=0;i<3;i++){
-            int y=350+i*25;int k=i+4;int v=value(fx(k));text(c,new String[]{"Delay","Reverb","Chorus"}[i]+(fx(k)<0?" N/D":v==Track.DEFAULT?"":" "+v),927,y,12,fg);
+            int y=y0+22+i*44,k=i+4,param=fx(k),v=value(param);
+            text(c,new String[]{"Delay","Reverb","Chorus"}[i]+(param<0?" N/D":" "+v+pending(param)),910,y,14,fg);
             stroke(c,line,966,y,1126,y);
             if(v!=Track.DEFAULT){
                 float x=966+v*160f/127;stroke(c,accent,966,y,x,y);p.setStrokeWidth(5);c.drawLine(966,y,x,y,p);
                 p.setStyle(Paint.Style.FILL);c.drawCircle(x,y,7,p);
             }
-            zone(900,y-12,240,24,()->adjust(k));
+            directZone(956,y-22,180,44,param,true);
         }
         for(int i=0;i<2;i++){
             int x=1202+i*25;double peak=o==null?0:i==0?o.left:o.right;
-            box(c,x-6,347,12,54,line);p.setStyle(Paint.Style.FILL);p.setColor(accent);
-            c.drawRect(x-6,401-54*(float)Math.min(1,peak),x+6,401,p);text(c,i==0?"L":"R",x,414,12,fg);
+            box(c,x-6,y0+20,12,62,line);p.setStyle(Paint.Style.FILL);p.setColor(accent);
+            c.drawRect(x-6,y0+82-62*(float)Math.min(1,peak),x+6,y0+82,p);text(c,i==0?"L":"R",x,y0+95,13,fg);
         }
-        zone(380,330,510,96,()->s.inspect(-1));
+        zone(380,y0+19,475,114,()->s.inspect(-1));
     }
 
-    void lower(int g,int j)throws Exception{
-        switch(g){
-            case 0 -> {switch(j){
-                case 0->{if(s.output==null||s.output.pause)s.play();}
-                case 1->{if(s.output!=null&&!s.output.pause)s.play();else s.msg("Sin reproducción activa");}
-                case 2->s.stop();
-                case 3->s.arm();
-                case 4->{s.loop=!s.loop;if(s.output!=null)s.output.loop=s.loop;}
-            }}
-            case 1 -> tool(j);
-            case 2 -> {if(j==0)s.grid=!s.grid;else if(j==7)s.snap=!s.snap;else s.step=3840>>(j-1);}
-            case 3 -> {if(j==1){s.zoom=32;s.bar=0;}else roll.zoom(j==2);}
-            case 4 -> {
-                if(j<6){roll.lane(j);roll.open(roll.drum()?Roll.DRUMS:Roll.PIANO);}
-                else if(j==8){req(s.project.tracks.size()<16,"Máximo 16 pistas");s.remember();s.project.tracks.add(new Track("Pista "+(s.project.tracks.size()+1),0));roll.lane(s.project.tracks.size()-1);s.instrument();}
-                else{s.remember();if(j==6)s.track().mute=!s.track().mute;else s.track().solo=!s.track().solo;}
-            }
-            case 5 -> adjust(j);
-            case 6 -> {switch(j){case 0->menu();case 1->newProject();case 2->s.files(false);case 3->s.files(true);case 4->s.metrics();case 5->settings();}}
-            case 7 -> s.light=j==1;
-        }
-    }
-    void legend(Canvas c){
-        box(c,1,438,1278,280,card);
-        roll.tabs(c,461);
-        String[] titles={"TRANSPORTE","EDICIÓN","CUADRÍCULA Y CUANTIZACIÓN","VISTA / ZOOM","PISTAS / INSTRUMENTOS","SÍNTESIS / PROCESAMIENTO","SISTEMA","PALETA / TEMAS"};
-        int[] xs={12,287,616,1010,12,425,787,1055},ws={267,321,386,257,405,354,260,212};
-        String[] icons={"▶ Ⅱ ■ ● ⇄","↖ ✎ ◇ ✂ ▣ ×","▦ 1/1 1/2 1/4 1/8 1/16 1/32 ◎","− ━━━ +","K S B L P V M Ω +","∇ ∿ ϟ ◿ ↠ ≋","☰ ⊞ ▱ ▤ ▥ ⚙","● ○"};
-        String[] names={"Play Pausa Stop Rec Bucle","Selec. Lápiz Borrar Cortar Copiar Eliminar","Grid 1/1 1/2 1/4 1/8 1/16 1/32 Snap","Menos Zoom Más","Kick Snare Bass Lead Pad Vox Mute Solo Pista","Filtro Reson. Drive Decay Delay Reverb","Menú Nuevo Abrir Guardar CPU Ajustes","Oscuro Claro"};
-        for(int i=0;i<8;i++){
-            int y=i<4?490:598,x=xs[i],w=ws[i];
-            box(c,x,y,w,102,card);text(c,titles[i],x+w/2,y+15,14,accent);
-            stroke(c,line,x,y+30,x+w,y+30);
-            String[] a=icons[i].split(" "),b=names[i].split(" ");
-            for(int j=0;j<a.length;j++){
-                float xx=x+(j+.5f)*w/a.length;
-                if(i==4&&j<6)mark(c,j,xx,y+55,fg);else text(c,a[j],xx,y+55,a[j].length()>2?14:21,i==0&&j==3?0xffff4545:fg);
-                boolean off=i==5&&fx(j)<0;
-                text(c,off?"N/D":b[j],xx,y+83,12,off?muted:fg);
-                if((i==2&&(j==0?s.grid:j==7?s.snap:s.step==(3840>>(j-1))))||
-                   (i==0&&(j==3&&s.record||j==4&&s.loop))||(i==4&&(j==6&&s.track().mute||j==7&&s.track().solo))||
-                   (i==7&&(j==1)==s.light))stroke(c,accent,xx-12,y+96,xx+12,y+96);
-                int g=i,k=j;float width=w/(float)a.length;
-                zone(xx-width/2,y+30,width,72,()->lower(g,k));
-            }
-        }
-
+    void dock(Canvas c){
+        if(s.panelExpanded)panel(c);
+        key(c,52,116,76,"32",s.zoom==32,()->{s.zoom=32;s.bar=0;});
+        key(c,163,116,124,s.panelExpanded?"FX  ▾":"FX  ▴",s.panelExpanded,()->{s.panelExpanded=!s.panelExpanded;});
+        roll.tabs(c,683);
     }
     @Override protected void onDraw(Canvas c){
         boolean light=s.light;
-        bg=light?0xfff8f8fa:0xff06070a;card=light?Color.WHITE:0xff101116;line=light?0xffd5d8de:0xff30323a;
-        fg=light?0xff191b20:0xfff4f4f7;accent=light?0xffd25700:0xffbcff00;muted=light?0xff585c64:0xffa6a7b3;
-        c.drawColor(bg);c.scale(getWidth()/1280f,getHeight()/720f);zones.clear();
+        bg=light?0xfff8f8fa:0xff06070a;card=light?Color.WHITE:0xff101116;line=light?0xffadb2bc:0xff4a4b55;
+        fg=light?0xff191b20:0xfff4f4f7;accent=light?0xffb94900:0xffbcff00;muted=light?0xff4b505b:0xffb8bac5;
+        c.drawColor(bg);c.scale(getWidth()/1280f,getHeight()/720f);zones.clear();adjusts.clear();
         Output o=s.output;int tick=o==null?0:o.tick;
 
-        header(c,tick);tools(c);if(roll.mode==0){lanes(c,tick);panel(c);legend(c);}else roll.draw(c,tick);
+        header(c,tick);tools(c);if(roll.mode==0){lanes(c,tick);dock(c);}else roll.draw(c,tick);
     }
     @Override public boolean onTouchEvent(MotionEvent e){
+        if(adjustTouch(e))return true;
         if(roll.input(e))return true;
         if(e.getActionMasked()==MotionEvent.ACTION_UP){
             tap=e.getX()*1280/getWidth();float y=e.getY()*720/getHeight();
-            if(e.getEventTime()-e.getDownTime()>=500&&
-               ((Math.abs(tap-1044)<22&&Math.abs(y-73)<21)||
-                (roll.mode==0&&Math.abs(tap-474)<26&&y>=520&&y<592))){
+            if(e.getEventTime()-e.getDownTime()>=500&&Math.abs(tap-1044)<22&&Math.abs(y-73)<21){
                 s.safe(()->{
                     s.idle();roll.e.copy();roll.e.remove();
                     if(roll.mode==0||roll.mode==Roll.KEYS)roll.open(roll.drum()?Roll.DRUMS:Roll.PIANO);

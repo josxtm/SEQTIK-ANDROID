@@ -17,8 +17,10 @@ public class Studio extends Activity {
     final Deque<String> undo=new ArrayDeque<>(),redo=new ArrayDeque<>();
     Desk screen;
     Output output,last;
-    int lane,tool=1,step=960,zoom=32,bar,index=-1,first;
+    int lane,tool=1,step=960,zoom=8,bar,index=-1,first;
     boolean loop,grid=true,snap=true,light,record;
+    boolean panelExpanded=true;
+    final Map<Integer,LiveParams.Change> pendingParams=new HashMap<>();
     Output audition;
     String slot="Proyecto";
     Track track(){return project.tracks.get(lane);}
@@ -54,13 +56,18 @@ public class Studio extends Activity {
         if(screen.roll.mode==Roll.DRUMS&&!screen.roll.drum())screen.roll.mode=Roll.PIANO;
     }
     void reset(Plan p){screen.roll.open(0);screen.roll.e.clear();screen.roll.cursor=0;project=p;index=-1;first=lane=bar=0;last=null;record=false;}
+    android.content.Context dialogContext(){
+        int id=getResources().getIdentifier(light?"SeqtikDialogLight":"SeqtikDialogDark","style",getPackageName());
+        return new android.view.ContextThemeWrapper(this,id!=0?id:(light?android.R.style.Theme_Material_Light_Dialog_Alert:android.R.style.Theme_Material_Dialog_Alert));
+    }
+    AlertDialog.Builder dialogBuilder(){return new AlertDialog.Builder(dialogContext());}
     void choose(String title,String[] names,java.util.function.IntConsumer action){
-        new AlertDialog.Builder(this).setTitle(title).setItems(names,(d,i)->safe(()->action.accept(i))).show();
+        dialogBuilder().setTitle(title).setItems(names,(d,i)->safe(()->action.accept(i))).show();
     }
     interface TextEdit{void apply(String text)throws Exception;}
     void edit(String title,String initial,TextEdit action){
-        EditText text=new EditText(this);text.setSingleLine();text.setText(initial);text.selectAll();
-        new AlertDialog.Builder(this).setTitle(title).setView(text).setNegativeButton("Cancelar",null)
+        EditText text=new EditText(dialogContext());text.setSingleLine();text.setText(initial);text.selectAll();
+        dialogBuilder().setTitle(title).setView(text).setNegativeButton("Cancelar",null)
             .setPositiveButton("Aceptar",(d,i)->safe(()->action.apply(text.getText().toString().trim()))).show();
     }
     void files(boolean save){
@@ -117,6 +124,41 @@ public class Studio extends Activity {
             });
         });
     }
+    int directValue(int lane,int param){
+        LiveParams.Change c=pendingParams.get(lane*16+param);
+        if(c!=null)return c.value();
+        Track t=project.tracks.get(lane);
+        return t.params[param]==Track.DEFAULT?Factory.values[t.id][param]:t.params[param];
+    }
+    boolean canDirect(int lane){
+        Output o=output;
+        return o==null||o.readyForKeys&&!o.pause&&!o.stop&&o.plan.parts[lane]>=0
+            &&o.plan.tracks.get(lane).id==project.tracks.get(lane).id;
+    }
+    void direct(int lane,int param,int value,boolean snapshot)throws Exception{
+        Track t=project.tracks.get(lane);
+        req(!t.pcm()&&LiveParams.supports(t.id>>8,param)&&value>=0&&value<=127,"Parámetro no disponible");
+        if(directValue(lane,param)==value)return;
+        if(output==null){
+            quiet();if(snapshot)remember();t.params[param]=value;return;
+        }
+        Output o=output;
+        req(canDirect(lane),
+            "Pista no activa o transporte en preparación/pausa");
+        LiveParams.Change c=o.changes.offer(lane,param,value);
+        req(c!=null,"Transporte finalizado");
+        pendingParams.put(lane*16+param,c);
+    }
+    void parameterReceipt(Output o,LiveParams.Change c,boolean ok){
+        if(output!=o)return;
+        int key=c.lane()*16+c.param();
+        LiveParams.Change current=pendingParams.get(key);
+        if(ok)project.tracks.get(c.lane()).params[c.param()]=c.value();
+        if(current!=null&&current.serial()==c.serial()){
+            pendingParams.remove(key);if(!ok)msg("Parámetro rechazado por el motor");
+        }
+        screen.invalidate();
+    }
     void quiet(){if(audition!=null){audition.stop=true;audition=null;}}
     int preview(List<Integer> keys,int v,boolean held)throws Exception{
         if(!tablet())return 0;
@@ -153,7 +195,7 @@ public class Studio extends Activity {
     void done(Output o,String text){
         if(o==audition){audition=null;if(!o.stop&&!"Fin".equals(text))msg(text);return;}
         if(output!=o)return;
-        screen.roll.cancel();output=null;last=o;record=false;screen.invalidate();if(text!=null)msg(text);
+        screen.roll.cancel();pendingParams.clear();output=null;last=o;record=false;screen.invalidate();if(text!=null)msg(text);
     }
     int requested;
     void inspect(int k){
@@ -181,10 +223,10 @@ public class Studio extends Activity {
     }
     interface SetValue{void set(int value)throws Exception;}
     void slider(String label,int min,int max,int value,SetValue action){
-        SeekBar seek=new SeekBar(this);seek.setMax(max-min);seek.setProgress(value-min);
+        SeekBar seek=new SeekBar(dialogContext());seek.setMax(max-min);seek.setProgress(value-min);
         int pad=(int)(24*getResources().getDisplayMetrics().density);seek.setPadding(pad,pad,pad,pad);
         java.util.function.IntFunction<String> show=n->label+"   ·   "+(label.equals("Nota raíz")?Edit.name(n):n);
-        AlertDialog dialog=new AlertDialog.Builder(this).setTitle(show.apply(value)).setView(seek)
+        AlertDialog dialog=dialogBuilder().setTitle(show.apply(value)).setView(seek)
             .setPositiveButton("Aplicar",(d,i)->safe(()->action.set(min+seek.getProgress())))
             .setNegativeButton("Cancelar",null).create();
         seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){

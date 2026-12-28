@@ -1,0 +1,14 @@
+<resources>
+  <style name="SeqtikDialogDark" parent="android:style/Theme.Material.Dialog.Alert">
+    <item name="android:colorAccent">#BCFF00</item>
+    <item name="android:colorBackground">#101116</item>
+    <item name="android:textColorPrimary">#F4F4F7</item>
+    <item name="android:textColorSecondary">#A6A7B3</item>
+  </style>
+  <style name="SeqtikDialogLight" parent="android:style/Theme.Material.Light.Dialog.Alert">
+    <item name="android:colorAccent">#B94900</item>
+    <item name="android:colorBackground">#FFFFFF</item>
+    <item name="android:textColorPrimary">#191B20</item>
+    <item name="android:textColorSecondary">#585C64</item>
+  </style>
+</resources>

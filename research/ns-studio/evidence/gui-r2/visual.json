@@ -1,0 +1,23 @@
+{
+  "captures": 10,
+  "size": [
+    1920,
+    1200
+  ],
+  "selected_grid": "PASS",
+  "six_track_colors_each_palette": "PASS",
+  "grid_height_R1_logical": 201,
+  "grid_height_R2_open": 377,
+  "grid_height_R2_folded": 518,
+  "relative_expanded_increase_pct": 87.56,
+  "relative_folded_increase_pct": 157.71,
+  "contrast_ratios": {
+    "dark_text": 17.18,
+    "dark_secondary": 9.76,
+    "dark_active": 17.44,
+    "light_text": 17.23,
+    "light_secondary": 8.08,
+    "light_active": 5.23
+  },
+  "scope": "Actual Android Canvas raster via Robolectric, no physical tablet, no audio"
+}

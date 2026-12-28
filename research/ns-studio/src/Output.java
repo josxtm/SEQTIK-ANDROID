@@ -30,6 +30,7 @@ final class Output {
     final Sampler.Sample[] samples=new Sampler.Sample[16];
     boolean nativeOn;
     final Live live=new Live();
+    final LiveParams changes=new LiveParams();
     int audition=-1,armed=-1;
     volatile boolean accepting=true,readyForKeys;
     final String[] fx={"Ataque","Decay","Sustain","Release","Drive","Chorus","Delay","Reverb"};
@@ -76,6 +77,17 @@ final class Output {
         }catch(Throwable e){finish(e.toString());}
         finally{if(nativeOn&&booted)release();}
     }
+    interface ParameterWriter { int write(int part,int param,int value); }
+    void applyChanges(){applyChanges(org.mwave.seqtik.nativeprobe.NativeSynth::liveControl);}
+    void applyChanges(ParameterWriter writer){
+        changes.drain(c->{
+            int lane=c.lane(),part=plan.parts[lane];
+            Track t=plan.tracks.get(lane);
+            if(stop||!nativeOn||part<0||t.pcm()||!LiveParams.supports(t.id>>8,c.param()))return false;
+            if(writer.write(part,c.param(),c.value())!=c.value())return false;
+            t.params[c.param()]=c.value();return true;
+        },(c,ok)->ui.runOnUiThread(()->ui.parameterReceipt(this,c,ok)));
+    }
     void finish(String msg){ui.runOnUiThread(()->ui.done(this,msg));}
     void loadSample(int i)throws Exception{
         Track t=plan.tracks.get(i);
@@ -116,7 +128,7 @@ final class Output {
         }catch(Throwable e){result=e.getMessage()==null?e.toString():e.getMessage();}
         finally{
             if(nativeOn&&booted)release();
-            accepting=false;readyForKeys=false;Arrays.fill(samples,null);pcm.panic();finish(stop?"Detenido":result);
+            changes.close();accepting=false;readyForKeys=false;Arrays.fill(samples,null);pcm.panic();finish(stop?"Detenido":result);
         }
     }
     void stream(List<Sampler.Event> events)throws Exception{
@@ -147,6 +159,7 @@ final class Output {
                     track.play();
                 }
                 long time=System.nanoTime();
+                applyChanges(); // before dispatch and next 128-frame render, same DSP owner
                 while(cursor<events.size()&&events.get(cursor).frame()==frame){
                     Sampler.Event e=events.get(cursor++);
                     live.route(e,sink);

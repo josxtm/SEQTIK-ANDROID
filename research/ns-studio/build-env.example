@@ -1,0 +1,7 @@
+# For signing an in-place update, provide the existing R1 private keystore securely.
+# Never add keystore/passphrase to Git. Verify cert matches R1 before distribution.
+export SDK=/path/to/sdk
+export NDK=/path/to/android-ndk-r27d
+export KLIB=/path/to/gradle-8.11.1/lib
+export KEYSTORE=/private/path/to/existing-keystore
+# STOREPASS from secure local environment; not a CLI argument or repository file.

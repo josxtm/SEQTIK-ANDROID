@@ -1,0 +1,5 @@
+      spec resource 0x7f010000 org.mwave.seqtik.nativestudio.r2:style/SeqtikDialogDark: flags=0x00000000
+      spec resource 0x7f010001 org.mwave.seqtik.nativestudio.r2:style/SeqtikDialogLight: flags=0x00000000
+      config (default):
+        resource 0x7f010000 org.mwave.seqtik.nativestudio.r2:style/SeqtikDialogDark: <bag>
+        resource 0x7f010001 org.mwave.seqtik.nativestudio.r2:style/SeqtikDialogLight: <bag>

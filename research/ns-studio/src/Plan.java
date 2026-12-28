@@ -62,7 +62,7 @@ final class Plan {
     }
     static Plan open(String json,Set<Integer> ids)throws Exception{
         JSONObject o=new JSONObject(json);
-        req(o.getInt("version")==2&&o.getInt("ppqn")==960&&(DSP.equals(o.getString("dsp"))||NS006.equals(o.getString("dsp"))),"Versión incompatible");
+        req(o.getInt("version")==2&&o.getInt("ppqn")==960&&(DSP.equals(o.getString("dsp"))||Pin.R1.equals(o.getString("dsp"))||NS006.equals(o.getString("dsp"))),"Versión incompatible");
         Plan p=new Plan();p.bpm=o.getInt("bpm");
         JSONArray a=o.getJSONArray("tracks");
         req(a.length()>0&&a.length()<=16&&p.bpm>=30&&p.bpm<=300,"Proyecto inválido");

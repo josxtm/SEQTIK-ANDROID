@@ -1,0 +1,8 @@
+package: name='org.mwave.seqtik.nativestudio.r2' versionCode='4' versionName='3.0-gui2' platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36' compileSdkVersionCodename='16'
+sdkVersion:'31'
+targetSdkVersion:'36'
+application-label:'SEQTIK Studio R2 (QA)'
+application: label='SEQTIK Studio R2 (QA)' icon=''
+launchable-activity: name='org.mwave.seqtik.soundlab.Studio'  label='' icon=''
+feature-group: label=''
+  uses-feature: name='android.hardware.faketouch'

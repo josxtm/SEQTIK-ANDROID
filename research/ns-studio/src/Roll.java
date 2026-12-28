@@ -19,14 +19,17 @@ final class Roll {
     Roll(Desk desk){d=desk;s=d.s;e=new Edit(s);}
     boolean drum(){return (s.track().id>>8)==10&&!s.track().pcm();}
     void open(int m){
-        s.idle();req(m!=DRUMS||drum(),"Selecciona DRUM en la pista");
+        if(s.output!=null)req(!s.record,"Detén REC para cambiar de vista");
+        req(m!=DRUMS||drum(),"Selecciona DRUM en la pista");
         cancel();s.quiet();mode=m;s.tool=1;multi=false;s.record=false;
         if(m==DRUMS)shape=0;
         if(m!=ARRANGE){s.bar=clamp(s.bar,0,32-width());if(cursor<s.bar*3840||cursor>=(s.bar+width())*3840)cursor=s.bar*3840;}
         else s.bar=Math.min(s.bar,32-s.zoom);
     }
     void lane(int i){
-        s.idle();cancel();s.quiet();s.lane=i;e.clear();s.first=i/6*6;
+        req(i>=0&&i<s.project.tracks.size(),"Pista inválida");
+        if(s.output!=null)req(!s.record,"Detén REC para cambiar de pista");
+        cancel();s.quiet();s.lane=i;e.clear();s.first=i/6*6;
         if(mode==DRUMS&&!drum())mode=PIANO;
     }
     int width(){return mode==DRUMS?1:bars;}
@@ -57,7 +60,7 @@ final class Roll {
         String[] names={"▤   Pistas","▥   Piano Roll","▦   Drum Grid","♬   Teclado"};
         for(int i=0;i<4;i++){int k=i;d.key(c,108+i*190,y,180,names[i],mode==i,()->open(k));}
         d.key(c,875,y,211,s.track().name+"  ▾",false,()->{
-            s.idle();s.choose("Pista",s.project.tracks.stream().map(t->t.name).toArray(String[]::new),this::lane);
+            s.choose("Pista",s.project.tracks.stream().map(t->t.name).toArray(String[]::new),this::lane);
         });
         d.key(c,1127,y,276,(s.track().pcm()?"PCM":s.sounds.get(s.track().id))+"  ▾",false,s::instrument);
     }
@@ -112,7 +115,7 @@ final class Roll {
         }
         if(s.grid&&mode==PIANO)for(int j=0;j<=cols;j++){
             float pos=134+1134f*j/cols;
-            d.stroke(c,j%Math.max(1,cols/(4*bars))==0?d.line:(s.light?0xffedefef:0xff1a1e24),pos,178,pos,568);
+            d.stroke(c,j%Math.max(1,cols/(4*bars))==0?d.line:(s.light?0xffd6d9df:0xff333740),pos,178,pos,568);
         }
         d.text(c,"VEL  "+(dragVel>0?dragVel:vel),68,610,16,d.accent);
         d.box(c,134,577,1134,72,d.card);
@@ -127,13 +130,13 @@ final class Roll {
                 int rr=row(k);if(rr<0||rr>=rowCount())continue;
                 float top=178+rr*h();
                 d.p.setStyle(Paint.Style.FILL);
-                d.p.setColor(sel?d.fg:d.accent);
+                d.p.setColor(sel?d.fg:d.trackColor(s.lane));
                 if(mode==DRUMS)d.p.setAlpha(70+value*185/127);
                 c.drawRoundRect(left+1,top+2,left+w-1,top+h()-2,5,5,d.p);
-                if(w>41&&h()>20)d.text(c,mode==DRUMS?""+value:name(k),left+w/2,top+h()/2,13,sel?d.bg:Color.BLACK);
+                if(w>41&&h()>20)d.text(c,mode==DRUMS?""+value:name(k),left+w/2,top+h()/2,13,sel?d.bg:s.light?Color.WHITE:Color.BLACK);
                 if(sel&&w>30&&mode==PIANO)for(float px:new float[]{left+6,left+w-6})d.stroke(c,0xff235447,px,top+6,px,top+h()-6);
             }
-            d.p.setStyle(Paint.Style.FILL);d.p.setColor(sel?d.fg:d.accent);
+            d.p.setStyle(Paint.Style.FILL);d.p.setColor(sel?d.fg:d.trackColor(s.lane));
             c.drawRect(left+1,645-value*.5f,left+Math.min(17,w),645,d.p);
         }
         float head=x(s.output==null?cursor:tick);d.stroke(c,0xffff5757,head,178,head,648);c.restore();

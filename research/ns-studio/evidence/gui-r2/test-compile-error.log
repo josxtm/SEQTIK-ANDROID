@@ -1,0 +1,9 @@
+TestStudioR2.java:330: error: variable v is already defined in method directGestureAndSafeLiveReceipt()
+            o.applyChanges((part,param,v)->{assertEquals(0,part);assertEquals(14,param);consumed.add(v);return v;});
+                                       ^
+TestStudioR2.java:335: error: variable v is already defined in method directGestureAndSafeLiveReceipt()
+            o.applyChanges((part,param,v)->-1);Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+                                       ^
+Note: TestStudioR2.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+2 errors
