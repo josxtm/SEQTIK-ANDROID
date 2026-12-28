@@ -22,6 +22,7 @@ public class Studio extends Activity {
     final CatalogUi catalogUi=new CatalogUi(this);
     final ProductionUi production=new ProductionUi(this);
     final ConnectUi connect=new ConnectUi(this);
+    final UniverseUi universe=new UniverseUi(this);
     boolean backupBusy(){return projectBackupUi.busy();}
     void projectsMenu(){projects.menu();}
     void projectBackups(){projectBackupUi.menu();}
@@ -148,9 +149,10 @@ public class Studio extends Activity {
     void newProject()throws Exception{
         projects.beforeSwitch(()->{idle();quiet();reset(initial());undo.clear();redo.clear();slot="Proyecto";clearLocation();projects.newProject();});
     }
-    void importMidiProject(Plan next)throws Exception{
+    void importMidiProject(Plan next)throws Exception{importSymbolicProject(next,"MIDI importado");}
+    void importSymbolicProject(Plan next,String importedName)throws Exception{
         idle();validateCandidatePlan(next);
-        projects.beforeSwitch(()->{idle();quiet();reset(initial());undo.clear();redo.clear();slot="MIDI importado";clearLocation();projects.newProject();project=next;screen.invalidate();msg("MIDI importado como proyecto nuevo sin guardar");});
+        projects.beforeSwitch(()->{idle();quiet();reset(initial());undo.clear();redo.clear();slot=importedName;clearLocation();projects.newProject();project=next;screen.invalidate();msg(importedName+" como proyecto nuevo sin guardar");});
     }
     void saveTemplate(Plan next,String name)throws Exception{
         idle();req(!backupBusy()&&BackupTransfer.projectName(name),"Nombre o almacenamiento no admitido");
@@ -254,6 +256,7 @@ public class Studio extends Activity {
         super.onActivityResult(request,result,data);
         if(projectBackupUi.handle(request,result,data))return;
         if(production.handle(request,result,data))return;
+        if(universe.handle(request,result,data))return;
         if(request==7&&result==RESULT_OK&&data!=null)safe(()->{
             req(!projectBackupUi.busy(),"Espera a que termine la copia local");
             req(project.automation.stream().noneMatch(a->a.lane()==lane),"Elimina automatización antes de cambiar instrumento");

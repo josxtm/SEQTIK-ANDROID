@@ -275,7 +275,9 @@ final class Desk extends View {
             SeqDialog.optional("Song Arranger","tracks",s.output==null,"Detén PLAY",s.arranger::menu),
             SeqDialog.optional("Automatización","params",s.output==null,"Detén PLAY",s.automationUi::menu),
             SeqDialog.optional("Producción local","save",s.output==null,"Detén PLAY",s.production::menu),
-            SeqDialog.card("FM1 Connect","tracks",s.connect::menu)),4);
+            SeqDialog.card("FM1 Connect","tracks",s.connect::menu),
+            SeqDialog.card("Universe Connect","tracks",s.universe::menu),
+            SeqDialog.card("Live Performance","play",s.universe::live)),4);
         d.label("SISTEMA");
         d.grid(List.of(SeqDialog.caption("Tema",s.light?"Cambiar a oscuro":"Cambiar a claro",s.light?"moon":"sun",false,()->s.setLight(!s.light)),
             SeqDialog.caption("Recursos","Rendimiento","resources",false,s::metrics),

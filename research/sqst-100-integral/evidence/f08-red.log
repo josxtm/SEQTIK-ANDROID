@@ -1,0 +1,38 @@
+tests/TestUniverseAndroid.java:17: error: cannot find symbol
+   byte[] score=UniverseScore.write(f.a.project);Plan p=UniverseScore.read(score,f.a.sounds.keySet());
+                ^
+  symbol:   variable UniverseScore
+  location: class TestUniverseAndroid
+tests/TestUniverseAndroid.java:17: error: cannot find symbol
+   byte[] score=UniverseScore.write(f.a.project);Plan p=UniverseScore.read(score,f.a.sounds.keySet());
+                                                        ^
+  symbol:   variable UniverseScore
+  location: class TestUniverseAndroid
+tests/TestUniverseAndroid.java:19: error: cannot find symbol
+   reject(()->UniverseScore.read(foreign,f.a.sounds.keySet()));
+              ^
+  symbol:   variable UniverseScore
+  location: class TestUniverseAndroid
+tests/TestUniverseAndroid.java:21: error: cannot find symbol
+   reject(()->UniverseScore.read(fractional,f.a.sounds.keySet()));f.a.project.tracks.get(1).volume=80;reject(()->UniverseScore.write(f.a.project));
+              ^
+  symbol:   variable UniverseScore
+  location: class TestUniverseAndroid
+tests/TestUniverseAndroid.java:21: error: cannot find symbol
+   reject(()->UniverseScore.read(fractional,f.a.sounds.keySet()));f.a.project.tracks.get(1).volume=80;reject(()->UniverseScore.write(f.a.project));
+                                                                                                                 ^
+  symbol:   variable UniverseScore
+  location: class TestUniverseAndroid
+tests/TestUniverseAndroid.java:29: error: cannot find symbol
+   f.a.universe.review(UniverseScore.read(UniverseScore.write(f.a.project),f.a.sounds.keySet()));
+                       ^
+  symbol:   variable UniverseScore
+  location: class TestUniverseAndroid
+tests/TestUniverseAndroid.java:29: error: cannot find symbol
+   f.a.universe.review(UniverseScore.read(UniverseScore.write(f.a.project),f.a.sounds.keySet()));
+                                          ^
+  symbol:   variable UniverseScore
+  location: class TestUniverseAndroid
+Note: tests/TestUniverseAndroid.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+7 errors

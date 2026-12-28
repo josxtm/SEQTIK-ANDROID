@@ -261,6 +261,10 @@ final class ProjectBackupUi {
             if(!name.endsWith(".mid"))throw new IOException("Formato incorrecto");
             publishLocal(name,data,MidiScore.LIMIT);
         }
+        void publishScore(String name,byte[] data)throws IOException{
+            if(!name.endsWith(".score.json"))throw new IOException("Formato incorrecto");
+            publishLocal(name,data,UniverseScore.LIMIT);
+        }
         private void publishLocal(String name,byte[] data,int limit)throws IOException{
             if(!BackupTransfer.safeFile(name)||data.length>limit||contains(name))throw new IOException("Destino existente o inválido");
             String tmp=".seqtik-"+UUID.randomUUID()+".tmp";
