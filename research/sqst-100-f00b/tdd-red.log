@@ -1,0 +1,73 @@
+tests/TestProjectBackup.java:8: error: package ProjectBackup does not exist
+ static final ProjectBackup.SampleCheck TEST_ONLY=b->{if(!Arrays.equals(b,OPAQUE))throw new IOException("fixture mismatch");};
+                           ^
+tests/TestProjectBackup.java:9: error: package ProjectBackup does not exist
+ static final ProjectBackup.SampleCheck REJECT_WAV=b->{throw new IOException("not WAV");};
+                           ^
+tests/TestProjectBackup.java:24: error: cannot find symbol
+  Path temp=Files.createTempDirectory("seqtik-backup-test-"),src=Files.createDirectory(temp.resolve("src")),dst=Files.createDirectory(temp.resolve("dst"));String hash=ProjectBackup.sha(OPAQUE);
+                                                                                                                                                                       ^
+  symbol:   variable ProjectBackup
+  location: class TestProjectBackup
+tests/TestProjectBackup.java:26: error: cannot find symbol
+  ProjectBackup pb=new ProjectBackup(PINS,IDS,TEST_ONLY);
+  ^
+  symbol:   class ProjectBackup
+  location: class TestProjectBackup
+tests/TestProjectBackup.java:26: error: cannot find symbol
+  ProjectBackup pb=new ProjectBackup(PINS,IDS,TEST_ONLY);
+                       ^
+  symbol:   class ProjectBackup
+  location: class TestProjectBackup
+tests/TestProjectBackup.java:28: error: cannot find symbol
+  ok("native project exact export/import",()->{pb.export(src,current,"Demo","org.mwave.seqtik.nativestudio.r7",zip);var v=pb.inspect(zip);eq(Arrays.equals(v.project(),current));Path p=pb.restore(dst,v,ProjectBackup.NO_FAULT);eq(Arrays.equals(Files.readAllBytes(p),current));});
+                                                                                                                                                                                                         ^
+  symbol:   variable ProjectBackup
+  location: class TestProjectBackup
+tests/TestProjectBackup.java:30: error: cannot find symbol
+  ok("sample reference and exact opaque byte transport (test-only validator)",()->{Files.write(src.resolve(hash),OPAQUE);pb.export(src,withSample,"Sample","org.mwave.seqtik.nativestudio.r7",sampleZip);var v=pb.inspect(sampleZip);Path p=pb.restore(dst,v,ProjectBackup.NO_FAULT);eq(Arrays.equals(Files.readAllBytes(dst.resolve(hash)),OPAQUE));eq(Arrays.equals(Files.readAllBytes(p),withSample));});
+                                                                                                                                                                                                                                                             ^
+  symbol:   variable ProjectBackup
+  location: class TestProjectBackup
+tests/TestProjectBackup.java:31: error: cannot find symbol
+  ok("reject malformed WAV in production validator seam",()->reject(()->new ProjectBackup(PINS,IDS,REJECT_WAV).inspect(sampleZip)));
+                                                                            ^
+  symbol:   class ProjectBackup
+  location: class TestProjectBackup
+tests/TestProjectBackup.java:41: error: cannot find symbol
+  ok("duplicate archive restore rejected without overwrite",()->{var v=pb.inspect(zip);reject(()->pb.restore(dst,v,ProjectBackup.NO_FAULT));eq(Arrays.equals(Files.readAllBytes(dst.resolve(v.destination())),current));});
+                                                                                                                   ^
+  symbol:   variable ProjectBackup
+  location: class TestProjectBackup
+tests/TestProjectBackup.java:43: error: cannot find symbol
+  ok("sample hash collision rejected preserves original",()->{Path d=Files.createDirectory(temp.resolve("conflict"));Files.writeString(d.resolve(hash),"corrupt existing");var v=pb.inspect(sampleZip);reject(()->pb.restore(d,v,ProjectBackup.NO_FAULT));eq(!Files.exists(d.resolve(v.destination())));eq(Files.readString(d.resolve(hash)).equals("corrupt existing"));});
+                                                                                                                                                                                                                                 ^
+  symbol:   variable ProjectBackup
+  location: class TestProjectBackup
+tests/TestProjectBackup.java:44: error: cannot find symbol
+  ok("interruption before publication leaves prior project",()->{Path d=Files.createDirectory(temp.resolve("interrupt"));Files.writeString(d.resolve("Prior.seq"),"prior");var v=pb.inspect(sampleZip);reject(()->pb.restore(d,v,phase->{if(phase.equals("before-project"))throw new IOException("injected interrupt");}));eq(!Files.exists(d.resolve(v.destination())));eq(Files.readString(d.resolve("Prior.seq")).equals("prior"));pb.restore(d,v,ProjectBackup.NO_FAULT);eq(Arrays.equals(Files.readAllBytes(d.resolve(v.destination())),withSample));});
+                                                                                                                                                                                                                                                                                                                                                                                                                                                     ^
+  symbol:   variable ProjectBackup
+  location: class TestProjectBackup
+tests/TestProjectBackup.java:45: error: cannot find symbol
+  ok("legacy external receipt requires hash and exact filename",()->{var v=pb.inspect(zip);byte[] marker=ProjectBackup.receipt(zip,v.id());ProjectBackup.verifyReceipt(zip,v.id(),marker);reject(()->ProjectBackup.verifyReceipt(zip,v.id(),replace(marker,ProjectBackup.sha(Files.readAllBytes(zip)),"0".repeat(64))));});
+                                                                                                         ^
+  symbol:   variable ProjectBackup
+  location: class TestProjectBackup
+tests/TestProjectBackup.java:45: error: cannot find symbol
+  ok("legacy external receipt requires hash and exact filename",()->{var v=pb.inspect(zip);byte[] marker=ProjectBackup.receipt(zip,v.id());ProjectBackup.verifyReceipt(zip,v.id(),marker);reject(()->ProjectBackup.verifyReceipt(zip,v.id(),replace(marker,ProjectBackup.sha(Files.readAllBytes(zip)),"0".repeat(64))));});
+                                                                                                                                           ^
+  symbol:   variable ProjectBackup
+  location: class TestProjectBackup
+tests/TestProjectBackup.java:45: error: cannot find symbol
+  ok("legacy external receipt requires hash and exact filename",()->{var v=pb.inspect(zip);byte[] marker=ProjectBackup.receipt(zip,v.id());ProjectBackup.verifyReceipt(zip,v.id(),marker);reject(()->ProjectBackup.verifyReceipt(zip,v.id(),replace(marker,ProjectBackup.sha(Files.readAllBytes(zip)),"0".repeat(64))));});
+                                                                                                                                                                                                     ^
+  symbol:   variable ProjectBackup
+  location: class TestProjectBackup
+tests/TestProjectBackup.java:45: error: cannot find symbol
+  ok("legacy external receipt requires hash and exact filename",()->{var v=pb.inspect(zip);byte[] marker=ProjectBackup.receipt(zip,v.id());ProjectBackup.verifyReceipt(zip,v.id(),marker);reject(()->ProjectBackup.verifyReceipt(zip,v.id(),replace(marker,ProjectBackup.sha(Files.readAllBytes(zip)),"0".repeat(64))));});
+                                                                                                                                                                                                                                                           ^
+  symbol:   variable ProjectBackup
+  location: class TestProjectBackup
+15 errors
+RED compiler exit 1; missing ProjectBackup API

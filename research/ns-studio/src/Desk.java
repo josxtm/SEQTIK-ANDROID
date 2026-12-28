@@ -239,7 +239,8 @@ final class Desk extends View {
         });
         d.label("INSTRUMENTOS");
         d.grid(List.of(SeqDialog.card("Instrumento y parámetros","params",s::instrument),
-            SeqDialog.card("Añadir pista DRUMS","DRUM",s::addDrumKit)),2);
+            SeqDialog.card("Añadir pista DRUMS","DRUM",s::addDrumKit),
+            SeqDialog.card("Copias locales","save",s::projectBackups)),3);
         // X and Android Back are sufficient; no second close button.
         d.showWindow();
     }

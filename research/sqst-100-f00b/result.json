@@ -1,0 +1,64 @@
+{
+  "mission": "SQST-100-F00B",
+  "base_documentation": "4dfe7b26c7c747963b6769c411965ba0df7d376f",
+  "r7": "2789b3b4cc5640c642d416082ce8f88ab63bbb9c",
+  "branch": "research/sqst-100-f00b",
+  "r7_owner_preliminary_physical": "GO_REPORTED_BY_OWNER",
+  "r7_exhaustive": "NOT_EXECUTED",
+  "protection": {
+    "test_archive": [
+      22,
+      22
+    ],
+    "test_seal": [
+      7,
+      7
+    ],
+    "test_process": [
+      2,
+      2
+    ],
+    "actual_plan_wav_reject": [
+      1,
+      1
+    ],
+    "total": [
+      32,
+      32
+    ],
+    "android_interface_compile": "PASS_COMPILE_SIGNATURE_STUBS",
+    "saf_android": "NOT_EXECUTED",
+    "valid_wav_sample": "NOT_EXECUTED",
+    "actual_owner_projects": "NOT_ACCESSED"
+  },
+  "p0": {
+    "candidate": [
+      12,
+      12
+    ],
+    "product": "NOT_MODIFIED",
+    "note_ownership": "MODEL_ONLY",
+    "clock": "MODEL_ONLY_40_TIK_PER_F8"
+  },
+  "signing": {
+    "package_candidate": "org.mwave.seqtik.studio.qa",
+    "version_code_initial": 10000,
+    "policy": [
+      7,
+      7
+    ],
+    "custody": "BLOCKED_KEY_CUSTODY",
+    "historical_sandbox_migration": "BLOCKED"
+  },
+  "total_new_controls": 51,
+  "gates": {
+    "F00B_SOURCE": "GO_QA_NEUTRAL",
+    "F00B_ANDROID": "PARTIAL",
+    "F01B_PREPARATION": "GO",
+    "F01B_FUNCTIONAL": "NO_GO"
+  },
+  "apk_generated": false,
+  "audio_generated": false,
+  "firmware_executed": false,
+  "cost_eur_additional": 0
+}

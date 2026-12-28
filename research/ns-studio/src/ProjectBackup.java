@@ -1,0 +1,202 @@
+// SPDX-License-Identifier: GPL-3.0-only
+package org.mwave.seqtik.soundlab;
+import java.io.*;
+import java.nio.*;
+import java.nio.channels.*;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.*;
+import java.security.*;
+import java.time.Instant;
+import java.util.*;
+import java.util.zip.*;
+import static java.nio.file.LinkOption.NOFOLLOW_LINKS;
+import static java.nio.file.StandardOpenOption.*;
+
+/** Local project archive. The visible new .seq is the commit marker: verified
+ * immutable hash-addressed blobs are linked first, project last. No extraction
+ * of names from ZIP to disk. No audio generation, network, UI or DSP. */
+final class ProjectBackup {
+    static final int PROJECT=1<<20, SAMPLE=8<<20, TOTAL_SAMPLES=32<<20, ARCHIVE=40<<20, MANIFEST=64<<10;
+    static final String FORMAT="seqtik.project.backup/v1";
+    interface SampleCheck {void verify(byte[] bytes)throws Exception;}
+    interface Fault {void at(String phase)throws IOException;}
+    static final Fault NO_FAULT=phase->{};
+    private final Set<String> dspPins;
+    private final Set<Integer> ids;
+    private final SampleCheck sampleCheck;
+    ProjectBackup(Set<String> pins,Set<Integer> ids,SampleCheck check){
+        this.dspPins=Set.copyOf(pins);this.ids=Set.copyOf(ids);this.sampleCheck=Objects.requireNonNull(check);
+    }
+    private static void need(boolean b,String m)throws IOException{if(!b)throw new IOException(m);}
+    static String sha(byte[] b)throws IOException{try{StringBuilder out=new StringBuilder(64);for(byte v:MessageDigest.getInstance("SHA-256").digest(b))out.append(String.format(Locale.ROOT,"%02x",v&255));return out.toString();}catch(NoSuchAlgorithmException e){throw new IOException(e);}}
+    static boolean digest(String s){return s!=null&&s.matches("[a-f0-9]{64}");}
+    static boolean id(String s){return s!=null&&s.matches("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}");}
+    static byte[] read(InputStream in,int max)throws IOException{
+        if(in==null)throw new IOException("Lectura no disponible");try(in;ByteArrayOutputStream o=new ByteArrayOutputStream()){byte[] b=new byte[16384];for(int n;(n=in.read(b))!=-1;){need(n<=max-o.size(),"Tamaño excedido");o.write(b,0,n);}return o.toByteArray();}
+    }
+    private static byte[] readFile(Path p,int limit)throws IOException{
+        need(Files.isRegularFile(p,NOFOLLOW_LINKS)&&!Files.isSymbolicLink(p),"Archivo local inválido");
+        need(Files.size(p)<=limit,"Archivo excede límite");
+        return read(Files.newInputStream(p,READ,NOFOLLOW_LINKS),limit);
+    }
+    private static Path root(Path p)throws IOException{
+        need(Files.isDirectory(p,NOFOLLOW_LINKS)&&!Files.isSymbolicLink(p),"Raíz local inválida");
+        return p.toRealPath();
+    }
+    @SuppressWarnings("unchecked") private static Map<String,Object> obj(Object o)throws IOException{need(o instanceof Map,"Objeto requerido");return (Map<String,Object>)o;}
+    @SuppressWarnings("unchecked") private static List<Object> arr(Object o)throws IOException{need(o instanceof List,"Lista requerida");return (List<Object>)o;}
+    private static void keys(Map<String,Object> m,String required,String optional)throws IOException{
+        Set<String> req=Set.of(required.split(" "));Set<String> allow=new HashSet<>(req);if(!optional.isEmpty())allow.addAll(List.of(optional.split(" ")));
+        need(m.keySet().containsAll(req)&&allow.containsAll(m.keySet()),"Campos incompatibles");
+    }
+    private static String str(Object x)throws IOException{need(x instanceof String,"Cadena requerida");return (String)x;}
+    private static long n(Object x,long min,long max)throws IOException{need(x instanceof Long,"Entero requerido");long v=(Long)x;need(v>=min&&v<=max,"Rango inválido");return v;}
+    private static void bool(Object x)throws IOException{need(x instanceof Boolean,"Boolean requerido");}
+    private record Description(String dsp,int bpm,long end,Set<String> samples){}
+    private Description project(byte[] bytes)throws IOException{
+        need(bytes.length>0&&bytes.length<=PROJECT,"Tamaño de proyecto");
+        Map<String,Object> p=obj(BackupJson.parse(bytes));keys(p,"version ppqn dsp bpm tracks","master");
+        n(p.get("version"),2,2);n(p.get("ppqn"),960,960);String dsp=str(p.get("dsp"));need(dspPins.contains(dsp),"DSP no admitido");
+        int bpm=(int)n(p.get("bpm"),30,300);if(p.containsKey("master"))n(p.get("master"),0,100);
+        List<Object> tracks=arr(p.get("tracks"));need(tracks.size()>0&&tracks.size()<=16,"Pistas");long end=0,pitchCount=0;Set<String> refs=new TreeSet<>();
+        for(Object item:tracks){
+            Map<String,Object> t=obj(item);keys(t,"name engine preset E wav root mute solo notes","volume pan");
+            String name=str(t.get("name"));need(!name.trim().isEmpty()&&name.length()<=128&&name.codePoints().noneMatch(Character::isISOControl),"Nombre de pista");
+            int engine=(int)n(t.get("engine"),0,255),preset=(int)n(t.get("preset"),0,255);need(ids.contains(engine*256+preset),"Instrumento no admitido");
+            List<Object> e=arr(t.get("E"));need(e.size()==8||e.size()==16,"Geometría parámetros");
+            // First 8 engine-specific integer ranges are validated by the existing
+            // engine controls at playback, not guessed here. No DSP execution.
+            for(Object v:e)n(v,Integer.MIN_VALUE,Integer.MAX_VALUE);
+            String wav=str(t.get("wav"));need(wav.isEmpty()||digest(wav),"Referencia WAV inválida");if(!wav.isEmpty())refs.add(wav);
+            n(t.get("root"),1,127);bool(t.get("mute"));bool(t.get("solo"));if(t.containsKey("volume"))n(t.get("volume"),0,100);if(t.containsKey("pan"))n(t.get("pan"),-64,63);
+            for(Object event:arr(t.get("notes"))){
+                List<Object> note=arr(event);need(note.size()==4,"Evento inválido");long start=n(note.get(0),0,122879),len=n(note.get(1),1,122880);need(start+len<=122880,"Nota fuera de proyecto");
+                end=Math.max(end,start+len);n(note.get(2),1,127);List<Object> pitches=arr(note.get(3));need(!pitches.isEmpty()&&pitches.size()<=16,"Acorde inválido");Set<Long> distinct=new HashSet<>();
+                for(Object pitch:pitches)need(distinct.add(n(pitch,1,127)),"Pitch duplicado");
+                pitchCount+=pitches.size();need(pitchCount<=8192,"Demasiados eventos");
+            }
+        }
+        return new Description(dsp,bpm,end,Set.copyOf(refs));
+    }
+    private void sample(String hash,byte[] content)throws IOException{
+        need(content.length>0&&content.length<=SAMPLE&&sha(content).equals(hash),"Hash/tamaño WAV");
+        try{sampleCheck.verify(content);}catch(Exception e){throw new IOException("WAV no admitido",e);}
+    }
+    private static void label(String s)throws IOException{need(s!=null&&!s.trim().isEmpty()&&s.length()<=128&&s.codePoints().noneMatch(Character::isISOControl),"Nombre inválido");}
+    private static void pkg(String s)throws IOException{need(s!=null&&s.length()<=128&&s.matches("[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+)+"),"Paquete inválido");}
+    private static String q(String s){return BackupJson.quote(s);}
+    private static String entry(String path,String kind,byte[] bytes)throws IOException{
+        return "{\"id\":"+q(path)+",\"kind\":"+q(kind)+",\"size\":"+bytes.length+",\"sha256\":"+q(sha(bytes))+"}";
+    }
+    private static void put(ZipOutputStream z,String path,byte[] b)throws IOException{ZipEntry e=new ZipEntry(path);z.putNextEntry(e);z.write(b);z.closeEntry();}
+    private static void flush(Path p)throws IOException{try(FileChannel ch=FileChannel.open(p,WRITE,NOFOLLOW_LINKS)){ch.force(true);}}
+    private static void syncDir(Path p)throws IOException{try(FileChannel ch=FileChannel.open(p,READ,NOFOLLOW_LINKS)){ch.force(true);}}
+    private static void link(Path target,Path staged)throws IOException{Files.createLink(target,staged);}
+    /** Produces one sealed-internal ZIP, then re-reads it before no-overwrite publication. */
+    void export(Path sandbox,byte[] project,String name,String sourcePackage,Path target)throws IOException{
+        Path src=root(sandbox),parent=root(target.toAbsolutePath().getParent());Path out=parent.resolve(target.getFileName());
+        label(name);pkg(sourcePackage);byte[] bytes=project.clone();Description d=project(bytes);
+        need(!Files.exists(out,NOFOLLOW_LINKS),"Destino existente");String id=UUID.randomUUID().toString();
+        Path tmp=Files.createTempFile(parent,".seqtik-export-",".tmp");
+        try{
+            List<String> entries=new ArrayList<>();long total=0;
+            try(ZipOutputStream z=new ZipOutputStream(Files.newOutputStream(tmp,TRUNCATE_EXISTING,WRITE,NOFOLLOW_LINKS))){
+                put(z,"project.seq",bytes);entries.add(entry("project.seq","project",bytes));
+                for(String h:new TreeSet<>(d.samples)){
+                    byte[] b=readFile(src.resolve(h),SAMPLE);sample(h,b);total+=b.length;need(total<=TOTAL_SAMPLES,"Límite WAV agregado");
+                    String path="samples/"+h+".wav";put(z,path,b);entries.add(entry(path,"sample",b));
+                }
+                String manifest="{\"format\":"+q(FORMAT)+",\"id\":"+q(id)+",\"name\":"+q(name)+",\"sourcePackage\":"+q(sourcePackage)+",\"sourceFormat\":\"plan-v2\",\"sourceRevision\":"+q(sha(bytes))+",\"sourceDSP\":"+q(d.dsp)+",\"created\":"+q(Instant.now().toString())+",\"bpm\":"+d.bpm+",\"endTick\":"+d.end+",\"entries\":["+String.join(",",entries)+"]}";
+                put(z,"manifest.json",manifest.getBytes(StandardCharsets.UTF_8));
+            }
+            flush(tmp);inspect(tmp);link(out,tmp);syncDir(parent);
+        }finally{Files.deleteIfExists(tmp);}
+    }
+    final class Verified {
+        private final String id, name;
+        private final byte[] project;
+        private final Map<String,byte[]> samples;
+        private final ProjectBackup issuer;
+        private Verified(String id,String name,byte[] project,Map<String,byte[]> samples){this.id=id;this.name=name;this.project=project;this.samples=Map.copyOf(samples);issuer=ProjectBackup.this;}
+        String id(){return id;}String name(){return name;}byte[] project(){return project.clone();}
+        String destination(){return "Importado "+id+".seq";}
+    }
+    private static byte[] item(ZipFile zip,ZipEntry e,int max)throws IOException{
+        need(e!=null&&!e.isDirectory()&&e.getSize()>=0&&e.getSize()<=max,"Entrada inválida");
+        byte[] b=read(zip.getInputStream(e),max);CRC32 crc=new CRC32();crc.update(b);need(b.length==e.getSize()&&crc.getValue()==e.getCrc(),"CRC/tamaño ZIP incorrecto");return b;
+    }
+    Verified inspect(Path file)throws IOException{
+        need(Files.isRegularFile(file,NOFOLLOW_LINKS)&&!Files.isSymbolicLink(file)&&Files.size(file)<=ARCHIVE,"ZIP local inválido");
+        ZipBoundary.verify(file,ARCHIVE);
+        try(ZipFile zip=new ZipFile(file.toFile())){
+            need(zip.size()>=2&&zip.size()<=18,"Inventario ZIP");Map<String,ZipEntry> all=new HashMap<>();
+            Enumeration<? extends ZipEntry> list=zip.entries();while(list.hasMoreElements()){
+                ZipEntry e=list.nextElement();String p=e.getName();need(!e.isDirectory()&&(p.equals("project.seq")||p.equals("manifest.json")||p.matches("samples/[a-f0-9]{64}\\.wav"))&&all.put(p,e)==null,"Entrada inesperada/duplicada");
+            }
+            byte[] m=item(zip,all.get("manifest.json"),MANIFEST);
+            Map<String,Object> meta=obj(BackupJson.parse(m));keys(meta,"format id name sourcePackage sourceFormat sourceRevision sourceDSP created bpm endTick entries","");
+            need(FORMAT.equals(meta.get("format"))&&"plan-v2".equals(meta.get("sourceFormat")),"Contrato no admitido");
+            String id=str(meta.get("id")),name=str(meta.get("name"));need(id(id),"Identificador inválido");label(name);pkg(str(meta.get("sourcePackage")));
+            try{Instant.parse(str(meta.get("created")));}catch(Exception e){throw new IOException("Fecha inválida",e);}
+            byte[] project=item(zip,all.get("project.seq"),PROJECT);Description d=project(project);
+            need(sha(project).equals(meta.get("sourceRevision"))&&d.dsp.equals(meta.get("sourceDSP"))&&d.bpm==n(meta.get("bpm"),30,300)&&d.end==n(meta.get("endTick"),0,122880),"Metadatos no corresponden");
+            Set<String> expected=new HashSet<>(Set.of("project.seq","manifest.json"));for(String h:d.samples)expected.add("samples/"+h+".wav");
+            need(all.keySet().equals(expected),"Referencias incompletas o extras");List<Object> entries=arr(meta.get("entries"));need(entries.size()==expected.size()-1,"Manifiesto incompleto");
+            Set<String> seen=new HashSet<>();Map<String,byte[]> samples=new TreeMap<>();long total=0;
+            for(Object x:entries){
+                Map<String,Object> e=obj(x);keys(e,"id kind size sha256","");String p=str(e.get("id"));
+                need(!p.equals("manifest.json")&&expected.contains(p)&&seen.add(p),"Manifiesto duplicado/ajeno");boolean proj=p.equals("project.seq");
+                need((proj?"project":"sample").equals(e.get("kind")),"Tipo de entrada");
+                byte[] b=proj?project:item(zip,all.get(p),SAMPLE);
+                need(b.length==n(e.get("size"),1,proj?PROJECT:SAMPLE)&&sha(b).equals(e.get("sha256")),"SHA256/tamaño incorrecto");
+                if(!proj){String h=p.substring(8,p.length()-4);sample(h,b);total+=b.length;need(total<=TOTAL_SAMPLES,"Límite WAV agregado");samples.put(h,b);}
+            }
+            return new Verified(id,name,project,samples);
+        }
+    }
+    /** Re-read hashes before linking; no overwrite; validated sample hashes are
+     * safe to retain/deduplicate if a process crashes before project publication. */
+    Path restore(Path sandbox,Verified v,Fault fault)throws IOException{
+        need(v!=null&&v.issuer==this,"Recibo ajeno");Path src=root(sandbox),lockFile=src.resolve(".seqtik-backup.lock");
+        try(FileChannel lock=FileChannel.open(lockFile,CREATE,WRITE,NOFOLLOW_LINKS);FileLock held=lock.lock()){
+            recoverStaging(src);Path target=src.resolve(v.destination());need(!Files.exists(target,NOFOLLOW_LINKS),"Proyecto ya existe, no se sobrescribe");
+            for(var e:v.samples.entrySet()){
+                Path dst=src.resolve(e.getKey());if(Files.exists(dst,NOFOLLOW_LINKS)){byte[] prev=readFile(dst,SAMPLE);need(Arrays.equals(prev,e.getValue()),"Conflicto de muestra existente");}
+            }
+            Path stage=Files.createTempDirectory(src,".seqtik-stage-");
+            try{
+                Path p=stage.resolve("project.seq");write(p,v.project);need(Arrays.equals(readFile(p,PROJECT),v.project),"Fallo relectura");
+                for(var e:v.samples.entrySet()){
+                    Path dst=src.resolve(e.getKey());if(!Files.exists(dst,NOFOLLOW_LINKS)){
+                        Path f=stage.resolve(e.getKey());write(f,e.getValue());need(Arrays.equals(readFile(f,SAMPLE),e.getValue()),"Fallo relectura muestra");
+                        fault.at("before-sample");try{link(dst,f);}catch(FileAlreadyExistsException race){need(Arrays.equals(readFile(dst,SAMPLE),e.getValue()),"Colisión muestra");}
+                    }
+                }
+                syncDir(src);fault.at("before-project");
+                // Last, a single hard link creates a previously absent project name.
+                link(target,p);syncDir(src);need(Arrays.equals(readFile(target,PROJECT),v.project),"Fallo relectura proyecto");return target;
+            }finally{cleanStage(stage);}
+        }catch(OverlappingFileLockException e){throw new IOException("Operación de recuperación en curso",e);}
+    }
+    private static void write(Path p,byte[] b)throws IOException{Files.write(p,b,CREATE_NEW,WRITE,NOFOLLOW_LINKS);flush(p);}
+    private static void cleanStage(Path dir)throws IOException{
+        if(!Files.isDirectory(dir,NOFOLLOW_LINKS)||Files.isSymbolicLink(dir))return;
+        try(DirectoryStream<Path> children=Files.newDirectoryStream(dir)){
+            for(Path p:children){String n=p.getFileName().toString();if((n.equals("project.seq")||digest(n))&&Files.isRegularFile(p,NOFOLLOW_LINKS)&&!Files.isSymbolicLink(p))Files.deleteIfExists(p);else throw new IOException("Staging inesperado; no borrar");}
+        }Files.deleteIfExists(dir);
+    }
+    private static void recoverStaging(Path root)throws IOException{
+        try(DirectoryStream<Path> stages=Files.newDirectoryStream(root,".seqtik-stage-*")){
+            for(Path p:stages)if(p.getFileName().toString().matches("\\.seqtik-stage-[0-9]+"))cleanStage(p);
+        }
+    }
+    static byte[] receipt(Path zip,String id)throws IOException{
+        need(id(id),"ID inválido");need(Files.isRegularFile(zip,NOFOLLOW_LINKS)&&!Files.isSymbolicLink(zip),"ZIP local inválido");
+        try{MessageDigest md=MessageDigest.getInstance("SHA-256");int total=0;
+            try(InputStream in=Files.newInputStream(zip,READ,NOFOLLOW_LINKS)){byte[] b=new byte[16384];for(int n;(n=in.read(b))!=-1;){need(n<=ARCHIVE-total,"Límite copia");md.update(b,0,n);total+=n;}}
+            StringBuilder h=new StringBuilder();for(byte v:md.digest())h.append(String.format(Locale.ROOT,"%02x",v&255));
+            return (h+"  "+id+".zip\n"+total+"\n").getBytes(StandardCharsets.UTF_8);
+        }catch(NoSuchAlgorithmException e){throw new IOException(e);}
+    }
+    static void verifyReceipt(Path zip,String id,byte[] receipt)throws IOException{need(Arrays.equals(receipt(zip,id),receipt),"Recibo ausente o incorrecto");}
+}

@@ -13,6 +13,9 @@ import static org.mwave.seqtik.soundlab.Plan.*;
 
 public class Studio extends Activity {
     Plan project=initial();
+    private final ProjectBackupUi projectBackupUi=new ProjectBackupUi(this);
+    void projectBackups(){projectBackupUi.menu();}
+    @Override protected void onDestroy(){projectBackupUi.close();super.onDestroy();}
     final LinkedHashMap<Integer,String> engines=new LinkedHashMap<>(),sounds=new LinkedHashMap<>();
     final Deque<String> undo=new ArrayDeque<>(),redo=new ArrayDeque<>();
     Desk screen;
@@ -133,10 +136,14 @@ public class Studio extends Activity {
         if(save)edit("Guardar proyecto local",slot,name->{
             req(name.matches("[\\p{L}0-9 _-]{1,48}"),"Nombre no válido");
             byte[] data=project.save().getBytes("UTF-8");req(data.length<=1048576,"Proyecto demasiado grande");
-            AtomicFile f=new AtomicFile(new File(getFilesDir(),name+".seq"));
-            FileOutputStream stream=f.startWrite();
-            try{stream.write(data);f.finishWrite(stream);}catch(Exception e){f.failWrite(stream);throw e;}
-            slot=name;msg("Guardado · "+slot);
+            File target=new File(getFilesDir(),name+".seq");
+            req(!projectBackupUi.busy(),"Espera a que termine la copia local");
+            if(target.exists()||new File(target+".bak").exists()||new File(target+".new").exists()){
+                SeqDialog confirm=new SeqDialog(this,"Proyecto existente");
+                confirm.paragraph("¿Guardar sobre "+name+"? La copia local es independiente. Cancela si quieres conservar ambos proyectos.");
+                confirm.footer("Sobrescribir",()->writeProject(target,name,data));
+                confirm.showWindow();
+            }else writeProject(target,name,data);
         });
         else {
             String[] files=getFilesDir().list((dir,s)->s.endsWith(".seq"));
@@ -146,6 +153,14 @@ public class Studio extends Activity {
                 remember();reset(p);slot=files[i].substring(0,files[i].length()-4);
             }));
         }
+    }
+    private void writeProject(File target,String name,byte[] data)throws Exception{
+        idle();req(!projectBackupUi.busy(),"Espera a que termine la copia local");
+        req(!java.nio.file.Files.isSymbolicLink(target.toPath()),"Archivo local inválido");
+        AtomicFile f=new AtomicFile(target);
+        FileOutputStream stream=f.startWrite();
+        try{stream.write(data);f.finishWrite(stream);}catch(Exception e){f.failWrite(stream);throw e;}
+        slot=name;msg("Guardado · "+slot);
     }
     void instrument(){
         idle();
@@ -183,6 +198,7 @@ public class Studio extends Activity {
     }
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
+        if(projectBackupUi.handle(request,result,data))return;
         if(request==7&&result==RESULT_OK&&data!=null)safe(()->{
             var uri=data.getData();
             req("content".equals(uri.getScheme())&&"com.android.externalstorage.documents".equals(uri.getAuthority())
