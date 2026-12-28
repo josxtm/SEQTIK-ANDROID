@@ -1,0 +1,16 @@
+{
+  "schema": "seqtik.qa.signer/v1",
+  "application_id": "org.mwave.seqtik.studio.qa",
+  "first_version_code": 10000,
+  "first_version_name": "1.0-qa.1",
+  "certificate_sha256": "e254271830a775ad82e9022d18034c5534a046fd2e76ef06544afe2cd2f40c29",
+  "subject": "CN=SEQTIK Studio QA, O=MWAVE-FM1",
+  "key_algorithm": "RSA-3072",
+  "not_before_utc": "2026-12-28T14:28:44Z",
+  "not_after_utc": "2036-12-25T14:28:44Z",
+  "custody": "VALIDATED_DUAL_ENCRYPTED",
+  "local_private_key_access": "OWNER_SCREENSHOT_SCRIPT_CSR_BOTH",
+  "remote_roundtrip": "3/3_BYTE_IDENTICAL",
+  "github_secret": "PENDING",
+  "last_published_version_code": null
+}
