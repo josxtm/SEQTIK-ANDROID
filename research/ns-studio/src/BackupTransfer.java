@@ -41,9 +41,26 @@ final class BackupTransfer {
         if(input==null||output==null){if(input!=null)input.close();if(output!=null)output.close();throw new IOException("Flujo no disponible");}
         try(input;output){byte[] b=new byte[16384];int total=0;for(int n;(n=input.read(b))!=-1;){guard();if(n>max-total)throw new IOException("Límite copia");output.write(b,0,n);total+=n;}output.flush();}
     }
-    static void publish(Store store,Path local,String id)throws IOException{
+    static boolean projectName(String n){return n!=null&&n.matches("[\\p{L}0-9 _-]{1,48}")&&!n.trim().isEmpty();}
+    static boolean backupStem(String n){return ProjectBackup.id(n)||(n!=null&&n.matches("[\\p{L}0-9 _-]{1,48} - [0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{2}-[0-9]{2}-[0-9]{2} - [a-f0-9]{8}"));}
+    static String namedStem(String name,String created,String id){
+        if(!ProjectBackup.id(id))throw new IllegalArgumentException("ID inválido");
+        String safe=name.replaceAll("[^\\p{L}0-9 _-]","_").trim();
+        if(safe.isEmpty())safe="Proyecto";if(safe.length()>48)safe=safe.substring(0,48).trim();
+        String time=java.time.Instant.parse(created).toString().substring(0,19).replace('T','_').replace(':','-');
+        return safe+" - "+time+" - "+id.substring(0,8);
+    }
+    static String receiptId(byte[] receipt)throws IOException{
+        String raw=new String(receipt,java.nio.charset.StandardCharsets.UTF_8);
+        if(!raw.matches("[a-f0-9]{64}  [a-f0-9-]{36}\\.zip\\n[0-9]+\\n"))throw new IOException("Recibo inválido");
+        String id=raw.substring(66,102);if(!ProjectBackup.id(id))throw new IOException("ID inválido");return id;
+    }
+    static boolean safeFile(String n){if(n==null)return false;if(n.endsWith(".zip"))return backupStem(n.substring(0,n.length()-4));if(n.endsWith(".receipt"))return backupStem(n.substring(0,n.length()-8));if(n.endsWith(".seq"))return projectName(n.substring(0,n.length()-4));return n.matches("\\.seqtik-[a-f0-9-]{36}\\.tmp");}
+    static void publish(Store store,Path local,String id)throws IOException{publish(store,local,id,id);}
+    static void publish(Store store,Path local,String id,String stem)throws IOException{
+        if(!backupStem(stem))throw new IOException("Nombre de copia inválido");
         guard();byte[] receipt=ProjectBackup.receipt(local,id);
-        String file=id+".zip",marker=id+".receipt";
+        String file=stem+".zip",marker=stem+".receipt";
         try(InputStream in=Files.newInputStream(local)){copy(in,store.createNew(file),ProjectBackup.ARCHIVE);}
         try(InputStream in=store.read(file);InputStream expected=Files.newInputStream(local)){
             if(!same(in,expected,ProjectBackup.ARCHIVE))throw new IOException("Relectura ZIP diferente");
@@ -52,11 +69,16 @@ final class BackupTransfer {
         try(OutputStream out=store.createNew(marker)){out.write(receipt);out.flush();}
         if(!Arrays.equals(ProjectBackup.read(store.read(marker),1024),receipt))throw new IOException("Relectura recibo diferente");
     }
-    static void recover(Store store,Path local,String id)throws IOException{
-        guard();if(!ProjectBackup.id(id))throw new IOException("ID inválido");
-        byte[] receipt=ProjectBackup.read(store.read(id+".receipt"),1024);
-        try(OutputStream out=Files.newOutputStream(local,StandardOpenOption.CREATE_NEW,StandardOpenOption.WRITE)){copy(store.read(id+".zip"),out,ProjectBackup.ARCHIVE);}
-        ProjectBackup.verifyReceipt(local,id,receipt);guard();
+    static void recover(Store store,Path local,String stem)throws IOException{
+        recoverNamed(store,local,stem);
+    }
+    static String recoverNamed(Store store,Path local,String stem)throws IOException{
+        guard();if(!backupStem(stem))throw new IOException("Nombre inválido");
+        byte[] receipt=ProjectBackup.read(store.read(stem+".receipt"),1024);
+        String id=receiptId(receipt);
+        if(ProjectBackup.id(stem)&&!id.equals(stem))throw new IOException("Identidad de copia no corresponde");
+        try(OutputStream out=Files.newOutputStream(local,StandardOpenOption.CREATE_NEW,StandardOpenOption.WRITE)){copy(store.read(stem+".zip"),out,ProjectBackup.ARCHIVE);}
+        ProjectBackup.verifyReceipt(local,id,receipt);guard();return id;
     }
     // readNBytes is available at API 33, so use a bounded filling loop instead.
     private static int fill(InputStream in,byte[] buf)throws IOException{

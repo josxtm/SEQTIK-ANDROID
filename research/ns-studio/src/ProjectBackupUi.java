@@ -15,12 +15,14 @@ import java.util.concurrent.*;
 /** Local SAF folder chosen and confirmed by the owner; no network or SEND.
  * Private staging is deleted; orphan external ZIPs without receipts aren't listed. */
 final class ProjectBackupUi {
-    static final int EXPORT=71, RECOVER=72;
+    static final int EXPORT=71, RECOVER=72, SAVE=73, OPEN=74;
     static final String AUTH="com.android.externalstorage.documents", LAST_FOLDER="backup.last.local.tree";
     private final Studio s;
     private final ExecutorService io=Executors.newSingleThreadExecutor();
     private Future<?> running;
     private Snapshot pending;
+    private Uri activeTree;
+    void forgetDestination(){activeTree=null;}
     private record Snapshot(byte[] bytes,String name){}
     ProjectBackupUi(Studio s){this.s=s;}
     private ProjectBackup backup(Set<Integer> ids){return new ProjectBackup(Set.of(Plan.DSP,Pin.R1,Plan.R2,Plan.NS006),ids,Plan::wav,ProjectBackupUi::syncAndroidDir);}
@@ -67,6 +69,56 @@ final class ProjectBackupUi {
         }catch(SecurityException|IllegalArgumentException e){android.util.Log.i("SeqtikBackup","Previous local folder grant unavailable",e);}
         prefs.edit().putString(LAST_FOLDER,uri.toString()).apply();
     }
+    void validateProject(byte[] bytes)throws IOException{backup(Set.copyOf(s.sounds.keySet())).validateProject(s.getFilesDir().toPath(),bytes);}
+    void saveMenu(boolean as){
+        s.idle();Plan.req(!busy(),"Copia en curso");
+        SeqDialog d=new SeqDialog(s,as?"Guardar como":"Guardar proyecto");
+        d.paragraph(s.projectLocation);
+        d.paragraph("El archivo .seq contiene notas y parámetros, no las muestras WAV. Usa Copias locales para trasladar el proyecto completo. Nunca elijas una carpeta sincronizada.");
+        ArrayList<SeqDialog.Card> cards=new ArrayList<>();
+        if(!as&&activeTree!=null)cards.add(SeqDialog.card("Guardar en última carpeta","save",()->{
+            try{saveTo(new Saf(s.getContentResolver(),activeTree));}catch(Exception e){chooseTree(SAVE,null);}
+        }));
+        cards.add(SeqDialog.card("Elegir carpeta y nombre","save",()->chooseTree(SAVE,null)));
+        cards.add(SeqDialog.card("Guardar en aplicación","save",()->s.internalFiles(true)));d.grid(cards,3);
+        d.showWindow();
+    }
+    void openMenu(){
+        s.idle();Plan.req(!busy(),"Copia en curso");SeqDialog d=new SeqDialog(s,"Abrir proyecto");
+        d.grid(List.of(SeqDialog.card("Carpeta local","open",()->chooseTree(OPEN,null)),SeqDialog.card("Proyectos internos","open",()->s.internalFiles(false)),SeqDialog.card("Recuperar copia completa","open",()->chooseTree(RECOVER,null))),3);d.showWindow();
+    }
+    private void saveTo(Saf store)throws Exception{
+        byte[] bytes=s.project.save().getBytes(StandardCharsets.UTF_8);validateProject(bytes);
+        String suggested=s.slot;
+        if(!BackupTransfer.projectName(suggested))suggested="Proyecto";
+        if(store.contains(suggested+".seq")){
+            suggested=suggested.substring(0,Math.min(32,suggested.length())).trim()+" "+java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("MMdd-HHmmss"));
+        }
+        s.edit("Nombre del proyecto · "+store.location(),suggested,name->{
+            Plan.req(BackupTransfer.projectName(name),"Nombre no válido (1–48 letras, números, espacios, guion)");
+            Plan.req(!store.contains(name+".seq"),"Ya existe ese archivo. Elige otro nombre para conservarlo.");
+            // The private copy is always committed first. A local SAF export cannot
+            // guarantee atomic replacement; never truncate an existing document.
+            String internal=name;File f=new File(s.getFilesDir(),internal+".seq");
+            if(f.exists()||new File(f+".bak").exists()||new File(f+".new").exists()){
+                String prefix=name.substring(0,Math.min(32,name.length())).trim();
+                internal=prefix+" "+UUID.randomUUID().toString().substring(0,8);f=new File(s.getFilesDir(),internal+".seq");
+            }
+            s.writeProject(f,internal,bytes,false);
+            try{store.publishSeq(name+".seq",bytes);}
+            catch(Exception e){android.util.Log.w("SeqtikBackup","External save failed; internal preserved",e);s.msg("Copia interna guardada. No se confirmó el archivo externo.");return;}
+            activeTree=store.tree;s.slot=name;s.projectLocation=store.location()+" / "+name+".seq";s.msg("Guardado y releído · "+name+".seq");
+        });
+    }
+    private void openFrom(Saf store)throws Exception{
+        String[] files=store.projects();Plan.req(files.length>0,"Sin archivos .seq en esta carpeta");
+        s.choose("Abrir · "+store.location(),files,i->s.safe(()->{
+            byte[] data=ProjectBackup.read(store.read(files[i]),ProjectBackup.PROJECT);
+            // Reject missing/mismatched samples, never silently substitute.
+            try{s.openExternal(data,files[i].substring(0,files[i].length()-4),store.location()+" / "+files[i]);activeTree=store.tree;}
+            catch(Exception e){s.notice("No se pudo abrir","Proyecto incompatible o faltan muestras WAV. Recupera la copia completa desde Copias locales.");}
+        }));
+    }
     void menu(){
         s.idle();Plan.req(running==null||running.isDone(),"Copia en curso");
         SeqDialog d=new SeqDialog(s,"Protección de proyectos",true);
@@ -102,7 +154,7 @@ final class ProjectBackupUi {
         });d.showWindow();
     }
     boolean handle(int request,int result,Intent data){
-        if(request!=EXPORT&&request!=RECOVER)return false;
+        if(request!=EXPORT&&request!=RECOVER&&request!=SAVE&&request!=OPEN)return false;
         Snapshot snapshot=pending;pending=null;
         if(result!=Activity.RESULT_OK||data==null)return true;
         s.safe(()->{
@@ -110,31 +162,52 @@ final class ProjectBackupUi {
             try{store=new Saf(s.getContentResolver(),uri);rememberFolder(uri,data.getFlags());}
             catch(Exception e){android.util.Log.w("SeqtikBackup","Rejected local tree",e);s.msg("Elige una carpeta local de almacenamiento interno, SD o USB.");return;}
             Plan.req(running==null||running.isDone(),"Copia en curso");
+            if(request==SAVE){saveTo(store);return;}if(request==OPEN){openFrom(store);return;}
             if(request==EXPORT){Plan.req(snapshot!=null,"Operación anterior cancelada");Set<Integer> ids=Set.copyOf(s.sounds.keySet());String app=s.getPackageName();
                 start(()->{
                     Path dir=Files.createTempDirectory(s.getCacheDir().toPath(),"seqtik-export-");
                     Path zip=dir.resolve("backup.zip");
                     try{
                         ProjectBackup pb=backup(ids);pb.export(s.getFilesDir().toPath(),snapshot.bytes,snapshot.name,app,zip);
-                        String id=pb.inspect(zip).id();BackupTransfer.publish(store,zip,id);return "Copia local verificada · "+id;
+                        ProjectBackup.Verified v=pb.inspect(zip);String stem=BackupTransfer.namedStem(v.name(),v.created(),v.id());BackupTransfer.publish(store,zip,v.id(),stem);return "Copia local verificada · "+stem;
                     }finally{Files.deleteIfExists(zip);Files.deleteIfExists(dir);}
                 });
             }else{
                 String[] ids;try{ids=store.receipts();}catch(Exception e){android.util.Log.w("SeqtikBackup","Cannot list local tree",e);s.msg("No se pudo leer la carpeta. Elige otra carpeta local.");return;}
                 Plan.req(ids.length>0,"Sin copias selladas en esta carpeta");
-                s.choose("Recuperar copia local (archivo nuevo)",ids,i->s.safe(()->{
-                    s.idle();String id=ids[i];Set<Integer> admitted=Set.copyOf(s.sounds.keySet());
-                    start(()->{
-                        Path dir=Files.createTempDirectory(s.getCacheDir().toPath(),"seqtik-import-"),zip=dir.resolve("backup.zip");
-                        try{
-                            BackupTransfer.recover(store,zip,id);ProjectBackup pb=backup(admitted);ProjectBackup.Verified v=pb.inspect(zip);
-                            Plan.req(v.id().equals(id),"ID de recibo no corresponde");Plan.open(new String(v.project(),StandardCharsets.UTF_8),admitted);
-                            if(Thread.currentThread().isInterrupted())throw new InterruptedIOException("Cancelado");
-                            Path saved=pb.restore(s.getFilesDir().toPath(),v,phase->{if(Thread.currentThread().isInterrupted())throw new InterruptedIOException("Cancelado");});
-                            return "Recuperado sin sobrescribir · "+saved.getFileName()+" · abre desde Abrir";
-                        }finally{Files.deleteIfExists(zip);Files.deleteIfExists(dir);}
+                // Resolve original UUID-only backups using the authenticated
+                // manifest in a background scan; corrupted pairs are not offered.
+                Set<Integer> admitted=Set.copyOf(s.sounds.keySet());
+                running=io.submit(()->{
+                    ArrayList<String> names=new ArrayList<>(),stems=new ArrayList<>(),defaults=new ArrayList<>();
+                    for(String stem:ids){if(Thread.currentThread().isInterrupted())return;
+                        Path dir=null,zip=null;
+                        try{dir=Files.createTempDirectory(s.getCacheDir().toPath(),"seqtik-scan-");zip=dir.resolve("backup.zip");String id=BackupTransfer.recoverNamed(store,zip,stem);
+                            ProjectBackup.Verified v=backup(admitted).inspect(zip);Plan.req(v.id().equals(id),"ID incompatible");
+                            names.add(v.name()+" · "+v.created().substring(0,16).replace('T',' ')+" UTC");stems.add(stem);
+                            String n=v.name().replaceAll("[^\\p{L}0-9 _-]","_").trim();if(n.isEmpty())n="Proyecto";
+                            defaults.add(n.substring(0,Math.min(30,n.length())).trim()+" recuperado "+id.substring(0,8));
+                        }catch(Exception e){android.util.Log.w("SeqtikBackup","Invalid backup omitted",e);}
+                        finally{try{if(zip!=null)Files.deleteIfExists(zip);if(dir!=null)Files.deleteIfExists(dir);}catch(IOException ignored){}}
+                    }
+                    s.runOnUiThread(()->{
+                        if(s.isDestroyed()||s.isFinishing())return;
+                        if(names.isEmpty()){s.msg("No hay copias válidas en esta carpeta.");return;}
+                        s.choose("Recuperar copia verificada",names.toArray(new String[0]),i->s.safe(()->s.edit("Nombre del proyecto recuperado",defaults.get(i),name->{
+                            Plan.req(BackupTransfer.projectName(name),"Nombre de destino inválido");
+                            start(()->{
+                                Path dir=Files.createTempDirectory(s.getCacheDir().toPath(),"seqtik-import-"),zip=dir.resolve("backup.zip");
+                                try{
+                                    String id=BackupTransfer.recoverNamed(store,zip,stems.get(i));ProjectBackup pb=backup(admitted);ProjectBackup.Verified v=pb.inspect(zip);
+                                    Plan.req(v.id().equals(id),"ID de recibo no corresponde");Plan.open(new String(v.project(),StandardCharsets.UTF_8),admitted);
+                                    Path saved=pb.restore(s.getFilesDir().toPath(),v,name,phase->{if(Thread.currentThread().isInterrupted())throw new InterruptedIOException("Cancelado");});
+                                    return "Recuperado sin sobrescribir · "+saved.getFileName()+" · abre desde Abrir → Proyectos internos";
+                                }finally{Files.deleteIfExists(zip);Files.deleteIfExists(dir);}
+                            });
+                        })));
                     });
-                }));
+                });
+
             }
         });return true;
     }
@@ -161,7 +234,20 @@ final class ProjectBackupUi {
                 if(c==null||!c.moveToFirst()||!BackupTransfer.canonicalDocId(rootId).equals(BackupTransfer.canonicalDocId(c.getString(0)))||!DocumentsContract.Document.MIME_TYPE_DIR.equals(c.getString(1)))throw new IOException("Carpeta local no disponible");
             }
         }
-        private void name(String n)throws IOException{if(!n.matches("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.(zip|receipt)"))throw new IOException("Nombre de copia inválido");}
+        String location(){String id=BackupTransfer.canonicalDocId(rootId);return id.startsWith("primary:")?"Interno / "+id.substring(8):id.replace(":"," / ");}
+        private void name(String n)throws IOException{if(!BackupTransfer.safeFile(n))throw new IOException("Nombre de archivo inválido");}
+        boolean contains(String n)throws IOException{return list().containsKey(n);}
+        String[] projects()throws IOException{return list().entrySet().stream().filter(e->e.getKey().endsWith(".seq")&&e.getValue().file).map(Map.Entry::getKey).toArray(String[]::new);}
+        void publishSeq(String name,byte[] data)throws IOException{
+            if(!name.endsWith(".seq")||contains(name))throw new IOException("Destino existente");
+            String tmp=".seqtik-"+UUID.randomUUID()+".tmp";
+            try(OutputStream out=createNew(tmp)){out.write(data);out.flush();}
+            if(!Arrays.equals(data,ProjectBackup.read(read(tmp),ProjectBackup.PROJECT)))throw new IOException("Escritura no verificada");
+            if(contains(name))throw new IOException("Destino existente");
+            Doc staged=list().get(tmp);Uri renamed=DocumentsContract.renameDocument(resolver,child(staged),name);
+            if(renamed==null||!AUTH.equals(renamed.getAuthority())||!BackupTransfer.directChild(rootId,name,DocumentsContract.getDocumentId(renamed)))throw new IOException("Publicación no confirmada");
+            if(!Arrays.equals(data,ProjectBackup.read(read(name),ProjectBackup.PROJECT)))throw new IOException("Relectura no confirmada");
+        }
         private record Doc(String id,boolean file){}
         private Uri child(Doc d){return DocumentsContract.buildDocumentUriUsingTree(tree,d.id);}
         private Map<String,Doc> list()throws IOException{
@@ -172,7 +258,7 @@ final class ProjectBackupUi {
                 while(c.moveToNext()){
                     if(++count>10000)throw new IOException("Carpeta demasiado grande; elige una subcarpeta");
                     String id=c.getString(0),n=c.getString(1),mime=c.getString(2);
-                    if(n!=null&&n.matches("[0-9a-f-]{36}\\.(zip|receipt)")){
+                    if(BackupTransfer.safeFile(n)){
                         if(!BackupTransfer.directChild(rootId,n,id))throw new IOException("Entrada local fuera de la carpeta");
                         if(result.put(n,new Doc(id,!DocumentsContract.Document.MIME_TYPE_DIR.equals(mime)))!=null)throw new IOException("Entrada local ambigua");
                     }
@@ -181,7 +267,7 @@ final class ProjectBackupUi {
         }
         String[] receipts()throws IOException{
             Map<String,Doc> files=list();return files.keySet().stream().filter(n->n.endsWith(".receipt")&&files.get(n).file)
-                .map(n->n.substring(0,n.length()-8)).filter(ProjectBackup::id).filter(id->files.containsKey(id+".zip")&&files.get(id+".zip").file).toArray(String[]::new);
+                .map(n->n.substring(0,n.length()-8)).filter(BackupTransfer::backupStem).filter(id->files.containsKey(id+".zip")&&files.get(id+".zip").file).toArray(String[]::new);
         }
         public InputStream read(String name)throws IOException{
             name(name);Doc d=list().get(name);if(d==null||!d.file)throw new IOException("Archivo no encontrado");

@@ -1,0 +1,21 @@
+{
+  "mission": "SQST-100-F00E",
+  "base": "68dc09d5ba7182c9922d6e0f1ff01bd5e90feb93",
+  "status": "GO_QA_VIRTUAL",
+  "apk": {
+    "name": "SEQTIK-STUDIO-GUI-R10-arm64.apk",
+    "bytes": 1419972,
+    "sha256": "d4218b96b0488e3db41fa3d9097899b2bc30730bc33609e2cc62aa3e764553b2",
+    "package": "org.mwave.seqtik.nativestudio.r10",
+    "versionCode": 12,
+    "DSP": "09dbf845e6fb1992d6916d14c78383d036479c5350d38998dbde9aebf6fac469"
+  },
+  "tests": {
+    "android_framework": 5,
+    "neutral": 1,
+    "physical": "NOT_EXECUTED",
+    "audio": "NOT_EXECUTED"
+  },
+  "F01B": "FROZEN",
+  "cost_eur": 0
+}

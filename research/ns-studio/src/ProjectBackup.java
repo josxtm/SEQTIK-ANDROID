@@ -134,12 +134,12 @@ final class ProjectBackup {
         }finally{Files.deleteIfExists(tmp);}
     }
     final class Verified {
-        private final String id, name;
+        private final String id, name, created;
         private final byte[] project;
         private final Map<String,byte[]> samples;
         private final ProjectBackup issuer;
-        private Verified(String id,String name,byte[] project,Map<String,byte[]> samples){this.id=id;this.name=name;this.project=project;this.samples=Map.copyOf(samples);issuer=ProjectBackup.this;}
-        String id(){return id;}String name(){return name;}byte[] project(){return project.clone();}
+        private Verified(String id,String name,String created,byte[] project,Map<String,byte[]> samples){this.id=id;this.name=name;this.created=created;this.project=project;this.samples=Map.copyOf(samples);issuer=ProjectBackup.this;}
+        String id(){return id;}String name(){return name;}String created(){return created;}byte[] project(){return project.clone();}
         String destination(){return "Importado "+id+".seq";}
     }
     private static byte[] item(ZipFile zip,ZipEntry e,int max)throws IOException{
@@ -172,17 +172,23 @@ final class ProjectBackup {
                 need(b.length==n(e.get("size"),1,proj?PROJECT:SAMPLE)&&sha(b).equals(e.get("sha256")),"SHA256/tamaño incorrecto");
                 if(!proj){String h=p.substring(8,p.length()-4);sample(h,b);total+=b.length;need(total<=TOTAL_SAMPLES,"Límite WAV agregado");samples.put(h,b);}
             }
-            return new Verified(id,name,project,samples);
+            return new Verified(id,name,str(meta.get("created")),project,samples);
         }
     }
     /** Re-read hashes before atomic same-filesystem move; validated samples are
      * safe to retain/deduplicate if a process crashes before project publication. */
-    Path restore(Path sandbox,Verified v,Fault fault)throws IOException{
+    void validateProject(Path sandbox,byte[] bytes)throws IOException{
+        Description d=project(bytes);Path root=root(sandbox);
+        for(String h:d.samples)sample(h,readFile(root.resolve(h),SAMPLE));
+    }
+    Path restore(Path sandbox,Verified v,Fault fault)throws IOException{return restore(sandbox,v,v.destination().substring(0,v.destination().length()-4),fault);}
+    Path restore(Path sandbox,Verified v,String name,Fault fault)throws IOException{
+        need(BackupTransfer.projectName(name),"Nombre de destino inválido");
         need(v!=null&&v.issuer==this,"Recibo ajeno");Path src=root(sandbox);
         return locked(src,()->{
             // A directory sync unsupported by this filesystem fails before publication.
             dirSync.sync(src);
-            recoverStaging(src);Path target=src.resolve(v.destination());need(!Files.exists(target,NOFOLLOW_LINKS),"Proyecto ya existe, no se sobrescribe");
+            recoverStaging(src);Path target=src.resolve(name+".seq");need(!Files.exists(target,NOFOLLOW_LINKS)&&!Files.exists(src.resolve(name+".seq.bak"),NOFOLLOW_LINKS)&&!Files.exists(src.resolve(name+".seq.new"),NOFOLLOW_LINKS),"Proyecto ya existe, no se sobrescribe");
             for(var e:v.samples.entrySet()){
                 Path dst=src.resolve(e.getKey());if(Files.exists(dst,NOFOLLOW_LINKS)){byte[] prev=readFile(dst,SAMPLE);need(Arrays.equals(prev,e.getValue()),"Conflicto de muestra existente");}
             }

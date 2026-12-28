@@ -1,0 +1,36 @@
+tests/TestNames.java:5: error: cannot find symbol
+  String n=BackupTransfer.namedStem("Mi canción", "2026-12-28T15:00:00Z",id);
+                         ^
+  symbol:   method namedStem(String,String,String)
+  location: class BackupTransfer
+tests/TestNames.java:6: error: cannot find symbol
+  if(!n.startsWith("Mi canción - 2026-12-28_15-00-00")||!BackupTransfer.backupStem(n)||!BackupTransfer.backupStem(id)||BackupTransfer.backupStem("../x"))throw new AssertionError(n);
+                                                                       ^
+  symbol:   method backupStem(String)
+  location: class BackupTransfer
+tests/TestNames.java:6: error: cannot find symbol
+  if(!n.startsWith("Mi canción - 2026-12-28_15-00-00")||!BackupTransfer.backupStem(n)||!BackupTransfer.backupStem(id)||BackupTransfer.backupStem("../x"))throw new AssertionError(n);
+                                                                                                      ^
+  symbol:   method backupStem(String)
+  location: class BackupTransfer
+tests/TestNames.java:6: error: cannot find symbol
+  if(!n.startsWith("Mi canción - 2026-12-28_15-00-00")||!BackupTransfer.backupStem(n)||!BackupTransfer.backupStem(id)||BackupTransfer.backupStem("../x"))throw new AssertionError(n);
+                                                                                                                                     ^
+  symbol:   method backupStem(String)
+  location: class BackupTransfer
+tests/TestNames.java:7: error: cannot find symbol
+  if(!BackupTransfer.projectName("Mi canción")||BackupTransfer.projectName("../x"))throw new AssertionError();
+                    ^
+  symbol:   method projectName(String)
+  location: class BackupTransfer
+tests/TestNames.java:7: error: cannot find symbol
+  if(!BackupTransfer.projectName("Mi canción")||BackupTransfer.projectName("../x"))throw new AssertionError();
+                                                              ^
+  symbol:   method projectName(String)
+  location: class BackupTransfer
+tests/TestNames.java:8: error: cannot find symbol
+  if(!BackupTransfer.receiptId(("a".repeat(64)+"  "+id+".zip\n100\n").getBytes()).equals(id))throw new AssertionError();
+                    ^
+  symbol:   method receiptId(byte[])
+  location: class BackupTransfer
+7 errors

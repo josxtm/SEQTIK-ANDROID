@@ -1,0 +1,17 @@
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): false
+Verified using v3 scheme (APK Signature Scheme v3): true
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+Signer #1 certificate DN: CN=SEQTIK R10 QA
+Signer #1 certificate SHA-256 digest: 93d7fa758fc2b5c388126229fb07da9118996556a1b5d09fa2acd38436f88b4c
+Signer #1 certificate SHA-1 digest: 69e29e713c3113b9a7f0decb41359ddabe90ef7d
+Signer #1 certificate MD5 digest: ee3b64ae0d527a675aee089bdb0e6647
+Signer #1 key algorithm: RSA
+Signer #1 key size (bits): 3072
+Signer #1 public key SHA-256 digest: ca2b19b687abb55934de5f9588d89e632734117949f999f1764736473bd01746
+Signer #1 public key SHA-1 digest: e7cb6f4147875ee8393ec39918b6103c24ef236c
+Signer #1 public key MD5 digest: a0bab64255085c1e5a7f5e2a91eeff3b

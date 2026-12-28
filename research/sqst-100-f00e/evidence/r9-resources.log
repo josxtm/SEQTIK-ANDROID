@@ -1,0 +1,34 @@
+Binary APK
+Package name=org.mwave.seqtik.nativestudio.r9 id=7f
+  type mipmap id=01 entryCount=2
+    resource 0x7f010000 mipmap/ic_launcher
+      (mdpi) (file) res/mipmap-mdpi-v4/ic_launcher.png type=PNG
+      (hdpi) (file) res/mipmap-hdpi-v4/ic_launcher.png type=PNG
+      (xhdpi) (file) res/mipmap-xhdpi-v4/ic_launcher.png type=PNG
+      (xxhdpi) (file) res/mipmap-xxhdpi-v4/ic_launcher.png type=PNG
+      (xxxhdpi) (file) res/mipmap-xxxhdpi-v4/ic_launcher.png type=PNG
+      (anydpi) (file) res/mipmap-anydpi-v26/ic_launcher.xml type=XML
+    resource 0x7f010001 mipmap/ic_launcher_foreground
+      (mdpi) (file) res/mipmap-mdpi-v4/ic_launcher_foreground.png type=PNG
+      (hdpi) (file) res/mipmap-hdpi-v4/ic_launcher_foreground.png type=PNG
+      (xhdpi) (file) res/mipmap-xhdpi-v4/ic_launcher_foreground.png type=PNG
+      (xxhdpi) (file) res/mipmap-xxhdpi-v4/ic_launcher_foreground.png type=PNG
+      (xxxhdpi) (file) res/mipmap-xxxhdpi-v4/ic_launcher_foreground.png type=PNG
+  type style id=02 entryCount=3
+    resource 0x7f020000 style/SeqtikDialogDark
+      () (style) size=4 parent=0x01030226
+        0x01010031=#ff101116
+        0x01010036=#fff4f4f7
+        0x01010038=#ffa6a7b3
+        0x01010435=#ffbcff00
+    resource 0x7f020001 style/SeqtikDialogLight
+      () (style) size=4 parent=0x0103023a
+        0x01010031=#ffffffff
+        0x01010036=#ff191b20
+        0x01010038=#ff585c64
+        0x01010435=#ffb94900
+    resource 0x7f020002 style/SeqtikLaunch
+      () (style) size=3 parent=0x0103022e
+        0x01010054=#ff101116
+        0x0101062c=#ff000000
+        0x0101062d=@mipmap/ic_launcher

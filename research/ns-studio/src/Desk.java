@@ -26,7 +26,7 @@ final class Desk extends View {
             case "icon:paste" -> "Pegar · toca el destino en la cuadrícula; vuelve a pulsar para cancelar.";
             case "icon:duplicate" -> "Duplicar · repite la selección a continuación, sin alterar los originales.";
             case "icon:loop" -> "Bucle · repite los compases utilizados.";
-            case "icon:save" -> "Guardar · guarda el proyecto local.";
+            case "icon:save" -> "Guardar · elige o reutiliza un destino local.";
             case "icon:home" -> "Inicio · vuelve al inicio del proyecto.";
             case "↶","icon:undo" -> "Deshacer · recupera la edición anterior.";
             case "↷","icon:redo" -> "Rehacer · recupera la edición deshecha.";
@@ -220,7 +220,7 @@ final class Desk extends View {
         s.tool=4;s.msg("Cortado · toca para pegar");
     }
     void newProject(){
-        s.idle();s.choose("Nuevo proyecto",new String[]{"Crear proyecto vacío"},i->s.safe(()->{s.remember();s.reset(initial());s.slot="Proyecto";}));
+        s.idle();s.choose("Nuevo proyecto",new String[]{"Crear proyecto vacío"},i->s.safe(()->{s.remember();s.reset(initial());s.slot="Proyecto";s.clearLocation();}));
     }
     void settings(){
         SeqDialog d=new SeqDialog(s,"Ajustes",true);
@@ -254,10 +254,12 @@ final class Desk extends View {
     }
     void menu(){
         SeqDialog d=new SeqDialog(s,"SEQTIK STUDIO · "+s.slot,true);
-        d.label("PROYECTO");
+        d.paragraph(s.projectLocation);d.label("PROYECTO");
         d.grid(List.of(SeqDialog.card("Nuevo","new",this::newProject),
             SeqDialog.card("Abrir","open",()->s.files(false)),
             SeqDialog.card("Guardar","save",()->s.files(true)),
+            SeqDialog.card("Guardar como","save",s::saveAs),
+            SeqDialog.card("Copias locales","open",s::projectBackups),
             SeqDialog.caption("Pistas","Gestión y selección","tracks",false,this::trackMenu)),4);
         d.label("EDICIÓN");
         d.grid(List.of(SeqDialog.card("Instrumento","params",s::instrument),
@@ -272,7 +274,7 @@ final class Desk extends View {
         d.showWindow();
     }
     void help(){
-        s.notice("SEQTIK Studio · GUI R7",
+        s.notice("SEQTIK Studio · GUI R10",
             "Pulsa una fila para editar, toca su nombre para elegir sonido o mantén pulsado el nombre para renombrarla sin cambiar el instrumento. Lápiz añade notas. Una nota: arrastra el cuerpo para mover y los tiradores visibles para cambiar duración. Un grupo: arrastra cualquiera de sus notas para moverlas juntas; duración colectiva solo desde Grupo. Multi agrupa notas y Q ajusta el inicio a la figura. Copia y toca el destino. Piano: dos dedos para desplazar vista o pellizcar; barra lateral recorre las notas MIDI. Los botones Oct siguen disponibles. Mantén un icono para ver su ayuda. Menú → Cortar selección, Pegar o Duplicar. Desliza VEL para editar. En DRUM toca un paso o arrastra su velocidad.\n\nTeclado permite escuchar, insertar por figura o grabar con REC. Arma antes de Play. Baja el volumen antes de tocar. Pistas: arrastra los mandos hacia arriba/abajo y toca o desliza las barras FX. Se aplican durante Play en pistas nativas activas. Usa FX para plegar el panel. Cuatro partes y ocho voces nativas compartidas.");
     }
     void header(Canvas c,int tick){

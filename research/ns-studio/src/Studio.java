@@ -131,30 +131,39 @@ public class Studio extends Activity {
             remember();target.name=n;
         });
     }
-    void files(boolean save){
+    String projectLocation="Sin guardar · proyecto nuevo";
+    void files(boolean save){idle();if(save)projectBackupUi.saveMenu(false);else projectBackupUi.openMenu();}
+    void saveAs(){idle();projectBackupUi.saveMenu(true);}
+    void clearLocation(){projectBackupUi.forgetDestination();projectLocation="Sin guardar · proyecto nuevo";}
+    void internalFiles(boolean save){
         idle();
-        if(save)edit("Guardar proyecto local",slot,name->{
-            req(name.matches("[\\p{L}0-9 _-]{1,48}"),"Nombre no válido");
-            byte[] data=project.save().getBytes("UTF-8");req(data.length<=1048576,"Proyecto demasiado grande");
-            File target=new File(getFilesDir(),name+".seq");
-            req(!projectBackupUi.busy(),"Espera a que termine la copia local");
-            if(target.exists()||new File(target+".bak").exists()||new File(target+".new").exists()){
-                SeqDialog confirm=new SeqDialog(this,"Proyecto existente");
-                confirm.paragraph("¿Guardar sobre "+name+"? La copia local es independiente. Cancela si quieres conservar ambos proyectos.");
-                confirm.footer("Sobrescribir",()->writeProject(target,name,data,true));
-                confirm.showWindow();
-            }else writeProject(target,name,data,false);
-        });
+        if(save)edit("Guardar en la aplicación",slot,name->saveInternal(name,project.save().getBytes("UTF-8")));
         else {
-            String[] files=getFilesDir().list((dir,s)->s.endsWith(".seq"));
-            req(files!=null&&files.length>0,"Sin proyectos guardados");
-            choose("Abrir proyecto",files,i->safe(()->{
-                Plan p=open(new String(new AtomicFile(new File(getFilesDir(),files[i])).readFully(),"UTF-8"),sounds.keySet());
-                remember();reset(p);slot=files[i].substring(0,files[i].length()-4);
+            String[] files=getFilesDir().list((dir,n)->n.endsWith(".seq")&&new File(dir,n).isFile());
+            req(files!=null&&files.length>0,"Sin proyectos guardados");Arrays.sort(files);
+            choose("Abrir proyecto interno",files,i->safe(()->{
+                File file=new File(getFilesDir(),files[i]);req(!java.nio.file.Files.isSymbolicLink(file.toPath()),"Archivo local inválido");
+                byte[] bytes=ProjectBackup.read(new AtomicFile(file).openRead(),ProjectBackup.PROJECT);
+                projectBackupUi.validateProject(bytes);Plan p=open(new String(bytes,"UTF-8"),sounds.keySet());
+                remember();reset(p);projectBackupUi.forgetDestination();slot=files[i].substring(0,files[i].length()-4);projectLocation="Aplicación / "+files[i];
             }));
         }
     }
-    private void writeProject(File target,String name,byte[] data,boolean overwriteAllowed)throws Exception{
+    void saveInternal(String name,byte[] data)throws Exception{
+        req(BackupTransfer.projectName(name),"Nombre no válido (1–48 letras, números, espacios, guion)");
+        projectBackupUi.validateProject(data);File target=new File(getFilesDir(),name+".seq");
+        req(!projectBackupUi.busy(),"Espera a que termine la copia local");
+        if(target.exists()||new File(target+".bak").exists()||new File(target+".new").exists()){
+            SeqDialog confirm=new SeqDialog(this,"Proyecto existente");
+            confirm.paragraph("¿Guardar sobre "+name+"? Cancela si quieres conservar ambos proyectos.");
+            confirm.footer("Sobrescribir",()->writeProject(target,name,data,true));confirm.showWindow();
+        }else writeProject(target,name,data,false);
+    }
+    void openExternal(byte[] data,String name,String location)throws Exception{
+        projectBackupUi.validateProject(data);Plan p=open(new String(data,"UTF-8"),sounds.keySet());
+        remember();reset(p);slot=name;projectLocation=location;msg("Abierto · "+name);
+    }
+    void writeProject(File target,String name,byte[] data,boolean overwriteAllowed)throws Exception{
         idle();req(!projectBackupUi.busy(),"Espera a que termine la copia local");
         ProjectBackup.locked(getFilesDir().toPath(),()->{
             req(!java.nio.file.Files.isSymbolicLink(target.toPath()),"Archivo local inválido");
@@ -164,7 +173,7 @@ public class Studio extends Activity {
             try{stream.write(data);f.finishWrite(stream);}catch(IOException|RuntimeException e){f.failWrite(stream);throw e;}
             return null;
         });
-        slot=name;msg("Guardado · "+slot);
+        projectBackupUi.forgetDestination();slot=name;projectLocation="Aplicación / "+name+".seq";msg("Guardado · "+slot);
     }
     void instrument(){
         idle();
@@ -337,10 +346,10 @@ public class Studio extends Activity {
     void parameters(Output o,String[] labels){
         if(output!=o)return;
         output=null;screen.invalidate();if(o.stop||isFinishing())return;
-        String[] items=new String[labels.length];
+        ArrayList<String> items=new ArrayList<>();ArrayList<Integer> indices=new ArrayList<>();
         for(int i=0;i<labels.length;i++){
-            if(labels[i]==null){items[i]="No disponible";continue;}
-            String[] a=labels[i].split(",",4);items[i]=a[3]+"   "+a[2];
+            if(labels[i]==null)continue;
+            String[] a=labels[i].split(",",4);if(a.length!=4)continue;items.add(a[3]+"   "+a[2]);indices.add(i);
         }
         java.util.function.IntConsumer adjust=i->{
             if(labels[i]==null){msg("Parámetro reservado");return;}
@@ -350,7 +359,7 @@ public class Studio extends Activity {
                 quiet();remember();track().params[i]=n;
             });
         };
-        if(requested<0)choose(sounds.get(track().id),items,adjust);else adjust.accept(requested);
+        if(requested<0){if(items.isEmpty())notice("Parámetros","Este instrumento no ofrece parámetros adicionales.");else choose(sounds.get(track().id),items.toArray(new String[0]),i->adjust.accept(indices.get(i)));}else adjust.accept(requested);
     }
     interface SetValue{void set(int value)throws Exception;}
     void slider(String label,int min,int max,int value,SetValue action){
