@@ -13,7 +13,7 @@ import static java.nio.file.LinkOption.NOFOLLOW_LINKS;
 import static java.nio.file.StandardOpenOption.*;
 
 /** Local project archive. The visible new .seq is the commit marker: verified
- * immutable hash-addressed blobs are linked first, project last. No extraction
+ * immutable hash-addressed blobs are moved first, project last. No extraction
  * of names from ZIP to disk. No audio generation, network, UI or DSP. */
 final class ProjectBackup {
     static final int PROJECT=1<<20, SAMPLE=8<<20, TOTAL_SAMPLES=32<<20, ARCHIVE=40<<20, MANIFEST=64<<10;
@@ -24,8 +24,14 @@ final class ProjectBackup {
     private final Set<String> dspPins;
     private final Set<Integer> ids;
     private final SampleCheck sampleCheck;
+    interface DirSync {void sync(Path p)throws IOException;}
+    interface Locked<T>{T run()throws IOException;}
+    private final DirSync dirSync;
     ProjectBackup(Set<String> pins,Set<Integer> ids,SampleCheck check){
-        this.dspPins=Set.copyOf(pins);this.ids=Set.copyOf(ids);this.sampleCheck=Objects.requireNonNull(check);
+        this(pins,ids,check,ProjectBackup::syncDirJvm);
+    }
+    ProjectBackup(Set<String> pins,Set<Integer> ids,SampleCheck check,DirSync sync){
+        this.dspPins=Set.copyOf(pins);this.ids=Set.copyOf(ids);this.sampleCheck=Objects.requireNonNull(check);this.dirSync=Objects.requireNonNull(sync);
     }
     private static void need(boolean b,String m)throws IOException{if(!b)throw new IOException(m);}
     static String sha(byte[] b)throws IOException{try{StringBuilder out=new StringBuilder(64);for(byte v:MessageDigest.getInstance("SHA-256").digest(b))out.append(String.format(Locale.ROOT,"%02x",v&255));return out.toString();}catch(NoSuchAlgorithmException e){throw new IOException(e);}}
@@ -90,8 +96,23 @@ final class ProjectBackup {
     }
     private static void put(ZipOutputStream z,String path,byte[] b)throws IOException{ZipEntry e=new ZipEntry(path);z.putNextEntry(e);z.write(b);z.closeEntry();}
     private static void flush(Path p)throws IOException{try(FileChannel ch=FileChannel.open(p,WRITE,NOFOLLOW_LINKS)){ch.force(true);}}
-    private static void syncDir(Path p)throws IOException{try(FileChannel ch=FileChannel.open(p,READ,NOFOLLOW_LINKS)){ch.force(true);}}
-    private static void link(Path target,Path staged)throws IOException{Files.createLink(target,staged);}
+    private static void syncDirJvm(Path p)throws IOException{try(FileChannel ch=FileChannel.open(p,READ,NOFOLLOW_LINKS)){ch.force(true);}}
+    // Both names are in the same app-private filesystem. ATOMIC_MOVE may replace an
+    // existing target on Linux, therefore all app-private writers share this lock
+    // and we check existence immediately before rename. No cross-FS/copy fallback.
+    static <T> T locked(Path sandbox,Locked<T> op)throws IOException{
+        Path src=root(sandbox),lockFile=src.resolve(".seqtik-backup.lock");
+        try(FileChannel lock=FileChannel.open(lockFile,CREATE,WRITE,NOFOLLOW_LINKS);FileLock held=lock.lock()){
+            return op.run();
+        }catch(OverlappingFileLockException e){throw new IOException("Operación de almacenamiento en curso",e);}
+    }
+    private static void publishAbsent(Path target,Path staged)throws IOException{
+        if(Files.exists(target,NOFOLLOW_LINKS))throw new FileAlreadyExistsException("Destino existente");
+        Files.move(staged,target,StandardCopyOption.ATOMIC_MOVE);
+    }
+    // Private cache export uses a unique per-operation directory; synchronized
+    // publication prevents an overlapping export inside the single app process.
+    private static synchronized void publishExport(Path target,Path staged)throws IOException{publishAbsent(target,staged);}
     /** Produces one sealed-internal ZIP, then re-reads it before no-overwrite publication. */
     void export(Path sandbox,byte[] project,String name,String sourcePackage,Path target)throws IOException{
         Path src=root(sandbox),parent=root(target.toAbsolutePath().getParent());Path out=parent.resolve(target.getFileName());
@@ -109,7 +130,7 @@ final class ProjectBackup {
                 String manifest="{\"format\":"+q(FORMAT)+",\"id\":"+q(id)+",\"name\":"+q(name)+",\"sourcePackage\":"+q(sourcePackage)+",\"sourceFormat\":\"plan-v2\",\"sourceRevision\":"+q(sha(bytes))+",\"sourceDSP\":"+q(d.dsp)+",\"created\":"+q(Instant.now().toString())+",\"bpm\":"+d.bpm+",\"endTick\":"+d.end+",\"entries\":["+String.join(",",entries)+"]}";
                 put(z,"manifest.json",manifest.getBytes(StandardCharsets.UTF_8));
             }
-            flush(tmp);inspect(tmp);link(out,tmp);syncDir(parent);
+            flush(tmp);inspect(tmp);publishExport(out,tmp);inspect(out);
         }finally{Files.deleteIfExists(tmp);}
     }
     final class Verified {
@@ -154,11 +175,13 @@ final class ProjectBackup {
             return new Verified(id,name,project,samples);
         }
     }
-    /** Re-read hashes before linking; no overwrite; validated sample hashes are
+    /** Re-read hashes before atomic same-filesystem move; validated samples are
      * safe to retain/deduplicate if a process crashes before project publication. */
     Path restore(Path sandbox,Verified v,Fault fault)throws IOException{
-        need(v!=null&&v.issuer==this,"Recibo ajeno");Path src=root(sandbox),lockFile=src.resolve(".seqtik-backup.lock");
-        try(FileChannel lock=FileChannel.open(lockFile,CREATE,WRITE,NOFOLLOW_LINKS);FileLock held=lock.lock()){
+        need(v!=null&&v.issuer==this,"Recibo ajeno");Path src=root(sandbox);
+        return locked(src,()->{
+            // A directory sync unsupported by this filesystem fails before publication.
+            dirSync.sync(src);
             recoverStaging(src);Path target=src.resolve(v.destination());need(!Files.exists(target,NOFOLLOW_LINKS),"Proyecto ya existe, no se sobrescribe");
             for(var e:v.samples.entrySet()){
                 Path dst=src.resolve(e.getKey());if(Files.exists(dst,NOFOLLOW_LINKS)){byte[] prev=readFile(dst,SAMPLE);need(Arrays.equals(prev,e.getValue()),"Conflicto de muestra existente");}
@@ -169,14 +192,14 @@ final class ProjectBackup {
                 for(var e:v.samples.entrySet()){
                     Path dst=src.resolve(e.getKey());if(!Files.exists(dst,NOFOLLOW_LINKS)){
                         Path f=stage.resolve(e.getKey());write(f,e.getValue());need(Arrays.equals(readFile(f,SAMPLE),e.getValue()),"Fallo relectura muestra");
-                        fault.at("before-sample");try{link(dst,f);}catch(FileAlreadyExistsException race){need(Arrays.equals(readFile(dst,SAMPLE),e.getValue()),"Colisión muestra");}
+                        fault.at("before-sample");try{publishAbsent(dst,f);}catch(FileAlreadyExistsException race){need(Arrays.equals(readFile(dst,SAMPLE),e.getValue()),"Colisión muestra");}
                     }
                 }
-                syncDir(src);fault.at("before-project");
-                // Last, a single hard link creates a previously absent project name.
-                link(target,p);syncDir(src);need(Arrays.equals(readFile(target,PROJECT),v.project),"Fallo relectura proyecto");return target;
+                dirSync.sync(src);fault.at("before-project");
+                // Project is published last, atomically in the private filesystem.
+                publishAbsent(target,p);dirSync.sync(src);need(Arrays.equals(readFile(target,PROJECT),v.project),"Fallo relectura proyecto");return target;
             }finally{cleanStage(stage);}
-        }catch(OverlappingFileLockException e){throw new IOException("Operación de recuperación en curso",e);}
+        });
     }
     private static void write(Path p,byte[] b)throws IOException{Files.write(p,b,CREATE_NEW,WRITE,NOFOLLOW_LINKS);flush(p);}
     private static void cleanStage(Path dir)throws IOException{

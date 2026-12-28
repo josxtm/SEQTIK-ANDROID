@@ -1,0 +1,8 @@
+JUnit version 4.13.2
+.PASS API36 provider boundary: duplicate unchanged, receipt failure unsealed, rename rejected, cloud rejected, home accepted
+.PASS API36 real Studio dialogs -> SAF ContentResolver -> provider fixture -> seal -> recovery, alternate root, hint, original preserved
+
+Time: 20.893
+
+OK (2 tests)
+

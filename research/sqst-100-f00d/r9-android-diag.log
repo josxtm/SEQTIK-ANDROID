@@ -1,0 +1,36 @@
+JUnit version 4.13.2
+.PASS API36 provider boundary: duplicate unchanged, receipt failure unsealed, rename rejected, cloud rejected, home accepted
+.BACKUP Copy operation not confirmed
+java.io.IOException: No se pudo confirmar el almacenamiento local
+	at org.mwave.seqtik.soundlab.ProjectBackupUi.syncAndroidDir(ProjectBackupUi.java:36)
+	at org.mwave.seqtik.soundlab.ProjectBackup.lambda$restore$1(ProjectBackup.java:184)
+	at org.mwave.seqtik.soundlab.ProjectBackup.locked(ProjectBackup.java:106)
+	at org.mwave.seqtik.soundlab.ProjectBackup.restore(ProjectBackup.java:182)
+	at org.mwave.seqtik.soundlab.ProjectBackupUi.lambda$handle$8(ProjectBackupUi.java:123)
+	at org.mwave.seqtik.soundlab.ProjectBackupUi.lambda$start$13(ProjectBackupUi.java:134)
+	at java.base/java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:572)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+Caused by: android.system.ErrnoException: open failed: EIO (null)
+	at org.robolectric.shadows.ShadowLinux.open(ShadowLinux.java:82)
+	at libcore.io.Linux.open(Linux.java)
+	at libcore.io.ForwardingOs.open(ForwardingOs.java:568)
+	at libcore.io.BlockGuardOs.open(BlockGuardOs.java:274)
+	at android.system.Os.open(Os.java:500)
+	at org.mwave.seqtik.soundlab.ProjectBackupUi.syncAndroidDir(ProjectBackupUi.java:33)
+	... 10 more
+E
+Time: 34.734
+There was 1 failure:
+1) actualActivityExportImportTwoFolders(org.mwave.seqtik.soundlab.TestBackupAndroidR9)
+java.lang.AssertionError: restored file present; check platform dir sync
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at org.mwave.seqtik.soundlab.TestBackupAndroidR9.actualActivityExportImportTwoFolders(TestBackupAndroidR9.java:114)
+	Suppressed: org.robolectric.android.internal.AndroidTestEnvironment$UnExecutedRunnablesException: Main looper has queued unexecuted runnables. This might be the cause of the test failure. You might need a shadowOf(Looper.getMainLooper()).idle() call.
+
+FAILURES!!!
+Tests run: 2,  Failures: 1
+

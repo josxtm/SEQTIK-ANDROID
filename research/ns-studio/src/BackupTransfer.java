@@ -12,8 +12,29 @@ final class BackupTransfer {
         OutputStream createNew(String name)throws IOException;
     }
     static boolean localRoot(String scheme,String authority,String treeId){
-        return "content".equals(scheme)&&"com.android.externalstorage.documents".equals(authority)
-            &&"primary:Documents/SEQTIK-PROJECTS".equals(treeId);
+        return "content".equals(scheme)&&"com.android.externalstorage.documents".equals(authority)&&localTreeId(treeId);
+    }
+    // ExternalStorageProvider uses volume:path. Admit local primary, Documents
+    // alias and UUID mounted volumes, but no foreign/cloud provider or traversal.
+    static boolean localTreeId(String id){
+        if(id==null||id.length()>1024||id.codePoints().anyMatch(Character::isISOControl)||id.indexOf('\\')>=0)return false;
+        int split=id.indexOf(':');if(split<1)return false;
+        String volume=id.substring(0,split),path=id.substring(split+1);
+        if(!volume.equals("primary")&&!volume.equals("home")&&!volume.matches("(?i)[0-9a-f]{4}-[0-9a-f]{4}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[0-9a-f]{16}"))return false;
+        if(path.isEmpty())return !volume.equals("primary");
+        for(String c:path.split("/",-1))if(c.isEmpty()||c.equals(".")||c.equals(".."))return false;
+        String lower=path.toLowerCase(Locale.ROOT);
+        if(!volume.equals("home")&&(lower.equals("android/data")||lower.startsWith("android/data/")||lower.equals("android/obb")||lower.startsWith("android/obb/")||lower.equals("android/sandbox")||lower.startsWith("android/sandbox/")))return false;
+        return true;
+    }
+    static String canonicalDocId(String id){
+        if(id!=null&&id.startsWith("home:")){String p=id.substring(5);return "primary:Documents"+(p.isEmpty()?"":"/"+p);}
+        return id;
+    }
+    static boolean directChild(String root,String name,String doc){
+        if(!localTreeId(root)||name==null||doc==null||name.indexOf('/')>=0||name.indexOf('\\')>=0)return false;
+        String canonical=canonicalDocId(root);String child=canonical+(canonical.endsWith(":")?"":"/")+name;
+        return child.equals(canonicalDocId(doc));
     }
     private static void guard()throws IOException{if(Thread.currentThread().isInterrupted())throw new InterruptedIOException("Cancelado");}
     static void copy(InputStream input,OutputStream output,int max)throws IOException{

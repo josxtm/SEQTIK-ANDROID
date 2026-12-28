@@ -1,0 +1,39 @@
+PASS native project exact export/import
+PASS legacy E8/default fields original bytes
+PASS sample reference and exact opaque byte transport (test-only validator)
+PASS reject malformed WAV in production validator seam
+PASS reject missing sample
+PASS reject duplicate JSON keys
+PASS reject unknown format/version
+PASS reject wrong DSP
+PASS reject unknown preset
+PASS reject range/time/velocity/duplicate pitch
+PASS ZIP extra and traversal reject
+PASS manifest mismatch
+PASS truncated ZIP
+PASS duplicate archive restore rejected without overwrite
+PASS existing archive name not overwritten
+PASS sample hash collision rejected preserves original
+PASS interruption before publication leaves prior project
+PASS legacy external receipt requires hash and exact filename
+PASS sample source symlink rejected
+PASS ZIP symlink metadata rejected
+PASS ZIP trailing data rejected
+PASS project source immutable
+TOTAL 22/22 no audio; one positive sample transport uses opaque test-only payload
+PASS seal and independent recovery
+PASS duplicate no overwrite
+PASS interrupted seal not recoverable
+PASS remote re-read mismatch no receipt
+PASS corrupt sealed read rejected
+PASS invalid id rejected
+PASS local provider allowlist and four negative variants (R9 expanded roots tested separately)
+TOTAL 7/7 neutral store, no SAF/provider or Android execution
+PASS abrupt process halt 77 after blob publication; prior .seq unchanged, no new project, re-run recovers and cleans staging
+PASS two processes locked; exactly one success, one no-overwrite rejection; bytes exact
+TOTAL 2/2 neutral process controls; no power-loss or Android SAF claim
+PASS actual R7 Plan.wav rejects opaque non-WAV; no real waveform/PCM rendered
+PASS no-link export and restore
+PASS no overwrite
+PASS local volumes, arbitrary folders and cloud/traversal rejection
+TOTAL 3/3

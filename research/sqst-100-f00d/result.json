@@ -1,0 +1,25 @@
+{
+  "zip_entries": 35,
+  "dsp_sha256": "09dbf845e6fb1992d6916d14c78383d036479c5350d38998dbde9aebf6fac469",
+  "elf_load_alignments": [
+    16384,
+    16384,
+    16384,
+    16384
+  ],
+  "icon_png_identical": 10,
+  "assets_identical_to_r8": 17,
+  "sha256": "995bd803c94670c58cd31c3e7f80db516cbe506d0c7cfb9f208bf6be46cab184",
+  "size": 1415876,
+  "application_id": "org.mwave.seqtik.nativestudio.r9",
+  "version_code": 11,
+  "version_name": "3.0-gui9",
+  "certificate_sha256": "77140f4e19e9c3dd13ba46e117bd4f98521d7d6875d4817e41e383799b955e03",
+  "signature": "VERIFIED_QA_TEST_ONLY",
+  "zipalign_16KiB": "PASS",
+  "permanent_key_not_used": true,
+  "hardlink_in_backup_source": false,
+  "neutral_controls": 35,
+  "android_framework_virtual_cases": 2,
+  "physical": "NOT_EXECUTED"
+}

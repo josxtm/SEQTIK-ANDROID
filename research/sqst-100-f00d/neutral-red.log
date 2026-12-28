@@ -1,0 +1,8 @@
+warning: [options] system modules path not set in conjunction with -source 17
+1 warning
+PASS no-link export and restore
+PASS no overwrite
+Exception in thread "main" java.lang.AssertionError
+	at org.mwave.seqtik.soundlab.TestR9Neutral.need(TestR9Neutral.java:5)
+	at org.mwave.seqtik.soundlab.TestR9Neutral.main(TestR9Neutral.java:14)
+exit=1

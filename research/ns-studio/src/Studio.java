@@ -141,9 +141,9 @@ public class Studio extends Activity {
             if(target.exists()||new File(target+".bak").exists()||new File(target+".new").exists()){
                 SeqDialog confirm=new SeqDialog(this,"Proyecto existente");
                 confirm.paragraph("¿Guardar sobre "+name+"? La copia local es independiente. Cancela si quieres conservar ambos proyectos.");
-                confirm.footer("Sobrescribir",()->writeProject(target,name,data));
+                confirm.footer("Sobrescribir",()->writeProject(target,name,data,true));
                 confirm.showWindow();
-            }else writeProject(target,name,data);
+            }else writeProject(target,name,data,false);
         });
         else {
             String[] files=getFilesDir().list((dir,s)->s.endsWith(".seq"));
@@ -154,12 +154,16 @@ public class Studio extends Activity {
             }));
         }
     }
-    private void writeProject(File target,String name,byte[] data)throws Exception{
+    private void writeProject(File target,String name,byte[] data,boolean overwriteAllowed)throws Exception{
         idle();req(!projectBackupUi.busy(),"Espera a que termine la copia local");
-        req(!java.nio.file.Files.isSymbolicLink(target.toPath()),"Archivo local inválido");
-        AtomicFile f=new AtomicFile(target);
-        FileOutputStream stream=f.startWrite();
-        try{stream.write(data);f.finishWrite(stream);}catch(Exception e){f.failWrite(stream);throw e;}
+        ProjectBackup.locked(getFilesDir().toPath(),()->{
+            req(!java.nio.file.Files.isSymbolicLink(target.toPath()),"Archivo local inválido");
+            req(overwriteAllowed||(!target.exists()&&!new File(target+".bak").exists()&&!new File(target+".new").exists()),"Ya existe un proyecto; confirma la sobrescritura");
+            AtomicFile f=new AtomicFile(target);
+            FileOutputStream stream=f.startWrite();
+            try{stream.write(data);f.finishWrite(stream);}catch(IOException|RuntimeException e){f.failWrite(stream);throw e;}
+            return null;
+        });
         slot=name;msg("Guardado · "+slot);
     }
     void instrument(){
@@ -200,14 +204,26 @@ public class Studio extends Activity {
         super.onActivityResult(request,result,data);
         if(projectBackupUi.handle(request,result,data))return;
         if(request==7&&result==RESULT_OK&&data!=null)safe(()->{
+            req(!projectBackupUi.busy(),"Espera a que termine la copia local");
             var uri=data.getData();
             req("content".equals(uri.getScheme())&&"com.android.externalstorage.documents".equals(uri.getAuthority())
                 &&DocumentsContract.getDocumentId(uri).startsWith("primary:"),"Usa almacenamiento interno");
             byte[] b=read(getContentResolver().openInputStream(uri),8<<20);wav(b);String hash=sha(b);
             slider("Nota raíz",1,127,60,key->{
                 req(key>0&&key<128,"Nota inválida");
+                req(!projectBackupUi.busy(),"Espera a que termine la copia local");
                 File f=new File(getFilesDir(),hash);
-                if(!f.exists()){try(FileOutputStream s=new FileOutputStream(f)){s.write(b);}catch(Exception e){f.delete();throw e;}}
+                ProjectBackup.locked(getFilesDir().toPath(),()->{
+                    var path=f.toPath();
+                    if(!java.nio.file.Files.exists(path,java.nio.file.LinkOption.NOFOLLOW_LINKS)){
+                        try(var sink=java.nio.file.Files.newOutputStream(path,java.nio.file.StandardOpenOption.CREATE_NEW,java.nio.file.StandardOpenOption.WRITE)){sink.write(b);}
+                        catch(IOException e){if(!(e instanceof java.nio.file.FileAlreadyExistsException))java.nio.file.Files.deleteIfExists(path);throw e;}
+                    }else{
+                        req(!java.nio.file.Files.isSymbolicLink(path)&&java.nio.file.Files.isRegularFile(path)&&java.nio.file.Files.size(path)==b.length,"Conflicto de muestra");
+                        req(java.util.Arrays.equals(java.nio.file.Files.readAllBytes(path),b),"Conflicto de muestra existente");
+                    }
+                    return null;
+                });
                 remember();track().file=hash;track().root=key;screen.roll.open(Roll.PIANO);
             });
         });

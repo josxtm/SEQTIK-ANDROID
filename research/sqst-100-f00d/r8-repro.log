@@ -1,0 +1,11 @@
+Exception in thread "main" java.nio.file.FileSystemException: [private-cache]/a.zip -> [private-cache]/.seqtik-export-1964452259428361654.tmp: Operation not permitted
+	at java.base/sun.nio.fs.UnixException.translateToIOException(UnixException.java:100)
+	at java.base/sun.nio.fs.UnixException.rethrowAsIOException(UnixException.java:106)
+	at java.base/sun.nio.fs.UnixFileSystemProvider.createLink(UnixFileSystemProvider.java:557)
+	at java.base/java.nio.file.Files.createLink(Files.java:1113)
+	at org.mwave.seqtik.soundlab.ProjectBackup.link(ProjectBackup.java:94)
+	at org.mwave.seqtik.soundlab.ProjectBackup.export(ProjectBackup.java:112)
+	at org.mwave.seqtik.soundlab.TestProjectBackup.lambda$main$2(TestProjectBackup.java:28)
+	at org.mwave.seqtik.soundlab.TestProjectBackup.ok(TestProjectBackup.java:14)
+	at org.mwave.seqtik.soundlab.TestProjectBackup.main(TestProjectBackup.java:28)
+exit=1

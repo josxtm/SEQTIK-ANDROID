@@ -1,0 +1,10 @@
+plugins { id 'base' }
+repositories { mavenCentral { metadataSources { mavenPom(); artifact(); ignoreGradleMetadataRedirection() } }; google { metadataSources { mavenPom(); artifact(); ignoreGradleMetadataRedirection() } } }
+configurations { robo; sdk }
+dependencies {
+  robo 'org.robolectric:robolectric:4.16.1'
+  robo 'junit:junit:4.13.2'
+  sdk 'org.robolectric:android-all:16-robolectric-13921718'
+}
+tasks.register('resolve', Copy) { from configurations.robo; into 'deps' }
+tasks.register('sdkJar', Copy) { from configurations.sdk; into 'sdk' }

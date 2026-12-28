@@ -1,0 +1,15 @@
+JUnit version 4.13.2
+.PASS API36 provider boundary: duplicate unchanged, receipt failure unsealed, rename rejected, cloud rejected, home accepted
+.E
+Time: 61.684
+There was 1 failure:
+1) actualActivityExportImportTwoFolders(org.mwave.seqtik.soundlab.TestBackupAndroidR9)
+java.lang.AssertionError: restored file present; check platform dir sync
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at org.mwave.seqtik.soundlab.TestBackupAndroidR9.actualActivityExportImportTwoFolders(TestBackupAndroidR9.java:114)
+	Suppressed: org.robolectric.android.internal.AndroidTestEnvironment$UnExecutedRunnablesException: Main looper has queued unexecuted runnables. This might be the cause of the test failure. You might need a shadowOf(Looper.getMainLooper()).idle() call.
+
+FAILURES!!!
+Tests run: 2,  Failures: 1
+
