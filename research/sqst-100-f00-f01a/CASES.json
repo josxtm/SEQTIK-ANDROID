@@ -1,0 +1,181 @@
+{
+  "format": "sqst.f01a.test-plan/v1",
+  "base": "2789b3b4cc5640c642d416082ce8f88ab63bbb9c",
+  "scope": "control only; no rendering, no MIDI I/O; cases with historical evidence are not counted as new executions",
+  "cases": [
+    {
+      "id": "OWN01",
+      "stimulus": "on A60,on B60,off A,off B",
+      "expected": "1 on, 1 off final",
+      "status": "R7 reference PASS"
+    },
+    {
+      "id": "OWN02",
+      "stimulus": "on A60 lane1,on B60 lane2,off A",
+      "expected": "lane1 off only",
+      "status": "R7 reference PASS"
+    },
+    {
+      "id": "OWN03",
+      "stimulus": "chord A60/64 + B64, release A",
+      "expected": "60 off;64 stays; B off final",
+      "status": "R7 metadata GAP; F08 composed IDs reference PASS"
+    },
+    {
+      "id": "OWN04",
+      "stimulus": "old token UP after restart/new token reuse",
+      "expected": "stale ignored, new note remains",
+      "status": "R7 token reuse reproduced; UI not executed"
+    },
+    {
+      "id": "OWN05",
+      "stimulus": "unknown/duplicate OFF",
+      "expected": "idempotent diagnostic, no abort",
+      "status": "R7 throws; F08 unknown release prior reference"
+    },
+    {
+      "id": "OWN06",
+      "stimulus": "33 active contacts or queue full",
+      "expected": "reject atomically/fault+bounded panic; balanced releases",
+      "status": "R7 33rd throws; F08 capacity gap"
+    },
+    {
+      "id": "OWN07",
+      "stimulus": "second dispatch fails mid chord",
+      "expected": "invalidate epoch; release previously emitted; no new On",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "OWN08",
+      "stimulus": "PCM voice steal, late off old owner",
+      "expected": "replacement stays; ownership consistent",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "OWN09",
+      "stimulus": "Cancel, background, route change between DOWN/UP",
+      "expected": "release recorded route and only relevant source",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "OWN10",
+      "stimulus": "native 4 parts / 8 voices, PCM24 capacity",
+      "expected": "reject/non-overflow; no changed DSP",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "CLK01",
+      "stimulus": "FA+24 F8, 120 BPM",
+      "expected": "960 ticks; exact 22050 nominal frames",
+      "status": "historical F08 clock and rational test"
+    },
+    {
+      "id": "CLK02",
+      "stimulus": "FC+F8+FB+F8",
+      "expected": "no advancement after FC; +40 after FB",
+      "status": "historical F08"
+    },
+    {
+      "id": "CLK03",
+      "stimulus": "clock loss during running then F8",
+      "expected": "stop/release, no restart until explicit admission",
+      "status": "F08 timeout gap reproduced"
+    },
+    {
+      "id": "CLK04",
+      "stimulus": "FA, FC and On in same block",
+      "expected": "stop wins, no post-stop note",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "CLK05",
+      "stimulus": "long run 120/126/137 BPM",
+      "expected": "absolute rational conversion no rounding drift; ordered edges",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "CLK06",
+      "stimulus": "loop/rewind, Off and On same tick",
+      "expected": "Off first, epoch and playback head consistent",
+      "status": "historical R7 logical; new integration NOT_EXECUTED"
+    },
+    {
+      "id": "CLK07",
+      "stimulus": "pause, continue, stop before prepared",
+      "expected": "explicit cursor & gate policy; clean cancellation",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "CLK08",
+      "stimulus": "disconnect/reconnect & switch time source",
+      "expected": "no fallback, no uncontrolled MIDI TX",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "PRJ01",
+      "stimulus": "legacy .seq with E8, no volume/pan/master",
+      "expected": "defaults, original bytes retained, same note timings",
+      "status": "historical format source verified; migration NOT_EXECUTED"
+    },
+    {
+      "id": "PRJ02",
+      "stimulus": "current .seq with E16 and missing sample",
+      "expected": "reject incomplete, preserve original",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "PRJ03",
+      "stimulus": "corrupt/truncated/duplicate JSON, wrong DSP/engine",
+      "expected": "reject before commit; no state mutation",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "PRJ04",
+      "stimulus": "private local SAF copy & restore; wrong provider",
+      "expected": "identical hashes, remote rejected",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "PRJ05",
+      "stimulus": "same name, duplicate sample hash, unexpected path",
+      "expected": "no replacement; safe dedup; reject traversal",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "PRJ06",
+      "stimulus": "ENOSPC during staging / cancel before seal",
+      "expected": "old generation intact, no committed partial",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "PRJ07",
+      "stimulus": "termination at each generation publish boundary",
+      "expected": "restore last complete revision, no audio render",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "PRJ08",
+      "stimulus": "autosave vs save manual concurrent revisions",
+      "expected": "monotonic; explicit save not overwritten",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "SIGN01",
+      "stimulus": "same cert+applicationId upgrade QA fixture",
+      "expected": "project remains; versionCode advanced",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "SIGN02",
+      "stimulus": "wrong cert / migrated independent app",
+      "expected": "no uninstall; refuse update; certified local transfer only",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "TAB01",
+      "stimulus": "R7 exact APK tactile G49–54 & regression G01–48",
+      "expected": "owner confirms and records version-specific evidence",
+      "status": "NOT_EXECUTED"
+    }
+  ]
+}

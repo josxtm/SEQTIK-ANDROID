@@ -1,0 +1,10 @@
+Live.java b71269f1a341edb4c8b276c243a5c039cdc48b9ef3744203c468a004865810da
+Sampler.java 161b90487b2dc06c7a7a3e9470898bca710d4d7c6bc2b7e73fd1ee996c93e036
+TransportCycle.java ccb779e973e08f7ea2dc1391931d25aa84ca9416933cc71c9b416cacf27271d6
+PASS_REFERENCE overlap single pitch, final release uses first physical owner
+PASS_REFERENCE lane isolation
+GAP unmatched off throws; future generation/duplicate policy required
+GAP separate Live sessions reuse token 100001; generation must scope dispatch
+GAP 33rd active gate throws after partial dispatch; clean abort needs proof
+GAP PCM chord gate shares token; off 60 also releases held 64; refs64=1 releasedVoices=2 (metadata only)
+6/6 diagnostic expectations reproduced; 2 reference controls, 4 integration gaps; not 6 product PASS

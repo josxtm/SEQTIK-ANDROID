@@ -1,0 +1,81 @@
+{
+  "mission": "SQST-100-F00-F01A",
+  "base": "2789b3b4cc5640c642d416082ce8f88ab63bbb9c",
+  "branch": "research/sqst-100-f00-f01a",
+  "result": "GO_DOCUMENTAL_NO_GO_F01_IMPLEMENTATION",
+  "r7": {
+    "manifest_hashes": [
+      102,
+      102
+    ],
+    "architecture_blobs": [
+      23,
+      23
+    ],
+    "apk_crc": [
+      8,
+      8
+    ],
+    "r7_size": 1391300,
+    "r7_sha256": "b05b239c9266302db8838d4569039b68a216e2a74085c9e3d1445c78730acfd7",
+    "historical_tests": [
+      34,
+      34
+    ],
+    "historical_graphics": 56,
+    "new_gui_tests": 0,
+    "physical": "NOT_EXECUTED",
+    "acoustic": "NOT_EXECUTED",
+    "signing": "HISTORICAL_SIGNATURE_VERIFIED_LOG_BYTE_PINNED; PERSISTENT_SIGNER_BLOCKED",
+    "project_data": "NOT_ACCESSED"
+  },
+  "handoff": {
+    "size": 71263,
+    "sha256": "9e2c5615b2a82a32b7aad7fa8173a201963300cf74c78891f24924cb7f5c3294",
+    "crc": [
+      19,
+      19
+    ],
+    "manifest": [
+      18,
+      18
+    ],
+    "historical_control": [
+      22,
+      22
+    ],
+    "historical_harmony": [
+      13,
+      13
+    ],
+    "new_historical_suite_runs": 0
+  },
+  "new_diagnostics": {
+    "r7": {
+      "expectations": 6,
+      "reference_controls": 2,
+      "gaps": 4,
+      "exit": 0
+    },
+    "f08": {
+      "expectations": 5,
+      "reference_controls": 2,
+      "gaps": 3,
+      "exit": 0
+    },
+    "rendered_audio": false
+  },
+  "gates": {
+    "F00_INTEGRITY": "PASS",
+    "F00_PROJECT_PROTECTION": "STRATEGY_ONLY",
+    "F00_PERSISTENT_SIGNER": "BLOCKED",
+    "F00_PHYSICAL": "NOT_EXECUTED",
+    "F01A": "GO_DOCUMENTAL",
+    "F01_FUNCTIONAL": "NO_GO",
+    "H06": "BLOCKED",
+    "DOCK_F06": "PARKED"
+  },
+  "apk_generated": false,
+  "production_changes": 0,
+  "cost_eur_additional": 0
+}

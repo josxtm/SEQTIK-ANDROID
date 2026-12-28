@@ -1,0 +1,7 @@
+control.py 79486359b8836f54c2a0521151b4759156fb9f2ccc2289fdd5e06bae7849ef42
+GAP one touch token cannot directly own two pitches; expand to one immutable ID per note
+PASS_REFERENCE per-note composite identities preserve held pitch
+GAP running timeout remains armed; loss policy/explicit re-admission needed
+GAP no admission capacity in Ledger; reference count does not bound owners
+PASS_REFERENCE stale generation and latched overflow admission (not a queue implementation)
+5/5 diagnostic expectations; 2 reference controls, 3 integration gaps
