@@ -76,6 +76,34 @@ public final class StudioBench {
         identity[12]=50;
         link.start(0,s,95,11);link.accept(identity,1);link.accept(f,2);
         assert tx.size()==count+3&&!link.busy();
+        int changes=0;
+        for(int i=0;i<133;i++){
+            int max=Snapshot.limit(i);
+            if(max<0)continue;
+            byte[] baseline=parse(capture.get(0));
+            Snapshot previous=new Snapshot(baseline);
+            int next=previous.at(i)==max?0:max;
+            link.start(0,previous,i,next);
+            link.accept(identity,1);
+            link.accept(baseline,2);
+            byte[] sent=tx.get(tx.size()-1);
+            int op=i==5?4:i<10?6:i<14?7:i<91?15:i<115?19:20;
+            assert sent[4]==49&&sent[5]==op;
+            if(op==19)assert 95+4*sent[6]+2*sent[7]==i&&sent[8]+128*sent[9]==next;
+            if(op==20)assert 115+sent[6]+6*sent[7]==i&&sent[8]==next;
+            if(op==15)assert 87+sent[6]==i&&sent[7]==next&&sent[8]==0;
+            if(op==6||op==7)assert (op==6?6:10)+sent[6]==i&&sent[7]==next;
+            link.accept(Snapshot.command(0,11),3);
+            assert link.busy()&&tx.get(tx.size()-1)==sent;
+            link.accept(Snapshot.command(0,op),4);
+            baseline[5+i]=(byte)(next%128);
+            if(op==19)baseline[6+i]=(byte)(next/128);
+            link.accept(baseline,5);
+            assert done.get(done.size()-1).equals("Cambio verificado")&&!link.busy();
+            changes++;
+        }
+        assert changes==35;
+        System.out.println("OK: 35 ajustes individuales, ACK ajeno ignorado y relectura simulada");
         for(int shape=0;shape<3;shape++){
             a.reset();a.receive(1,83,4);a.mods[48].shape=shape;
             a.mods[48].depth=63;a.toggle(48,5000);

@@ -1,53 +1,37 @@
-# L6 STUDIO · F01–F02
+# L6 STUDIO · Android · V0.2.0
 
-Prototipo nativo Android 6+ (mínimo API 23, objetivo API 35). Perfil de seis tiras ZOOM LiveTrak L6, canal MIDI 1. Funciona sin red, sin WebMIDI, sin servicios externos y sin permisos declarados. No instala firmware ni envía SysEx. SEQTIK queda separado.
+Proyecto independiente para ZOOM LiveTrak L6 original. Solo USB MIDI nativo, sin red ni permisos declarados. En la rama de trabajo de SEQTIK, sin añadir dependencias al secuenciador.
 
-## Uso en el banco
+[APK de prueba V0.2](entrega/L6-STUDIO-F02-F05.apk) · [Recuperación V0.1](entrega/L6-STUDIO-F01-F02.apk) · [SHA-256](SHA256SUMS) · [Auditoría y mapa](docs/FUENTES.md) · [Aceptación](docs/ACEPTACION.md) · [Informe V0.1 histórico](docs/V01.md)
 
-1. Baja la monitorización y guarda los ajustes actuales. Conecta la L6 por USB y pulsa **Explorar**. Esta acción cierra la sesión anterior. Anota ID, nombre, índice y dirección. El ID solo identifica la conexión actual.
-2. Elige únicamente RX, deja TX desactivado y pulsa **Conectar**. RX lee OUT del dispositivo y TX escribe en IN. Los índices son los que devuelve Android, desde cero. El texto L6[1] de MIDI Scope no determina el índice.
-3. Pulsa MUTE de tira 1 en la mesa. Busca los bytes B0 5D 00 y B0 5D 7F. Si faltan, cierra y prueba el siguiente RX. Repite con LEVEL y PAN. El registro muestra paquetes en hexadecimal y CC decodificados en decimal, con lo más reciente arriba. Copia las líneas seleccionando el texto. Se mantienen 100 líneas en memoria y hasta 24 bytes visibles por paquete.
-4. Solo con audio controlado, selecciona TX del mismo ID, conecta y prueba MUTE en una tira sin señal. Confirma la polaridad antes de desmutear. Comprueba los indicadores físicos. TX indica entrega a Android y no confirma que la mesa lo haya aplicado. Nunca se envían ajustes al conectar. Los deslizadores indican valores de envío y transmiten al soltar. RX muestra por separado el último valor recibido desde la conexión. Un guion indica valor desconocido.
-5. **Simular** ejecuta tres CC locales de la tira elegida, etiquetados SIM. No accede a los puertos. Al salir a segundo plano se cierra la sesión.
+## Puesta en marcha
 
-## F01 · Auditoría y evidencia
+1. Conserva la V0.1 y los ajustes de la mesa. Usa la APK V0.2 firmada con el mismo certificado y versionCode 2. Android puede actualizar V0.1 en el sitio. El regreso a una versión inferior puede exigir desinstalar y perder preferencias locales. El proyecto no desinstala nada.
+2. Conecta la L6 con monitorización baja. La detección automática requiere producto L6 reconocible y tres pares USB, con un único candidato. Con varios, pulsa el estado USB para elegir por ID actual. Puedes escoger solo RX. Si la etiqueta de Android difiere, abre USB y después MIDI para registrar las etiquetas de los puertos. No se guarda ningún ID.
+3. En **MIXER**, las seis tiras comparten el último valor recibido o solicitado. Un guion indica dato desconocido. Arrastra faders o encoders verticalmente. Para un encoder desconocido mueve primero el físico o fija un valor concreto en EDITOR → MIDI CC. Un envío local no acredita efecto físico. MUTE desconocido solicita silencio en la primera pulsación.
+4. En **HARDWARE**, elige una de las nueve funciones centrales para los anillos. El banco seleccionado es local. Los mandos grises informativos no envían nada. La mesa y su panel no ofrecen aquí medición de audio.
+5. En **EDITOR**, pulsa LEER L6 solo tras cerrar otros editores. La lectura no solicita volúmenes iniciales. Muestra mapa, ajustes, AUX, efectos y pads cuando existe respuesta. Relee después de cambiar de escena. Al configurar notas se habilita su asignación. Los pads envían pulsos de 180 ms. No tienen pulsación sostenida variable.
+6. LFO usa celdas de parámetros continuos, con centro en el valor al arrancar. Selecciona una celda con dato, forma, frecuencia (0,1–4 Hz) y profundidad (1–63 pasos). El gesto manual cancela esa modulación. STOP LFO detiene todas y mantiene el último valor. Se detienen también al pausar, desconectar, leer o cambiar de escena. Con muchos destinos disminuye la resolución temporal.
+7. MIDI abre una captura de las últimas 160 líneas seleccionables. Vuelve a abrir para actualizar. Los paquetes largos muestran los primeros 24 bytes y longitud. Banco SIM prueba el decodificador en aislamiento.
 
-Evidencia aportada por el operador, anterior a esta APK. ZOOM L6 con firmware 1.20, Android detecta tres puertos MIDI, MIDI Scope recibe en L6[1] por el canal 1 CC93 con 0 y 127 y CC de encoders sin numeración especificada. El fallo de Companion en Chrome fue comunicado sin traza. La causa no está determinada.
+## Módulos y futura integración
 
-| Fuente auditada y revisión | Licencia y decisión |
+| Unidad | Responsabilidad |
 |---|---|
-| [philmillman/zoom-l6-companion](https://github.com/philmillman/zoom-l6-companion/tree/d97fb1498df50ac80d9c4fb1ae49f73d513a94c7) | LICENSE MIT, © 2025 philmillman. Tabla de src/config/midiConfig.ts adaptada a Java en core/L6.java. Aviso íntegro en assets/Companion-MIT.txt y dentro del APK. No se portan Vue, dependencias ni capa web. |
-| [l6desk/l6desk](https://github.com/l6desk/l6desk/tree/b4763a2da44f0dabdf6e16dfbe9f0632f79e121b) | LICENSE GNU GPL v3. README y AndroidMidiTransport.kt describen L6max y apertura de pares IN/OUT. Referencia técnica sin copiar código, recursos ni puente de red. Aquí se seleccionan ambos sentidos de forma independiente. |
-| [derekstavis/zoom-l6-hacks](https://github.com/derekstavis/zoom-l6-hacks/tree/53140b677bde83db8aaf99cffdb87d41f149726e) | NOTICE.md y Cargo.toml indican GPL-3.0-or-later para originales, modelo QEMU GPL-2.0-or-later e iconos con avisos propios. docs/firmware/protocols/mixer-midi.md documenta L6max, LEVEL 0x51 y sincronización mediante parche. Sin reutilización de código, parches ni activos. |
+| MIDI CORE · android/MidiEngine.java | MidiManager de V0.1, inventario, apertura diferida, generación de conexión, cierre y transporte de bytes. |
+| DEVICE PROTOCOL · core/L6.java, Snapshot.java, EditorLink.java | Decodificación incremental, tramas, ajustes permitidos y transacciones de editor con vencimiento. |
+| STATE ENGINE · core/Studio.java | Mapa de 66 posiciones, canal, estado RX/TX, cola por parámetro y LFO. |
+| HARDWARE · android/Hardware.java | Panel y selectores. |
+| MIXER · android/Mixer.java | Seis tiras y sección global. |
+| ADVANCED · android/Advanced.java | Seis secciones, valores, mapa y modulación. |
 
-Alcance de la revisión limitado al código y documentos citados. El aviso MIT cubre la adaptación indicada. No se asigna licencia general al proyecto sin decisión del titular.
+MainActivity adapta callbacks al hilo principal. Surface dibuja y resuelve gestos en una superficie de referencia 1200×720. El núcleo Java no depende de Android. Para integrarlo posteriormente, inyectar Studio.Sender, llamar a receive desde Decoder y a tick con tiempo monótono desde un único hilo. EditorLink.Host media entre el puerto exclusivo 2 y Studio.load. En desconexión llamar a reset y cancel. Ningún receive llama a send. Se conservan solo pestaña, preferencia RX/TX y configuración LFO. No se reenvían estados persistidos. Las vistas consultan el mismo modelo. No se registra ningún proceso de fondo.
 
-| CC decimal de referencia | 1 | 2 | 3 | 4 | 5 | 6 |
-|---|---:|---:|---:|---:|---:|---:|
-| MUTE |93|94|95|102|103|104|
-| LEVEL |83|84|85|86|87|88|
-| PAN |73|74|75|76|77|78|
+## Construcción y pruebas
 
-MUTE usa 127 para silenciar y 0 para abrir como hipótesis de prueba. LEVEL y PAN usan 0–127, con centro de PAN propuesto en 64. Solo CC93 y sus dos valores tienen respaldo físico comunicado. El resto depende del mapa real configurado.
+JDK 21 con módulo jdk.compiler, Bash, zip, Android Platform 35, Build Tools 35.0.0. Define ANDROID_HOME o BT y API como directorio de herramientas y ruta a android.jar respectivamente. No se requieren descargas al compilar con estos componentes locales.
 
-## F02 · Arquitectura y verificación
-
-- **core/L6.java** contiene el perfil y un decodificador Java independiente. Conserva estado entre paquetes, admite running status e ignora mensajes ajenos a CC. No genera eco.
-- **android/MidiEngine.java** encapsula MidiManager para USB MIDI de bytes, callbacks, apertura asíncrona, cierre y descarte de eventos obsoletos. Usa la API clásica para compatibilidad desde Android 6. No admite UMP.
-- **android/MainActivity.java** presenta controles, selección y diagnóstico. Una futura integración podría extraer core como biblioteca Java y adaptar Events al ciclo de vida de SEQTIK. No hay dependencia de ese proyecto.
-- **test/** incluye el banco JVM y dobles de Android que se excluyen del APK. Los callbacks simulados son síncronos. No miden latencia, pérdidas, concurrencia real ni rendimiento gráfico.
-
-### Resultados reproducibles
-
-Con JDK 21, Bash y zip, ejecutar `bash build.sh test`. Para compilar sin red, disponer del SDK local con plataforma 35 y Build Tools 35.0.0, definir ANDROID_HOME y ejecutar `bash build.sh`. También se admiten BT (directorio de herramientas) y API (ruta a android.jar). La firma local de prueba se genera en build/debug.p12 y no se distribuye. Otra clave produce otra firma y otro hash.
-
-| Verificación | Resultado |
-|---|---|
-| JVM, perfil | Pasaron 1.548 vectores TX/RX de seis tiras, flujo fragmentado con offset, tiempo real, running status, canal 16, descarte de otros mensajes y cinco entradas inválidas. |
-| JVM, motor con dobles | Pasaron 12 extremos de dos dispositivos homónimos, rechazo de IDs cruzados, RX solo, TX/RX con índices diferentes, ausencia de TX inicial, retirada, RX obsoleto, puerto ocupado y apertura tras cierre. |
-| APK 0.1.0 de prueba | Compilada con API 35. apksigner valida v1/v2/v3. aapt informa paquete studio.l6, sin uses-permission. SHA-256 en SHA256SUMS. |
-| Android real o emulado | Pendiente. No se ha ejecutado la interfaz ni el servicio MIDI real. |
-
-### Acta física pendiente
-
-Registrar modelo Android, versión, firmware, cable, ID e índices OUT/IN, bytes RX/TX, acción física y resultado por tira. Para aceptar el banco, verificar las seis tiras sin cambios en tiras vecinas, reconectar el USB, probar un puerto ocupado, pasar a segundo plano y repetir sin conexión de red. Verificar que la sesión no retransmite RX ni restaura valores al abrir. Restaurar los ajustes anotados.
+- `bash build.sh test` ejecuta las pruebas JVM con aserciones.
+- `bash build.sh` ejecuta pruebas y genera build/L6-STUDIO-F02-F05.apk. Crea una clave local de desarrollo si falta. No se distribuye la clave. Una compilación local con certificado diferente no podrá actualizar esta entrega directamente.
+- `bash gui/test.sh` tras compilar, con adb en PATH y un emulador de prueba sin USB conectado. Instala el objetivo y el paquete de instrumentación separado. Solo el paquete de pruebas inyecta eventos y guarda las capturas en el directorio de aplicación del objetivo. No ejecutar el banco instrumentado en una mesa en uso.
+- `sha256sum -c SHA256SUMS` comprueba las dos APK archivadas.
