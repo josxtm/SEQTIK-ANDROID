@@ -42,6 +42,14 @@ final class Surface extends View {
         p.setStyle(Paint.Style.FILL);p.setColor(color);
         g.drawRoundRect(x,y,x+w,y+h,8,8,p);
     }
+    void power(float x,float y){
+        p.setColor(TEXT);
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(2.5f);
+        g.drawArc(x-9,y-9,x+9,y+9,-58,296,false,p);
+        g.drawLine(x,y-11,x,y,p);
+        p.setStyle(Paint.Style.FILL);
+    }
     void dot(float x,float y,float r,int c){
         p.setStyle(Paint.Style.FILL);p.setColor(c);g.drawCircle(x,y,r,p);
     }

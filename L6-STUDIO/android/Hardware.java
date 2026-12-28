@@ -10,7 +10,7 @@ final class Hardware {
         u.panel(10,66,1180,614,PANEL);
         u.panel(21,521,643,121,0xff31345e);
         u.panel(670,74,95,596,0xff323467);
-        u.text("POWER",66,99,15,DIM);u.dot(66,137,19,EDGE);u.text("⏻",66,137,20,TEXT);
+        u.text("POWER",66,99,15,DIM);u.dot(66,137,19,EDGE);u.power(66,137);
         u.text("MIC / LINE",129,310,16,DIM);
         jack(u,172,166,45);jack(u,83,242,45);
         u.text("LINE   ·   L / R",450,100,16,DIM);

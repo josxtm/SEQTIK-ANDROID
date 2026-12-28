@@ -30,8 +30,12 @@ public final class GuiBench extends Instrumentation {
     }
     void render(Surface v,Bitmap b,String name)throws Exception{
         v.draw(new Canvas(b));
-        if(name!=null)try(FileOutputStream file=new FileOutputStream(new File(getContext().getExternalFilesDir(null),name+".png"))){
-            b.compress(Bitmap.CompressFormat.PNG,100,file);
+        if(name!=null){
+            File dir=v.getContext().getExternalFilesDir(null);
+            if(dir==null)dir=v.getContext().getFilesDir();
+            try(FileOutputStream file=new FileOutputStream(new File(dir,name+".png"))){
+                b.compress(Bitmap.CompressFormat.PNG,100,file);
+            }
         }
     }
     void check(MainActivity a)throws Exception{
