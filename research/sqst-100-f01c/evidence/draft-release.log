@@ -1,0 +1,3 @@
+PASS two-slot integrity, dedup, injected disk-full, fallback, missing WAV, original preserved
+PASS bounded rotation and session retirement
+PASS concurrent project lock rejects without altering prior

@@ -1,0 +1,35 @@
+{
+  "mission": "SQST-100-F01C",
+  "base": "807c4b1a1923a5e1357ff854d2ae3426e9fd0e2d",
+  "status": "GO_QA_VIRTUAL",
+  "apk": {
+    "name": "SEQTIK-STUDIO-GUI-R12-arm64.apk",
+    "bytes": 1452740,
+    "sha256": "5963907a14188cfc01b229b14961a32519057fe813de71031ded2a57fc9a7a5e",
+    "package": "org.mwave.seqtik.nativestudio.r12",
+    "versionCode": 14,
+    "DSP": "09dbf845e6fb1992d6916d14c78383d036479c5350d38998dbde9aebf6fac469"
+  },
+  "tests": {
+    "draft_scenarios": 3,
+    "real_child_halts": 2,
+    "F02_contract": 1,
+    "P0_regression": 4,
+    "android_framework": 14,
+    "physical": "NOT_EXECUTED",
+    "audio": "NOT_EXECUTED"
+  },
+  "autosave": {
+    "default_seconds": 30,
+    "options": [
+      15,
+      30,
+      60
+    ],
+    "sessions": 4,
+    "slots_per_session": 2,
+    "storage": "PRIVATE_APP_ONLY"
+  },
+  "F02": "INTERFACES_ONLY",
+  "cost_eur": 0
+}

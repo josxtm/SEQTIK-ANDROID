@@ -1,0 +1,74 @@
+tests/TestDraftStore.java:12: error: cannot find symbol
+ static DraftStore store(Path root){ProjectBackup pb=new ProjectBackup(Set.of(DSP),Set.of(0),b->{throw new IOException("No WAV fixture");});
+        ^
+  symbol:   class DraftStore
+  location: class TestDraftStore
+tests/TestDraftStore.java:14: error: cannot find symbol
+ static void fail(DraftStore store,String id,AutosavePort.Snapshot s,long time,DraftStore.Fault f)throws Exception{try{store.write(id,s,time,f);throw new AssertionError("accepted");}catch(IOException expected){}}
+                  ^
+  symbol:   class DraftStore
+  location: class TestDraftStore
+tests/TestDraftStore.java:14: error: package DraftStore does not exist
+ static void fail(DraftStore store,String id,AutosavePort.Snapshot s,long time,DraftStore.Fault f)throws Exception{try{store.write(id,s,time,f);throw new AssertionError("accepted");}catch(IOException expected){}}
+                                                                                         ^
+tests/TestDraftStore.java:13: error: cannot find symbol
+  return new DraftStore(root,b->pb.validateProject(root,b),p->{try(FileChannel ch=FileChannel.open(p,READ)){ch.force(true);}});}
+             ^
+  symbol:   class DraftStore
+  location: class TestDraftStore
+tests/TestDraftStore.java:16: error: cannot find symbol
+  Path root=Files.createTempDirectory("seqtik-draft-test");DraftStore d=store(root);String id=UUID.randomUUID().toString();
+                                                           ^
+  symbol:   class DraftStore
+  location: class TestDraftStore
+tests/TestDraftStore.java:17: error: cannot find symbol
+  var one=d.write(id,snap(120,""),1000,DraftStore.NO_FAULT);var two=d.write(id,snap(121,""),2000,DraftStore.NO_FAULT);
+                                       ^
+  symbol:   variable DraftStore
+  location: class TestDraftStore
+tests/TestDraftStore.java:17: error: cannot find symbol
+  var one=d.write(id,snap(120,""),1000,DraftStore.NO_FAULT);var two=d.write(id,snap(121,""),2000,DraftStore.NO_FAULT);
+                                                                                                 ^
+  symbol:   variable DraftStore
+  location: class TestDraftStore
+tests/TestDraftStore.java:19: error: cannot find symbol
+  check(d.write(id,snap(121,""),2100,DraftStore.NO_FAULT).sequence()==2,"duplicate wrote");
+                                     ^
+  symbol:   variable DraftStore
+  location: class TestDraftStore
+tests/TestDraftStore.java:26: error: cannot find symbol
+  fail(d,id,snap(124,"a".repeat(64)),4000,DraftStore.NO_FAULT);
+                                          ^
+  symbol:   variable DraftStore
+  location: class TestDraftStore
+tests/TestDraftStore.java:27: error: cannot find symbol
+  try{d.write("../escape",snap(120,""),4000,DraftStore.NO_FAULT);throw new AssertionError("traversal");}catch(IOException expected){}
+                                            ^
+  symbol:   variable DraftStore
+  location: class TestDraftStore
+tests/TestDraftStore.java:29: error: cannot find symbol
+  for(int i=0;i<6;i++)d.write(UUID.randomUUID().toString(),snap(125+i,""),5000+i,DraftStore.NO_FAULT);
+                                                                                 ^
+  symbol:   variable DraftStore
+  location: class TestDraftStore
+tests/TestDraftStore.java:30: error: cannot find symbol
+  check(d.scan().drafts().size()<=DraftStore.MAX_SESSIONS,"rotation");try(var f=Files.list(d.directory())){check(f.count()<=DraftStore.MAX_SESSIONS*2,"bounded files");}
+                                  ^
+  symbol:   variable DraftStore
+  location: class TestDraftStore
+tests/TestDraftStore.java:30: error: cannot find symbol
+  check(d.scan().drafts().size()<=DraftStore.MAX_SESSIONS,"rotation");try(var f=Files.list(d.directory())){check(f.count()<=DraftStore.MAX_SESSIONS*2,"bounded files");}
+                                                                                                                            ^
+  symbol:   variable DraftStore
+  location: class TestDraftStore
+tests/TestDraftStore.java:34: error: cannot find symbol
+  String other=UUID.randomUUID().toString();var stable=d.write(other,snap(130,""),9000,DraftStore.NO_FAULT);
+                                                                                       ^
+  symbol:   variable DraftStore
+  location: class TestDraftStore
+tests/TestDraftStore.java:38: error: cannot find symbol
+  held.await();try{fail(d,other,snap(131,""),10000,DraftStore.NO_FAULT);}finally{release.countDown();task.get();pool.shutdown();}
+                                                   ^
+  symbol:   variable DraftStore
+  location: class TestDraftStore
+15 errors

@@ -220,7 +220,7 @@ final class Desk extends View {
         s.tool=4;s.msg("Cortado · toca para pegar");
     }
     void newProject(){
-        s.idle();s.choose("Nuevo proyecto",new String[]{"Crear proyecto vacío"},i->s.safe(()->{s.remember();s.reset(initial());s.slot="Proyecto";s.clearLocation();}));
+        s.idle();s.choose("Nuevo proyecto",new String[]{"Crear proyecto vacío"},i->s.safe(()->{s.newProject();}));
     }
     void settings(){
         SeqDialog d=new SeqDialog(s,"Ajustes",true);
@@ -254,13 +254,14 @@ final class Desk extends View {
     }
     void menu(){
         SeqDialog d=new SeqDialog(s,"SEQTIK STUDIO · "+s.slot,true);
-        d.paragraph(s.projectLocation);d.label("PROYECTO");
+        d.paragraph(s.projectLocation+" · "+s.projects.statusNow());d.label("PROYECTO");
         d.grid(List.of(SeqDialog.card("Nuevo","new",this::newProject),
             SeqDialog.card("Abrir","open",()->s.files(false)),
             SeqDialog.card("Guardar","save",()->s.files(true)),
             SeqDialog.card("Guardar como","save",s::saveAs),
             SeqDialog.card("Copias locales","open",s::projectBackups),
             SeqDialog.card("Panic","stop",s::panic),
+            SeqDialog.card("Proyectos","open",s::projectsMenu),
             SeqDialog.caption("Pistas","Gestión y selección","tracks",false,this::trackMenu)),4);
         d.label("EDICIÓN");
         d.grid(List.of(SeqDialog.card("Instrumento","params",s::instrument),
@@ -275,13 +276,14 @@ final class Desk extends View {
         d.showWindow();
     }
     void help(){
-        s.notice("SEQTIK Studio · GUI R11",
+        s.notice("SEQTIK Studio · GUI R12",
             "Pulsa una fila para editar, toca su nombre para elegir sonido o mantén pulsado el nombre para renombrarla sin cambiar el instrumento. Lápiz añade notas. Una nota: arrastra el cuerpo para mover y los tiradores visibles para cambiar duración. Un grupo: arrastra cualquiera de sus notas para moverlas juntas; duración colectiva solo desde Grupo. Multi agrupa notas y Q ajusta el inicio a la figura. Copia y toca el destino. Piano: dos dedos para desplazar vista o pellizcar; barra lateral recorre las notas MIDI. Los botones Oct siguen disponibles. Mantén un icono para ver su ayuda. Menú → Panic libera las notas y detiene el transporte. Menú → Cortar selección, Pegar o Duplicar. Desliza VEL para editar. En DRUM toca un paso o arrastra su velocidad.\n\nTeclado permite escuchar, insertar por figura o grabar con REC. Arma antes de Play. Baja el volumen antes de tocar. Pistas: arrastra los mandos hacia arriba/abajo y toca o desliza las barras FX. Se aplican durante Play en pistas nativas activas. Usa FX para plegar el panel. Cuatro partes y ocho voces nativas compartidas.");
     }
     void header(Canvas c,int tick){
         box(c,0,0,1280,48,card);text(c,"☰",35,24,24,fg);zone(0,0,68,48,this::menu,"Menú · funciones generales y ayuda.");
         stroke(c,accent,74,24,80,24,85,13,91,34,96,18,101,25,109,25);
         text(c,"SEQTIK",159,24,23,fg);text(c,"STUDIO",261,24,23,accent);
+        text(c,s.projects.dirty()?"●":"○",337,24,17,s.projects.dirty()?0xffffb45c:accent);zone(313,0,49,48,s::projectsMenu,"Proyecto · "+s.projects.state());
         key(c,390,24,45,"⊞",false,this::newProject);
         key(c,444,24,45,"▱",false,()->s.files(false));key(c,498,24,45,"icon:save",false,()->s.files(true));
         key(c,604,24,84,"♪ "+s.project.bpm,false,()->{s.idle();s.slider("Tempo",30,300,s.project.bpm,v->{s.remember();s.project.bpm=v;});});

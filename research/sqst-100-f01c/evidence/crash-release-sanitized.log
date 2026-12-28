@@ -1,0 +1,1 @@
+PASS two real child halts before/after atomic publication; restart recovers correct generation, staging cleanup

@@ -1,0 +1,27 @@
+JUnit version 4.13.2
+.Failed to open APK '<QA-workspace>/out/ui.zip' Error -2147483643
+E.PASS actual Handler 30s dirty/debounce, no duplicate, no external/manual file
+.PASS outgoing dirty checkpoint before switch, explicit recovery, collision rejected, new file and recent
+.PASS pause checkpoint, UI-only snapshot, new Activity recovery offer, preferences preserved
+.PASS actual Panic menu, owner latch, immutable Autosave snapshot without writing
+.PASS real MotionEvent -> Studio captured Output -> Live; stale release cannot affect next session
+.PASS omitted unavailable controls, original parameter index preserved
+.PASS API36 Save As, no overwrite, repeated destination, open local project
+.PASS API36 provider boundary: duplicate unchanged, receipt failure unsealed, rename rejected, cloud rejected, home accepted
+.PASS legacy UUID with verified human title; independent private storage and no overwrite
+.PASS API36 real Studio dialogs -> SAF ContentResolver -> provider fixture -> seal -> recovery, alternate root, hint, original preserved
+
+Time: 38.158
+There was 1 failure:
+1) manualSaveRecentsAndDisabledSwitch(org.mwave.seqtik.soundlab.TestProjectManagerAndroidR12)
+java.lang.AssertionError: expected:<62> but was:<0>
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failNotEquals(Assert.java:835)
+	at org.junit.Assert.assertEquals(Assert.java:647)
+	at org.junit.Assert.assertEquals(Assert.java:633)
+	at org.mwave.seqtik.soundlab.TestProjectManagerAndroidR12$Fixture.<init>(TestProjectManagerAndroidR12.java:32)
+	at org.mwave.seqtik.soundlab.TestProjectManagerAndroidR12.manualSaveRecentsAndDisabledSwitch(TestProjectManagerAndroidR12.java:74)
+
+FAILURES!!!
+Tests run: 11,  Failures: 1
+

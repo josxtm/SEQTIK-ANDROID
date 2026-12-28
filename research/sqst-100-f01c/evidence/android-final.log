@@ -1,0 +1,18 @@
+JUnit version 4.13.2
+.PASS manual verified save, recent open, disabled autosave, explicit discard required
+.PASS concurrent edit prevents stale switch, confirmed manual save retires only its draft
+.PASS actual Handler 30s dirty/debounce, no duplicate, no external/manual file
+.PASS outgoing dirty checkpoint before switch, explicit recovery, collision rejected, new file and recent
+.PASS pause checkpoint, UI-only snapshot, new Activity recovery offer, preferences preserved
+.PASS actual Panic menu, owner latch, immutable Autosave snapshot without writing
+.PASS real MotionEvent -> Studio captured Output -> Live; stale release cannot affect next session
+.PASS omitted unavailable controls, original parameter index preserved
+.PASS API36 Save As, no overwrite, repeated destination, open local project
+.PASS API36 provider boundary: duplicate unchanged, receipt failure unsealed, rename rejected, cloud rejected, home accepted
+.PASS legacy UUID with verified human title; independent private storage and no overwrite
+.PASS API36 real Studio dialogs -> SAF ContentResolver -> provider fixture -> seal -> recovery, alternate root, hint, original preserved
+
+Time: 49.25
+
+OK (12 tests)
+

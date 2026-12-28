@@ -14,8 +14,11 @@ import static org.mwave.seqtik.soundlab.Plan.*;
 public class Studio extends Activity {
     Plan project=initial();
     private final ProjectBackupUi projectBackupUi=new ProjectBackupUi(this);
+    final ProjectManager projects=new ProjectManager(this);
+    boolean backupBusy(){return projectBackupUi.busy();}
+    void projectsMenu(){projects.menu();}
     void projectBackups(){projectBackupUi.menu();}
-    @Override protected void onDestroy(){projectBackupUi.close();super.onDestroy();}
+    @Override protected void onDestroy(){projects.close();projectBackupUi.close();super.onDestroy();}
     final LinkedHashMap<Integer,String> engines=new LinkedHashMap<>(),sounds=new LinkedHashMap<>();
     final Deque<String> undo=new ArrayDeque<>(),redo=new ArrayDeque<>();
     Desk screen;
@@ -60,7 +63,7 @@ public class Studio extends Activity {
         super.onWindowFocusChanged(focused);
         if(focused)applyFullscreen();
     }
-    @Override protected void onResume(){super.onResume();applyFullscreen();}
+    @Override protected void onResume(){super.onResume();applyFullscreen();projects.resume();}
     final Map<Integer,LiveParams.Change> pendingParams=new HashMap<>();
     Output audition;
     String slot="Proyecto";
@@ -81,7 +84,7 @@ public class Studio extends Activity {
                 engines.put(id,o.getString("name"));JSONArray p=o.getJSONArray("presets");
                 for(int j=0;j<p.length();j++)sounds.put(id*256+p.getJSONObject(j).getInt("presetId"),p.getJSONObject(j).getString("name"));
             }
-            req(engines.size()==10&&sounds.size()==62,"Catálogo incorrecto");
+            req(engines.size()==10&&sounds.size()==62,"Catálogo incorrecto");projects.start();
         });
     }
     boolean tablet(){return Build.PRODUCT.equalsIgnoreCase("T60_Pro_EEA")&&android.os.Process.is64Bit()&&Build.SUPPORTED_ABIS[0].equals("arm64-v8a");}
@@ -135,18 +138,25 @@ public class Studio extends Activity {
     void files(boolean save){idle();if(save)projectBackupUi.saveMenu(false);else projectBackupUi.openMenu();}
     void saveAs(){idle();projectBackupUi.saveMenu(true);}
     void clearLocation(){projectBackupUi.forgetDestination();projectLocation="Sin guardar · proyecto nuevo";}
+    void newProject()throws Exception{
+        projects.beforeSwitch(()->{idle();quiet();reset(initial());undo.clear();redo.clear();slot="Proyecto";clearLocation();projects.newProject();});
+    }
+    void openRecentExternal(String tree,String file)throws Exception{projectBackupUi.openRecent(tree,file);}
+    ProjectManager.Recent recent(String file,android.net.Uri tree){return new ProjectManager.Recent(slot,projectLocation,file,tree==null?null:tree.toString(),Math.max(1,System.currentTimeMillis()));}
+    void openInternalName(String file)throws Exception{
+        idle();req(file!=null&&file.endsWith(".seq")&&BackupTransfer.projectName(file.substring(0,file.length()-4)),"Nombre de archivo inválido");
+        File target=new File(getFilesDir(),file);req(!java.nio.file.Files.isSymbolicLink(target.toPath()),"Archivo local inválido");
+        byte[] bytes=ProjectBackup.read(new AtomicFile(target).openRead(),ProjectBackup.PROJECT);
+        projectBackupUi.validateProject(bytes);Plan p=open(new String(bytes,"UTF-8"),sounds.keySet());
+        projects.beforeSwitch(()->{idle();quiet();reset(p);undo.clear();redo.clear();projectBackupUi.forgetDestination();slot=file.substring(0,file.length()-4);projectLocation="Aplicación / "+file;projects.opened(bytes,recent(file,null));msg("Abierto · "+slot);});
+    }
     void internalFiles(boolean save){
         idle();
         if(save)edit("Guardar en la aplicación",slot,name->saveInternal(name,project.save().getBytes("UTF-8")));
         else {
             String[] files=getFilesDir().list((dir,n)->n.endsWith(".seq")&&new File(dir,n).isFile());
             req(files!=null&&files.length>0,"Sin proyectos guardados");Arrays.sort(files);
-            choose("Abrir proyecto interno",files,i->safe(()->{
-                File file=new File(getFilesDir(),files[i]);req(!java.nio.file.Files.isSymbolicLink(file.toPath()),"Archivo local inválido");
-                byte[] bytes=ProjectBackup.read(new AtomicFile(file).openRead(),ProjectBackup.PROJECT);
-                projectBackupUi.validateProject(bytes);Plan p=open(new String(bytes,"UTF-8"),sounds.keySet());
-                remember();reset(p);projectBackupUi.forgetDestination();slot=files[i].substring(0,files[i].length()-4);projectLocation="Aplicación / "+files[i];
-            }));
+            choose("Abrir proyecto interno",files,i->safe(()->openInternalName(files[i])));
         }
     }
     void saveInternal(String name,byte[] data)throws Exception{
@@ -156,12 +166,20 @@ public class Studio extends Activity {
         if(target.exists()||new File(target+".bak").exists()||new File(target+".new").exists()){
             SeqDialog confirm=new SeqDialog(this,"Proyecto existente");
             confirm.paragraph("¿Guardar sobre "+name+"? Cancela si quieres conservar ambos proyectos.");
-            confirm.footer("Sobrescribir",()->writeProject(target,name,data,true));confirm.showWindow();
-        }else writeProject(target,name,data,false);
+            confirm.footer("Sobrescribir",()->projects.whenStorageReady(()->writeProject(target,name,data,true)));confirm.showWindow();
+        }else projects.whenStorageReady(()->writeProject(target,name,data,false));
     }
-    void openExternal(byte[] data,String name,String location)throws Exception{
+    void openExternal(byte[] data,String name,String location,android.net.Uri tree)throws Exception{
         projectBackupUi.validateProject(data);Plan p=open(new String(data,"UTF-8"),sounds.keySet());
-        remember();reset(p);slot=name;projectLocation=location;msg("Abierto · "+name);
+        projects.beforeSwitch(()->{idle();quiet();reset(p);undo.clear();redo.clear();slot=name;projectLocation=location;projectBackupUi.setDestination(tree);projects.opened(data,recent(name+".seq",tree));msg("Abierto · "+name);});
+    }
+    void restoreDraft(byte[] data,String name)throws Exception{
+        idle();req(BackupTransfer.projectName(name),"Nombre de destino inválido");
+        projectBackupUi.validateProject(data);Plan p=open(new String(data,"UTF-8"),sounds.keySet());
+        File f=new File(getFilesDir(),name+".seq");
+        // Preserve current model until the new independent file is committed.
+        writeProject(f,name,data,false);quiet();reset(p);undo.clear();redo.clear();
+        projects.opened(data,recent(name+".seq",null));msg("Borrador recuperado · "+name);
     }
     void writeProject(File target,String name,byte[] data,boolean overwriteAllowed)throws Exception{
         idle();req(!projectBackupUi.busy(),"Espera a que termine la copia local");
@@ -171,9 +189,10 @@ public class Studio extends Activity {
             AtomicFile f=new AtomicFile(target);
             FileOutputStream stream=f.startWrite();
             try{stream.write(data);f.finishWrite(stream);}catch(IOException|RuntimeException e){f.failWrite(stream);throw e;}
+            req(java.util.Arrays.equals(ProjectBackup.read(f.openRead(),ProjectBackup.PROJECT),data),"Guardado no confirmado por relectura");
             return null;
         });
-        projectBackupUi.forgetDestination();slot=name;projectLocation="Aplicación / "+name+".seq";msg("Guardado · "+slot);
+        projectBackupUi.forgetDestination();slot=name;projectLocation="Aplicación / "+name+".seq";projects.manualSaved(data,recent(name+".seq",null));msg("Guardado · "+slot);
     }
     void instrument(){
         idle();
@@ -310,7 +329,7 @@ public class Studio extends Activity {
     void quiet(){if(audition!=null){Output old=audition;old.stop=true;audition=null;contactOutputs.values().removeIf(o->o==old);}}
     void panic(){screen.roll.cancel();if(audition!=null){audition.live.requestPanic();audition.stop=true;audition=null;}if(output!=null){output.live.requestPanic();output.stop=true;}contactOutputs.clear();record=false;msg("Panic · liberando todas las notas");}
     AutosavePort.Snapshot autosaveSnapshot()throws Exception{
-        idle();req(!projectBackupUi.busy(),"Copia en curso");byte[] bytes=project.save().getBytes("UTF-8");
+        req(Looper.myLooper()==Looper.getMainLooper(),"Snapshot solo en interfaz");byte[] bytes=project.save().getBytes("UTF-8");req(bytes.length<=ProjectBackup.PROJECT,"Proyecto demasiado grande");
         return new AutosavePort.Snapshot(slot,projectLocation,sha(bytes),bytes);
     }
     int preview(List<Integer> keys,int v,boolean held)throws Exception{
@@ -344,7 +363,7 @@ public class Studio extends Activity {
         o.loop=loop;screen.roll.manualNavigation=false;output=o;Output.owner.execute(o::play);
     }
     void stop(){screen.roll.cancel();quiet();if(output!=null)output.stop=true;contactOutputs.clear();record=false;}
-    @Override protected void onPause(){saveGuiPreferences();stop();super.onPause();}
+    @Override protected void onPause(){saveGuiPreferences();stop();projects.pause();super.onPause();}
     void done(Output o,String text){
         contactOutputs.values().removeIf(v->v==o);
         if(o==audition){audition=null;if(!o.stop&&!"Fin".equals(text))msg(text);return;}

@@ -1,0 +1,2 @@
+Core R11 compiled classes byte-identical; CRC 35 PASS; unchanged protected assets/res/lib 29 PASS; resource table semantic delta: package only; ARM64 PT_LOAD [16384, 16384, 16384, 16384] ; no INTERNET; zipalign 16KiB PASS
+1452740 5963907a14188cfc01b229b14961a32519057fe813de71031ded2a57fc9a7a5e
