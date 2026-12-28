@@ -299,27 +299,40 @@ public class Studio extends Activity {
         project.tracks.add(new Track("DRUMS",2560));screen.roll.lane(project.tracks.size()-1);
         screen.roll.open(Roll.DRUMS);
     }
-    void quiet(){if(audition!=null){audition.stop=true;audition=null;}}
+    private final Map<Integer,Output> contactOutputs=new HashMap<>();
+    private int contact(Output o,List<Integer> keys,int v,boolean held){
+        // Only a held contact has a future UI Note Off.
+        contactOutputs.entrySet().removeIf(e->!e.getValue().live.hasContact(e.getKey()));
+        int token=o.live.press(lane,keys,v,held?5200:90);
+        if(token==0){msg("Límite de pulsaciones");return 0;}
+        if(held)contactOutputs.put(token,o);return token;
+    }
+    void quiet(){if(audition!=null){Output old=audition;old.stop=true;audition=null;contactOutputs.values().removeIf(o->o==old);}}
+    void panic(){screen.roll.cancel();if(audition!=null){audition.live.requestPanic();audition.stop=true;audition=null;}if(output!=null){output.live.requestPanic();output.stop=true;}contactOutputs.clear();record=false;msg("Panic · liberando todas las notas");}
+    AutosavePort.Snapshot autosaveSnapshot()throws Exception{
+        idle();req(!projectBackupUi.busy(),"Copia en curso");byte[] bytes=project.save().getBytes("UTF-8");
+        return new AutosavePort.Snapshot(slot,projectLocation,sha(bytes),bytes);
+    }
     int preview(List<Integer> keys,int v,boolean held)throws Exception{
         if(!tablet())return 0;
         if(output!=null){
             req(output.readyForKeys&&!output.pause&&
                 (output.plan.parts[lane]>=0||output.samples[lane]!=null),"Pista sin parte activa");
-            return output.live.press(lane,keys,v,held?5200:90);
+            return contact(output,keys,v,held);
         }
         if(audition!=null&&audition.audition==lane){
             synchronized(audition){
-                if(audition.accepting&&!audition.stop)return audition.live.press(lane,keys,v,held?5200:90);
+                if(audition.accepting&&!audition.stop)return contact(audition,keys,v,held);
             }
         }
         quiet();
         Output o=new Output(this,open(project.save(),sounds.keySet()));
         o.audition=lane;audition=o;
-        int token=o.live.press(lane,keys,v,held?5200:90);
+        int token=contact(o,keys,v,held);
         Output.owner.execute(o::play);return token;
     }
     void up(int token){
-        Output o=output==null?audition:output;
+        Output o=contactOutputs.remove(token);
         if(o!=null&&token>0)o.live.up(token);
     }
     void play()throws Exception{
@@ -330,9 +343,10 @@ public class Studio extends Activity {
         if(record&&screen.roll.mode==Roll.KEYS)o.armed=lane;
         o.loop=loop;screen.roll.manualNavigation=false;output=o;Output.owner.execute(o::play);
     }
-    void stop(){screen.roll.cancel();quiet();if(output!=null)output.stop=true;record=false;}
+    void stop(){screen.roll.cancel();quiet();if(output!=null)output.stop=true;contactOutputs.clear();record=false;}
     @Override protected void onPause(){saveGuiPreferences();stop();super.onPause();}
     void done(Output o,String text){
+        contactOutputs.values().removeIf(v->v==o);
         if(o==audition){audition=null;if(!o.stop&&!"Fin".equals(text))msg(text);return;}
         if(output!=o)return;
         screen.roll.cancel();pendingParams.clear();output=null;last=o;record=false;screen.invalidate();if(text!=null)msg(text);

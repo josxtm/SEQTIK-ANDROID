@@ -1,0 +1,6 @@
+P0-01 shared PCM FAIL java.lang.AssertionError: shared pitch released prematurely
+P0-02 generation/stale FAIL java.lang.AssertionError: generation collision
+P0-03 queue saturation FAIL java.lang.AssertionError: 33rd gate admitted
+P0-04 unknown off FAIL java.lang.IllegalArgumentException: Cierre sin pulsación
+Exception in thread "main" java.lang.AssertionError: [P0-01 shared PCM, P0-02 generation/stale, P0-03 queue saturation, P0-04 unknown off]
+	at org.mwave.seqtik.soundlab.TestP0.main(TestP0.java:27)

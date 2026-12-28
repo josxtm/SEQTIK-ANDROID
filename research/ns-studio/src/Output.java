@@ -55,7 +55,7 @@ final class Output {
             reserved++;if(peaks[i]>=0)valid++;if(peaks[i]>0)signal++;
         }
         resourceFrame=new ResourceFrame(now,reserved,valid,signal,active,pcm.voiceCount(),
-            pcm.pcmBytes,pcm.steals,pcm.limited,cpu,p99,cuts,rejectedDispatch);
+            pcm.pcmBytes,pcm.steals,pcm.limited,cpu,p99,cuts,rejectedDispatch+live.rejectedCount());
     }
     boolean mixAvailable(int lane){
         return lane>=0&&lane<plan.tracks.size()&&(plan.parts[lane]>=0||samples[lane]!=null);
@@ -98,14 +98,17 @@ final class Output {
             }else if(samples[i]!=null)pcm.mix(i,t.volume,t.pan,mute);
         }
     }
-    private void releaseGates(Live.Sink sink){
-        live.flush(sink);
-        for(int lane=0;lane<16;lane++)for(int key=1;key<128;key++){
-            if(live.refs[lane][key]>0){
-                sink.send(new Sampler.Event(0,live.owners[lane][key],lane,lane+1,key,0,1));
-                live.refs[lane][key]=0;
+    private void releaseGates(Live.Sink sink){core.internalRestart(sink);}
+    Live.Sink ownerSink(){
+        return new Live.Sink(){
+            public void send(Sampler.Event e){dispatch(e);}
+            public void panic(){
+                // No JNI/audio call from UI thread. Release both backends
+                // even if native release fails, then close playback.
+                stop=true;
+                try{if(nativeOn&&booted)check(release());}catch(LinkageError err){throw new IllegalStateException("Backend Felucca no disponible",err);}finally{pcm.panic();}
             }
-        }
+        };
     }
     final Plan plan;
     final ByteBuffer buffer=ByteBuffer.allocateDirect(1024).order(ByteOrder.nativeOrder());
@@ -116,7 +119,8 @@ final class Output {
     final Sampler pcm=new Sampler(44100,.42f);
     final Sampler.Sample[] samples=new Sampler.Sample[16];
     boolean nativeOn;
-    final Live live=new Live();
+    final Live live;
+    final CoreTransport core;
     final LiveParams changes=new LiveParams();
     int audition=-1,armed=-1;
     volatile boolean accepting=true,readyForKeys;
@@ -124,11 +128,16 @@ final class Output {
     void dispatch(Sampler.Event e){
         try{
             int p=plan.parts[e.lane()];
-            if(p<0)pcm.event(e,samples[e.lane()]);
+            if(p<0){req(samples[e.lane()]!=null,"Ruta PCM no preparada");pcm.event(e,samples[e.lane()]);}
             else check(e.velocity()==0?noteOff(p,e.pitch()):noteOn(p,e.pitch(),e.velocity()));
-        }catch(RuntimeException refused){rejectedDispatch++;throw refused;}
+        }catch(RuntimeException refused){rejectedDispatch++;throw refused;}catch(LinkageError err){rejectedDispatch++;throw new IllegalStateException("Backend Felucca no disponible",err);}
     }
-    Output(Studio ui,Plan p){this.ui=ui;plan=p;}
+    Output(Studio ui,Plan p){this(ui,p,CoreTransport.Mode.INTERNAL);}
+    Output(Studio ui,Plan p,CoreTransport.Mode mode){this.ui=ui;plan=p;
+        live=new Live(lane->lane<0||lane>=plan.tracks.size()?NoteOwnership.Kind.UNAVAILABLE:
+            plan.parts[lane]>=0?NoteOwnership.Kind.NATIVE:samples[lane]!=null?NoteOwnership.Kind.PCM:NoteOwnership.Kind.UNAVAILABLE);
+        core=new CoreTransport(mode,live);
+    }
     static void check(int rc){if(rc!=0)throw new IllegalStateException("Felucca · código "+rc);}
     void block(){buffer.clear();check(render(buffer,128));}
     void prepare(int part,Track t){
@@ -190,6 +199,7 @@ final class Output {
     void play(){
         String result="Fin";
         try{
+            req(core.mode()==CoreTransport.Mode.INTERNAL,"Reloj externo: solo control lógico en R11");
             List<Edge7> edges;
             if(audition>=0){
                 edges=List.of();Arrays.fill(plan.parts,-1);
@@ -239,11 +249,13 @@ final class Output {
             if(!stop){applyMixFields();readyForKeys=true;stream(events);}
         }catch(Throwable e){result=e.getMessage()==null?e.toString():e.getMessage();}
         finally{
-            if(nativeOn&&booted)release();
+            try{if(live.panic)live.checkPanic(ownerSink());else core.internalStop(ownerSink());}
+            catch(RuntimeException cleanup){result=cleanup.getMessage()==null?"Error de cierre":cleanup.getMessage();}
+            try{if(nativeOn&&booted)check(release());}catch(RuntimeException|LinkageError e){result="Liberación Felucca no confirmada";}
             changes.close();accepting=false;readyForKeys=false;
             synchronized(this){Arrays.fill(pendingMix,null);pendingMaster=-1;mixInFlight=false;}
             Arrays.fill(samples,null);pcm.panic();left=right=0;levels=absentLevels();clipped=false;meterFrame=null;
-            finish(stop?"Detenido":result);
+            finish(stop&&"Fin".equals(result)?"Detenido":result);
         }
     }
     void stream(List<Sampler.Event> events)throws Exception{
@@ -261,7 +273,7 @@ final class Output {
             short[] out=new short[256];
             long[] times=new long[256],sorted=new long[256];
             long start=System.nanoTime(),base=Debug.threadCpuTimeNanos(),written=0;
-            Live.Sink sink=this::dispatch;
+            Live.Sink sink=ownerSink();
             long last=0;
             period=plan.period;
             TransportCycle cycle=audition<0?new TransportCycle(events,period):null;
@@ -269,20 +281,21 @@ final class Output {
             double l=0,r=0;boolean clip=false;
             float[] peaks=absentLevels();
             MeterTelemetry.Recorder measured=new MeterTelemetry.Recorder();
-            track.play();req(track.getPlayState()==AudioTrack.PLAYSTATE_PLAYING,"Audio detenido");
+            track.play();req(track.getPlayState()==AudioTrack.PLAYSTATE_PLAYING,"Audio detenido");core.internalStart();
             while(!stop){
+                live.checkPanic(sink);
                 if(pause){
-                    live.flush(sink);track.pause();
+                    core.internalPause(sink);track.pause();
                     left=right=0;clipped=false;levels=absentLevels();meterFrame=null;
                     measured.clear();Arrays.fill(peaks,-1);l=r=0;clip=false;
                     ui.screen.postInvalidate();while(pause&&!stop)Thread.sleep(20);
                     if(stop)return;
-                    track.play();
+                    track.play();core.internalContinue();
                 }
                 long time=System.nanoTime();
                 applyChanges(); // before dispatch and next 128-frame render, same DSP owner
                 applyMix();
-                if(cycle!=null&&!cycle.begin(loop,takeRewind(),e->live.route(e,sink),()->releaseGates(sink))){
+                if(cycle!=null&&!cycle.beginGroup(loop,takeRewind(),e->live.scoreBlock(e,sink),()->releaseGates(sink))){
                     accepting=false;readyForKeys=false;releaseGates(sink);break;
                 }
                 boolean pressed=live.pump(sink);
@@ -322,7 +335,7 @@ final class Output {
                 written+=128;frame+=128;if(cycle!=null)cycle.blockWritten();
                 long raw=Integer.toUnsignedLong(track.getPlaybackHeadPosition());
                 head+=(raw-previousHead)&0xffffffffL;previousHead=raw;
-                if(cycle!=null)positionFrame=cycle.position(head);
+                if(cycle!=null){positionFrame=cycle.position(head);core.internalPosition(position());}
                 if(count%32==0){
                     tick=position();
                     cuts=track.getUnderrunCount();active=nativeOn?voices():0;
@@ -344,7 +357,7 @@ final class Output {
                 req(SystemClock.elapsedRealtime()<deadline,"Salida incompleta");Thread.sleep(5);
                 long raw=Integer.toUnsignedLong(track.getPlaybackHeadPosition());
                 head+=(raw-previousHead)&0xffffffffL;previousHead=raw;
-                if(cycle!=null)positionFrame=cycle.position(head);
+                if(cycle!=null){positionFrame=cycle.position(head);core.internalPosition(position());}
             }
             if(cycle!=null){tick=position();ui.screen.postInvalidate();}
         }finally{try{if(stop){track.pause();track.flush();}}finally{track.release();}}

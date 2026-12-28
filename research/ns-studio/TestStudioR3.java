@@ -207,10 +207,11 @@ public class TestStudioR3 {
         for(int i=0;i<36;i++)l.pump(sent::add);
         assertEquals(5,sent.size());l.up(second);l.pump(sent::add);
         assertEquals(6,sent.size());assertEquals(0,sent.get(5).velocity());
-        assertEquals(first,sent.get(5).owner());
+        assertEquals(sent.get(0).owner(),sent.get(5).owner());
+        assertNotEquals(sent.get(0).owner(),sent.get(1).owner()); // per-pitch physical ownership
         l.press(2,List.of(42),75,2);l.pump(sent::add);l.pump(sent::add);assertFalse(l.pump(sent::add));
         l.press(0,List.of(50,53),110,5200);l.pump(sent::add);l.flush(sent::add);
-        for(int[] counts:l.refs)for(int n:counts)assertEquals(0,n);
+        assertEquals(0,l.routes());assertEquals(0,l.logicalOwners());
         assertEquals(12,sent.size());
     }
     @Test public void legacy()throws Exception{

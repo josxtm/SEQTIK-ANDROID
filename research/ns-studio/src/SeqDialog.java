@@ -172,6 +172,7 @@ final class SeqDialog extends Dialog {
                     case "new"->{c.drawRoundRect(-9,-12,9,12,2,2,p);line(c,-5,0,5,0);line(c,0,-5,0,5);}
                     case "open"->{line(c,-11,8,-11,-7,-3,-7,0,-4,10,-4,10,8,-11,8);line(c,-11,8,-5,0,13,0,10,8);}
                     case "save"->{line(c,-10,-11,7,-11,10,-8,10,11,-10,11,-10,-11);c.drawRect(-5,-11,5,-4,p);c.drawRect(-6,2,6,11,p);}
+                    case "stop"->{c.drawRect(-9,-9,9,9,p);}
                     case "prev"->line(c,4,-9,-5,0,4,9);
                     case "next"->line(c,-4,-9,5,0,-4,9);
                     case "theme","sun"->{c.drawCircle(0,0,5,p);for(int k=0;k<8;k++){double a=k*Math.PI/4;line(c,7*(float)Math.cos(a),7*(float)Math.sin(a),11*(float)Math.cos(a),11*(float)Math.sin(a));}}

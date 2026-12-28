@@ -1,0 +1,5 @@
+PASS score/contact refcount, wrong route, duplicates
+PASS native 8 / PCM 24 cap, atomic contact and score rejection
+PASS backend failure attempts every Off + Panic, fail latch
+PASS actual Output logical adapter FA/FB/FC/F8, STOP priority, 40 TIK, timeout, internal clock
+PASS real TransportCycle group rewind, pause resume, epoch, stop

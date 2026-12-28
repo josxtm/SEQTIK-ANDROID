@@ -1,0 +1,97 @@
+// SPDX-License-Identifier: GPL-3.0-only
+package org.mwave.seqtik.soundlab;
+
+import java.util.*;
+import java.util.function.IntFunction;
+
+/** F08/F00B ownership model bound to the existing native/PCM routes.
+ * Only Output.owner may mutate this ledger. A contact, score note and
+ * physical token are deliberately separate identities. No DSP code. */
+final class NoteOwnership {
+    enum Source { SCORE, CONTACT }
+    enum Kind { NATIVE, PCM, UNAVAILABLE }
+    record Key(long generation,Source source,int event,int pitch) {}
+    record Route(int lane,int channel,int pitch,Kind kind) {}
+    record Admission(Key key,Route route,int velocity,long frame) {}
+    record Physical(int token,Set<Key> owners) {}
+    private final Map<Key,Route> logical=new LinkedHashMap<>();
+    private final Map<Route,Physical> physical=new LinkedHashMap<>();
+    private final IntFunction<Kind> classifier;
+    private static final int OWNER_LIMIT=4096, NATIVE_LIMIT=8, PCM_LIMIT=24;
+    private int token;
+    boolean fault;
+    long unknown,rejected;
+    NoteOwnership(IntFunction<Kind> classifier){this.classifier=Objects.requireNonNull(classifier);}
+    int ownerCount(){return logical.size();}
+    int routeCount(){return physical.size();}
+    int refs(int lane,int pitch){return physical.entrySet().stream().filter(e->e.getKey().lane()==lane&&e.getKey().pitch()==pitch).mapToInt(e->e.getValue().owners().size()).sum();}
+    Admission admission(long generation,Source source,Sampler.Event e){
+        return new Admission(new Key(generation,source,e.owner(),e.pitch()),
+            new Route(e.lane(),e.channel(),e.pitch(),classifier.apply(e.lane())),e.velocity(),e.frame());
+    }
+    private static Sampler.Event edge(Route r,int token,int velocity,long frame){
+        return new Sampler.Event(frame,token,r.lane(),r.channel(),r.pitch(),velocity,1);
+    }
+    /** Check the complete group before any output; tails/engine allocation
+     * remain the original backend's responsibility, not inferred voices. */
+    boolean onGroup(List<Admission> group,Live.Sink sink){
+        if(fault)return false;
+        if(group.isEmpty())return true;
+        Set<Key> fresh=new HashSet<>();Set<Route> routes=new HashSet<>(physical.keySet());
+        for(Admission a:group){
+            if(a.key().generation()<=0||a.key().event()<=0||a.key().pitch()<1||a.key().pitch()>127||
+                a.route().pitch()!=a.key().pitch()||a.route().channel()!=a.route().lane()+1||a.route().kind()==Kind.UNAVAILABLE||
+                a.velocity()<1||a.velocity()>127||logical.containsKey(a.key())||!fresh.add(a.key())){
+                rejected++;return false;
+            }
+            routes.add(a.route());
+        }
+        long nat=routes.stream().filter(r->r.kind()==Kind.NATIVE).count(),pcm=routes.stream().filter(r->r.kind()==Kind.PCM).count();
+        if(logical.size()+fresh.size()>OWNER_LIMIT||nat>NATIVE_LIMIT||pcm>PCM_LIMIT||token>Integer.MAX_VALUE-group.size()){rejected++;return false;}
+        try{
+            for(Admission a:group){
+                Physical p=physical.get(a.route());
+                if(p==null){
+                    p=new Physical(++token,new HashSet<>());
+                    // Record even the attempted route before invoking the sink.
+                    physical.put(a.route(),p);p.owners().add(a.key());logical.put(a.key(),a.route());
+                    sink.send(edge(a.route(),p.token(),a.velocity(),a.frame()));
+                }else{p.owners().add(a.key());logical.put(a.key(),a.route());}
+            }
+            return true;
+        }catch(RuntimeException e){fail(sink,e);throw e;}
+    }
+    void off(Key key,int lane,int channel,long frame,Live.Sink sink){
+        Route r=logical.get(key);if(r!=null&&(r.lane()!=lane||r.channel()!=channel)){unknown++;return;}
+        off(key,frame,sink);
+    }
+    private void off(Key key,long frame,Live.Sink sink){
+        if(fault)return;
+        Route route=logical.get(key);if(route==null){unknown++;return;}
+        Physical p=physical.get(route);
+        try{
+            if(p.owners().size()==1){sink.send(edge(route,p.token(),0,frame));physical.remove(route);}
+            else p.owners().remove(key);
+            logical.remove(key);
+        }catch(RuntimeException e){fail(sink,e);throw e;}
+    }
+    void releaseSource(Source src,Live.Sink sink){
+        for(Key k:new ArrayList<>(logical.keySet()))if(k.source()==src)off(k,0,sink);
+    }
+    void releaseAll(Live.Sink sink){
+        if(fault)return;
+        try{
+            for(var e:new ArrayList<>(physical.entrySet()))sink.send(edge(e.getKey(),e.getValue().token(),0,0));
+            physical.clear();logical.clear();
+        }catch(RuntimeException e){fail(sink,e);throw e;}
+    }
+    /** Physical IO is not transactional. Try every off including failed ON,
+     * then backend panic even if individual releases fail; never resume fault. */
+    void fail(Live.Sink sink,RuntimeException cause){
+        if(fault)return;
+        fault=true;
+        for(var e:new ArrayList<>(physical.entrySet()))try{sink.send(edge(e.getKey(),e.getValue().token(),0,0));}catch(RuntimeException x){if(x!=cause)cause.addSuppressed(x);}
+        try{sink.panic();}catch(RuntimeException x){if(x!=cause)cause.addSuppressed(x);}
+        physical.clear();logical.clear();
+    }
+}

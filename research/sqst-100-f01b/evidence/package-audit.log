@@ -1,0 +1,2 @@
+CRC 35 PASS; unchanged protected assets/res/lib 29 PASS; resource table semantic delta: package only; ARM64 PT_LOAD [16384, 16384, 16384, 16384] ; no INTERNET; zipalign 16KiB PASS
+1432260 6d9b566bcbabe3897bfd443723430f74b11b8320981fae6c96cf08e7dc5f97b1

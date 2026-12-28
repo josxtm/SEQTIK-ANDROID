@@ -22,11 +22,11 @@ final class Sampler {
     }
     static int limit(double sample){return (int)Math.max(-32768,Math.min(32767,Math.round(sample)));}
     static final class Voice {
-        int owner,lane,age,release;
+        int owner,lane,pitch,age,release;
         double phase,increment,level;
         byte[] wav;
         void start(Event event,int root,byte[] bytes,int rate){
-            owner=event.owner;lane=event.lane;age=0;release=-1;wav=bytes;
+            owner=event.owner;lane=event.lane;pitch=event.pitch;age=0;release=-1;wav=bytes;
             phase=0;
             increment=step(event.pitch,root,rate);
             level=Math.min(1.5,event.velocity/(double)127);
@@ -62,7 +62,7 @@ final class Sampler {
     void event(Event e,Sample s){
         if(e.owner<0){lanes[e.lane]=e.gain;return;}
         if(e.velocity==0){
-            for(Voice v:voices)if(v.wav!=null&&v.owner==e.owner&&v.lane==e.lane)v.off();
+            for(Voice v:voices)if(v.wav!=null&&v.owner==e.owner&&v.lane==e.lane&&v.pitch==e.pitch)v.off();
         }else allocate().start(e,s.root,s.wav,rate);
     }
     static float leftBalance(int pan){return 1f-Math.max(0,pan)/63f;}

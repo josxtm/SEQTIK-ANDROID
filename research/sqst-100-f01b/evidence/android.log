@@ -1,0 +1,13 @@
+JUnit version 4.13.2
+.PASS actual Panic menu, owner latch, immutable Autosave snapshot without writing
+.PASS real MotionEvent -> Studio captured Output -> Live; stale release cannot affect next session
+.PASS omitted unavailable controls, original parameter index preserved
+.PASS API36 Save As, no overwrite, repeated destination, open local project
+.PASS API36 provider boundary: duplicate unchanged, receipt failure unsealed, rename rejected, cloud rejected, home accepted
+.PASS legacy UUID with verified human title; independent private storage and no overwrite
+.PASS API36 real Studio dialogs -> SAF ContentResolver -> provider fixture -> seal -> recovery, alternate root, hint, original preserved
+.......
+Time: 51.456
+
+OK (14 tests)
+

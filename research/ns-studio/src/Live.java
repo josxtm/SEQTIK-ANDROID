@@ -2,60 +2,110 @@
 package org.mwave.seqtik.soundlab;
 import java.util.*;
 import java.util.concurrent.*;
-import static org.mwave.seqtik.soundlab.Plan.req;
+import java.util.concurrent.atomic.*;
+import java.util.function.IntFunction;
 
-/** Short taps have a minimum gate. Each contact owns its own release. */
+/** Bounded UI inbox; one owner thread dispatches whole groups. */
 final class Live {
     record Gate(int token,int lane,List<Integer> pitches,int velocity,int blocks){}
-    interface Sink {void send(Sampler.Event e);}
+    interface Sink {void send(Sampler.Event e);default void panic(){}}
+    private static final AtomicInteger CONTACT_IDS=new AtomicInteger(100000);
+    private static final AtomicLong GENERATIONS=new AtomicLong();
+    private static long nextGeneration(){long g=GENERATIONS.incrementAndGet();if(g<=0)throw new IllegalStateException("Generación agotada");return g;}
     final ArrayBlockingQueue<Gate> incoming=new ArrayBlockingQueue<>(128);
     final Gate[] active=new Gate[32];
-    final int[] since=new int[32],until=new int[32];
-    final int[][] refs=new int[16][128];
-    final int[][] owners=new int[16][128];
-    int serial=100000,count;
-    volatile boolean panic;
-    int press(int lane,List<Integer> notes,int v,int blocks){
-        int id=++serial;
-        if(!incoming.offer(new Gate(id,lane,notes,v,blocks)))panic=true;
-        return id;
+    final long[] since=new long[32],until=new long[32];
+    private final Set<Integer> reserved=new HashSet<>(),closing=new HashSet<>();
+    private final NoteOwnership ledger;
+    private long generation=nextGeneration();
+    long count;
+    volatile boolean panic,closed;
+    final AtomicLong rejected=new AtomicLong();
+    Live(){this(i->NoteOwnership.Kind.PCM);}
+    Live(IntFunction<NoteOwnership.Kind> classifier){ledger=new NoteOwnership(classifier);}
+    synchronized int press(int lane,List<Integer> notes,int v,int blocks){
+        if(closed||panic||lane<0||lane>=16||notes==null||notes.isEmpty()||notes.size()>16||v<1||v>127||blocks<1||blocks>5200||
+            notes.stream().anyMatch(k->k==null||k<1||k>127)||new HashSet<>(notes).size()!=notes.size()||reserved.size()>=active.length){
+            rejected.incrementAndGet();return 0;
+        }
+        int id=CONTACT_IDS.updateAndGet(x->x==Integer.MAX_VALUE?x:x+1);
+        // Never wrap a contact token into another generation.
+        if(id==Integer.MAX_VALUE){panic=true;rejected.incrementAndGet();return 0;}
+        if(!incoming.offer(new Gate(id,lane,List.copyOf(notes),v,blocks))){panic=true;rejected.incrementAndGet();return 0;}
+        reserved.add(id);return id;
     }
-    void up(int token){if(!incoming.offer(new Gate(token,0,null,0,0)))panic=true;}
-    void route(Sampler.Event e,Sink sink){
-        int l=e.lane(),k=e.pitch();
-        if(e.velocity()!=0){
-            if(refs[l][k]++==0){owners[l][k]=e.owner();sink.send(e);}
-        }else{
-            req(refs[l][k]>0,"Cierre sin pulsación");
-            if(--refs[l][k]==0)sink.send(new Sampler.Event(e.frame(),owners[l][k],l,e.channel(),k,0,1));
+    synchronized void up(int token){
+        if(closed||!reserved.contains(token)||!closing.add(token))return;
+        if(!incoming.offer(new Gate(token,0,null,0,0)))panic=true;
+    }
+    synchronized boolean hasContact(int token){return reserved.contains(token);}
+    private synchronized void retire(int token){reserved.remove(token);closing.remove(token);}
+    private synchronized void clearInbox(){incoming.clear();reserved.clear();closing.clear();}
+    void requestPanic(){panic=true;}
+    void checkPanic(Sink sink){
+        if(closed&&!panic&&!ledger.fault)throw new IllegalStateException("Transporte cerrado");
+        if(panic||ledger.fault){
+            closed=true;clearInbox();Arrays.fill(active,null);
+            IllegalStateException e=new IllegalStateException("Panic · transporte cerrado");
+            ledger.fail(sink,e);throw e;
         }
     }
-    void fire(Gate g,int v,Sink sink){
-        for(int k:g.pitches)route(new Sampler.Event(0,g.token,g.lane,g.lane+1,k,v,1),sink);
+    private List<NoteOwnership.Admission> group(Gate g){
+        ArrayList<NoteOwnership.Admission> a=new ArrayList<>(g.pitches.size());
+        for(int k:g.pitches)a.add(ledger.admission(generation,NoteOwnership.Source.CONTACT,new Sampler.Event(0,g.token,g.lane,g.lane+1,k,g.velocity,1)));
+        return a;
     }
+    private void off(Gate g,Sink sink){
+        for(int k:g.pitches)ledger.off(new NoteOwnership.Key(generation,NoteOwnership.Source.CONTACT,g.token,k),g.lane,g.lane+1,0,sink);
+        retire(g.token);
+    }
+    /** Compatibility entry point; actual score adapter calls scoreBlock. */
+    void route(Sampler.Event e,Sink sink){scoreBlock(List.of(e),sink);}
+    void scoreBlock(List<Sampler.Event> events,Sink sink){
+        checkPanic(sink);
+        ArrayList<NoteOwnership.Admission> on=new ArrayList<>();
+        for(Sampler.Event e:events){
+            if(e.owner()<0){sink.send(e);continue;}
+            if(e.velocity()==0)ledger.off(new NoteOwnership.Key(generation,NoteOwnership.Source.SCORE,e.owner(),e.pitch()),e.lane(),e.channel(),e.frame(),sink);
+            else on.add(ledger.admission(generation,NoteOwnership.Source.SCORE,e));
+        }
+        if(!ledger.onGroup(on,sink)){
+            IllegalStateException e=new IllegalStateException("Bloque de notas supera recursos; transporte cerrado");
+            closed=true;clearInbox();Arrays.fill(active,null);ledger.fail(sink,e);throw e;
+        }
+    }
+    /** Pause releases only live contacts. Score state stays held while the
+     * AudioTrack and render clock are suspended, allowing exact resume. */
     void flush(Sink sink){
-        incoming.clear();
-        for(int i=0;i<active.length;i++)if(active[i]!=null){
-            fire(active[i],0,sink);active[i]=null;
-        }
+        clearInbox();Arrays.fill(active,null);ledger.releaseSource(NoteOwnership.Source.CONTACT,sink);
     }
+    void releaseAll(Sink sink){
+        clearInbox();Arrays.fill(active,null);ledger.releaseAll(sink);generation=nextGeneration();
+    }
+    void finish(Sink sink){closed=true;releaseAll(sink);}
+    int routes(){return ledger.routeCount();}
+    int logicalOwners(){return ledger.ownerCount();}
+    long rejectedCount(){return rejected.get()+ledger.rejected;}
+    boolean faulted(){return ledger.fault;}
+    int references(int lane,int pitch){return ledger.refs(lane,pitch);}
     boolean pump(Sink sink){
-        count++;
-        if(panic){panic=false;flush(sink);}
+        checkPanic(sink);count++;
         Gate g;
         while((g=incoming.poll())!=null){
+            checkPanic(sink);
             if(g.velocity==0){
                 for(int i=0;i<active.length;i++)if(active[i]!=null&&active[i].token==g.token)
                     until[i]=Math.max(since[i]+36,count);
             }else{
                 int i=0;while(i<active.length&&active[i]!=null)i++;
-                req(i<active.length,"Límite de pulsaciones");
-                active[i]=g;since[i]=count;until[i]=count+g.blocks;fire(g,g.velocity,sink);
+                if(i==active.length){retire(g.token);rejected.incrementAndGet();continue;}
+                if(!ledger.onGroup(group(g),sink)){retire(g.token);continue;}
+                active[i]=g;since[i]=count;until[i]=count+g.blocks;
             }
         }
         boolean held=false;
         for(int i=0;i<active.length;i++)if(active[i]!=null){
-            if(count>=until[i]){fire(active[i],0,sink);active[i]=null;}
+            if(count>=until[i]){off(active[i],sink);active[i]=null;}
             else held=true;
         }
         return held;

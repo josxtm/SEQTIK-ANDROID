@@ -29,13 +29,18 @@ final class TransportCycle {
         if(epochs.isEmpty()||epochs.peekLast()!=written)epochs.addLast(written);
     }
     boolean begin(boolean loop,boolean rewind,Consumer<Sampler.Event> send,Runnable release){
+        return beginGroup(loop,rewind,group->group.forEach(send),release);
+    }
+    boolean beginGroup(boolean loop,boolean rewind,Consumer<List<Sampler.Event>> send,Runnable release){
         if(rewind)restart(release);
-        drain(send); // note offs at the exact end *before* a new note on
+        drain(send); // note offs at exact end before a new note on
         if(loop&&frame>=period){restart(release);drain(send);}
         return frame<period+TAIL;
     }
-    private void drain(Consumer<Sampler.Event> send){
-        while(cursor<events.size()&&events.get(cursor).frame()==frame)send.accept(events.get(cursor++));
+    private void drain(Consumer<List<Sampler.Event>> send){
+        int start=cursor;
+        while(cursor<events.size()&&events.get(cursor).frame()==frame)cursor++;
+        if(cursor>start)send.accept(events.subList(start,cursor));
     }
     void blockWritten(){frame+=BLOCK;written+=BLOCK;}
     long position(long playbackHead){
