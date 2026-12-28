@@ -1,0 +1,9 @@
+tests/TestCandidateCatalog.java:4: error: cannot find symbol
+  var rows=CandidateCatalog.ROWS;
+           ^
+  symbol:   variable CandidateCatalog
+  location: class TestCandidateCatalog
+tests/TestCandidateCatalog.java:5: error: package CandidateCatalog does not exist
+  if(rows.size()!=39||rows.stream().map(CandidateCatalog.Row::id).distinct().count()!=39)throw new AssertionError("inventory");
+                                                        ^
+2 errors

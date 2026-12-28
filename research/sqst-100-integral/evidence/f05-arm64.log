@@ -1,0 +1,75 @@
+=== modules/scintilla/engine/sc_voice.c
+exit=0
+853cbbae6b65537a50637e913056dc87e6928f9c8ba97f1227b87b003021738a  out/motors/sc_voice.o
+  Class:                             ELF64
+  Type:                              REL (Relocatable file)
+  Machine:                           AArch64
+=== modules/scintilla/engine/sc_synth.c
+exit=0
+b84393128849ed8109c60f6db22fe5b439e54e5f3887ea01d720fabb4a62e86f  out/motors/sc_synth.o
+  Class:                             ELF64
+  Type:                              REL (Relocatable file)
+  Machine:                           AArch64
+=== modules/keys/keys_module.c
+exit=0
+61079d596bca3269ca34a4c61dab7653c2055ea14142c7b2f96248947aac624d  out/motors/keys_module.o
+  Class:                             ELF64
+  Type:                              REL (Relocatable file)
+  Machine:                           AArch64
+=== modules/cs1/cs1_module.c
+exit=0
+003396309e5a995f3b0931eacae477a93195a086d123b0ba6defbb2f3c0edb24  out/motors/cs1_module.o
+  Class:                             ELF64
+  Type:                              REL (Relocatable file)
+  Machine:                           AArch64
+=== modules/obervave/obervave_module.c
+exit=1
+In file included from dock/modules/obervave/obervave_module.c:11:
+In file included from dock/modules/obervave/obervave/obervave.c:28:
+dock/modules/obervave/obervave/platform.c:51:7: warning: incompatible redeclaration of library function 'memcpy' [-Wincompatible-library-redeclaration]
+   51 | void *memcpy(void *d, const void *s, unsigned n);   /* (modules/lib/hb_lib.c) */
+      |       ^
+dock/modules/obervave/obervave/platform.c:51:7: note: 'memcpy' is a builtin with type 'void *(void *, const void *, unsigned long)'
+dock/modules/obervave/obervave/platform.c:52:7: warning: incompatible redeclaration of library function 'memset' [-Wincompatible-library-redeclaration]
+   52 | void *memset(void *d, int c, unsigned n);
+      |       ^
+dock/modules/obervave/obervave/platform.c:52:7: note: 'memset' is a builtin with type 'void *(void *, int, unsigned long)'
+dock/modules/obervave/obervave/platform.c:185:83: error: unrecognized instruction mnemonic, did you mean: csinc?
+  185 | static inline uint32_t fm1_cpu1_ld(const volatile uint32_t *x) { __asm__ volatile("csync" ::: "memory"); return *x; }
+      |                                                                                   ^
+<inline asm>:1:2: note: instantiated into assembly here
+    1 |         csync
+      |         ^
+In file included from dock/modules/obervave/obervave_module.c:11:
+In file included from dock/modules/obervave/obervave/obervave.c:28:
+dock/modules/obervave/obervave/platform.c:186:93: error: unrecognized instruction mnemonic, did you mean: csinc?
+  186 | static inline void fm1_cpu1_st(volatile uint32_t *x, uint32_t v) { *x = v; __asm__ volatile("csync" ::: "memory"); }
+=== modules/fm106/fm106_module.c
+exit=1
+In file included from dock/modules/fm106/fm106_module.c:9:
+In file included from dock/modules/fm106/fm106/fm106.c:10:
+dock/modules/fm106/fm106/platform.c:37:7: warning: incompatible redeclaration of library function 'memcpy' [-Wincompatible-library-redeclaration]
+   37 | void *memcpy(void *d, const void *s, unsigned n);   /* (modules/lib/hb_lib.c) */
+      |       ^
+dock/modules/fm106/fm106/platform.c:37:7: note: 'memcpy' is a builtin with type 'void *(void *, const void *, unsigned long)'
+dock/modules/fm106/fm106/platform.c:38:7: warning: incompatible redeclaration of library function 'memset' [-Wincompatible-library-redeclaration]
+   38 | void *memset(void *d, int c, unsigned n);
+      |       ^
+dock/modules/fm106/fm106/platform.c:38:7: note: 'memset' is a builtin with type 'void *(void *, int, unsigned long)'
+dock/modules/fm106/fm106/platform.c:50:50: error: unrecognized instruction mnemonic, did you mean: cls, clz, sli?
+   50 | static void fm1_irq_off(void) { __asm__ volatile("cli" ::: "memory"); }
+      |                                                  ^
+<inline asm>:1:2: note: instantiated into assembly here
+    1 |         cli
+      |         ^
+In file included from dock/modules/fm106/fm106_module.c:9:
+In file included from dock/modules/fm106/fm106/fm106.c:10:
+dock/modules/fm106/fm106/platform.c:51:49: error: unrecognized instruction mnemonic, did you mean: csinc?
+   51 | static void fm1_irq_on(void) { __asm__ volatile("csync\n\tsti" ::: "memory"); }
+scintilla core link exit=0
+803d60a926738a3cd66facc59a8f5a3c1bbfdca5ee18ebc3650f45df7bdf214c  out/motors/libscintilla-core.so
+  Class:                             ELF64
+  Type:                              DYN (Shared object file)
+  Machine:                           AArch64
+DYN (Shared object file)
+  Machine:                           AArch64

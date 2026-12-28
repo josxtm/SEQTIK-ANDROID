@@ -19,6 +19,7 @@ public class Studio extends Activity {
     final RhythmUi rhythm=new RhythmUi(this);
     final ArrangerUi arranger=new ArrangerUi(this);
     final AutomationUi automationUi=new AutomationUi(this);
+    final CatalogUi catalogUi=new CatalogUi(this);
     boolean backupBusy(){return projectBackupUi.busy();}
     void projectsMenu(){projects.menu();}
     void projectBackups(){projectBackupUi.menu();}
@@ -217,7 +218,8 @@ public class Studio extends Activity {
             SeqDialog.card("PCM · importar WAV local","pcm",()->startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("audio/*")
                 .addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_LOCAL_ONLY,true),7)),
             SeqDialog.card("Renombrar pista","edit",()->renameTrack(lane)),
-            SeqDialog.card("Parámetros","params",()->inspect(-1))
+            SeqDialog.card("Parámetros","params",()->inspect(-1)),
+            SeqDialog.card("Biblioteca / DOCK","tracks",catalogUi::menu)
         ),3);d.showWindow();
     }
     void presets(int id){
