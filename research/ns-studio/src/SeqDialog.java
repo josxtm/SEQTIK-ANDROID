@@ -173,6 +173,12 @@ final class SeqDialog extends Dialog {
                     case "open"->{line(c,-11,8,-11,-7,-3,-7,0,-4,10,-4,10,8,-11,8);line(c,-11,8,-5,0,13,0,10,8);}
                     case "save"->{line(c,-10,-11,7,-11,10,-8,10,11,-10,11,-10,-11);c.drawRect(-5,-11,5,-4,p);c.drawRect(-6,2,6,11,p);}
                     case "stop"->{c.drawRect(-9,-9,9,9,p);}
+                    case "play"->line(c,-7,-10,10,0,-7,10,-7,-10);
+                    case "pause"->{c.drawRect(-8,-10,-3,10,p);c.drawRect(3,-10,8,10,p);}
+                    case "loop"->{line(c,-10,1,-10,-7,9,-7);line(c,5,-11,10,-7,5,-3);line(c,10,-1,10,7,-9,7);line(c,-5,3,-10,7,-5,11);}
+                    case "erase"->{line(c,-11,-7,11,-7);line(c,-4,-7,-4,-11,4,-11,4,-7);line(c,-8,-7,-7,11,7,11,8,-7);line(c,-3,-3,-2,7);line(c,3,-3,2,7);}
+                    case "mute"->{line(c,-11,-4,-6,-4,0,-10,0,10,-6,4,-11,4,-11,-4);line(c,4,-4,11,4);line(c,11,-4,4,4);}
+                    case "solo"->{c.drawCircle(0,0,10,p);c.drawCircle(0,0,3,p);}
                     case "prev"->line(c,4,-9,-5,0,4,9);
                     case "next"->line(c,-4,-9,5,0,-4,9);
                     case "theme","sun"->{c.drawCircle(0,0,5,p);for(int k=0;k<8;k++){double a=k*Math.PI/4;line(c,7*(float)Math.cos(a),7*(float)Math.sin(a),11*(float)Math.cos(a),11*(float)Math.sin(a));}}

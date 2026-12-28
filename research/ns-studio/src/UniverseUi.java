@@ -53,13 +53,13 @@ final class UniverseUi{
   SeqDialog d=new SeqDialog(s,"LIVE PERFORMANCE",true);
   d.paragraph(s.output==null?"Reposo":s.output.pause?"Pausa":"Reproducción · mismo Output.owner");
   d.grid(List.of(
-   SeqDialog.optional(s.output==null?"Play":s.output.pause?"Continuar":"Pause","play",s.tablet(),"Tablet autorizada",()->{s.play();live();}),
+   SeqDialog.optional(s.output==null?"Play":s.output.pause?"Continuar":"Pause",s.output!=null&&!s.output.pause?"pause":"play",s.tablet(),"Tablet autorizada",()->{s.play();live();}),
    SeqDialog.card("Stop","stop",()->{s.stop();live();}),SeqDialog.caption("Bucle",s.loop?"Activo":"Inactivo","loop",s.loop,()->{s.loop=!s.loop;if(s.output!=null)s.output.loop=s.loop;live();}),
    SeqDialog.card("Panic","stop",()->{s.panic();live();})),4);
   List<SeqDialog.Card> cards=new ArrayList<>();
   for(int i=0;i<s.project.tracks.size();i++){final int ix=i;var track=s.project.tracks.get(i);boolean available=s.output==null||s.output.readyForKeys&&!s.output.pause&&!s.output.stop&&s.output.mixAvailable(ix);
-   cards.add(SeqDialog.optional(track.name+" · Mute "+(track.mute?"ON":"OFF"),"edit",available,"Ruta no preparada",()->{s.toggleMix(ix,true);live();}));
-   cards.add(SeqDialog.optional(track.name+" · Solo "+(track.solo?"ON":"OFF"),"edit",available,"Ruta no preparada",()->{s.toggleMix(ix,false);live();}));
+   cards.add(available?SeqDialog.caption(track.name+" · Mute "+(track.mute?"ON":"OFF"),"","mute",track.mute,()->{s.toggleMix(ix,true);live();}):SeqDialog.optional(track.name+" · Mute","mute",false,"Ruta no preparada",()->{}));
+   cards.add(available?SeqDialog.caption(track.name+" · Solo "+(track.solo?"ON":"OFF"),"","solo",track.solo,()->{s.toggleMix(ix,false);live();}):SeqDialog.optional(track.name+" · Solo","solo",false,"Ruta no preparada",()->{}));
   }
   d.grid(cards,4);d.paragraph("Cambio de escenas en directo y reloj físico quedan pendientes; controles existentes unidos al transporte, sin motor adicional.");d.showWindow();
  }

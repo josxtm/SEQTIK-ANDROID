@@ -7,17 +7,36 @@ final class ArrangerUi {
  int from=1,bars=1,repeat=1;String name="Intro";
  ArrangerUi(Studio s){this.s=s;}
  void clear(){patterns.clear();scenes.clear();revision="";}
+ private android.content.SharedPreferences prefs(){return s.getPreferences(android.app.Activity.MODE_PRIVATE);}
+ private void replace(List<Arranger.Pattern> p,List<Arranger.Scene> sc)throws Exception{
+  ArrangerStore.save(prefs(),revision,new ArrangerStore.Bank(p,sc));patterns.clear();patterns.addAll(p);scenes.clear();scenes.addAll(sc);
+ }
  private String current()throws Exception{return s.autosaveSnapshot().sha256();}
  void menu()throws Exception{
   s.idle();String now=current();
-  if(!revision.equals(now)){clear();revision=now;}
+  if(!revision.equals(now)){var stored=ArrangerStore.load(prefs(),now,s.project.tracks.size());clear();revision=now;patterns.addAll(stored.patterns());scenes.addAll(stored.scenes());}
   SeqDialog d=new SeqDialog(s,"SONG ARRANGER",true);
-  d.paragraph("Captura patrones del proyecto actual y construye escenas reutilizables. La propuesta sustituye la secuencia completa solo al confirmar; Undo restaura el original. El arreglo aplicado se guarda como notas editables Score v2.");
+  d.paragraph("Captura patrones del proyecto actual y construye escenas reutilizables. La propuesta sustituye la secuencia completa solo al confirmar; Undo restaura el original. El arreglo aplicado se guarda como notas editables Score v2. El banco de escenas se conserva localmente para esta revisión exacta (hasta cuatro bancos).");
   d.grid(List.of(SeqDialog.card("Capturar patrón","copy",this::captureMenu),SeqDialog.optional("Añadir escena","duplicate",!patterns.isEmpty(),"Captura un patrón",this::sceneMenu),
-   SeqDialog.optional("Quitar última escena","erase",!scenes.isEmpty(),"Lista vacía",()->{scenes.remove(scenes.size()-1);menu();}),
-   SeqDialog.card("Vaciar borrador","new",()->{clear();menu();})),4);
+   SeqDialog.optional("Quitar última escena","erase",!scenes.isEmpty(),"Lista vacía",()->{var next=new ArrayList<>(scenes);next.remove(next.size()-1);replace(List.copyOf(patterns),next);menu();}),
+   SeqDialog.card("Vaciar borrador","new",()->{SeqDialog confirm=new SeqDialog(s,"Vaciar banco de escenas",true);confirm.paragraph("Elimina solo el borrador de patrones de esta revisión. Las notas del proyecto no cambian.");confirm.footer("Vaciar",()->{pinned();ArrangerStore.remove(prefs(),revision);clear();menu();});confirm.showWindow();}),
+   SeqDialog.card("Bancos guardados","open",this::banks)),4);
   StringBuilder t=new StringBuilder();for(int i=0;i<scenes.size();i++){var x=scenes.get(i);t.append(i+1).append(". ").append(x.pattern().name()).append(" ×").append(x.repetitions()).append(" (").append(x.pattern().ticks()/3840*x.repetitions()).append(" compases)\n");}
   d.paragraph(patterns.size()+" patrones · "+scenes.size()+" escenas\n"+t);if(!scenes.isEmpty())d.footer("Revisar",this::review);d.showWindow();
+ }
+ void banks(){
+  SeqDialog d=new SeqDialog(s,"ARRANGER · Bancos locales",true);
+  d.paragraph("Los bancos están ligados a la revisión exacta del proyecto. Abre esa revisión para reutilizar sus patrones. No se eliminan automáticamente.");
+  ArrayList<SeqDialog.Card> cards=new ArrayList<>();
+  for(String k:new TreeSet<>(prefs().getAll().keySet()))if(k.startsWith(ArrangerStore.PREFIX)){
+   String rev=k.substring(ArrangerStore.PREFIX.length());
+   if(!rev.matches("[0-9a-f]{64}"))continue;
+   cards.add(SeqDialog.caption(rev.substring(0,12),rev.equals(revision)?"Proyecto actual":"Otra revisión guardada","",rev.equals(revision),()->{
+    SeqDialog confirm=new SeqDialog(s,"Eliminar banco local",true);confirm.paragraph("Solo el banco de escenas "+rev.substring(0,12)+". No se borra ningún proyecto .seq, nota ni archivo original.");
+    confirm.footer("Eliminar",()->{ArrangerStore.remove(prefs(),rev);if(rev.equals(revision))clear();menu();});confirm.showWindow();
+   }));
+  }
+  if(cards.isEmpty())d.paragraph("Sin bancos guardados.");else d.grid(cards,2);d.showWindow();
  }
  private void pinned()throws Exception{s.idle();req(revision.equals(current()),"Proyecto cambiado; vuelve a capturar patrones");}
  void captureMenu()throws Exception{
@@ -27,12 +46,12 @@ final class ArrangerUi {
     SeqDialog.caption("Compás inicial",""+from,"",false,()->s.edit("Compás 1–32",""+from,v->{int a=Integer.parseInt(v);req(a>=1&&a<=32,"Compás inválido");from=a;captureMenu();})),
     SeqDialog.caption("Longitud",""+bars,"",false,()->s.edit("Compases 1–32",""+bars,v->{int a=Integer.parseInt(v);req(a>=1&&a<=32,"Longitud inválida");bars=a;captureMenu();}))),3);
   d.footer("Capturar",()->{pinned();req(patterns.size()<32,"Máximo 32 patrones");
-   patterns.add(Arranger.capture(name,s.project.tracks.stream().map(t->t.notes).toList(),(from-1)*3840,bars*3840));menu();});d.showWindow();
+   var next=new ArrayList<>(patterns);next.add(Arranger.capture(name,s.project.tracks.stream().map(t->t.notes).toList(),(from-1)*3840,bars*3840));replace(next,List.copyOf(scenes));menu();});d.showWindow();
  }
  void sceneMenu()throws Exception{
   pinned();SeqDialog d=new SeqDialog(s,"ARRANGER · Escena",true);
   d.grid(List.of(SeqDialog.caption("Repeticiones",""+repeat,"",false,()->s.edit("Repeticiones 1–16",""+repeat,v->{int x=Integer.parseInt(v);req(x>=1&&x<=16,"Repeticiones inválidas");repeat=x;sceneMenu();}))),2);
-  ArrayList<SeqDialog.Card> cards=new ArrayList<>();for(var p:patterns)cards.add(SeqDialog.caption(p.name(),p.ticks()/3840+" compases","tracks",false,()->{pinned();req(scenes.size()<32,"Máximo 32 escenas");var draft=new ArrayList<>(scenes);draft.add(new Arranger.Scene(p,repeat));Arranger.flatten(s.project.tracks.size(),draft);scenes.add(draft.get(draft.size()-1));menu();}));d.grid(cards,3);d.showWindow();
+  ArrayList<SeqDialog.Card> cards=new ArrayList<>();for(var p:patterns)cards.add(SeqDialog.caption(p.name(),p.ticks()/3840+" compases","tracks",false,()->{pinned();req(scenes.size()<32,"Máximo 32 escenas");var draft=new ArrayList<>(scenes);draft.add(new Arranger.Scene(p,repeat));Arranger.flatten(s.project.tracks.size(),draft);replace(List.copyOf(patterns),draft);menu();}));d.grid(cards,3);d.showWindow();
  }
  Plan candidate()throws Exception{
   pinned();req(s.project.automation.isEmpty(),"Retira o conserva por separado la automatización antes de cambiar la estructura");var result=Arranger.flatten(s.project.tracks.size(),scenes);Plan copy=Plan.open(s.project.save(),s.sounds.keySet());

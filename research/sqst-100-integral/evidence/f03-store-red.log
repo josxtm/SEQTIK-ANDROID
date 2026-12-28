@@ -1,0 +1,23 @@
+tests/TestArrangerStoreAndroid.java:19: error: cannot find symbol
+   var saved=ArrangerStore.load(store,revision,f.a.project.tracks.size());assertEquals(1,saved.patterns().size());assertEquals(1,saved.scenes().size());
+             ^
+  symbol:   variable ArrangerStore
+  location: class TestArrangerStoreAndroid
+tests/TestArrangerStoreAndroid.java:21: error: cannot find symbol
+   dialog().dismiss();f.a.project.bpm=135;reopened.menu();assertTrue(reopened.patterns.isEmpty());assertEquals(1,ArrangerStore.load(store,revision,f.a.project.tracks.size()).patterns().size());
+                                                                                                                 ^
+  symbol:   variable ArrangerStore
+  location: class TestArrangerStoreAndroid
+tests/TestArrangerStoreAndroid.java:22: error: cannot find symbol
+   var raw=store.getString(ArrangerStore.key(revision),"");
+                           ^
+  symbol:   variable ArrangerStore
+  location: class TestArrangerStoreAndroid
+tests/TestArrangerStoreAndroid.java:23: error: cannot find symbol
+   reject(()->ArrangerStore.decode(revision,raw.substring(0,raw.length()-1)+"!",f.a.project.tracks.size()));
+              ^
+  symbol:   variable ArrangerStore
+  location: class TestArrangerStoreAndroid
+Note: tests/TestArrangerStoreAndroid.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+4 errors

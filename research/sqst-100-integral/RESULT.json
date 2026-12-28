@@ -1,0 +1,15 @@
+{
+ "mission":"SQST-100-INTEGRAL-F02B-F08",
+ "base":"dff8aa8becb62550eaedd3e0aa45905ddaa93d9c",
+ "branch":"research/sqst-100-integral",
+ "status":"PARTIAL_CONSOLIDATED_SOURCE_GO_VIRTUAL",
+ "package_final_authorized":false,
+ "apk_created":false,
+ "audio_generated":false,
+ "hardware_executed":false,
+ "historical_dsp_sha256":"09dbf845e6fb1992d6916d14c78383d036479c5350d38998dbde9aebf6fac469",
+ "matrix":{"V":13,"P":13,"B":4},
+ "phase":{"F02B":"GO_VIRTUAL","F03":"PARTIAL","F04":"PARTIAL_NATIVE_CANDIDATE","F05":"PARTIAL_CATALOG_AND_ARM64","F06":"PARTIAL","F07":"PARTIAL","F08":"PARTIAL","F09":"OUT_OF_SCOPE_BLOCKED"},
+ "controls":{"new_neutral":56,"crush_integer_comparisons":983025,"P0_regression":4,"android_consolidated":21,"android_delta":6,"distinct_new_delta":1,"captures_1920x1200":13},
+ "archive":{"name":"SEQTIK-STUDIO-100-INTEGRAL-EVIDENCIAS.zip","size":2428508,"sha256":"9ad8e39ef45be31dd9307485a9ca99b9cf37de3edf4ac5fdc2e5b787c9ed32c9","crc_entries":101,"manifest_entries":100,"custody":"DRIVE_PRIVATE_BYTE_IDENTICAL_READBACK"}
+}
