@@ -1,0 +1,4 @@
+build-qa1-unsigned.sh: line 5: SDK: verified SDK required
+preflight refused: exit=1
+NO GO: zero-cost execution not admitted
+zero-cost preflight refused: exit=1

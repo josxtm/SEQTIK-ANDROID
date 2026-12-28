@@ -1,0 +1,14 @@
+test_approval (__main__.Tests.test_approval) ... ok
+test_backup_identical (__main__.Tests.test_backup_identical) ... ok
+test_bad_cert_pin (__main__.Tests.test_bad_cert_pin) ... ok
+test_badging (__main__.Tests.test_badging) ... ok
+test_certificate (__main__.Tests.test_certificate) ... ok
+test_elf (__main__.Tests.test_elf) ... ok
+test_no_overwrite (__main__.Tests.test_no_overwrite) ... ok
+test_same_file (__main__.Tests.test_same_file) ... ok
+test_symlink (__main__.Tests.test_symlink) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.005s
+
+OK
