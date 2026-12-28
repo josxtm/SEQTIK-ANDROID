@@ -18,16 +18,17 @@ final class Desk extends View {
         return switch(icon){
             case "icon:select" -> "Selección · selecciona notas para editar.";
             case "icon:draw" -> "Lápiz · añade notas en la cuadrícula.";
-            case "icon:trash" -> "Papelera · herramienta persistente: toca una nota para borrarla.";
+            case "icon:trash" -> "Borrar nota · herramienta persistente: toca una nota para borrarla.";
             case "icon:delete" -> "Eliminar selección · suprime las notas seleccionadas una sola vez.";
-            case "icon:cut" -> "Tijeras · divide una nota al tocarla. Cortar selección al portapapeles: menú.";
+            case "icon:cut" -> "Dividir nota · tijeras: divide al tocar. Cortar al portapapeles: menú Grupo o principal.";
             case "icon:copy" -> "Copiar · copia notas seleccionadas al portapapeles.";
-            case "icon:paste" -> "Pegar · toca el destino en el editor para insertar la copia.";
+            case "icon:paste" -> "Pegar · toca el destino en la cuadrícula; vuelve a pulsar para cancelar.";
+            case "icon:duplicate" -> "Duplicar · repite la selección a continuación, sin alterar los originales.";
             case "icon:loop" -> "Bucle · repite los compases utilizados.";
             case "icon:save" -> "Guardar · guarda el proyecto local.";
             case "icon:home" -> "Inicio · vuelve al inicio del proyecto.";
-            case "↶" -> "Deshacer · recupera la edición anterior.";
-            case "↷" -> "Rehacer · recupera la edición deshecha.";
+            case "↶","icon:undo" -> "Deshacer · recupera la edición anterior.";
+            case "↷","icon:redo" -> "Rehacer · recupera la edición deshecha.";
             case "⊞" -> "Nuevo · crea un proyecto vacío tras confirmar.";
             case "▱" -> "Abrir · abre un proyecto guardado en el dispositivo.";
             case "▦" -> "Cuadrícula · muestra u oculta las subdivisiones.";
@@ -78,6 +79,9 @@ final class Desk extends View {
             case "cut" -> {stroke(c,color,-6,5,11,-12);stroke(c,color,6,5,-11,-12);c.drawCircle(-7,8,4,p);c.drawCircle(7,8,4,p);}
             case "copy" -> {stroke(c,color,-12,-7,2,-7,2,12,-12,12,-12,-7);stroke(c,color,-6,-10,-6,-12,10,-12,10,7,5,7);}
             case "paste" -> {stroke(c,color,-9,-8,-9,12,9,12,9,-8,5,-8,5,-12,-5,-12,-5,-8,-9,-8);stroke(c,color,-5,0,5,0);stroke(c,color,-5,5,5,5);}
+            case "duplicate" -> {stroke(c,color,-12,-7,2,-7,2,12,-12,12,-12,-7);stroke(c,color,-6,-10,-6,-12,10,-12,10,-2);stroke(c,color,8,2,8,12);stroke(c,color,3,7,13,7);}
+            case "undo" -> {stroke(c,color,-4,-11,-12,-3,-4,5);stroke(c,color,-12,-3,3,-3);p.setStyle(Paint.Style.STROKE);c.drawArc(-6,-3,12,11,-90,180,false,p);}
+            case "redo" -> {stroke(c,color,4,-11,12,-3,4,5);stroke(c,color,12,-3,-3,-3);p.setStyle(Paint.Style.STROKE);c.drawArc(-12,-3,6,11,90,180,false,p);}
             case "loop" -> {stroke(c,color,-11,-2,-11,-8,9,-8,5,-12,9,-8,5,-4);stroke(c,color,11,2,11,8,-9,8,-5,12,-9,8,-5,4);}
             case "save" -> {stroke(c,color,-11,-11,8,-11,11,-8,11,11,-11,11,-11,-11);stroke(c,color,-5,-11,-5,-3,5,-3,5,-11);stroke(c,color,-6,11,-6,2,6,2,6,11);}
             case "home" -> {stroke(c,color,-10,-11,-10,11);stroke(c,color,9,-10,-6,0,9,10,9,-10);}
@@ -138,17 +142,65 @@ final class Desk extends View {
         text(c,Math.round(pc)+"%",773,73,15,fg);
         zone(744,53,56,40,()->{if(roll.mode<=Roll.DRUMS)roll.resetZoom();},"Zoom · restablece al 100 %.");
         key(c,830,73,42,"+",false,()->roll.zoom(true));
-        String[] icons={"icon:select","icon:draw","icon:trash","icon:cut","icon:copy","icon:delete","↶","↷"};
-        for(int i=0;i<8;i++){int k=i;key(c,900+i*48,73,43,icons[i],i<4&&s.tool==k,()->tool(k));}
+        editTools(c);
+    }
+    // Editing toolbar (G43). The ten actions share one ordered definition;
+    // clipboard actions are visually grouped, rather than a second header key.
+    static final String[] EDIT_ICONS={"icon:select","icon:draw","icon:trash","icon:cut","icon:copy","icon:paste","icon:duplicate","icon:delete","icon:undo","icon:redo"};
+    static float editX(int i){return 876+i*42;}
+    boolean editEnabled(int i){
+        if(s.output!=null)return false;
+        return switch(i){
+            case 4,6,7 -> !roll.e.selected.isEmpty();
+            case 5 -> !roll.e.clip.isEmpty();
+            case 8 -> !s.undo.isEmpty();
+            case 9 -> !s.redo.isEmpty();
+            default -> i>=0&&i<4;
+        };
+    }
+    boolean editActive(int i){
+        return editEnabled(i)&&(i<4&&s.tool==i||i==5&&s.tool==4);
+    }
+    void editTools(Canvas c){
+        // A shared enclosure keeps Copy, Paste and Duplicate identifiable as
+        // one clipboard group in either palette without stealing touch zones.
+        box(c,1023,53,126,40,s.light?0xfff0eee9:0xff20232b);
+        for(int i=0;i<EDIT_ICONS.length;i++){
+            int k=i;float x=editX(i);
+            boolean enabled=editEnabled(i),selected=editActive(i);
+            box(c,x-19,56,38,34,selected?accent:card);
+            int color=selected?(s.light?Color.WHITE:Color.BLACK):enabled?fg:s.light?0xffa0a4ad:0xff656a75;
+            drawIcon(c,EDIT_ICONS[i].substring(5),x,73,color);
+            String help=helpFor(EDIT_ICONS[i]);
+            if(!enabled)help+=s.output!=null?" · Detén la reproducción.":i==5?" · Portapapeles vacío.":i==8||i==9?" · Sin historial.":" · Selecciona notas primero.";
+            zone(x-20,53,40,40,()->tool(k),help);
+        }
     }
     void tool(int k)throws Exception{
-        s.idle();
-        s.record=false;
-        if(k>=6){s.history(k==6);return;}
-        if(roll.mode==0||roll.mode==Roll.KEYS||roll.mode==Roll.MIXER)roll.open(k==3?Roll.PIANO:roll.drum()?Roll.DRUMS:Roll.PIANO);
-        if(k<4){s.tool=k;if(k!=0)roll.multi=false;}
-        else if(k==4){roll.e.copy();s.msg("Copiado · usa pegar");}
-        else roll.e.remove();
+        if(!editEnabled(k))return; // reject even a stale/disabled touch zone
+        s.idle();s.record=false;
+        if(k>=8){
+            if(s.tool==4)s.tool=0;
+            s.history(k==8);return;
+        }
+        if(k==5){
+            if(s.tool==4){s.tool=0;s.msg("Pegado cancelado");return;}
+            // Pistas accepts an explicit row/time destination; only the
+            // keyboard lacks a timeline to select the destination.
+            if(roll.mode==Roll.KEYS||roll.mode==Roll.MIXER)roll.open(roll.drum()?Roll.DRUMS:Roll.PIANO);
+            s.tool=4;s.msg("Pegar · toca el destino");return;
+        }
+        if(k<4){
+            if(roll.mode==Roll.ARRANGE||roll.mode==Roll.KEYS||roll.mode==Roll.MIXER)
+                roll.open(k==3?Roll.PIANO:roll.drum()?Roll.DRUMS:Roll.PIANO);
+            s.tool=k;if(k!=0)roll.multi=false;return;
+        }
+        // Momentary commands operate on the selected cohort, including in
+        // Pistas where a group selected in its editor remains selected.
+        if(s.tool==4)s.tool=0;
+        if(k==4){roll.e.copy();s.msg("Copiado · usa pegar");}
+        else if(k==6)roll.e.duplicate(s.snap?roll.pasteUnit():0);
+        else if(k==7)roll.e.remove();
     }
     void cutSelection()throws Exception{
         s.idle();roll.e.cut();
@@ -159,50 +211,60 @@ final class Desk extends View {
         s.idle();s.choose("Nuevo proyecto",new String[]{"Crear proyecto vacío"},i->s.safe(()->{s.remember();s.reset(initial());s.slot="Proyecto";}));
     }
     void settings(){
-        SeqDialog d=new SeqDialog(s,"Ajustes");
+        SeqDialog d=new SeqDialog(s,"Ajustes",true);
         d.label("INTERFAZ Y ENTRADA");
-        d.toggle("Escucha previa",roll.listen,on->{roll.listen=on;if(!on)s.quiet();});
+        // Both actual switches are in the first visible row. They do not
+        // close the settings window and retain independent state.
+        d.paired(d.toggleControl("Escucha previa",roll.listen,s::setPreview),
+            d.toggleControl("Pantalla completa",s.isFullscreen(),on->{if(s.isFullscreen()!=on)s.toggleFullscreen();}));
         d.label("Tema");d.theme();
-        d.toggle("Pantalla completa",s.isFullscreen(),on->{if(s.isFullscreen()!=on)s.toggleFullscreen();});
         android.widget.TextView velocity=d.text("Velocidad de entrada · "+roll.vel,16,d.fg,true);
         d.add(velocity);android.widget.SeekBar seek=d.seek(1,127,roll.vel);d.add(seek);
         seek.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener(){
-            public void onProgressChanged(android.widget.SeekBar bar,int v,boolean user){if(user){roll.vel=v+1;velocity.setText("Velocidad de entrada · "+roll.vel);invalidate();}}
+            public void onProgressChanged(android.widget.SeekBar bar,int v,boolean user){if(user){s.setEntryVelocity(v+1);velocity.setText("Velocidad de entrada · "+roll.vel);}}
             public void onStartTrackingTouch(android.widget.SeekBar bar){}
             public void onStopTrackingTouch(android.widget.SeekBar bar){}
         });
         d.label("INSTRUMENTOS");
         d.grid(List.of(SeqDialog.card("Instrumento y parámetros","params",s::instrument),
             SeqDialog.card("Añadir pista DRUMS","DRUM",s::addDrumKit)),2);
-        d.closeButton();d.showWindow();
+        // X and Android Back are sufficient; no second close button.
+        d.showWindow();
+    }
+    void trackMenu(){
+        SeqDialog d=new SeqDialog(s,"Gestión y selección de pistas",true);
+        d.grid(List.of(SeqDialog.card("Seleccionar pista","tracks",()->s.pickTrack(roll::lane)),
+            SeqDialog.card("Pistas anteriores","prev",()->s.first=Math.max(0,s.first-6)),
+            SeqDialog.card("Pistas siguientes","next",()->s.first=Math.min(Math.max(0,s.project.tracks.size()-6),s.first+6))),3);
+        d.showWindow();
     }
     void menu(){
-        SeqDialog d=new SeqDialog(s,"SEQTIK STUDIO · "+s.slot);
+        SeqDialog d=new SeqDialog(s,"SEQTIK STUDIO · "+s.slot,true);
         d.label("PROYECTO");
-        d.grid(List.of(SeqDialog.card("Instrumento","params",s::instrument),
-            SeqDialog.card("Pistas anteriores","prev",()->s.first=Math.max(0,s.first-6)),
-            SeqDialog.card("Pistas siguientes","next",()->s.first=Math.min(Math.max(0,s.project.tracks.size()-6),s.first+6)),
-            SeqDialog.card("Seleccionar pista","tracks",()->s.pickTrack(roll::lane)),
-            SeqDialog.card("Cortar selección","cut",this::cutSelection)),3);
-        d.label("ARCHIVOS LOCALES");
         d.grid(List.of(SeqDialog.card("Nuevo","new",this::newProject),
-            SeqDialog.card("Abrir","open",()->s.files(false)),SeqDialog.card("Guardar","save",()->s.files(true))),3);
+            SeqDialog.card("Abrir","open",()->s.files(false)),
+            SeqDialog.card("Guardar","save",()->s.files(true)),
+            SeqDialog.caption("Pistas","Gestión y selección","tracks",false,this::trackMenu)),4);
+        d.label("EDICIÓN");
+        d.grid(List.of(SeqDialog.card("Instrumento","params",s::instrument),
+            SeqDialog.optional("Cortar selección","cut",editEnabled(6),s.output!=null?"Detén PLAY":"Selecciona notas",()->{if(editEnabled(6))cutSelection();}),
+            SeqDialog.optional("Pegar","paste",editEnabled(5),s.output!=null?"Detén PLAY":"Portapapeles vacío",()->tool(5)),
+            SeqDialog.optional("Duplicar","duplicate",editEnabled(6),s.output!=null?"Detén PLAY":"Selecciona notas",()->tool(6))),4);
         d.label("SISTEMA");
-        d.grid(List.of(SeqDialog.card("Tema claro / oscuro","theme",()->s.light=!s.light),
-            SeqDialog.card("Rendimiento","resources",s::metrics),
+        d.grid(List.of(SeqDialog.caption("Tema",s.light?"Cambiar a oscuro":"Cambiar a claro",s.light?"moon":"sun",false,()->s.setLight(!s.light)),
+            SeqDialog.caption("Recursos","Rendimiento","resources",false,s::metrics),
             SeqDialog.card("Ayuda","help",this::help),
-            SeqDialog.card("Ajustes","settings",this::settings)),3);
+            SeqDialog.card("Ajustes","settings",this::settings)),4);
         d.showWindow();
     }
     void help(){
-        s.notice("SEQTIK Studio · GUI R5",
-            "Pulsa una fila para editar o su nombre para elegir sonido. Lápiz añade notas. Arrastra el cuerpo para mover y los bordes para ajustar. Multi agrupa notas y Q ajusta el inicio a la figura. Copia y toca el destino. Mantén un icono para ver su ayuda. Menú → Cortar selección. Desliza VEL para editar. En DRUM toca un paso o arrastra su velocidad.\n\nTeclado permite escuchar, insertar por figura o grabar con REC. Arma antes de Play. Baja el volumen antes de tocar. Pistas: arrastra los mandos hacia arriba/abajo y toca o desliza las barras FX. Se aplican durante Play en pistas nativas activas. Usa FX para plegar el panel. Cuatro partes y ocho voces nativas compartidas.");
+        s.notice("SEQTIK Studio · GUI R6",
+            "Pulsa una fila para editar o su nombre para elegir sonido. Lápiz añade notas. Arrastra el cuerpo para mover y los bordes para ajustar. Multi agrupa notas y Q ajusta el inicio a la figura. Copia y toca el destino. Mantén un icono para ver su ayuda. Menú → Cortar selección, Pegar o Duplicar. Desliza VEL para editar. En DRUM toca un paso o arrastra su velocidad.\n\nTeclado permite escuchar, insertar por figura o grabar con REC. Arma antes de Play. Baja el volumen antes de tocar. Pistas: arrastra los mandos hacia arriba/abajo y toca o desliza las barras FX. Se aplican durante Play en pistas nativas activas. Usa FX para plegar el panel. Cuatro partes y ocho voces nativas compartidas.");
     }
     void header(Canvas c,int tick){
         box(c,0,0,1280,48,card);text(c,"☰",35,24,24,fg);zone(0,0,68,48,this::menu,"Menú · funciones generales y ayuda.");
         stroke(c,accent,74,24,80,24,85,13,91,34,96,18,101,25,109,25);
         text(c,"SEQTIK",159,24,23,fg);text(c,"STUDIO",261,24,23,accent);
-        if(roll.mode!=Roll.MIXER)key(c,336,24,40,"icon:paste",s.tool==4,()->{s.idle();req(!roll.e.clip.isEmpty(),"Copia primero");if(roll.mode==Roll.ARRANGE||roll.mode==Roll.KEYS||roll.mode==Roll.MIXER)roll.open(roll.drum()?Roll.DRUMS:Roll.PIANO);s.tool=4;});
         key(c,390,24,45,"⊞",false,this::newProject);
         key(c,444,24,45,"▱",false,()->s.files(false));key(c,498,24,45,"icon:save",false,()->s.files(true));
         key(c,604,24,84,"♪ "+s.project.bpm,false,()->{s.idle();s.slider("Tempo",30,300,s.project.bpm,v->{s.remember();s.project.bpm=v;});});
@@ -268,7 +330,7 @@ final class Desk extends View {
             c.save();c.clipRect(248,top,1268,top+h);
             for(int k=0;k<t.notes.size();k++){
                 Note n=t.notes.get(k);float x=248+(n.start()-start)*unit;
-                p.setStyle(Paint.Style.FILL);p.setColor(selected&&s.index==k?fg:trackColor(i));
+                p.setStyle(Paint.Style.FILL);p.setColor(selected&&roll.e.selected.contains(k)?fg:trackColor(i));
                 for(int pitch:n.pitches()){
                     float yy=y+Math.max(-h*.33f,Math.min(h*.33f,(60-pitch)*.8f));
                     float w=Math.max(2,n.length()*unit);float gap=Math.min(2,w*.16f);
@@ -279,9 +341,13 @@ final class Desk extends View {
             c.restore();
             zone(248,top,1020,h,()->{
                 if(s.record){s.capture(i);return;}
+                int selectedTick=Edit.clamp(start+(int)((tap-248)/unit),0,Edit.END-1);
+                if(s.tool==4&&s.output==null){
+                    if(i!=s.lane)roll.lane(i);
+                    roll.pasteAt(roll.pasteTick(selectedTick));return;
+                }
                 roll.lane(i);
                 if(s.output!=null)return;
-                int selectedTick=Edit.clamp(start+(int)((tap-248)/unit),0,Edit.END-1);
                 roll.open(roll.drum()?Roll.DRUMS:Roll.PIANO);roll.setStart(selectedTick/3840*3840);roll.cursor=selectedTick;
             });
         }

@@ -1,0 +1,147 @@
+SEQTIK-STUDIO-GUI-R5-arm64.apk: OK
+SEQTIK-STUDIO-GUI-R1-arm64.apk: OK
+SEQTIK-STUDIO-GUI-R2-arm64.apk: OK
+out/libns.so: OK
+music/Multi.kt: OK
+music/Rational.kt: OK
+music/Runtime.kt: OK
+music/ScoreInput.kt: OK
+out/classes/META-INF/main.kotlin_module: OK
+out/classes/org/mwave/seqtik/nativeprobe/NativeSynth.class: OK
+out/classes/org/mwave/seqtik/soundlab/Admission.class: OK
+out/classes/org/mwave/seqtik/soundlab/Budget.class: OK
+out/classes/org/mwave/seqtik/soundlab/Capability.class: OK
+out/classes/org/mwave/seqtik/soundlab/Change.class: OK
+out/classes/org/mwave/seqtik/soundlab/ClockMode.class: OK
+out/classes/org/mwave/seqtik/soundlab/Cue.class: OK
+out/classes/org/mwave/seqtik/soundlab/DeliveryStatus.class: OK
+out/classes/org/mwave/seqtik/soundlab/Desk$1.class: OK
+out/classes/org/mwave/seqtik/soundlab/Desk$Adjust.class: OK
+out/classes/org/mwave/seqtik/soundlab/Desk$Zone.class: OK
+out/classes/org/mwave/seqtik/soundlab/Desk.class: OK
+out/classes/org/mwave/seqtik/soundlab/Diagnostic.class: OK
+out/classes/org/mwave/seqtik/soundlab/Edge7.class: OK
+out/classes/org/mwave/seqtik/soundlab/Edit$Delta.class: OK
+out/classes/org/mwave/seqtik/soundlab/Edit.class: OK
+out/classes/org/mwave/seqtik/soundlab/Encoding.class: OK
+out/classes/org/mwave/seqtik/soundlab/Factory.class: OK
+out/classes/org/mwave/seqtik/soundlab/FirmwareRef.class: OK
+out/classes/org/mwave/seqtik/soundlab/Form.class: OK
+out/classes/org/mwave/seqtik/soundlab/Format.class: OK
+out/classes/org/mwave/seqtik/soundlab/H06.class: OK
+out/classes/org/mwave/seqtik/soundlab/Hit.class: OK
+out/classes/org/mwave/seqtik/soundlab/ImageKind.class: OK
+out/classes/org/mwave/seqtik/soundlab/InstrumentIcon$Role.class: OK
+out/classes/org/mwave/seqtik/soundlab/InstrumentIcon.class: OK
+out/classes/org/mwave/seqtik/soundlab/Lane.class: OK
+out/classes/org/mwave/seqtik/soundlab/Layout.class: OK
+out/classes/org/mwave/seqtik/soundlab/Live$Gate.class: OK
+out/classes/org/mwave/seqtik/soundlab/Live$Sink.class: OK
+out/classes/org/mwave/seqtik/soundlab/Live.class: OK
+out/classes/org/mwave/seqtik/soundlab/LiveParams$Change.class: OK
+out/classes/org/mwave/seqtik/soundlab/LiveParams$Receipt.class: OK
+out/classes/org/mwave/seqtik/soundlab/LiveParams$Sink.class: OK
+out/classes/org/mwave/seqtik/soundlab/LiveParams.class: OK
+out/classes/org/mwave/seqtik/soundlab/Meter.class: OK
+out/classes/org/mwave/seqtik/soundlab/MeterTelemetry$Frame.class: OK
+out/classes/org/mwave/seqtik/soundlab/MeterTelemetry$Reading.class: OK
+out/classes/org/mwave/seqtik/soundlab/MeterTelemetry$Recorder.class: OK
+out/classes/org/mwave/seqtik/soundlab/MeterTelemetry$State.class: OK
+out/classes/org/mwave/seqtik/soundlab/MeterTelemetry.class: OK
+out/classes/org/mwave/seqtik/soundlab/MixerPanel$1.class: OK
+out/classes/org/mwave/seqtik/soundlab/MixerPanel$2.class: OK
+out/classes/org/mwave/seqtik/soundlab/MixerPanel$3.class: OK
+out/classes/org/mwave/seqtik/soundlab/MixerPanel$Hit.class: OK
+out/classes/org/mwave/seqtik/soundlab/MixerPanel$Kind.class: OK
+out/classes/org/mwave/seqtik/soundlab/MixerPanel$Pending.class: OK
+out/classes/org/mwave/seqtik/soundlab/MixerPanel$ScrollMark.class: OK
+out/classes/org/mwave/seqtik/soundlab/MixerPanel.class: OK
+out/classes/org/mwave/seqtik/soundlab/Multi$cues$2.class: OK
+out/classes/org/mwave/seqtik/soundlab/Multi$cues$3.class: OK
+out/classes/org/mwave/seqtik/soundlab/Multi$cues$4.class: OK
+out/classes/org/mwave/seqtik/soundlab/Multi$cues$5.class: OK
+out/classes/org/mwave/seqtik/soundlab/Multi$cues$6.class: OK
+out/classes/org/mwave/seqtik/soundlab/Multi$cues$7.class: OK
+out/classes/org/mwave/seqtik/soundlab/Multi.class: OK
+out/classes/org/mwave/seqtik/soundlab/MultiKt.class: OK
+out/classes/org/mwave/seqtik/soundlab/Negotiated.class: OK
+out/classes/org/mwave/seqtik/soundlab/Output$Mix.class: OK
+out/classes/org/mwave/seqtik/soundlab/Output$ParameterWriter.class: OK
+out/classes/org/mwave/seqtik/soundlab/Output$ResourceFrame.class: OK
+out/classes/org/mwave/seqtik/soundlab/Output.class: OK
+out/classes/org/mwave/seqtik/soundlab/Part.class: OK
+out/classes/org/mwave/seqtik/soundlab/Pin.class: OK
+out/classes/org/mwave/seqtik/soundlab/Placement.class: OK
+out/classes/org/mwave/seqtik/soundlab/Plan$Note.class: OK
+out/classes/org/mwave/seqtik/soundlab/Plan$Track.class: OK
+out/classes/org/mwave/seqtik/soundlab/Plan.class: OK
+out/classes/org/mwave/seqtik/soundlab/Point.class: OK
+out/classes/org/mwave/seqtik/soundlab/ResourcePanel.class: OK
+out/classes/org/mwave/seqtik/soundlab/Roll$VelBar.class: OK
+out/classes/org/mwave/seqtik/soundlab/Roll.class: OK
+out/classes/org/mwave/seqtik/soundlab/Sampler$Event.class: OK
+out/classes/org/mwave/seqtik/soundlab/Sampler$Sample.class: OK
+out/classes/org/mwave/seqtik/soundlab/Sampler$Voice.class: OK
+out/classes/org/mwave/seqtik/soundlab/Sampler.class: OK
+out/classes/org/mwave/seqtik/soundlab/Score.class: OK
+out/classes/org/mwave/seqtik/soundlab/ScoreInput$timeline$2.class: OK
+out/classes/org/mwave/seqtik/soundlab/ScoreInput.class: OK
+out/classes/org/mwave/seqtik/soundlab/ScoreInputKt$WhenMappings.class: OK
+out/classes/org/mwave/seqtik/soundlab/ScoreInputKt.class: OK
+out/classes/org/mwave/seqtik/soundlab/SeqDialog$1.class: OK
+out/classes/org/mwave/seqtik/soundlab/SeqDialog$Card.class: OK
+out/classes/org/mwave/seqtik/soundlab/SeqDialog$Icon.class: OK
+out/classes/org/mwave/seqtik/soundlab/SeqDialog.class: OK
+out/classes/org/mwave/seqtik/soundlab/Spectrum.class: OK
+out/classes/org/mwave/seqtik/soundlab/Studio$1.class: OK
+out/classes/org/mwave/seqtik/soundlab/Studio$Action.class: OK
+out/classes/org/mwave/seqtik/soundlab/Studio$SetValue.class: OK
+out/classes/org/mwave/seqtik/soundlab/Studio$TextEdit.class: OK
+out/classes/org/mwave/seqtik/soundlab/Studio.class: OK
+out/classes/org/mwave/seqtik/soundlab/TransportCycle.class: OK
+out/classes/org/mwave/seqtik/soundlab/Viewport.class: OK
+out/classes/org/mwave/seqtik/soundlab/Voice.class: OK
+out/classes/org/mwave/seqtik/soundlab/Window.class: OK
+out/classes/org/mwave/seqtik/tik/MusicalTime.class: OK
+out/classes/org/mwave/seqtik/tik/Rational$Companion.class: OK
+out/classes/org/mwave/seqtik/tik/Rational.class: OK
+src/Desk.java: OK
+src/Edit.java: OK
+src/InstrumentIcon.java: OK
+src/Live.java: OK
+src/LiveParams.java: OK
+src/MeterTelemetry.java: OK
+src/MixerPanel.java: OK
+src/Output.java: OK
+src/Plan.java: OK
+src/ResourcePanel.java: OK
+src/Roll.java: OK
+src/Sampler.java: OK
+src/SeqDialog.java: OK
+src/Spectrum.java: OK
+src/Studio.java: OK
+src/TransportCycle.java: OK
+src/Viewport.java: OK
+PASS mdpi 48 108 exact resample and adaptive zone
+PASS hdpi 72 162 exact resample and adaptive zone
+PASS xhdpi 96 216 exact resample and adaptive zone
+PASS xxhdpi 144 324 exact resample and adaptive zone
+PASS xxxhdpi 192 432 exact resample and adaptive zone
+PASS original SHA-256, five densities, no re-design
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): false
+Verified using v3 scheme (APK Signature Scheme v3): true
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+Signer #1 certificate DN: CN=SEQTIK Studio R6 QA, O=MWAVE-FM1
+Signer #1 certificate SHA-256 digest: 38bd9de6dc56b6be4f3280f090f18256c99b743aa3fe61e8a101e835099a6e88
+Signer #1 certificate SHA-1 digest: 5a369b1ebd9710049cdbccaca882b4d8de6d09d8
+Signer #1 certificate MD5 digest: c22f6e694baf8e9e75b9530dcc7375de
+Signer #1 key algorithm: RSA
+Signer #1 key size (bits): 3072
+Signer #1 public key SHA-256 digest: 2caccf0ed8b032a71401290b764503e678ca238a6fcf3183e71feed150fee69b
+Signer #1 public key SHA-1 digest: e6463ba262c4159fe08da2f53fd5720de7739530
+Signer #1 public key MD5 digest: 5416179c2956552e353225a4d4fb7bf8

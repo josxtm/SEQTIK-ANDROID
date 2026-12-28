@@ -1,0 +1,74 @@
+{
+  "mission": "SQST-GUI-006",
+  "base": "3bb88a3f529c8fbd198a8dd400682313f516493d",
+  "branch": "research/sqst-gui-006",
+  "status": "GO_QA_VIRTUAL_PARTIAL_INTEGRAL",
+  "apk": {
+    "name": "SEQTIK-STUDIO-GUI-R6-arm64.apk",
+    "size": 1387204,
+    "sha256": "0003914530fbb0069d63e0f5a662268a70cbd914ba57662dd46e5b712cd353e1",
+    "cert_sha256": "38bd9de6dc56b6be4f3280f090f18256c99b743aa3fe61e8a101e835099a6e88",
+    "package": "org.mwave.seqtik.nativestudio.r6",
+    "version_code": 8,
+    "abi": "arm64-v8a",
+    "crc": "PASS",
+    "signature_v3": "PASS",
+    "zipalign_16k": "PASS",
+    "in_place_update": false
+  },
+  "tests": {
+    "final": {
+      "pass_count": 83,
+      "total": 83,
+      "seconds": 93.541,
+      "exit": 0
+    },
+    "initial": {
+      "pass_count": 82,
+      "total": 83,
+      "seconds": 111.825,
+      "failure": "Pending fader tap not discarded on ACTION_CANCEL after capture release; fixed and rerun"
+    },
+    "new": 17,
+    "regression": 66,
+    "virtual_png": 88,
+    "resolution": [
+      1920,
+      1200
+    ],
+    "physical": "NOT_EXECUTED",
+    "acoustic": "NOT_EXECUTED"
+  },
+  "gates": {
+    "G43": "PASS_VIRTUAL",
+    "G44": "PASS_VIRTUAL",
+    "G45": "PASS_VIRTUAL",
+    "G46": "PASS_VIRTUAL",
+    "G47": "PARTIAL_PHYSICAL",
+    "G48": "PASS_VIRTUAL"
+  },
+  "retained": {
+    "dsp_sha256": "09dbf845e6fb1992d6916d14c78383d036479c5350d38998dbde9aebf6fac469",
+    "icon_sha256": "a0bfacc6910038858045d19f2e1137d1d205488aae0586f1ce0a00a43ef4eae1",
+    "historical_apks": 6,
+    "engines": 10,
+    "presets": 62,
+    "native_parts": 4,
+    "native_voices": 8,
+    "pcm_voices": 24,
+    "ppqn": 960
+  },
+  "constraints": {
+    "audio_generated": false,
+    "hardware": false,
+    "permissions_changed": false,
+    "codexjos": false,
+    "merge": false,
+    "extensions": "STAND_BY",
+    "cost_eur": 0
+  },
+  "limitations": [
+    "No available R5 signing key; independent package, prior sandbox not migrated.",
+    "Physical Android input glyphs/keyboard and mixer signal not verified; virtual input value is visible in header and logical controls PASS."
+  ]
+}

@@ -23,9 +23,28 @@ public class Studio extends Activity {
     boolean fullscreen;
     boolean isFullscreen(){return fullscreen;}
     void toggleFullscreen(){
-        fullscreen=!fullscreen;
-        getPreferences(MODE_PRIVATE).edit().putBoolean("fullscreen",fullscreen).apply();
-        applyFullscreen();
+        fullscreen=!fullscreen;saveGuiPreferences();applyFullscreen();
+    }
+    void setLight(boolean value){light=value;saveGuiPreferences();if(screen!=null)screen.invalidate();}
+    void setPreview(boolean value){
+        screen.roll.listen=value;if(!value)quiet();saveGuiPreferences();screen.invalidate();
+    }
+    void setEntryVelocity(int value){
+        req(value>=1&&value<=127,"Velocidad MIDI fuera de rango");
+        screen.roll.vel=value;saveGuiPreferences();screen.invalidate();
+    }
+    void saveGuiPreferences(){
+        if(screen==null)return;
+        getPreferences(MODE_PRIVATE).edit().putBoolean("fullscreen",fullscreen)
+            .putBoolean("light",light).putBoolean("preview",screen.roll.listen)
+            .putInt("entryVelocity",screen.roll.vel).apply();
+    }
+    void restoreGuiPreferences(){
+        SharedPreferences p=getPreferences(MODE_PRIVATE);
+        fullscreen=p.getBoolean("fullscreen",true);
+        light=p.getBoolean("light",false);
+        screen.roll.listen=p.getBoolean("preview",true);
+        screen.roll.vel=Edit.clamp(p.getInt("entryVelocity",96),1,127);
     }
     void applyFullscreen(){
         android.view.WindowInsetsController c=getWindow().getInsetsController();
@@ -49,8 +68,8 @@ public class Studio extends Activity {
     @Override public void onCreate(Bundle b){
         super.onCreate(b);
         screen=new Desk(this);
+        restoreGuiPreferences();
         setContentView(screen);
-        fullscreen=getPreferences(MODE_PRIVATE).getBoolean("fullscreen",true);
         screen.post(this::applyFullscreen);
         safe(()->{
             JSONArray a=new JSONObject(new String(read(getAssets().open("catalog.json"),64000),"UTF-8")).getJSONArray("engines");
@@ -261,7 +280,7 @@ public class Studio extends Activity {
         o.loop=loop;screen.roll.manualNavigation=false;output=o;Output.owner.execute(o::play);
     }
     void stop(){screen.roll.cancel();quiet();if(output!=null)output.stop=true;record=false;}
-    @Override protected void onPause(){stop();super.onPause();}
+    @Override protected void onPause(){saveGuiPreferences();stop();super.onPause();}
     void done(Output o,String text){
         if(o==audition){audition=null;if(!o.stop&&!"Fin".equals(text))msg(text);return;}
         if(output!=o)return;

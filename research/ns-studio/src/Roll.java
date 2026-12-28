@@ -132,6 +132,8 @@ final class Roll {
     int width(){return (int)Math.ceil(span()/3840.0);}
     int span(){return view().span();}
     int unit(){return mode==DRUMS?3840/steps:s.step;}
+    int pasteUnit(){return mode==DRUMS||mode==ARRANGE&&drum()?3840/steps:s.step;}
+    int pasteTick(int at){return mode==DRUMS||mode==ARRANGE&&drum()||s.snap?at/pasteUnit()*pasteUnit():at;}
     int snap(int at){return s.snap?Math.round(at/(float)s.step)*s.step:at;}
     int raw(float x){return clamp(viewStart()+(int)((x-134)*span()/1134),0,END-1);}
     float x(int tick){return 134+(tick-viewStart())*1134f/span();}
@@ -302,8 +304,8 @@ final class Roll {
                 d.key(c,875,122,86,CHORD[shape]+" ▾",shape!=0,()->s.choose("Acorde",CHORD,i->shape=i));
             }else d.key(c,830,122,151,CHORD[shape]+"  ▾",shape!=0,()->s.choose("Acorde",CHORD,i->shape=i));
         }
-        d.key(c,986,122,129,"Escucha",listen,()->{listen=!listen;if(!listen)s.quiet();});
-        d.key(c,1165,122,208,"♪   1/"+(3840/unit())+"    ·    "+vel,false,()->s.slider("Velocidad",1,127,vel,v->{vel=v;if(mode!=KEYS&&!e.selected.isEmpty())e.velocity(v);}));
+        d.key(c,986,122,129,"Escucha",listen,()->s.setPreview(!listen));
+        d.key(c,1165,122,208,"♪   1/"+(3840/unit())+"    ·    "+vel,false,()->s.slider("Velocidad",1,127,vel,v->{s.setEntryVelocity(v);if(mode!=KEYS&&!e.selected.isEmpty())e.velocity(v);}));
         if(mode==KEYS){keyboard(c);return;}
         // A step has an absolute TIK position, independent of the visible width.
         int subdivision=mode==DRUMS?unit():Math.min(240,s.step);
@@ -497,6 +499,9 @@ final class Roll {
     void down(float x,float y)throws Exception{
         x0=x;y0=y;delta=pitchDelta=dragVel=edge=0;moved=false;resetGroupGesture();
         gestureSelectionBefore=null;
+        // An armed paste only accepts an explicit grid position; touching the
+        // velocity panel or lateral audition key cannot edit other data.
+        if(s.tool==4&&(x<134||y>=gridBottom())){drag=-1;return;}
         if(y>=gridBottom()){
             if(!velExpanded||x<134&&y>=velTop()+12){drag=4;return;}
             if(y<velTop()||x<134){
@@ -606,7 +611,7 @@ final class Roll {
                     int lane=s.lane;
                     TreeSet<Integer> group=new TreeSet<>(e.selected);
                     s.slider("Velocidad del grupo",1,127,e.notes().get(group.first()).velocity(),v->{
-                        s.idle();req(s.lane==lane&&e.selected.equals(group),"Selección cambiada");e.velocity(v);vel=v;
+                        s.idle();req(s.lane==lane&&e.selected.equals(group),"Selección cambiada");e.velocity(v);s.setEntryVelocity(v);
                     });
                 }
             }
@@ -617,10 +622,10 @@ final class Roll {
             if(drag==3){release(-1);return;}
             if(drag==4){move(x,y);if(!moved)velExpanded=!velExpanded;return;}
             if(drag==5){move(x,y);return;}
-            if(drag==2){move(x,y);e.velocity(dragVel);vel=dragVel;gestureSelectionBefore=null;return;}
+            if(drag==2){move(x,y);e.velocity(dragVel);s.setEntryVelocity(dragVel);gestureSelectionBefore=null;return;}
             if(drag!=1)return;
             move(x,y);
-            int tick=mode==DRUMS||s.snap?startTick/unit()*unit():startTick;
+            int tick=pasteTick(startTick);
             cursor=tick;
             if(s.tool==4){
                 if(!moved)pasteAt(tick);

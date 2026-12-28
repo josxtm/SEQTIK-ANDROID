@@ -3,6 +3,12 @@ package org.mwave.seqtik.soundlab;
 
 import android.graphics.*;
 import android.view.MotionEvent;
+import android.view.ViewConfiguration;
+import android.text.Editable;
+import android.text.TextWatcher;
+import android.text.InputType;
+import android.widget.*;
+import android.view.Gravity;
 import java.util.ArrayList;
 import java.util.Locale;
 import static org.mwave.seqtik.soundlab.Plan.Track;
@@ -17,17 +23,31 @@ final class MixerPanel {
     final Desk d;final Studio s;
     private final ArrayList<Hit> hits=new ArrayList<>();
     float offset;
-    enum Kind {SELECT,PAN,FADER,MUTE,SOLO,MASTER,PREVIOUS,NEXT,RESOURCES}
+    enum Kind {SELECT,PAN,PAN_VALUE,FADER,VOLUME_VALUE,MUTE,SOLO,MASTER,MASTER_VALUE,PREVIOUS,NEXT,RESOURCES}
     record Hit(RectF bounds,int lane,Kind kind){}
     private Hit hit;
     private int pointer=-1,startPan;
     private float downX,downY,startOffset;
-    private boolean captured,cancelled,scrolling,dragging,snapshotSaved,helpShown;
+    private boolean captured,cancelled,scrolling,dragging,snapshotSaved,helpShown,doubleCandidate;
+    private static final long DOUBLE_MS=ViewConfiguration.getDoubleTapTimeout();
+    private static final float DOUBLE_SLOP=24;
+    private record Pending(Hit hit,float x,float y,long when,Plan project,Output output,Track track){}
+    private Pending pending;
+    private final Runnable finishTap=()->finishPending(true);
     private final Runnable heldHelp=()->{if(captured&&!cancelled&&!dragging&&!scrolling&&discrete(hit)){helpShown=true;help(hit);}};
     MixerPanel(Desk d){this.d=d;s=d.s;}
     float maxOffset(){return Math.max(0,s.project.tracks.size()*STRIDE-(RIGHT-LEFT));}
     void scrollTo(float x){offset=Math.max(0,Math.min(maxOffset(),x));}
     float channelX(int lane){return LEFT+lane*STRIDE-offset;}
+    record ScrollMark(float x,float width){}
+    ScrollMark scrollMark(){
+        float viewport=RIGHT-LEFT,total=s.project.tracks.size()*STRIDE;
+        return total<=viewport?null:new ScrollMark(LEFT+offset/total*viewport,viewport/total*viewport);
+    }
+    static float faderY(int value){return FADER_BOTTOM-Edit.clamp(value,0,100)*(FADER_BOTTOM-FADER_TOP)/100f;}
+    static float meterY(int db){return FADER_BOTTOM-MeterTelemetry.dbFraction(db)*(FADER_BOTTOM-FADER_TOP);}
+    static int panPercent(int pan){return Math.round(Math.abs(pan)*100f/(pan<0?64:63));}
+    static String panLabel(int pan){return (pan==0?"C":pan<0?"L "+(-pan):"R "+pan)+" · "+panPercent(pan)+"%";}
     private String shortName(String name,int max){return name.length()<=max?name:name.substring(0,max-1)+"…";}
     private void fill(Canvas c,float x,float y,float w,float h,int color){
         d.p.setStyle(Paint.Style.FILL);d.p.setColor(color);c.drawRect(x,y,x+w,y+h,d.p);
@@ -46,14 +66,16 @@ final class MixerPanel {
         return o==null||o.readyForKeys&&o.accepting&&!o.pause&&!o.stop&&(lane<0||o.mixAvailable(lane));
     }
     private void volume(Canvas c,float x,int lane,int value,int color,boolean enabled){
-        float pos=FADER_BOTTOM-value*(FADER_BOTTOM-FADER_TOP)/100f;
+        float pos=faderY(value);
         d.stroke(c,d.line,x,FADER_TOP,x,FADER_BOTTOM);d.p.setStrokeWidth(6);c.drawLine(x,FADER_TOP,x,FADER_BOTTOM,d.p);
         d.stroke(c,color,x,pos,x,FADER_BOTTOM);d.p.setStrokeWidth(5);c.drawLine(x,pos,x,FADER_BOTTOM,d.p);
-        for(int i=0;i<=4;i++){float y=FADER_TOP+i*(FADER_BOTTOM-FADER_TOP)/4;
-            d.stroke(c,d.muted,x-19,y,x-13,y);}
+        for(int level:new int[]{100,75,50,25,0}){
+            float y=faderY(level);
+            d.stroke(c,d.muted,x-19,y,x-13,y);d.text(c,level+"%",x-34,y,10,d.muted);
+        }
         d.box(c,x-18,pos-9,36,18,enabled?color:d.muted);
         d.stroke(c,s.light?Color.WHITE:Color.BLACK,x-10,pos,x+10,pos);
-        target(x-29,FADER_TOP-13,58,FADER_BOTTOM-FADER_TOP+26,lane,lane<0?Kind.MASTER:Kind.FADER);
+        target(x-29,FADER_TOP-3,58,FADER_BOTTOM-FADER_TOP+16,lane,lane<0?Kind.MASTER:Kind.FADER);
     }
     private void pan(Canvas c,float x,int lane,int value,boolean enable,int color){
         float cy=251,r=24;
@@ -64,9 +86,10 @@ final class MixerPanel {
         d.p.setStyle(Paint.Style.FILL);d.p.setColor(enable?color:d.muted);
         double a=Math.toRadians(angle);c.drawCircle(x+24*(float)Math.cos(a),cy+24*(float)Math.sin(a),5,d.p);
         d.text(c,"PAN",x,cy,12,d.muted);
-        d.text(c,value==0?"C":value<0?"L "+(-value):"R "+value,x,287,15,d.fg);
+        d.text(c,panLabel(value),x,287,14,d.fg);
         d.text(c,"L",x-40,271,11,d.muted);d.text(c,"R",x+40,271,11,d.muted);
-        target(x-52,218,104,80,lane,Kind.PAN);
+        target(x-52,218,104,56,lane,Kind.PAN);
+        target(x-53,276,106,23,lane,Kind.PAN_VALUE);
     }
     /** Colored logarithmic track, active portions only. Red near reference
      * is high level, not proof of clipping. The master has a separate real
@@ -88,9 +111,10 @@ final class MixerPanel {
             float y=FADER_BOTTOM-MeterTelemetry.fraction(reading.peak())*h;
             d.stroke(c,d.fg,x-2,y,x+w+2,y);
         }
-        for(int db:new int[]{-60,-40,-20,-12,-3,0}){
-            float y=FADER_BOTTOM-MeterTelemetry.dbFraction(db)*h;
-            d.stroke(c,d.line,x+w+1,y,x+w+5,y);
+        for(int db:new int[]{0,-6,-12,-24,-48}){
+            float y=meterY(db);
+            d.stroke(c,d.line,x+w+1,y,x+w+6,y);
+            d.text(c,Integer.toString(db),x+w+18,y,10,d.muted);
         }
     }
     private String readingLabel(MeterTelemetry.Reading r,Output o){
@@ -99,6 +123,11 @@ final class MixerPanel {
             case SILENT->"Silencio";
             case ACTIVE->MeterTelemetry.decibels(r.value())+" dB";
         };
+    }
+    private String peakLabel(MeterTelemetry.Reading reading,Output o){
+        if(reading.state()==MeterTelemetry.State.UNAVAILABLE)
+            return ResourcePanel.idleMeasurement(o).equals("N/D")?"N/D":"—";
+        return MeterTelemetry.decibels(reading.peak())+(reading.peak()>0?" dB":"");
     }
     private MeterTelemetry.Reading read(MeterTelemetry.Frame frame,int channel){
         return frame==null?MeterTelemetry.Reading.absent():frame.channel(channel);
@@ -139,23 +168,26 @@ final class MixerPanel {
             target(x+2,STRIP_TOP,STRIP-4,63,i,Kind.SELECT);
             pan(c,x+82,i,t.pan,active,color);
             d.text(c,t.volume+"%",x+48,309,14,d.fg);
-            d.text(c,"Nivel",x+120,309,12,d.muted);
+            target(x+19,299,58,20,i,Kind.VOLUME_VALUE);
+            d.text(c,"dBFS",x+120,309,12,d.muted);
             volume(c,x+48,i,t.volume,color,active);
             MeterTelemetry.Reading r=read(frame,i);
             meter(c,x+106,23,r);
             d.text(c,readingLabel(r,o),x+111,540,12,d.fg);
             button(c,x+9,555,66,"M",t.mute,active,i,Kind.MUTE);
             button(c,x+86,555,66,"S",t.solo,active,i,Kind.SOLO);
-            d.text(c,"Pico "+MeterTelemetry.decibels(r.peak())+(r.peak()>0?" dB":""),x+82,608,13,d.muted);
+            d.text(c,"Pico "+peakLabel(r,o),x+82,608,13,d.muted);
             if(!active)d.text(c,"No ajustable",x+82,632,12,d.muted);
         }
         c.restore();
         // Master is drawn outside the scroll clip and never offset.
         master(c,frame,o);
-        float barY=653;
-        fill(c,LEFT,barY,RIGHT-LEFT,4,d.line);
-        float total=Math.max(RIGHT-LEFT,s.project.tracks.size()*STRIDE);
-        fill(c,LEFT+offset/total*(RIGHT-LEFT),barY,(RIGHT-LEFT)*(RIGHT-LEFT)/total,4,d.accent);
+        ScrollMark marker=scrollMark();
+        if(marker!=null){
+            float barY=654;
+            fill(c,LEFT,barY,RIGHT-LEFT,2,s.light?0xffe1e2e7:0xff282a30);
+            fill(c,marker.x(),barY,marker.width(),2,s.light?0xffb8a69b:0xff677053);
+        }
     }
     private void master(Canvas c,MeterTelemetry.Frame frame,Output o){
         float x=1044;
@@ -169,40 +201,136 @@ final class MixerPanel {
         String status=clip?"CLIP":frame==null?ResourcePanel.idleMeasurement(o):lu&&ru?"N/D":lu||ru?"Parcial · N/D":l.value()==0&&r.value()==0?"Silencio":"Señal real";
         d.text(c,status,x+112,241,16,clip?RED:d.fg);
 
+        d.text(c,"dBFS · salida estéreo",x+112,273,12,d.muted);
         d.text(c,s.project.master+"%",x+47,309,14,d.fg);
+        target(x+18,299,58,20,-1,Kind.MASTER_VALUE);
         d.text(c,"L",x+129,309,14,d.fg);d.text(c,"R",x+181,309,14,d.fg);
         volume(c,x+47,-1,s.project.master,d.accent,enabled(-1));
         meter(c,x+118,23,l);meter(c,x+170,23,r);
         d.text(c,readingLabel(l,o),x+122,539,12,d.fg);
         d.text(c,readingLabel(r,o),x+185,539,12,d.fg);
-        d.text(c,"Pico L "+MeterTelemetry.decibels(l.peak()),x+112,575,13,d.muted);
-        d.text(c,"Pico R "+MeterTelemetry.decibels(r.peak()),x+112,596,13,d.muted);
+        d.text(c,"Pico L "+peakLabel(l,o),x+112,575,13,d.muted);
+        d.text(c,"Pico R "+peakLabel(r,o),x+112,596,13,d.muted);
         if(clip)d.text(c,"CLIP",x+112,632,13,RED);
     }
     private Hit hitAt(float x,float y){
         for(Hit h:hits)if(h.bounds.contains(x,y)&&(h.lane<0||x>=LEFT&&x<RIGHT))return h;
         return null;
     }
+    private static boolean continuous(Hit h){return h!=null&&(h.kind==Kind.FADER||h.kind==Kind.MASTER||h.kind==Kind.PAN);}
+    private static boolean panControl(Hit h){return h.kind==Kind.PAN||h.kind==Kind.PAN_VALUE;}
+    private int faderValue(float y){
+        return Edit.clamp(Math.round((FADER_BOTTOM-y)*100/(FADER_BOTTOM-FADER_TOP)),0,100);
+    }
+    private boolean applyValue(Hit h,int value,boolean snapshot)throws Exception{
+        Plan.req(enabled(h.lane),"Ruta de mezcla no disponible");
+        if(h.lane<0){
+            if(s.project.master==value)return false;
+            s.master(value,snapshot);
+        }else{
+            Track t=s.project.tracks.get(h.lane);
+            if(panControl(h)){
+                if(t.pan==value)return false;
+                s.mixTrack(h.lane,t.volume,value,t.mute,t.solo,snapshot);
+            }else{
+                if(t.volume==value)return false;
+                s.mixTrack(h.lane,value,t.pan,t.mute,t.solo,snapshot);
+            }
+        }
+        return true;
+    }
     private void adjust(Hit h,float x,float y){
         if(!enabled(h.lane))return;
-        if(h.kind==Kind.MASTER||h.kind==Kind.FADER){
-            int value=Edit.clamp(Math.round((FADER_BOTTOM-y)*100/(FADER_BOTTOM-FADER_TOP)),0,100);
-            if(h.lane<0){
-                if(s.project.master==value)return;
-                s.safe(()->{s.master(value,!snapshotSaved);snapshotSaved=true;});
-            }else{
-                Track t=s.project.tracks.get(h.lane);
-                if(t.volume==value)return;
-                s.safe(()->{s.mixTrack(h.lane,value,t.pan,t.mute,t.solo,!snapshotSaved);snapshotSaved=true;});
-            }
-        }else if(h.kind==Kind.PAN){
-            Track t=s.project.tracks.get(h.lane);
-            int pan=dragging?Edit.clamp(startPan+Math.round((x-downX+downY-y)*.9f),-64,63):0;
-            if(t.pan==pan)return;
-            s.safe(()->{s.mixTrack(h.lane,t.volume,pan,t.mute,t.solo,!snapshotSaved);snapshotSaved=true;});
-        }
+        int value=panControl(h)?Edit.clamp(startPan+Math.round((x-downX+downY-y)*.9f),-64,63):faderValue(y);
+        s.safe(()->{if(applyValue(h,value,!snapshotSaved))snapshotSaved=true;});
     }
-    private boolean discrete(Hit h){return h!=null&&h.kind!=Kind.FADER&&h.kind!=Kind.MASTER&&h.kind!=Kind.PAN;}
+    private boolean sameTarget(Pending p,Hit h){
+        return p!=null&&h!=null&&p.hit.kind==h.kind&&p.hit.lane==h.lane
+            &&p.project==s.project&&p.output==s.output
+            &&(h.lane<0||h.lane<s.project.tracks.size()&&p.track==s.project.tracks.get(h.lane));
+    }
+    private boolean pendingValid(Pending p){
+        return sameTarget(p,p.hit)&&d.roll.mode==Roll.MIXER&&enabled(p.hit.lane);
+    }
+    private void finishPending(boolean apply){
+        d.removeCallbacks(finishTap);
+        Pending p=pending;pending=null;
+        if(apply&&p!=null&&pendingValid(p)&&!panControl(p.hit))
+            s.safe(()->applyValue(p.hit,faderValue(p.y),true));
+    }
+    private void tapContinuous(Hit h,float x,float y,long when){
+        if(!enabled(h.lane))return;
+        if(doubleCandidate){
+            // First tap was withheld. Reset once, with no intermediate level.
+            s.safe(()->applyValue(h,panControl(h)?0:100,true));
+            doubleCandidate=false;return;
+        }
+        pending=new Pending(h,x,y,when,s.project,s.output,h.lane<0?null:s.project.tracks.get(h.lane));
+        d.postDelayed(finishTap,DOUBLE_MS);
+    }
+    private void precise(Hit h){
+        if(!enabled(h.lane)){s.msg("Ruta de mezcla no disponible");return;}
+        Plan project=s.project;Output original=s.output;
+        Track track=h.lane<0?null:project.tracks.get(h.lane);
+        boolean pan=panControl(h);int min=pan?-64:0,max=pan?63:100;
+        int initial=h.lane<0?project.master:pan?track.pan:track.volume;
+        String title=h.lane<0?"MASTER":track.name;
+        java.util.function.IntFunction<String> show=n->title+" · "+(pan?"PAN "+panLabel(n):"Volumen "+n+"%");
+        SeqDialog box=new SeqDialog(s,show.apply(initial));
+        box.paragraph(pan?"Panorama exacto −64 a +63. C = centro.":"Nivel exacto de 0 a 100%.");
+        SeekBar seek=box.seek(min,max,initial);box.add(seek);
+        LinearLayout row=new LinearLayout(box.getContext());row.setGravity(Gravity.CENTER_VERTICAL);
+        TextView minus=box.button("−1",false),plus=box.button("+1",false);
+        EditText input=box.input(Integer.toString(initial));
+        input.setContentDescription(pan?"Panorama exacto":"Volumen exacto");
+        input.setGravity(Gravity.CENTER);input.setInputType(InputType.TYPE_CLASS_NUMBER|(pan?InputType.TYPE_NUMBER_FLAG_SIGNED:0));
+        // Reapply content and palette after changing the Android input type.
+        input.setTextColor(box.fg);input.setText(Integer.toString(initial));
+        input.setSelection(input.length());input.setSelectAllOnFocus(true);
+        row.addView(minus,new LinearLayout.LayoutParams(box.dp(66),-2));
+        LinearLayout.LayoutParams ip=new LinearLayout.LayoutParams(0,-2,1);ip.setMargins(box.dp(8),0,box.dp(8),0);
+        row.addView(input,ip);row.addView(plus,new LinearLayout.LayoutParams(box.dp(66),-2));box.add(row);
+        final boolean[] syncing={false};
+        java.util.function.IntConsumer syncValue=n->{
+            syncing[0]=true;
+            seek.setProgress(n-min);input.setText(Integer.toString(n));input.setSelection(input.length());
+            box.heading.setText(show.apply(n));box.accept.setEnabled(true);box.accept.setAlpha(1f);
+            syncing[0]=false;
+        };
+        box.footer("Aplicar",()->{
+            Plan.req(s.project==project&&(s.output==original||s.output==null)
+                &&(track==null||h.lane<project.tracks.size()&&project.tracks.get(h.lane)==track),"Proyecto o pista cambiados");
+            int value=Integer.parseInt(input.getText().toString());
+            Plan.req(value>=min&&value<=max,"Valor fuera de rango");
+            applyValue(h,value,true);
+        });
+        // Controls update only the dialog's local value. The real mixer is
+        // changed once by Apply through Studio and its existing PLAY mailbox.
+        minus.setOnClickListener(v->syncValue.accept(Math.max(min,min+seek.getProgress()-1)));
+        plus.setOnClickListener(v->syncValue.accept(Math.min(max,min+seek.getProgress()+1)));
+        seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
+            public void onProgressChanged(SeekBar bar,int progress,boolean user){if(!syncing[0])syncValue.accept(min+progress);}
+            public void onStartTrackingTouch(SeekBar bar){}
+            public void onStopTrackingTouch(SeekBar bar){}
+        });
+        input.addTextChangedListener(new TextWatcher(){
+            public void beforeTextChanged(CharSequence value,int start,int count,int after){}
+            public void onTextChanged(CharSequence value,int start,int before,int count){}
+            public void afterTextChanged(Editable value){
+                if(syncing[0])return;
+                try{
+                    int n=Integer.parseInt(value.toString());
+                    if(n<min||n>max)throw new NumberFormatException();
+                    syncing[0]=true;seek.setProgress(n-min);syncing[0]=false;
+                    box.heading.setText(show.apply(n));box.accept.setEnabled(true);box.accept.setAlpha(1f);
+                }catch(NumberFormatException invalid){
+                    syncing[0]=false;box.accept.setEnabled(false);box.accept.setAlpha(.45f);
+                }
+            }
+        });
+        box.showWindow();
+    }
+    private boolean discrete(Hit h){return h!=null&&!continuous(h);}
     private void help(Hit h){
         String message=switch(h.kind){
             case SELECT -> "Seleccionar pista · abre sus controles sin modificar notas ni reproducción.";
@@ -211,13 +339,16 @@ final class MixerPanel {
             case PREVIOUS -> "Desplazar canales a la izquierda; MASTER permanece fijo.";
             case NEXT -> "Desplazar canales a la derecha; MASTER permanece fijo.";
             case RESOURCES -> "Recursos · datos medidos de salida, voces, memoria y límites. Sin estimaciones por instrumento.";
+            case PAN_VALUE -> "Toca el valor para ajustar panorama exacto. Doble toque en el mando: centro.";
+            case VOLUME_VALUE,MASTER_VALUE -> "Toca el valor para ajuste exacto. Doble toque en el fader: 100%.";
             default -> "";
         };
         s.msg(message);
     }
     private void click(Hit h,float x,float y){
         switch(h.kind){
-            case MASTER,FADER,PAN -> adjust(h,x,y);
+            case MASTER,FADER,PAN -> {} // arbitrated separately for double-tap
+            case VOLUME_VALUE,MASTER_VALUE,PAN_VALUE -> precise(h);
             case SELECT -> s.safe(()->d.roll.lane(h.lane));
             case MUTE,SOLO -> {if(enabled(h.lane))s.safe(()->s.toggleMix(h.lane,h.kind==Kind.MUTE));}
             case PREVIOUS -> scrollTo(offset-STRIDE*5);
@@ -225,22 +356,33 @@ final class MixerPanel {
             case RESOURCES -> ResourcePanel.show(s);
         }
     }
-    void cancel(){d.removeCallbacks(heldHelp);captured=false;cancelled=false;hit=null;pointer=-1;scrolling=false;dragging=false;helpShown=false;}
+    void cancel(){d.removeCallbacks(heldHelp);captured=false;cancelled=false;hit=null;pointer=-1;scrolling=false;dragging=false;helpShown=false;doubleCandidate=false;}
     boolean touch(MotionEvent e){
         int action=e.getActionMasked();
         if(action==MotionEvent.ACTION_DOWN){
             cancel();
             float x=e.getX()*1280/d.getWidth(),y=e.getY()*720/d.getHeight();
-            if(y<TOP||y>BOTTOM||x<LEFT||x>1268)return false;
+            if(y<TOP||y>BOTTOM||x<LEFT||x>1268){finishPending(false);return false;}
             captured=true;pointer=e.getPointerId(0);downX=x;downY=y;startOffset=offset;
             hit=hitAt(x,y);snapshotSaved=false;
+            if(pending!=null){
+                long gap=e.getEventTime()-pending.when;
+                boolean match=sameTarget(pending,hit)&&gap>=0&&gap<=DOUBLE_MS
+                    &&Math.hypot(x-pending.x,y-pending.y)<=DOUBLE_SLOP;
+                // The second tap owns the gesture only until a drag starts.
+                // A second drag cancels the withheld first tap, rather than
+                // applying an unwanted gain jump or center reset.
+                boolean same=sameTarget(pending,hit);
+                finishPending(!same||gap<0||gap>DOUBLE_MS);
+                doubleCandidate=match;
+            }
             if(hit!=null&&hit.kind==Kind.PAN)startPan=s.project.tracks.get(hit.lane).pan;
             if(discrete(hit))d.postDelayed(heldHelp,500);
             return true;
         }
+        if(action==MotionEvent.ACTION_CANCEL){boolean was=captured;finishPending(false);cancel();d.invalidate();return was;}
         if(!captured)return false;
-        if(action==MotionEvent.ACTION_CANCEL){cancel();d.invalidate();return true;}
-        if(action==MotionEvent.ACTION_POINTER_DOWN||action==MotionEvent.ACTION_POINTER_UP){d.removeCallbacks(heldHelp);cancelled=true;return true;}
+        if(action==MotionEvent.ACTION_POINTER_DOWN||action==MotionEvent.ACTION_POINTER_UP){d.removeCallbacks(heldHelp);finishPending(false);cancelled=true;doubleCandidate=false;return true;}
         if(cancelled){if(action==MotionEvent.ACTION_UP)cancel();return true;}
         int at=e.findPointerIndex(pointer);
         if(at<0){cancel();return true;}
@@ -249,7 +391,7 @@ final class MixerPanel {
         if(helpShown){if(action==MotionEvent.ACTION_UP)cancel();return true;}
         if(action==MotionEvent.ACTION_MOVE||action==MotionEvent.ACTION_UP){
             if(!scrolling&&!dragging&&Math.max(Math.abs(dx),Math.abs(dy))>=8){
-                d.removeCallbacks(heldHelp);
+                d.removeCallbacks(heldHelp);doubleCandidate=false;
                 // Horizontal motion in the track viewport is scrolling unless
                 // the dedicated PAN control owns the gesture. Master never scrolls.
                 if(downX<RIGHT&&downY>=STRIP_TOP&&Math.abs(dx)>Math.abs(dy)*1.25f
@@ -259,7 +401,9 @@ final class MixerPanel {
             if(scrolling)scrollTo(startOffset-dx);
             else if(dragging&&hit!=null&&(hit.kind==Kind.FADER||hit.kind==Kind.MASTER||hit.kind==Kind.PAN))adjust(hit,x,y);
             else if(action==MotionEvent.ACTION_UP&&hit!=null&&!dragging&&hit.bounds.contains(x,y)){
-                if(discrete(hit)&&e.getEventTime()-e.getDownTime()>=500)help(hit);else click(hit,x,y);
+                if(discrete(hit)&&e.getEventTime()-e.getDownTime()>=500)help(hit);
+                else if(continuous(hit)&&e.getEventTime()-e.getDownTime()<500)tapContinuous(hit,x,y,e.getEventTime());
+                else click(hit,x,y);
             }
             if(action==MotionEvent.ACTION_UP)cancel();
             d.invalidate();

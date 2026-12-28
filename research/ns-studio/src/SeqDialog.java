@@ -16,20 +16,23 @@ final class SeqDialog extends Dialog {
     final Studio s;
     final int surface,card,fg,muted,edge,accent,activeBg;
     final LinearLayout panel,body;
+    final ScrollView scroll;
+    final boolean compact;
     final TextView heading;
     final TextView close;
     // Stable menu action order for virtual control validation.
     final ArrayList<View> choices=new ArrayList<>();
     View accept;
-    SeqDialog(Studio s,String title){
-        super(s.dialogContext());this.s=s;
+    SeqDialog(Studio s,String title){this(s,title,false);}
+    SeqDialog(Studio s,String title,boolean compact){
+        super(s.dialogContext());this.s=s;this.compact=compact;
         surface=s.light?0xfff8f8fa:0xff101116;card=s.light?0xffffffff:0xff1a1b22;
         fg=s.light?0xff191b20:0xfff4f4f7;muted=s.light?0xff4b505b:0xffb8bac5;
         edge=s.light?0xffc7c9d0:0xff41434f;accent=s.light?0xffb94900:0xffbcff00;
         activeBg=s.light?0xffffe8d0:0xff283a0e;
         requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
         panel=new LinearLayout(getContext());panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setBackground(fill(surface,20,edge));panel.setPadding(dp(20),dp(14),dp(20),dp(18));
+        panel.setBackground(fill(surface,20,edge));panel.setPadding(dp(20),dp(compact?9:14),dp(20),dp(compact?12:18));
         LinearLayout header=new LinearLayout(getContext());header.setGravity(Gravity.CENTER_VERTICAL);
         heading=text(title,22,fg,true);heading.setMaxLines(2);
         header.addView(heading,new LinearLayout.LayoutParams(0,-2,1));
@@ -38,14 +41,22 @@ final class SeqDialog extends Dialog {
         panel.addView(header,new LinearLayout.LayoutParams(-1,-2));
         View rule=new View(getContext());rule.setBackgroundColor(accent);
         LinearLayout.LayoutParams rl=new LinearLayout.LayoutParams(-1,dp(2));rl.topMargin=dp(8);rl.bottomMargin=dp(10);panel.addView(rule,rl);
-        ScrollView scroll=new ScrollView(getContext()){
+        scroll=new ScrollView(getContext()){
             @Override protected void onMeasure(int w,int h){
-                int cap=Math.min(getResources().getDisplayMetrics().heightPixels*72/100,dp(540));
+                // Use the actually laid-out application surface rather than
+                // the AlertDialog context metrics. Preserve header, X and
+                // system-bar space even when non-immersive or font scale grows.
+                int height=surfaceHeight();
+                int cap=compact?Math.max(dp(120),height-dp(105)):Math.min(height*72/100,dp(540));
                 int mode=View.MeasureSpec.getMode(h),size=View.MeasureSpec.getSize(h);
                 super.onMeasure(w,View.MeasureSpec.makeMeasureSpec(mode==View.MeasureSpec.UNSPECIFIED?cap:Math.min(size,cap),View.MeasureSpec.AT_MOST));
             }
         };
         scroll.setFillViewport(false);scroll.setClipToPadding(false);
+        scroll.setVerticalScrollBarEnabled(true);
+        // A newly opened menu starts at its first row. Do not let a native
+        // child focus or the initial narrow AlertDialog measure auto-scroll it.
+        panel.setFocusableInTouchMode(true);
         body=new LinearLayout(getContext());body.setOrientation(LinearLayout.VERTICAL);
         scroll.addView(body,new ScrollView.LayoutParams(-1,-2));panel.addView(scroll,new LinearLayout.LayoutParams(-1,-2));
         setContentView(panel);setCanceledOnTouchOutside(true);
@@ -58,6 +69,16 @@ final class SeqDialog extends Dialog {
         setOnDismissListener(d->{if(s.screen!=null){s.screen.invalidate();s.screen.post(()->s.screen.requestFocus());}});
     }
     int dp(float v){return Math.max(1,Math.round(v*getContext().getResources().getDisplayMetrics().density));}
+    int surfaceWidth(){
+        int width=s.screen==null?0:s.screen.getWidth();
+        return width>0?width:s.getResources().getDisplayMetrics().widthPixels;
+    }
+    int surfaceHeight(){
+        int height=s.screen==null?0:s.screen.getHeight();
+        return height>0?height:s.getResources().getDisplayMetrics().heightPixels;
+    }
+    int windowWidth(){return Math.max(dp(160),Math.min(surfaceWidth()-dp(24),dp(compact?1040:900)));}
+
     GradientDrawable fill(int color,int radius,int border){
         GradientDrawable g=new GradientDrawable();g.setColor(color);g.setCornerRadius(dp(radius));
         if(border!=0)g.setStroke(dp(1),border);return g;
@@ -76,13 +97,13 @@ final class SeqDialog extends Dialog {
     }
     void label(String title){
         TextView t=text(title,13,accent,true);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);
-        p.topMargin=dp(10);p.bottomMargin=dp(7);body.addView(t,p);
+        p.topMargin=dp(compact?6:10);p.bottomMargin=dp(compact?3:7);body.addView(t,p);
     }
     void paragraph(String message){
         TextView t=text(message,16,fg,false);t.setLineSpacing(dp(2),1.05f);
         t.setPadding(dp(4),dp(5),dp(4),dp(8));body.addView(t,new LinearLayout.LayoutParams(-1,-2));
     }
-    void add(View v){LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.topMargin=dp(5);p.bottomMargin=dp(6);body.addView(v,p);}
+    void add(View v){LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.topMargin=dp(compact?3:5);p.bottomMargin=dp(compact?3:6);body.addView(v,p);}
     void footer(String positive,Studio.Action action){
         LinearLayout row=new LinearLayout(getContext());row.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);
         TextView cancel=button("Cancelar",false);cancel.setOnClickListener(v->dismiss());row.addView(cancel,new LinearLayout.LayoutParams(dp(120),-2));
@@ -90,29 +111,46 @@ final class SeqDialog extends Dialog {
         LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(dp(124),-2);p.leftMargin=dp(9);row.addView(ok,p);
         LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,-2);rp.topMargin=dp(8);panel.addView(row,rp);
     }
-    int columns(int preferred){return Math.max(1,Math.min(preferred,(int)(getContext().getResources().getDisplayMetrics().widthPixels/getContext().getResources().getDisplayMetrics().density/245f)));}
+    int columns(int preferred){
+        // Base the number of columns on the actual window width, not the
+        // physical screen width before the 900/1040dp window cap. Compact
+        // main menu cards fit four columns on the horizontal reference tablet.
+        int available=windowWidth()-dp(40);
+        return Math.max(1,Math.min(preferred,available/dp(compact?158:220)));
+    }
     record Card(String title,String detail,String icon,Plan.Track track,int trackIndex,boolean selected,Studio.Action action){}
     static Card card(String title,String icon,Studio.Action a){return new Card(title,"",icon,null,-1,false,a);}
+    static Card optional(String title,String icon,boolean enabled,String disabledReason,Studio.Action a){return new Card(title,enabled?"":disabledReason,icon,null,-1,false,enabled?a:null);}
     static Card caption(String title,String detail,String icon,boolean selected,Studio.Action a){return new Card(title,detail,icon,null,-1,selected,a);}
+    LinearLayout tile(Card data){
+        LinearLayout tile=new LinearLayout(getContext());tile.setGravity(Gravity.CENTER_VERTICAL);
+        tile.setOrientation(LinearLayout.HORIZONTAL);tile.setMinimumHeight(dp(compact?54:64));
+        tile.setPadding(dp(compact?8:10),dp(compact?6:9),dp(compact?8:10),dp(compact?6:9));
+        boolean enabled=data.action!=null;
+        tile.setBackground(enabled?pressable(data.selected):fill(card,12,edge));tile.setClickable(enabled);tile.setFocusable(enabled);tile.setEnabled(enabled);
+        if(data.track!=null||!data.icon.isEmpty()){
+            Icon icon=new Icon(data);
+            LinearLayout.LayoutParams ip=new LinearLayout.LayoutParams(dp(compact?30:37),dp(compact?30:40));
+            ip.rightMargin=dp(8);tile.addView(icon,ip);
+        }
+        LinearLayout labels=new LinearLayout(getContext());labels.setOrientation(LinearLayout.VERTICAL);
+        TextView name=text(data.title,compact?15:16,!enabled?muted:data.selected?accent:fg,true);
+        // Keep text legible even with the owner's Android font scale; wrap
+        // naturally rather than overlapping the accompanying icon or ellipsizing.
+        labels.addView(name,new LinearLayout.LayoutParams(-1,-2));
+        if(!data.detail.isEmpty()){TextView info=text(data.detail,compact?12:13,muted,false);labels.addView(info,new LinearLayout.LayoutParams(-1,-2));}
+        tile.addView(labels,new LinearLayout.LayoutParams(0,-2,1));tile.setSelected(data.selected);
+        tile.setContentDescription(data.title+(data.detail.isEmpty()?"":", "+data.detail)+(data.selected?", seleccionado":"")+(!enabled?", no disponible":""));
+        if(enabled)tile.setOnClickListener(v->{dismiss();s.safe(data.action);});else tile.setAlpha(.65f);return tile;
+    }
     void grid(List<Card> cards,int wanted){
         int columns=columns(wanted);
         for(int i=0;i<cards.size();){
             LinearLayout row=new LinearLayout(getContext());row.setGravity(Gravity.CENTER_VERTICAL);
             for(int j=0;j<columns;j++){
-                LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,-2,1);p.setMargins(dp(4),dp(4),dp(4),dp(4));
+                LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,-2,1);p.setMargins(dp(compact?3:4),dp(compact?3:4),dp(compact?3:4),dp(compact?3:4));
                 if(i>=cards.size()){row.addView(new View(getContext()),p);continue;}
-                Card data=cards.get(i++);LinearLayout tile=new LinearLayout(getContext());tile.setGravity(Gravity.CENTER_VERTICAL);
-                tile.setOrientation(LinearLayout.HORIZONTAL);tile.setMinimumHeight(dp(64));tile.setPadding(dp(10),dp(9),dp(10),dp(9));
-                tile.setBackground(pressable(data.selected));tile.setClickable(true);tile.setFocusable(true);
-                if(data.track!=null||!data.icon.isEmpty()){
-                    Icon icon=new Icon(data);tile.addView(icon,new LinearLayout.LayoutParams(dp(37),dp(40)));
-                }
-                LinearLayout labels=new LinearLayout(getContext());labels.setOrientation(LinearLayout.VERTICAL);
-                TextView name=text(data.title,16,data.selected?accent:fg,true);name.setMaxLines(2);labels.addView(name,new LinearLayout.LayoutParams(-1,-2));
-                if(!data.detail.isEmpty()){TextView info=text(data.detail,13,muted,false);info.setMaxLines(2);labels.addView(info,new LinearLayout.LayoutParams(-1,-2));}
-                tile.addView(labels,new LinearLayout.LayoutParams(0,-2,1));tile.setSelected(data.selected);
-                tile.setContentDescription(data.title+(data.detail.isEmpty()?"":", "+data.detail)+(data.selected?", seleccionado":""));
-                tile.setOnClickListener(v->{dismiss();s.safe(data.action);});choices.add(tile);row.addView(tile,p);
+                LinearLayout tile=tile(cards.get(i++));choices.add(tile);row.addView(tile,p);
             }
             body.addView(row,new LinearLayout.LayoutParams(-1,-2));
         }
@@ -125,8 +163,8 @@ final class SeqDialog extends Dialog {
         final Card data;final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
         Icon(Card d){super(SeqDialog.this.getContext());data=d;setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);}
         @Override protected void onDraw(Canvas c){
-            c.save();c.translate(getWidth()/2f,getHeight()/2f);c.scale(dp(1.5f),dp(1.5f));
-            int color=data.track==null?accent:s.screen.trackColor(data.trackIndex);
+            c.save();c.translate(getWidth()/2f,getHeight()/2f);float iconScale=Math.min(getWidth(),getHeight())*.80f/26f;c.scale(iconScale,iconScale);
+            int color=data.action==null?muted:data.track==null?accent:s.screen.trackColor(data.trackIndex);
             if(data.track!=null)InstrumentIcon.draw(c,p,data.track,0,0,color);
             else {
                 p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1.7f);p.setStrokeCap(Paint.Cap.ROUND);p.setStrokeJoin(Paint.Join.ROUND);p.setColor(color);
@@ -136,11 +174,14 @@ final class SeqDialog extends Dialog {
                     case "save"->{line(c,-10,-11,7,-11,10,-8,10,11,-10,11,-10,-11);c.drawRect(-5,-11,5,-4,p);c.drawRect(-6,2,6,11,p);}
                     case "prev"->line(c,4,-9,-5,0,4,9);
                     case "next"->line(c,-4,-9,5,0,-4,9);
-                    case "theme"->{c.drawCircle(0,0,5,p);for(int k=0;k<8;k++){double a=k*Math.PI/4;line(c,7*(float)Math.cos(a),7*(float)Math.sin(a),11*(float)Math.cos(a),11*(float)Math.sin(a));}}
+                    case "theme","sun"->{c.drawCircle(0,0,5,p);for(int k=0;k<8;k++){double a=k*Math.PI/4;line(c,7*(float)Math.cos(a),7*(float)Math.sin(a),11*(float)Math.cos(a),11*(float)Math.sin(a));}}
+                    case "moon"->{Path moon=new Path();moon.moveTo(6,-10);moon.cubicTo(-9,-12,-15,4,-3,10);moon.cubicTo(2,13,9,10,11,5);moon.cubicTo(3,8,-3,1,1,-6);moon.cubicTo(2,-8,4,-9,6,-10);c.drawPath(moon,p);}
                     case "resources","scope"->{c.drawRoundRect(-12,-9,12,9,2,2,p);line(c,-10,3,-6,3,-2,-6,1,6,5,-3,10,-3);}
                     case "help"->{c.drawCircle(0,0,11,p);c.drawArc(-4,-7,4,1,180,270,false,p);line(c,0,1,0,4);c.drawPoint(0,7,p);}
                     case "cut"->{line(c,-5,5,10,-10);line(c,5,5,-10,-10);c.drawCircle(-7,7,3,p);c.drawCircle(7,7,3,p);}
                     case "copy"->{c.drawRect(-11,-6,2,11,p);line(c,-5,-9,-5,-11,11,-11,11,6,5,6);}
+                    case "duplicate"->{c.drawRect(-11,-6,2,11,p);line(c,-5,-9,-5,-11,11,-11,11,-2);line(c,7,1,7,11);line(c,3,6,12,6);}
+                    case "paste"->{line(c,-9,-8,-9,12,9,12,9,-8,5,-8,5,-12,-5,-12,-5,-8,-9,-8);line(c,-5,0,5,0);line(c,-5,5,5,5);}
                     case "settings","params"->{for(int k=-1;k<=1;k++){int x=k*7;line(c,x,-11,x,11);c.drawCircle(x,k*4,2,p);}}
                     case "tracks"->{for(int k=-1;k<=1;k++)line(c,-10,k*7,10,k*7);}
                     case "pcm"->{c.drawRoundRect(-11,-10,11,10,3,3,p);line(c,-8,0,-5,0,-3,-7,0,7,3,-3,6,2,8,2);}
@@ -162,13 +203,16 @@ final class SeqDialog extends Dialog {
         void line(Canvas c,float...xy){for(int i=2;i<xy.length;i+=2)c.drawLine(xy[i-2],xy[i-1],xy[i],xy[i+1],p);}
     }
     void showWindow(){
+        // Set final dimensions before the first layout as well as after
+        // Dialog.show(); Android's themed window may otherwise remeasure.
+        if(getWindow()!=null)getWindow().setLayout(windowWidth(),-2);
         show();if(getWindow()!=null){
-            var m=getContext().getResources().getDisplayMetrics();
-            getWindow().setLayout(Math.min(m.widthPixels-dp(24),dp(900)),-2);
+            getWindow().setLayout(windowWidth(),-2);
             getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE|WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
         }
+        panel.requestFocus();scroll.scrollTo(0,0);
+        scroll.post(()->{if(isShowing())scroll.scrollTo(0,0);});
     }
-    void closeButton(){TextView t=button("Cerrar",true);accept=t;t.setOnClickListener(v->dismiss());add(t);}
     SeekBar seek(int min,int max,int value){
         SeekBar seek=new SeekBar(getContext());seek.setMax(max-min);seek.setProgress(value-min);
         seek.setProgressTintList(ColorStateList.valueOf(accent));seek.setThumbTintList(ColorStateList.valueOf(accent));
@@ -179,21 +223,29 @@ final class SeqDialog extends Dialog {
         text.setTextSize(18);text.setPadding(dp(12),dp(10),dp(12),dp(10));text.setBackground(fill(card,9,accent));
         text.setText(initial);text.selectAll();return text;
     }
-    void toggle(String title,boolean checked,java.util.function.Consumer<Boolean> action){
+    Switch toggleControl(String title,boolean checked,java.util.function.Consumer<Boolean> action){
         Switch control=new Switch(getContext());control.setText(title);control.setTextColor(fg);control.setTextSize(16);control.setChecked(checked);control.setMinHeight(dp(54));
         control.setPadding(dp(10),dp(2),dp(10),dp(2));control.setBackground(fill(card,10,edge));
         int[][] states={{android.R.attr.state_checked},{}};control.setThumbTintList(new ColorStateList(states,new int[]{accent,muted}));
         control.setTrackTintList(new ColorStateList(states,new int[]{activeBg,edge}));
-        control.setOnCheckedChangeListener((b,on)->s.safe(()->action.accept(on)));choices.add(control);add(control);
+        control.setContentDescription(title);
+        control.setOnCheckedChangeListener((b,on)->s.safe(()->action.accept(on)));choices.add(control);return control;
+    }
+    void toggle(String title,boolean checked,java.util.function.Consumer<Boolean> action){add(toggleControl(title,checked,action));}
+    void paired(View left,View right){
+        if(columns(2)<2){add(left);add(right);return;}
+        LinearLayout row=new LinearLayout(getContext());row.setGravity(Gravity.CENTER_VERTICAL);
+        for(View control:new View[]{left,right}){LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,-2,1);p.setMargins(dp(3),dp(3),dp(3),dp(3));row.addView(control,p);}
+        body.addView(row,new LinearLayout.LayoutParams(-1,-2));
     }
     void theme(){
-        LinearLayout row=new LinearLayout(getContext());for(boolean light:new boolean[]{false,true}){
-            TextView t=button(light?"☀ Claro":"☾ Oscuro",s.light==light);
-            t.setOnClickListener(v->{dismiss();s.light=light;s.screen.invalidate();s.screen.settings();});
-            LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,-2,1);p.setMargins(dp(4),dp(3),dp(4),dp(3));row.addView(t,p);
-        }add(row);
+        // Both segments use the same vector icon/layout as menu cards;
+        // selected segment is a visual and accessibility state.
+        Card dark=caption("Oscuro","","moon",!s.light,()->{s.setLight(false);s.screen.settings();});
+        Card light=caption("Claro","","sun",s.light,()->{s.setLight(true);s.screen.settings();});
+        paired(tile(dark),tile(light));
     }
-    static void message(Studio s,String title,String message){SeqDialog d=new SeqDialog(s,title);d.paragraph(message);d.closeButton();d.showWindow();}
+    static void message(Studio s,String title,String message){SeqDialog d=new SeqDialog(s,title);d.paragraph(message);d.showWindow();}
     static void toast(Studio s,String message){
         // Foreground, non-modal notification: preserve the old behavior for
         // status/errors during editing or PLAY (no blocking confirmation).
