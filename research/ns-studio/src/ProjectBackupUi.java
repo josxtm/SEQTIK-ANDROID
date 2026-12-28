@@ -71,6 +71,12 @@ final class ProjectBackupUi {
         prefs.edit().putString(LAST_FOLDER,uri.toString()).apply();
     }
     void validateProject(byte[] bytes)throws IOException{backup(Set.copyOf(s.sounds.keySet())).validateProject(s.getFilesDir().toPath(),bytes);}
+    String suggestDraftName(byte[] bytes,String base)throws IOException{
+        return backup(Set.copyOf(s.sounds.keySet())).suggestDraftName(s.getFilesDir().toPath(),bytes,base);
+    }
+    boolean restoreDraftCopy(byte[] bytes,String name)throws IOException{
+        return backup(Set.copyOf(s.sounds.keySet())).restoreDraftCopy(s.getFilesDir().toPath(),bytes,name);
+    }
     void saveMenu(boolean as){
         s.idle();Plan.req(!busy(),"Copia en curso");
         SeqDialog d=new SeqDialog(s,as?"Guardar como":"Guardar proyecto");

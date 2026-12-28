@@ -1,0 +1,24 @@
+JUnit version 4.13.2
+.E.E
+Time: 34.109
+There were 2 failures:
+1) sameDraftCanBeRecoveredAgainAfterReopeningWithoutOverwrite(org.mwave.seqtik.soundlab.TestRepeatRecoveryR121)
+java.lang.AssertionError: Repeated recovery must open the verified existing copy expected:<137> but was:<120>
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failNotEquals(Assert.java:835)
+	at org.junit.Assert.assertEquals(Assert.java:647)
+	at org.mwave.seqtik.soundlab.TestRepeatRecoveryR121.sameDraftCanBeRecoveredAgainAfterReopeningWithoutOverwrite(TestRepeatRecoveryR121.java:34)
+	Suppressed: org.robolectric.android.internal.AndroidTestEnvironment$UnExecutedRunnablesException: Main looper has queued unexecuted runnables. This might be the cause of the test failure. You might need a shadowOf(Looper.getMainLooper()).idle() call.
+2) recoverCurrentDraftWithoutRetiringIt(org.mwave.seqtik.soundlab.TestRepeatRecoveryR121)
+java.io.IOException: Borrador no regular
+	at org.mwave.seqtik.soundlab.DraftStore.need(DraftStore.java:32)
+	at org.mwave.seqtik.soundlab.DraftStore.read(DraftStore.java:81)
+	at org.mwave.seqtik.soundlab.DraftStore.lambda$reread$6(DraftStore.java:177)
+	at org.mwave.seqtik.soundlab.ProjectBackup.locked(ProjectBackup.java:106)
+	at org.mwave.seqtik.soundlab.DraftStore.reread(DraftStore.java:177)
+	at org.mwave.seqtik.soundlab.TestRepeatRecoveryR121.recoverCurrentDraftWithoutRetiringIt(TestRepeatRecoveryR121.java:49)
+	Suppressed: org.robolectric.android.internal.AndroidTestEnvironment$UnExecutedRunnablesException: Main looper has queued unexecuted runnables. This might be the cause of the test failure. You might need a shadowOf(Looper.getMainLooper()).idle() call.
+
+FAILURES!!!
+Tests run: 2,  Failures: 2
+

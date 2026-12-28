@@ -181,6 +181,55 @@ final class ProjectBackup {
         Description d=project(bytes);Path root=root(sandbox);
         for(String h:d.samples)sample(h,readFile(root.resolve(h),SAMPLE));
     }
+    private static Path draftTarget(Path root,String name)throws IOException{
+        need(BackupTransfer.projectName(name),"Nombre de destino inválido");
+        return root.resolve(name+".seq");
+    }
+    private static boolean draftSidecar(Path target){
+        return Files.exists(target.resolveSibling(target.getFileName()+".bak"),NOFOLLOW_LINKS)
+            ||Files.exists(target.resolveSibling(target.getFileName()+".new"),NOFOLLOW_LINKS);
+    }
+    /** UI suggestion only. The actual operation independently rechecks under lock. */
+    String suggestDraftName(Path sandbox,byte[] bytes,String base)throws IOException{
+        Path src=root(sandbox);byte[] expected=bytes.clone();project(expected);
+        need(BackupTransfer.projectName(base),"Nombre de destino inválido");
+        return locked(src,()->{
+            for(int i=1;i<=100;i++){
+                String suffix=i==1?"":" "+i;
+                String name=base.substring(0,Math.min(base.length(),48-suffix.length())).trim()+suffix;
+                Path target=draftTarget(src,name);
+                if(draftSidecar(target))continue;
+                if(Files.notExists(target,NOFOLLOW_LINKS))return name;
+                try{if(Arrays.equals(readFile(target,PROJECT),expected))return name;}
+                catch(IOException unusable){/* preserve original and suggest another name */}
+            }
+            throw new IOException("Elige otro nombre de recuperación");
+        });
+    }
+    /** A verified identical prior recovery can be reopened without rewriting.
+     * A different file, symlink or interrupted manual save is never replaced. */
+    boolean restoreDraftCopy(Path sandbox,byte[] bytes,String name)throws IOException{
+        Path src=root(sandbox);byte[] expected=bytes.clone();
+        return locked(src,()->{
+            validateProject(src,expected);
+            Path target=draftTarget(src,name);
+            need(!draftSidecar(target),"Guardado pendiente con ese nombre; elige otro");
+            if(!Files.notExists(target,NOFOLLOW_LINKS)){
+                need(Arrays.equals(readFile(target,PROJECT),expected),"Ya existe otro proyecto con ese nombre; elige otro");
+                return true;
+            }
+            dirSync.sync(src);
+            Path stage=Files.createTempDirectory(src,".seqtik-stage-");
+            try{
+                Path p=stage.resolve("project.seq");write(p,expected);
+                need(Arrays.equals(readFile(p,PROJECT),expected),"Fallo relectura");
+                dirSync.sync(src);
+                publishAbsent(target,p);dirSync.sync(src);
+                need(Arrays.equals(readFile(target,PROJECT),expected),"Fallo relectura proyecto");
+                return false;
+            }finally{cleanStage(stage);}
+        });
+    }
     Path restore(Path sandbox,Verified v,Fault fault)throws IOException{return restore(sandbox,v,v.destination().substring(0,v.destination().length()-4),fault);}
     Path restore(Path sandbox,Verified v,String name,Fault fault)throws IOException{
         need(BackupTransfer.projectName(name),"Nombre de destino inválido");

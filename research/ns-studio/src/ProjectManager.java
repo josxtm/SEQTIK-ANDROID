@@ -192,7 +192,8 @@ final class ProjectManager {
             DraftStore.Draft d=found.drafts().get(i);String n=d.snapshot().projectName().replaceAll("[^\\p{L}0-9 _-]","_").trim();
             if(n.isBlank())n="Proyecto";
             String base=n.substring(0,Math.min(27,n.length())).trim()+" recuperado "+d.session().substring(0,8);
-            s.edit("Guardar recuperación como",base,name->recover(d,name));
+            String suggestion=s.suggestDraftName(d.snapshot().project(),base);
+            s.edit("Recuperar copia (sin sobrescribir)",suggestion,name->recover(d,name));
         }));
     }
     void recover(DraftStore.Draft draft,String name)throws Exception{

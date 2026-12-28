@@ -173,13 +173,18 @@ public class Studio extends Activity {
         projectBackupUi.validateProject(data);Plan p=open(new String(data,"UTF-8"),sounds.keySet());
         projects.beforeSwitch(()->{idle();quiet();reset(p);undo.clear();redo.clear();slot=name;projectLocation=location;projectBackupUi.setDestination(tree);projects.opened(data,recent(name+".seq",tree));msg("Abierto · "+name);});
     }
+    String suggestDraftName(byte[] data,String base)throws IOException{return projectBackupUi.suggestDraftName(data,base);}
     void restoreDraft(byte[] data,String name)throws Exception{
         idle();req(BackupTransfer.projectName(name),"Nombre de destino inválido");
         projectBackupUi.validateProject(data);Plan p=open(new String(data,"UTF-8"),sounds.keySet());
-        File f=new File(getFilesDir(),name+".seq");
-        // Preserve current model until the new independent file is committed.
-        writeProject(f,name,data,false);quiet();reset(p);undo.clear();redo.clear();
-        projects.opened(data,recent(name+".seq",null));msg("Borrador recuperado · "+name);
+        req(!projectBackupUi.busy(),"Espera a que termine la copia local");
+        // Reopening an identical recovered project is read-only. Do not route
+        // recovery through manualSaved: that would retire the current draft.
+        boolean existed=projectBackupUi.restoreDraftCopy(data,name);
+        quiet();reset(p);undo.clear();redo.clear();projectBackupUi.forgetDestination();
+        slot=name;projectLocation="Aplicación / "+name+".seq";
+        projects.opened(data,recent(name+".seq",null));
+        msg((existed?"Recuperación existente abierta · ":"Borrador recuperado y guardado · ")+name);
     }
     void writeProject(File target,String name,byte[] data,boolean overwriteAllowed)throws Exception{
         idle();req(!projectBackupUi.busy(),"Espera a que termine la copia local");

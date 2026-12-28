@@ -1,0 +1,4 @@
+PASS first publish and exact repeated read without rewrite
+PASS differing project protected; numbered copy and reuse
+PASS sidecar and symlink protection
+PASS malformed/traversal and staging cleanup

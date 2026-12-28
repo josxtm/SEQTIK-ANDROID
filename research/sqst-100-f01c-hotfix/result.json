@@ -1,0 +1,18 @@
+{
+  "mission": "R12.1-HOTFIX",
+  "base": "bb79885c75f8fbc7546236df6ef6a48bd1635cdb",
+  "red_failures": 2,
+  "android_green": 16,
+  "neutral_checks": 4,
+  "p0": 4,
+  "protected_app_classes_equivalent": 304,
+  "protected_resources": 29,
+  "apk_bytes": 1456836,
+  "apk_sha256": "405f557bf89ef0e73ecd755b6ba74e25c456312838cfec04aab752ec3f96bd14",
+  "drive_readback": "byte-identical",
+  "physical_recovery": "pending",
+  "audio_physical": "R12 owner reports restored after restart; R12.1 not yet tested",
+  "dsp_unchanged": true,
+  "verdict": "GO_QA_VIRTUAL",
+  "f02": "BLOCKED"
+}
