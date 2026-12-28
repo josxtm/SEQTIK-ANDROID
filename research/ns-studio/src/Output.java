@@ -13,6 +13,10 @@ final class Output {
     static final ExecutorService owner=Executors.newSingleThreadExecutor();
     static boolean booted;
     final Studio ui;
+    record OfflineRequest(ProjectBackupUi.Saf store,String name){}
+    OfflineRequest offline;
+    private OfflineWav wavStage;
+    private OfflineWav.Sealed wavSealed;
     final Spectrum meter=new Spectrum();
     volatile long head;
     volatile long period;
@@ -225,12 +229,13 @@ final class Output {
         req(file.length()+pcm.pcmBytes<=Sampler.PCM_LIMIT,"PCM supera 32 MiB");
         byte[] b=read(new FileInputStream(file),8<<20);
         wav(b);req(sha(b).equals(t.file),"Ha cambiado la muestra");
-        pcm.pcmBytes+=b.length;samples[i]=new Sampler.Sample(t.root,b);
+        pcm.pcmBytes+=b.length;samples[i]=new Sampler.Sample(t.root,b,t.trim);
     }
     void play(){
         String result="Fin";
         try{
             req(core.mode()==CoreTransport.Mode.INTERNAL,"Reloj externo: solo control lógico en R11");
+            if(offline!=null)req(ui.tablet()&&audition<0&&armed<0,"Exportación exclusivamente tablet sin REC");
             List<Edge7> edges;
             if(audition>=0){
                 edges=List.of();Arrays.fill(plan.parts,-1);
@@ -277,7 +282,7 @@ final class Output {
             }
             // apply_preset_to raises panic_req even when the engine stays the same.
             if(nativeOn&&!stop)block();
-            if(!stop){applyMixFields();readyForKeys=true;stream(events);}
+            if(!stop){applyMixFields();if(offline!=null){accepting=false;readyForKeys=false;offlineStream(events);}else{readyForKeys=true;stream(events);}}
         }catch(Throwable e){result=e.getMessage()==null?e.toString():e.getMessage();}
         finally{
             try{if(live.panic)live.checkPanic(ownerSink());else core.internalStop(ownerSink());}
@@ -287,8 +292,37 @@ final class Output {
             changes.close();accepting=false;readyForKeys=false;
             synchronized(this){Arrays.fill(pendingMix,null);pendingMaster=-1;mixInFlight=false;}
             Arrays.fill(samples,null);pcm.panic();left=right=0;levels=absentLevels();clipped=false;meterFrame=null;
+            if(offline!=null){
+                try{if("Fin".equals(result)&&wavSealed!=null&&!stop){offline.store.publishWav(offline.name,wavSealed,()->stop);result="WAV local verificado · "+offline.name;}else if("Fin".equals(result))result="Exportación cancelada";}
+                catch(Exception e){result="WAV no confirmado: "+e.getMessage();}
+                finally{if(wavStage!=null)try{wavStage.close();}catch(IOException e){android.util.Log.w("SeqtikWav","Caché temporal no retirada",e);}}
+            }
             finish(stop&&"Fin".equals(result)?"Detenido":result);
         }
+    }
+    private boolean mixMaster(short[] out){
+        boolean clip=false;double masterGain=plan.master/100.0;
+        boolean useInsert=inserts!=null&&inserts.active();
+        if(useInsert){for(int i=0;i<256;i++){double sum=out[i]+(nativeOn?floats.get(i)*16384:0);req(Double.isFinite(sum)&&sum>=-32767&&sum<=32767,"Dominio de inserto excedido");effectScratch[i]=(int)Math.round(sum);}inserts.process(effectScratch,128);}
+        for(int i=0;i<256;i++){
+            double v=useInsert?effectScratch[i]*masterGain:(out[i]+(nativeOn?floats.get(i)*16384:0))*masterGain;
+            req(Double.isFinite(v),"Nivel inválido");
+            if(v>32767||v<-32768)clip=true;
+            out[i]=(short)Sampler.limit(v);
+        }
+        return clip;
+    }
+    void offlineStream(List<Sampler.Event> events)throws Exception{
+        req(ui.tablet()&&offline!=null,"Exportación fuera de tablet");
+        period=plan.period;OfflinePass pass=new OfflinePass(events,period);
+        wavStage=new OfflineWav(ui.getCacheDir().toPath(),pass.frames(),ui.tablet());
+        short[] out=new short[256];Live.Sink sink=ownerSink();
+        AutomationDispatch automation=plan.automation.isEmpty()?null:new AutomationDispatch(automationRunner());
+        core.internalStart();
+        pass.run(()->stop,group->live.scoreBlock(group,sink),f->{if(automation!=null)automation.accept(f);},f->{
+            live.checkPanic(sink);pcm.render(out,0,128);if(nativeOn)block();mixMaster(out);wavStage.block(out);head=f+128;positionFrame=Math.min(head,period);if((f/128)%128==0)ui.screen.postInvalidate();
+        });
+        wavSealed=wavStage.seal();
     }
     void stream(List<Sampler.Event> events)throws Exception{
         int mask=AudioFormat.CHANNEL_OUT_STEREO,format=AudioFormat.ENCODING_PCM_16BIT;
@@ -352,17 +386,8 @@ final class Output {
                     peaks[i]=Math.max(peaks[i],v);
                 }
                 pcm.clearPeaks();
-                double masterGain=plan.master/100.0;
-                boolean useInsert=inserts!=null&&inserts.active();
-                if(useInsert){for(int i=0;i<256;i++){double sum=out[i]+(nativeOn?floats.get(i)*16384:0);req(Double.isFinite(sum)&&sum>=-32767&&sum<=32767,"Dominio de inserto excedido");effectScratch[i]=(int)Math.round(sum);}inserts.process(effectScratch,128);}
-                for(int i=0;i<256;i++){
-                    double v=useInsert?effectScratch[i]*masterGain:(out[i]+(nativeOn?floats.get(i)*16384:0))*masterGain;
-                    req(Double.isFinite(v),"Nivel inválido");
-                    if(v>32767||v<-32768)clip=true;
-                    out[i]=(short)Sampler.limit(v);
-                    double actual=Math.abs((int)out[i]);
-                    if(i%2==0)l=Math.max(l,actual);else r=Math.max(r,actual);
-                }
+                clip|=mixMaster(out);
+                for(int i=0;i<256;i++){double actual=Math.abs((int)out[i]);if(i%2==0)l=Math.max(l,actual);else r=Math.max(r,actual);}
                 meter.feed(out,count%32==31);
                 times[count++%256]=System.nanoTime()-time;
                 for(int i=0;i<256&&!stop;){

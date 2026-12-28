@@ -244,7 +244,7 @@ public class Studio extends Activity {
         ArrayList<SeqDialog.Card> cards=new ArrayList<>();
         for(int k:sounds.keySet())if(k>>8==id){
             String name=sounds.get(k);cards.add(SeqDialog.caption(name,engine,engine,!track().pcm()&&track().id==k,()->{
-                req(project.automation.stream().noneMatch(a->a.lane()==lane),"Elimina automatización de instrumento antes de cambiar preset");remember();quiet();track().id=k;track().file="";screen.roll.e.clear();Arrays.fill(track().params,Track.DEFAULT);screen.roll.open(screen.roll.drum()?Roll.DRUMS:Roll.PIANO);
+                req(project.automation.stream().noneMatch(a->a.lane()==lane),"Elimina automatización de instrumento antes de cambiar preset");remember();quiet();track().id=k;track().file="";track().trim=null;screen.roll.e.clear();Arrays.fill(track().params,Track.DEFAULT);screen.roll.open(screen.roll.drum()?Roll.DRUMS:Roll.PIANO);
                 if(screen.roll.listen&&tablet()) preview(List.of(screen.roll.drum()?36:60),screen.roll.vel,false);
             }));
         }
@@ -279,7 +279,7 @@ public class Studio extends Activity {
                     }
                     return null;
                 });
-                req(project.automation.stream().noneMatch(a->a.lane()==lane),"Elimina automatización antes de cambiar instrumento");remember();track().file=hash;track().root=key;screen.roll.open(Roll.PIANO);
+                req(project.automation.stream().noneMatch(a->a.lane()==lane),"Elimina automatización antes de cambiar instrumento");remember();track().file=hash;track().trim=null;track().root=key;screen.roll.open(Roll.PIANO);
             });
         });
     }
@@ -429,9 +429,13 @@ public class Studio extends Activity {
         Output o=contactOutputs.remove(token);
         if(o!=null&&token>0)o.live.up(token);
     }
+    void exportWav(ProjectBackupUi.Saf destination,String name)throws Exception{
+        idle();req(tablet(),"Solo tablet autorizada");req(!destination.contains(name),"Destino existente");Plan model=open(project.save(),sounds.keySet());validateCandidatePlan(model);quiet();record=false;
+        Output o=new Output(this,model);o.offline=new Output.OfflineRequest(destination,name);output=o;msg("Exportando mezcla WAV local · STOP cancela");Output.owner.execute(o::play);
+    }
     void play()throws Exception{
         screen.roll.cancel();quiet();
-        if(output!=null){output.pause=!output.pause;return;}
+        if(output!=null){if(output.offline!=null){msg("Exportación en curso · STOP cancela");return;}output.pause=!output.pause;return;}
         req(tablet(),"Solo tablet T60 Pro ARM64");
         Output o=new Output(this,open(project.save(),sounds.keySet()));
         if(record&&screen.roll.mode==Roll.KEYS)o.armed=lane;

@@ -275,6 +275,27 @@ final class ProjectBackupUi {
             if(renamed==null||!AUTH.equals(renamed.getAuthority())||!BackupTransfer.directChild(rootId,name,DocumentsContract.getDocumentId(renamed)))throw new IOException("Publicación no confirmada");
             if(!Arrays.equals(data,ProjectBackup.read(read(name),limit)))throw new IOException("Relectura no confirmada");
         }
+        void publishWav(String name,OfflineWav.Sealed sealed,java.util.function.BooleanSupplier canceled)throws Exception{
+            if(!name.endsWith(".wav")||!BackupTransfer.safeFile(name)||contains(name)||sealed.bytes()>OfflineWav.MAX_BYTES)throw new IOException("WAV destino o integridad inválidos");
+            sealed.verify();
+            String tmp=".seqtik-"+UUID.randomUUID()+".tmp";
+            boolean own=false,renamed=false;
+            try{
+                if(canceled.getAsBoolean())throw new java.util.concurrent.CancellationException();
+                try(InputStream in=Files.newInputStream(sealed.path(),LinkOption.NOFOLLOW_LINKS);OutputStream out=createNew(tmp)){
+                    own=true;byte[] buf=new byte[16384];long total=0;for(int n;(n=in.read(buf))!=-1;){if(canceled.getAsBoolean())throw new java.util.concurrent.CancellationException();total+=n;if(total>sealed.bytes())throw new IOException("WAV excesivo");out.write(buf,0,n);}if(total!=sealed.bytes())throw new IOException("WAV truncado");out.flush();
+                }
+                try(InputStream a=read(tmp);InputStream b=Files.newInputStream(sealed.path(),LinkOption.NOFOLLOW_LINKS)){if(!BackupTransfer.same(a,b,(int)sealed.bytes()))throw new IOException("WAV no releído");}
+                if(canceled.getAsBoolean())throw new java.util.concurrent.CancellationException();
+                if(contains(name))throw new IOException("Destino existente");
+                Doc staged=list().get(tmp);Uri result=DocumentsContract.renameDocument(resolver,child(staged),name);
+                if(result==null||!AUTH.equals(result.getAuthority())||!BackupTransfer.directChild(rootId,name,DocumentsContract.getDocumentId(result)))throw new IOException("Publicación WAV no confirmada");
+                renamed=true;
+                try(InputStream a=read(name);InputStream b=Files.newInputStream(sealed.path(),LinkOption.NOFOLLOW_LINKS)){if(!BackupTransfer.same(a,b,(int)sealed.bytes()))throw new IOException("WAV final no confirmado");}
+            }finally{
+                if(own&&!renamed)try{Doc staged=list().get(tmp);if(staged!=null&&staged.file)DocumentsContract.deleteDocument(resolver,child(staged));}catch(Exception ignored){/* isolated .tmp orphan, never user output */}
+            }
+        }
         private record Doc(String id,boolean file){}
         private Uri child(Doc d){return DocumentsContract.buildDocumentUriUsingTree(tree,d.id);}
         private Map<String,Doc> list()throws IOException{

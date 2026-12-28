@@ -1,0 +1,26 @@
+tests/TestSampleRangeR2.java:7: error: cannot find symbol
+  var cut=new SampleRange(10,100);
+              ^
+  symbol:   class SampleRange
+  location: class TestSampleRangeR2
+tests/TestSampleRangeR2.java:9: error: cannot find symbol
+  ok(!cut.within(99)&&reject(()->new SampleRange(10,11))&&reject(()->new SampleRange(-1,20)),"truncation and invalid range rejected");
+                                     ^
+  symbol:   class SampleRange
+  location: class TestSampleRangeR2
+tests/TestSampleRangeR2.java:9: error: cannot find symbol
+  ok(!cut.within(99)&&reject(()->new SampleRange(10,11))&&reject(()->new SampleRange(-1,20)),"truncation and invalid range rejected");
+                                                                         ^
+  symbol:   class SampleRange
+  location: class TestSampleRangeR2
+tests/TestSampleRangeR2.java:10: error: cannot find symbol
+  ok(SampleRange.framesFromBytes(444)==100&&reject(()->SampleRange.framesFromBytes(45)),"header geometry arithmetic only");
+     ^
+  symbol:   variable SampleRange
+  location: class TestSampleRangeR2
+tests/TestSampleRangeR2.java:10: error: cannot find symbol
+  ok(SampleRange.framesFromBytes(444)==100&&reject(()->SampleRange.framesFromBytes(45)),"header geometry arithmetic only");
+                                                       ^
+  symbol:   variable SampleRange
+  location: class TestSampleRangeR2
+5 errors

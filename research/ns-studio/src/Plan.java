@@ -32,6 +32,7 @@ final class Plan {
     record Note(int start,int length,int velocity,List<Integer> pitches){}
     static class Track {
         String name,file="";
+        SampleRange trim;
         int id,root=60,volume=100,pan=0;
         boolean mute,solo;
         int[] params=new int[16];
@@ -65,9 +66,10 @@ final class Plan {
         for(Track t:tracks){
             JSONArray notes=new JSONArray();
             for(Note n:t.notes)notes.put(new JSONArray().put(n.start).put(n.length).put(n.velocity).put(new JSONArray(n.pitches)));
-            a.put(new JSONObject().put("name",t.name).put("engine",t.id>>8).put("preset",t.id&255)
+            JSONObject row=new JSONObject().put("name",t.name).put("engine",t.id>>8).put("preset",t.id&255)
                 .put("E",new JSONArray(t.params)).put("wav",t.file).put("root",t.root)
-                .put("mute",t.mute).put("solo",t.solo).put("volume",t.volume).put("pan",t.pan).put("notes",notes));
+                .put("mute",t.mute).put("solo",t.solo).put("volume",t.volume).put("pan",t.pan).put("notes",notes);
+            if(t.trim!=null){req(t.pcm(),"Trim sin WAV");row.put("trim",new JSONArray().put(t.trim.start()).put(t.trim.end()));}a.put(row);
         }
         JSONObject result=new JSONObject().put("version",2).put("ppqn",960).put("dsp",DSP).put("bpm",bpm).put("master",master).put("tracks",a);
         if(!automation.isEmpty()){
@@ -87,6 +89,7 @@ final class Plan {
             JSONObject x=a.getJSONObject(i);
             Track t=new Track(x.getString("name"),256*x.getInt("engine")+x.getInt("preset"));
             t.file=x.getString("wav");t.root=x.getInt("root");
+            if(x.has("trim")){JSONArray range=x.getJSONArray("trim");req(t.pcm()&&range.length()==2,"Trim inválido");t.trim=new SampleRange(range.getInt(0),range.getInt(1));}
             req(ids.contains(t.id)&&(!t.pcm()||t.file.matches("[a-f0-9]{64}"))&&t.root>=1&&t.root<=127,"Instrumento desconocido");
             req(x.getJSONArray("E").length()==8||x.getJSONArray("E").length()==16,"Parámetros");
             for(int k=0;k<x.getJSONArray("E").length();k++)t.params[k]=x.getJSONArray("E").getInt(k);

@@ -58,15 +58,15 @@ final class ProjectBackup {
     private static String str(Object x)throws IOException{need(x instanceof String,"Cadena requerida");return (String)x;}
     private static long n(Object x,long min,long max)throws IOException{need(x instanceof Long,"Entero requerido");long v=(Long)x;need(v>=min&&v<=max,"Rango inválido");return v;}
     private static void bool(Object x)throws IOException{need(x instanceof Boolean,"Boolean requerido");}
-    private record Description(String dsp,int bpm,long end,Set<String> samples){}
+    private record Description(String dsp,int bpm,long end,Set<String> samples,Map<String,Integer> trims){}
     private Description project(byte[] bytes)throws IOException{
         need(bytes.length>0&&bytes.length<=PROJECT,"Tamaño de proyecto");
         Map<String,Object> p=obj(BackupJson.parse(bytes));keys(p,"version ppqn dsp bpm tracks","master automation arrangement");
         n(p.get("version"),2,2);n(p.get("ppqn"),960,960);String dsp=str(p.get("dsp"));need(dspPins.contains(dsp),"DSP no admitido");
         int bpm=(int)n(p.get("bpm"),30,300);if(p.containsKey("master"))n(p.get("master"),0,100);
-        List<Object> tracks=arr(p.get("tracks"));need(tracks.size()>0&&tracks.size()<=16,"Pistas");long end=0,pitchCount=0;Set<String> refs=new TreeSet<>();
+        List<Object> tracks=arr(p.get("tracks"));need(tracks.size()>0&&tracks.size()<=16,"Pistas");long end=0,pitchCount=0;Set<String> refs=new TreeSet<>();Map<String,Integer> trims=new HashMap<>();
         for(Object item:tracks){
-            Map<String,Object> t=obj(item);keys(t,"name engine preset E wav root mute solo notes","volume pan");
+            Map<String,Object> t=obj(item);keys(t,"name engine preset E wav root mute solo notes","volume pan trim");
             String name=str(t.get("name"));need(!name.trim().isEmpty()&&name.length()<=128&&name.codePoints().noneMatch(Character::isISOControl),"Nombre de pista");
             int engine=(int)n(t.get("engine"),0,255),preset=(int)n(t.get("preset"),0,255);need(ids.contains(engine*256+preset),"Instrumento no admitido");
             List<Object> e=arr(t.get("E"));need(e.size()==8||e.size()==16,"Geometría parámetros");
@@ -74,6 +74,7 @@ final class ProjectBackup {
             // engine controls at playback, not guessed here. No DSP execution.
             for(Object v:e)n(v,Integer.MIN_VALUE,Integer.MAX_VALUE);
             String wav=str(t.get("wav"));need(wav.isEmpty()||digest(wav),"Referencia WAV inválida");if(!wav.isEmpty())refs.add(wav);
+            if(t.containsKey("trim")){List<Object> range=arr(t.get("trim"));need(!wav.isEmpty()&&range.size()==2,"Trim sin WAV");int from=(int)n(range.get(0),0,SampleRange.MAX-2),to=(int)n(range.get(1),2,SampleRange.MAX);need(to-from>=2,"Trim inválido");trims.merge(wav,to,Math::max);}
             n(t.get("root"),1,127);bool(t.get("mute"));bool(t.get("solo"));if(t.containsKey("volume"))n(t.get("volume"),0,100);if(t.containsKey("pan"))n(t.get("pan"),-64,63);
             for(Object event:arr(t.get("notes"))){
                 List<Object> note=arr(event);need(note.size()==4,"Evento inválido");long start=n(note.get(0),0,122879),len=n(note.get(1),1,122880);need(start+len<=122880,"Nota fuera de proyecto");
@@ -97,9 +98,10 @@ final class ProjectBackup {
             }
         }
         if(p.containsKey("arrangement")){try{var clip=ClipArrangement.decode(p.get("arrangement"),tracks.size());if(clip.enabled)end=(long)clip.project().bars()*3840;}catch(RuntimeException invalid){throw new IOException("Clips inválidos",invalid);}}
-        return new Description(dsp,bpm,end,Set.copyOf(refs));
+        return new Description(dsp,bpm,end,Set.copyOf(refs),Map.copyOf(trims));
     }
-    private void sample(String hash,byte[] content)throws IOException{
+    private void sample(String hash,byte[] content,Description description)throws IOException{
+        if(description.trims.containsKey(hash))need(content.length>=44L+4L*description.trims.get(hash),"Trim excede WAV original");
         need(content.length>0&&content.length<=SAMPLE&&sha(content).equals(hash),"Hash/tamaño WAV");
         try{sampleCheck.verify(content);}catch(Exception e){throw new IOException("WAV no admitido",e);}
     }
@@ -139,7 +141,7 @@ final class ProjectBackup {
             try(ZipOutputStream z=new ZipOutputStream(Files.newOutputStream(tmp,TRUNCATE_EXISTING,WRITE,NOFOLLOW_LINKS))){
                 put(z,"project.seq",bytes);entries.add(entry("project.seq","project",bytes));
                 for(String h:new TreeSet<>(d.samples)){
-                    byte[] b=readFile(src.resolve(h),SAMPLE);sample(h,b);total+=b.length;need(total<=TOTAL_SAMPLES,"Límite WAV agregado");
+                    byte[] b=readFile(src.resolve(h),SAMPLE);sample(h,b,d);total+=b.length;need(total<=TOTAL_SAMPLES,"Límite WAV agregado");
                     String path="samples/"+h+".wav";put(z,path,b);entries.add(entry(path,"sample",b));
                 }
                 String manifest="{\"format\":"+q(FORMAT)+",\"id\":"+q(id)+",\"name\":"+q(name)+",\"sourcePackage\":"+q(sourcePackage)+",\"sourceFormat\":\"plan-v2\",\"sourceRevision\":"+q(sha(bytes))+",\"sourceDSP\":"+q(d.dsp)+",\"created\":"+q(Instant.now().toString())+",\"bpm\":"+d.bpm+",\"endTick\":"+d.end+",\"entries\":["+String.join(",",entries)+"]}";
@@ -185,7 +187,7 @@ final class ProjectBackup {
                 need((proj?"project":"sample").equals(e.get("kind")),"Tipo de entrada");
                 byte[] b=proj?project:item(zip,all.get(p),SAMPLE);
                 need(b.length==n(e.get("size"),1,proj?PROJECT:SAMPLE)&&sha(b).equals(e.get("sha256")),"SHA256/tamaño incorrecto");
-                if(!proj){String h=p.substring(8,p.length()-4);sample(h,b);total+=b.length;need(total<=TOTAL_SAMPLES,"Límite WAV agregado");samples.put(h,b);}
+                if(!proj){String h=p.substring(8,p.length()-4);sample(h,b,d);total+=b.length;need(total<=TOTAL_SAMPLES,"Límite WAV agregado");samples.put(h,b);}
             }
             return new Verified(id,name,str(meta.get("created")),project,samples);
         }
@@ -194,7 +196,7 @@ final class ProjectBackup {
      * safe to retain/deduplicate if a process crashes before project publication. */
     void validateProject(Path sandbox,byte[] bytes)throws IOException{
         Description d=project(bytes);Path root=root(sandbox);
-        for(String h:d.samples)sample(h,readFile(root.resolve(h),SAMPLE));
+        for(String h:d.samples)sample(h,readFile(root.resolve(h),SAMPLE),d);
     }
     private static Path draftTarget(Path root,String name)throws IOException{
         need(BackupTransfer.projectName(name),"Nombre de destino inválido");

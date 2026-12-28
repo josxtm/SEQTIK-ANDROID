@@ -1,0 +1,21 @@
+tests/TestOfflinePassR2.java:10: error: cannot find symbol
+  var pass=new OfflinePass(events,256);
+               ^
+  symbol:   class OfflinePass
+  location: class TestOfflinePassR2
+tests/TestOfflinePassR2.java:14: error: cannot find symbol
+  int[] calls={0};ok(reject(()->{try{new OfflinePass(events,256).run(()->calls[0]>=2,g->{},f->{},f->calls[0]++);}catch(Exception e){throw new RuntimeException(e);}})&&calls[0]==2,"cancel stops neutral sink before more blocks");
+                                         ^
+  symbol:   class OfflinePass
+  location: class TestOfflinePassR2
+tests/TestOfflinePassR2.java:15: error: cannot find symbol
+  byte[] h=OfflineWav.header(len);var b=java.nio.ByteBuffer.wrap(h).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+           ^
+  symbol:   variable OfflineWav
+  location: class TestOfflinePassR2
+tests/TestOfflinePassR2.java:17: error: cannot find symbol
+  ok(reject(()->OfflineWav.header(Long.MAX_VALUE)),"bounded output");
+                ^
+  symbol:   variable OfflineWav
+  location: class TestOfflinePassR2
+4 errors

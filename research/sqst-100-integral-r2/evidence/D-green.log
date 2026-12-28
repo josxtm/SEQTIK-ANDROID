@@ -1,0 +1,5 @@
+PASS 1 finite offline length, tail exact
+PASS 2 automation before note dispatch and render
+PASS 3 cancel stops neutral sink before more blocks
+PASS 4 header metadata only, PCM16 stereo
+PASS 5 bounded output

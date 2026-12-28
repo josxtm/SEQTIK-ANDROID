@@ -1,0 +1,3 @@
+PASS 1 non-destructive frame bounds
+PASS 2 truncation and invalid range rejected
+PASS 3 header geometry arithmetic only

@@ -16,18 +16,21 @@ final class Sampler {
         }
     }
     // One user-recorded stereo PCM16 44100 WAV per lane, velocity reference 127.
-    record Sample(int root,byte[] wav){}
+    record Sample(int root,byte[] wav,SampleRange trim){
+        Sample(int root,byte[] wav){this(root,wav,null);}
+        Sample{if(trim!=null)req(trim.within(SampleRange.framesFromBytes(wav.length)),"Trim excede WAV");}
+    }
     static double step(int pitch,int root,int rate){
         return (44100.0/rate)*Math.pow(2,(pitch-root)/12.0);
     }
     static int limit(double sample){return (int)Math.max(-32768,Math.min(32767,Math.round(sample)));}
     static final class Voice {
-        int owner,lane,pitch,age,release;
+        int owner,lane,pitch,age,release,endFrame;
         double phase,increment,level;
         byte[] wav;
-        void start(Event event,int root,byte[] bytes,int rate){
+        void start(Event event,int root,byte[] bytes,int rate,SampleRange trim){
             owner=event.owner;lane=event.lane;pitch=event.pitch;age=0;release=-1;wav=bytes;
-            phase=0;
+            phase=trim==null?0:trim.start();endFrame=trim==null?Math.max(0,(bytes.length-44)/4):trim.end();
             increment=step(event.pitch,root,rate);
             level=Math.min(1.5,event.velocity/(double)127);
         }
@@ -63,7 +66,7 @@ final class Sampler {
         if(e.owner<0){lanes[e.lane]=e.gain;return;}
         if(e.velocity==0){
             for(Voice v:voices)if(v.wav!=null&&v.owner==e.owner&&v.lane==e.lane&&v.pitch==e.pitch)v.off();
-        }else allocate().start(e,s.root,s.wav,rate);
+        }else allocate().start(e,s.root,s.wav,rate,s.trim);
     }
     static float leftBalance(int pan){return 1f-Math.max(0,pan)/63f;}
     static float rightBalance(int pan){return 1f+Math.min(0,pan)/64f;}
@@ -80,7 +83,7 @@ final class Sampler {
             for(Voice v:voices){
                 byte[] b=v.wav;if(b==null)continue;
                 int k=(int)v.phase,at=44+4*k;
-                if(at+7>=b.length||v.release>=tail){v.wav=null;continue;}
+                if(k+1>=v.endFrame||at+7>=b.length||v.release>=tail){v.wav=null;continue;}
                 double f=v.phase-k;
                 double g=v.level*lanes[v.lane]*v.envelope(attack,tail);
                 double vl=g*balancesLeft[v.lane]*((1-f)*read(b,at)+f*read(b,at+4));

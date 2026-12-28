@@ -6,15 +6,15 @@ import android.provider.DocumentsContract;
 import java.util.*;
 import static org.mwave.seqtik.soundlab.Plan.req;
 final class ProductionUi{
- static final int MIDI_IMPORT=81,MIDI_EXPORT=82;
+ static final int MIDI_IMPORT=81,MIDI_EXPORT=82,WAV_EXPORT=85;
  final Studio s;private byte[] exportBytes;private String exportRevision;
  ProductionUi(Studio s){this.s=s;}
  void menu(){
   s.idle();SeqDialog d=new SeqDialog(s,"PRODUCTION STUDIO · Local",true);
   d.paragraph("MIDI: notas, duración, velocidad, canal y tempo fijo exactos. No lleva sonidos, mezcla, FX ni automatización. Rechazo de CC, cambios de programa, SysEx, pitch bend, tempo variable y tiempos no representables. Solo almacenamiento local; no elijas carpetas sincronizadas.");
   d.grid(List.of(SeqDialog.card("Importar MIDI","open",this::importPicker),SeqDialog.card("Exportar MIDI","save",this::exportPicker),
-   SeqDialog.card("Guardar plantilla","save",()->template(false)),SeqDialog.card("Guardar instrumento","params",()->template(true))),2);
-  d.paragraph("WAV, stems y Freeze: pendientes de render offline admitido exclusivamente en tablet. No se crean archivos sonoros aquí.");d.showWindow();
+   SeqDialog.card("Guardar plantilla","save",()->template(false)),SeqDialog.card("Guardar instrumento","params",()->template(true)),SeqDialog.optional("Exportar WAV local","save",s.tablet(),"Solo tablet autorizada",this::wavPicker),SeqDialog.optional("Editar rango de muestra","edit",s.tablet()&&s.track().pcm(),"Solo WAV propio en tablet",this::trimMenu)),2);
+  d.paragraph("WAV: render offline de mezcla unificada, 44100 PCM16 estéreo, solo tablet y carpeta local, STOP cancela. Stems/Freeze todavía bloqueados por buses compartidos.");d.showWindow();
  }
  void importPicker(){
   s.idle();s.startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_LOCAL_ONLY,true).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION),MIDI_IMPORT);
@@ -23,11 +23,25 @@ final class ProductionUi{
   s.idle();exportBytes=MidiScore.write(MidiScore.fromPlan(s.project.materialized(s.sounds.keySet())));exportRevision=s.autosaveSnapshot().sha256();
   s.startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).putExtra(Intent.EXTRA_LOCAL_ONLY,true).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION),MIDI_EXPORT);
  }
+ void trimMenu()throws Exception{
+  s.idle();req(s.tablet()&&s.track().pcm(),"Solo muestra propia local de tablet");Plan.Track track=s.track();String rev=s.autosaveSnapshot().sha256();
+  java.io.File file=new java.io.File(s.getFilesDir(),track.file);req(!java.nio.file.Files.isSymbolicLink(file.toPath()),"WAV inválido");
+  byte[] bytes=Plan.read(new java.io.FileInputStream(file),8<<20);Plan.wav(bytes);req(Plan.sha(bytes).equals(track.file),"WAV fuente cambiado");int total=SampleRange.framesFromBytes(bytes.length);
+  SeqDialog d=new SeqDialog(s,"SAMPLE EDITOR · Rango no destructivo",true);
+  int from=track.trim==null?0:track.trim.start(),to=track.trim==null?total:track.trim.end();
+  d.paragraph("Fuente original intacta · "+total+" frames a 44100 Hz. Vista actual "+from+"–"+to+" (fin exclusivo). No exporta audio ni modifica WAV.");
+  d.grid(List.of(SeqDialog.card("Editar inicio y fin","edit",()->s.edit("Inicio,fin (frames)",from+","+to,v->{String[] fields=v.split(",",-1);req(fields.length==2,"Formato inicio,fin");SampleRange range=new SampleRange(Integer.parseInt(fields[0].trim()),Integer.parseInt(fields[1].trim()));req(range.within(total)&&rev.equals(s.autosaveSnapshot().sha256()),"Fuente/revisión cambiada");s.remember();s.track().trim=range;s.screen.invalidate();trimMenu();})),
+   SeqDialog.optional("Restaurar original","new",track.trim!=null,"Rango completo",()->{req(rev.equals(s.autosaveSnapshot().sha256()),"Revisión cambiada");s.remember();s.track().trim=null;s.screen.invalidate();trimMenu();})),2);d.showWindow();
+ }
+ void wavPicker()throws Exception{
+  s.idle();req(s.tablet(),"Solo tablet autorizada");exportRevision=s.autosaveSnapshot().sha256();
+  s.startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).putExtra(Intent.EXTRA_LOCAL_ONLY,true).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION),WAV_EXPORT);
+ }
  static boolean localMidi(Uri uri){
   try{return uri!=null&&"content".equals(uri.getScheme())&&ProjectBackupUi.AUTH.equals(uri.getAuthority())&&BackupTransfer.localTreeId(DocumentsContract.getDocumentId(uri))&&DocumentsContract.getDocumentId(uri).toLowerCase(Locale.ROOT).endsWith(".mid");}catch(RuntimeException e){return false;}
  }
  boolean handle(int request,int result,Intent data){
-  if(request!=MIDI_IMPORT&&request!=MIDI_EXPORT)return false;
+  if(request!=MIDI_IMPORT&&request!=MIDI_EXPORT&&request!=WAV_EXPORT)return false;
   byte[] bytes=exportBytes;String revision=exportRevision;exportBytes=null;exportRevision=null;
   if(result!=android.app.Activity.RESULT_OK||data==null||data.getData()==null)return true;
   Uri uri=data.getData();
@@ -35,6 +49,9 @@ final class ProductionUi{
    if(request==MIDI_IMPORT){
     req(localMidi(uri),"Solo archivo .mid local");
     reviewImport(MidiScore.read(Plan.read(s.getContentResolver().openInputStream(uri),MidiScore.LIMIT)));
+   }else if(request==WAV_EXPORT){
+    req(s.tablet()&&revision!=null&&revision.equals(s.autosaveSnapshot().sha256()),"Proyecto cambiado o dispositivo no autorizado");var store=new ProjectBackupUi.Saf(s.getContentResolver(),uri);
+    s.edit("Nombre WAV · "+store.location(),BackupTransfer.projectName(s.slot)?s.slot:"Proyecto",v->{req(BackupTransfer.projectName(v)&&revision.equals(s.autosaveSnapshot().sha256()),"Nombre o revisión inválida");s.exportWav(store,v+".wav");});
    }else{
     req(bytes!=null&&revision!=null&&revision.equals(s.autosaveSnapshot().sha256()),"Proyecto cambiado; vuelve a exportar");
     var store=new ProjectBackupUi.Saf(s.getContentResolver(),uri);
