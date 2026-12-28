@@ -1,0 +1,19 @@
+tests/TestFxRackR2.java:7: error: package FxRack does not exist
+ static class Fake implements FxRack.Backend{
+                                    ^
+tests/TestFxRackR2.java:15: error: cannot find symbol
+  Fake f=new Fake();var disabled=new FxRack(false,f);ok(rejects(()->disabled.select(0,List.of(8,4,50)))&&f.opens==0,"gate denies before native load");
+                                     ^
+  symbol:   class FxRack
+  location: class TestFxRackR2
+tests/TestFxRackR2.java:16: error: cannot find symbol
+  var a=new FxRack(true,f);var b=new FxRack(true,f);a.select(0,List.of(8,4,50));b.select(3,List.of(20,60,55,50));ok(f.opens==2&&a.active()&&b.active(),"independent backend handles");
+            ^
+  symbol:   class FxRack
+  location: class TestFxRackR2
+tests/TestFxRackR2.java:16: error: cannot find symbol
+  var a=new FxRack(true,f);var b=new FxRack(true,f);a.select(0,List.of(8,4,50));b.select(3,List.of(20,60,55,50));ok(f.opens==2&&a.active()&&b.active(),"independent backend handles");
+                                     ^
+  symbol:   class FxRack
+  location: class TestFxRackR2
+4 errors

@@ -1,0 +1,9 @@
+PASS 1 gate denies before native load
+PASS 2 independent backend handles
+PASS 3 flanger feedback bound
+PASS 4 bypass skips backend
+PASS 5 owner admitted block via fake
+PASS 6 domain refused without backend
+PASS 7 cross-thread control refused
+PASS 8 failed parameter closes handle
+PASS 9 idempotent close; no leaked handles

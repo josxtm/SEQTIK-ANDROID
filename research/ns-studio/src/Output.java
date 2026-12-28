@@ -147,6 +147,9 @@ final class Output {
     final Sampler pcm=new Sampler(44100,.42f);
     final Sampler.Sample[] samples=new Sampler.Sample[16];
     boolean nativeOn;
+    private FxRack inserts;
+    private final int[] effectScratch=new int[256];
+    void prepareInsert(int kind,List<Integer> values){req(ui.tablet()&&FxRack.PRODUCTION_ADMITTED,"Efecto no admitido");if(inserts==null)inserts=FxRack.production(true);inserts.select(kind,values);}
     final Live live;
     final CoreTransport core;
     final LiveParams changes=new LiveParams();
@@ -280,6 +283,7 @@ final class Output {
             try{if(live.panic)live.checkPanic(ownerSink());else core.internalStop(ownerSink());}
             catch(RuntimeException cleanup){result=cleanup.getMessage()==null?"Error de cierre":cleanup.getMessage();}
             try{if(nativeOn&&booted)check(release());}catch(RuntimeException|LinkageError e){result="Liberación Felucca no confirmada";}
+            if(inserts!=null){inserts.close();inserts=null;}
             changes.close();accepting=false;readyForKeys=false;
             synchronized(this){Arrays.fill(pendingMix,null);pendingMaster=-1;mixInFlight=false;}
             Arrays.fill(samples,null);pcm.panic();left=right=0;levels=absentLevels();clipped=false;meterFrame=null;
@@ -349,8 +353,10 @@ final class Output {
                 }
                 pcm.clearPeaks();
                 double masterGain=plan.master/100.0;
+                boolean useInsert=inserts!=null&&inserts.active();
+                if(useInsert){for(int i=0;i<256;i++){double sum=out[i]+(nativeOn?floats.get(i)*16384:0);req(Double.isFinite(sum)&&sum>=-32767&&sum<=32767,"Dominio de inserto excedido");effectScratch[i]=(int)Math.round(sum);}inserts.process(effectScratch,128);}
                 for(int i=0;i<256;i++){
-                    double v=(out[i]+(nativeOn?floats.get(i)*16384:0))*masterGain;
+                    double v=useInsert?effectScratch[i]*masterGain:(out[i]+(nativeOn?floats.get(i)*16384:0))*masterGain;
                     req(Double.isFinite(v),"Nivel inválido");
                     if(v>32767||v<-32768)clip=true;
                     out[i]=(short)Sampler.limit(v);
