@@ -9,11 +9,12 @@ final class Desk extends View {
     final Studio s;final Roll roll;
     final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
     final ArrayList<Zone> zones=new ArrayList<>();
-    record Zone(RectF r,Studio.Action a,String help){}
+    record Zone(RectF r,Studio.Action a,String help,Studio.Action hold){}
     int fg,bg,card,line,accent,muted;
     Desk(Studio s){super(s);this.s=s;roll=new Roll(this);mixerPanel=new MixerPanel(this);setContentDescription("SEQTIK Studio · pistas y transporte");}
     void zone(float x,float y,float w,float h,Studio.Action a){zone(x,y,w,h,a,null);}
-    void zone(float x,float y,float w,float h,Studio.Action a,String help){zones.add(new Zone(new RectF(x,y,x+w,y+h),a,help));}
+    void zone(float x,float y,float w,float h,Studio.Action a,String help){zone(x,y,w,h,a,help,null);}
+    void zone(float x,float y,float w,float h,Studio.Action a,String help,Studio.Action hold){zones.add(new Zone(new RectF(x,y,x+w,y+h),a,help,hold));}
     String helpFor(String icon){
         return switch(icon){
             case "icon:select" -> "Selección · selecciona notas para editar.";
@@ -162,9 +163,14 @@ final class Desk extends View {
         return editEnabled(i)&&(i<4&&s.tool==i||i==5&&s.tool==4);
     }
     void editTools(Canvas c){
-        // A shared enclosure keeps Copy, Paste and Duplicate identifiable as
-        // one clipboard group in either palette without stealing touch zones.
-        box(c,1023,53,126,40,s.light?0xfff0eee9:0xff20232b);
+        // Three independent enclosures: editing modes (1–4), clipboard and
+        // selection actions (5–8), history (9–10). Centers, 40×40 hit zones,
+        // enabled states and long-press help remain exactly where they were.
+        for(int group=0;group<3;group++){
+            int first=group*4,last=Math.min(9,first+3);
+            float left=editX(first)-21, width=editX(last)-editX(first)+41;
+            box(c,left,53,width,40,s.light?0xfff0eee9:0xff20232b);
+        }
         for(int i=0;i<EDIT_ICONS.length;i++){
             int k=i;float x=editX(i);
             boolean enabled=editEnabled(i),selected=editActive(i);
@@ -174,6 +180,12 @@ final class Desk extends View {
             String help=helpFor(EDIT_ICONS[i]);
             if(!enabled)help+=s.output!=null?" · Detén la reproducción.":i==5?" · Portapapeles vacío.":i==8||i==9?" · Sin historial.":" · Selecciona notas primero.";
             zone(x-20,53,40,40,()->tool(k),help);
+        }
+        // One visual pixel in each existing 2-px physical gap, not a zone.
+        for(int boundary:new int[]{3,7}){
+            float x=(editX(boundary)+editX(boundary+1))/2;
+            p.setStyle(Paint.Style.STROKE);p.setColor(muted);p.setStrokeWidth(1);
+            c.drawLine(x,49,x,97,p);
         }
     }
     void tool(int k)throws Exception{
@@ -235,7 +247,8 @@ final class Desk extends View {
         SeqDialog d=new SeqDialog(s,"Gestión y selección de pistas",true);
         d.grid(List.of(SeqDialog.card("Seleccionar pista","tracks",()->s.pickTrack(roll::lane)),
             SeqDialog.card("Pistas anteriores","prev",()->s.first=Math.max(0,s.first-6)),
-            SeqDialog.card("Pistas siguientes","next",()->s.first=Math.min(Math.max(0,s.project.tracks.size()-6),s.first+6))),3);
+            SeqDialog.card("Pistas siguientes","next",()->s.first=Math.min(Math.max(0,s.project.tracks.size()-6),s.first+6)),
+            SeqDialog.optional("Renombrar pista activa","edit",s.output==null,s.output!=null?"Detén PLAY":s.track().name,()->s.renameTrack(s.lane))),3);
         d.showWindow();
     }
     void menu(){
@@ -258,8 +271,8 @@ final class Desk extends View {
         d.showWindow();
     }
     void help(){
-        s.notice("SEQTIK Studio · GUI R6",
-            "Pulsa una fila para editar o su nombre para elegir sonido. Lápiz añade notas. Arrastra el cuerpo para mover y los bordes para ajustar. Multi agrupa notas y Q ajusta el inicio a la figura. Copia y toca el destino. Mantén un icono para ver su ayuda. Menú → Cortar selección, Pegar o Duplicar. Desliza VEL para editar. En DRUM toca un paso o arrastra su velocidad.\n\nTeclado permite escuchar, insertar por figura o grabar con REC. Arma antes de Play. Baja el volumen antes de tocar. Pistas: arrastra los mandos hacia arriba/abajo y toca o desliza las barras FX. Se aplican durante Play en pistas nativas activas. Usa FX para plegar el panel. Cuatro partes y ocho voces nativas compartidas.");
+        s.notice("SEQTIK Studio · GUI R7",
+            "Pulsa una fila para editar, toca su nombre para elegir sonido o mantén pulsado el nombre para renombrarla sin cambiar el instrumento. Lápiz añade notas. Una nota: arrastra el cuerpo para mover y los tiradores visibles para cambiar duración. Un grupo: arrastra cualquiera de sus notas para moverlas juntas; duración colectiva solo desde Grupo. Multi agrupa notas y Q ajusta el inicio a la figura. Copia y toca el destino. Piano: dos dedos para desplazar vista o pellizcar; barra lateral recorre las notas MIDI. Los botones Oct siguen disponibles. Mantén un icono para ver su ayuda. Menú → Cortar selección, Pegar o Duplicar. Desliza VEL para editar. En DRUM toca un paso o arrastra su velocidad.\n\nTeclado permite escuchar, insertar por figura o grabar con REC. Arma antes de Play. Baja el volumen antes de tocar. Pistas: arrastra los mandos hacia arriba/abajo y toca o desliza las barras FX. Se aplican durante Play en pistas nativas activas. Usa FX para plegar el panel. Cuatro partes y ocho voces nativas compartidas.");
     }
     void header(Canvas c,int tick){
         box(c,0,0,1280,48,card);text(c,"☰",35,24,24,fg);zone(0,0,68,48,this::menu,"Menú · funciones generales y ayuda.");
@@ -291,6 +304,11 @@ final class Desk extends View {
     float laneTop(){return 137;}
     float laneBottom(){return s.panelExpanded?514:655;}
     float laneHeight(){return (laneBottom()-laneTop())/6;}
+    RectF arrangeNoteBox(Note n,int pitch,float center,float height){
+        float unit=1020f/roll.span(),left=248+(n.start()-roll.viewStart())*unit;
+        float yy=center+Math.max(-height*.33f,Math.min(height*.33f,(60-pitch)*.8f));
+        return new RectF(left,yy-5,left+Math.max(2,n.length()*unit),yy+5);
+    }
     void lanes(Canvas c,int tick){
         int start=roll.viewStart(),span=roll.span();
         float unit=1020f/span,bottom=laneBottom(),h=laneHeight();
@@ -314,7 +332,9 @@ final class Desk extends View {
             text(c,t.name.substring(0,Math.min(11,t.name.length())),107,y-10,16,fg);
             String sound=t.pcm()?"PCM "+t.root:s.sounds.getOrDefault(t.id,"—");
             text(c,sound,107,y+10,13,muted);
-            zone(10,top,150,h,()->{roll.lane(i);if(s.output==null)s.instrument();});
+            zone(10,top,150,h,()->{roll.lane(i);if(s.output==null)s.instrument();},
+                s.output==null?"Pista · toca para elegir instrumento, mantén pulsado para renombrar.":"Pista · detén PLAY para renombrar o cambiar el instrumento.",
+                s.output==null?()->s.renameTrack(i):null);
             for(int k=0;k<2;k++){
                 boolean mute=k==0;int x=181+36*k;
                 box(c,x-15,y-17,30,34,line);
@@ -328,15 +348,29 @@ final class Desk extends View {
             }
             stroke(c,line,246,y+h/2-1,1269,y+h/2-1);
             c.save();c.clipRect(248,top,1268,top+h);
+            RectF cohort=null;
             for(int k=0;k<t.notes.size();k++){
-                Note n=t.notes.get(k);float x=248+(n.start()-start)*unit;
-                p.setStyle(Paint.Style.FILL);p.setColor(selected&&roll.e.selected.contains(k)?fg:trackColor(i));
+                Note n=selected&&roll.drag==6&&roll.groupPreview!=null?roll.groupPreview.get(k):t.notes.get(k);
+                boolean marked=selected&&roll.e.selected.contains(k);
+                int fill=marked?fg:trackColor(i);
                 for(int pitch:n.pitches()){
-                    float yy=y+Math.max(-h*.33f,Math.min(h*.33f,(60-pitch)*.8f));
-                    float w=Math.max(2,n.length()*unit);float gap=Math.min(2,w*.16f);
-                    c.drawRoundRect(x+gap/2,yy-5,x+w-gap/2,yy+5,2,2,p);
-                    if(w>41&&h>30)text(c,Edit.name(pitch),x+w/2,yy,10,s.light?Color.WHITE:Color.BLACK);
+                    RectF b=arrangeNoteBox(n,pitch,y,h);
+                    float w=b.width(),gap=Math.min(2,w*.16f);
+                    p.setStyle(Paint.Style.FILL);p.setColor(fill);
+                    c.drawRoundRect(b.left+gap/2,b.top,b.right-gap/2,b.bottom,2,2,p);
+                    if(w>41&&h>30)text(c,Edit.name(pitch),b.centerX(),b.centerY(),10,Color.luminance(fill)>.179f?Color.BLACK:Color.WHITE);
+                    if(marked){
+                        p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1.5f);p.setColor(roll.groupError==null?accent:0xffe05555);
+                        c.drawRoundRect(b.left+gap/2,b.top,b.right-gap/2,b.bottom,2,2,p);
+                        if(b.intersect(248,top,1268,top+h)){
+                            if(cohort==null)cohort=b;else cohort.union(b);
+                        }
+                    }
                 }
+            }
+            if(cohort!=null&&roll.e.selected.size()>1){
+                p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1.5f);p.setColor(roll.groupError==null?accent:0xffe05555);
+                p.setPathEffect(new DashPathEffect(new float[]{6,4},0));c.drawRect(cohort,p);p.setPathEffect(null);
             }
             c.restore();
             zone(248,top,1020,h,()->{
@@ -467,7 +501,8 @@ final class Desk extends View {
     Zone pressedZone;boolean zoomDrag,helpShown;
     float zoneDownX,zoneDownY;
     final Runnable showHelp=this::showZoneHelp;
-    void showZoneHelp(){if(pressedZone!=null&&pressedZone.help()!=null){helpShown=true;s.msg(pressedZone.help());}}
+    void zoneHelp(Zone z){if(z.hold()!=null)s.safe(z.hold());else if(z.help()!=null)s.msg(z.help());}
+    void showZoneHelp(){if(pressedZone!=null&&pressedZone.help()!=null&&!helpShown){helpShown=true;zoneHelp(pressedZone);}}
     void clearPress(){removeCallbacks(showHelp);pressedZone=null;}
     void cancelZone(){clearPress();helpShown=false;}
     void beginZone(Zone z,float x,float y){
@@ -497,7 +532,7 @@ final class Desk extends View {
             Zone initial=pressedZone;clearPress();tap=x;
             if(!initial.r.contains(x,y))return true;
             if(helpShown||initial.help()!=null&&e.getEventTime()-e.getDownTime()>=500){
-                if(!helpShown)s.msg(initial.help());helpShown=false;return true;
+                if(!helpShown)zoneHelp(initial);helpShown=false;return true;
             }
             s.safe(initial.a);
         }

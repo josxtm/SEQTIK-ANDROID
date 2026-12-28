@@ -78,6 +78,7 @@ final class Edit {
         limits the group stops together. Collisions are rejected atomically. */
     Delta boundedDelta(int requestedTick,int requestedPitch,int edge,int anchor,int quantum){
         req(!selected.isEmpty(),"Selecciona notas");
+        req(edge==0||selected.size()==1,"Duración colectiva: usa Grupo");
         int lo=-END,hi=END,low=-127,high=127;
         for(int i:selected){
             Note n=notes().get(i);
@@ -101,6 +102,7 @@ final class Edit {
         return new Delta(dt,edge==0?clamp(requestedPitch,low,high):0);
     }
     List<Note> shifted(Delta d,int edge){
+        req(edge==0||selected.size()==1,"Duración colectiva: usa Grupo");
         ArrayList<Note> next=new ArrayList<>(notes());
         for(int i:selected)next.set(i,shift(next.get(i),d.tick,d.pitch,edge));
         validate(next);

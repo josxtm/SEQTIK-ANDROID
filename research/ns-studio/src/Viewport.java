@@ -18,6 +18,11 @@ final class Viewport {
     void start(int value){start=clamp(value,0,FULL-visible);}
     void percent(float value){visible=extent(value);start=clamp(start,0,FULL-visible);}
     double tick(double fraction){return start+visible*fraction;}
+    /** Translate only: retain exact (unrounded) scale. */
+    void pan(double anchor,double fraction){
+        if(!Double.isFinite(anchor)||!Double.isFinite(fraction))return;
+        start=clamp(anchor-visible*clamp(fraction,0,1),0,FULL-visible);
+    }
     /** Preserve old midpoint's absolute tick beneath new midpoint while changing scale. */
     void transform(double initialSpan,double anchor,double initialDistance,double distance,double fraction){
         if(!Double.isFinite(distance)||initialDistance<=0||distance<=0||!Double.isFinite(fraction))return;

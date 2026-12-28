@@ -1,0 +1,16 @@
+JUnit version 4.13.2
+.G49_EDGE actual=[Note[start=100, length=240, velocity=70, pitches=[60]], Note[start=520, length=360, velocity=90, pitches=[64]], Note[start=960, length=720, velocity=70, pitches=[60]], Note[start=1380, length=840, velocity=90, pitches=[64]]] original_group=[Note[start=960, length=240, velocity=70, pitches=[60]], Note[start=1380, length=360, velocity=90, pitches=[64]]]
+E
+Time: 18.711
+There was 1 failure:
+1) pastedGroupEdgeDragMustMoveNotResize(org.mwave.seqtik.soundlab.TestG49Reproduction)
+java.lang.AssertionError: selected group: first duration must remain unchanged expected:<240> but was:<720>
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failNotEquals(Assert.java:835)
+	at org.junit.Assert.assertEquals(Assert.java:647)
+	at org.mwave.seqtik.soundlab.TestG49Reproduction.pastedGroupEdgeDragMustMoveNotResize(TestG49Reproduction.java:41)
+	Suppressed: org.robolectric.android.internal.AndroidTestEnvironment$UnExecutedRunnablesException: Main looper has queued unexecuted runnables. This might be the cause of the test failure. You might need a shadowOf(Looper.getMainLooper()).idle() call.
+
+FAILURES!!!
+Tests run: 1,  Failures: 1
+

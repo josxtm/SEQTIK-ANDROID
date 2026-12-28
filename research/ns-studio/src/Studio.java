@@ -118,6 +118,16 @@ public class Studio extends Activity {
         SeqDialog d=new SeqDialog(this,title);
         EditText text=d.input(initial);d.add(text);d.footer("Aceptar",()->action.apply(text.getText().toString().trim()));d.showWindow();
     }
+    void renameTrack(int i){
+        idle();req(i>=0&&i<project.tracks.size(),"Pista inválida");
+        Plan snapshot=project;Track target=snapshot.tracks.get(i);
+        edit("Renombrar pista",target.name,n->{
+            idle();req(snapshot==project&&i<project.tracks.size()&&project.tracks.get(i)==target,"La pista ha cambiado");
+            req(!n.isEmpty()&&n.length()<=18&&!n.codePoints().anyMatch(Character::isISOControl),"1–18 caracteres sin controles");
+            if(n.equals(target.name))return;
+            remember();target.name=n;
+        });
+    }
     void files(boolean save){
         idle();
         if(save)edit("Guardar proyecto local",slot,name->{
@@ -150,7 +160,7 @@ public class Studio extends Activity {
         d.grid(List.of(
             SeqDialog.card("PCM · importar WAV local","pcm",()->startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("audio/*")
                 .addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_LOCAL_ONLY,true),7)),
-            SeqDialog.card("Nombre de pista","edit",()->edit("Nombre",track().name,n->{req(!n.isEmpty()&&n.length()<=18,"1–18 caracteres");remember();track().name=n;})),
+            SeqDialog.card("Renombrar pista","edit",()->renameTrack(lane)),
             SeqDialog.card("Parámetros","params",()->inspect(-1))
         ),3);d.showWindow();
     }

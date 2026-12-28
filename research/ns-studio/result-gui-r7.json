@@ -1,0 +1,139 @@
+{
+  "mission": "SQST-GUI-007",
+  "base": "c5733de130834059587304b46baafb9d841b35a1",
+  "branch": "research/sqst-gui-007",
+  "status": "GO_QA_VIRTUAL_PARTIAL_INTEGRAL",
+  "apk": {
+    "name": "SEQTIK-STUDIO-GUI-R7-arm64.apk",
+    "size": 1391300,
+    "sha256": "b05b239c9266302db8838d4569039b68a216e2a74085c9e3d1445c78730acfd7",
+    "cert_sha256": "e1abd49cad9833ee0301f33529290dbf60a98512d7affc17a6b93946d09860b5",
+    "package": "org.mwave.seqtik.nativestudio.r7",
+    "version_code": 9,
+    "abi": "arm64-v8a",
+    "crc": "PASS",
+    "signature_v3": "PASS",
+    "zipalign_16k": "PASS",
+    "in_place_update": false
+  },
+  "tests": {
+    "final": {
+      "pass_count": 34,
+      "total": 34,
+      "seconds": 53.923,
+      "exit": 0
+    },
+    "initial": {
+      "pass_count": 33,
+      "total": 33,
+      "seconds": 47.668,
+      "exit": 0
+    },
+    "g49_baseline": {
+      "pass_count": 0,
+      "total": 1,
+      "seconds": 18.711,
+      "exit": 1,
+      "expected_duration": 240,
+      "actual_duration": 720
+    },
+    "new": 17,
+    "regression_g43_g48": 17,
+    "virtual_png_r7": 53,
+    "virtual_png_r6": 3,
+    "resolution": [
+      1920,
+      1200
+    ],
+    "physical": "NOT_EXECUTED",
+    "acoustic": "NOT_EXECUTED"
+  },
+  "gates": {
+    "G49": "PASS_VIRTUAL",
+    "G50": "PASS_VIRTUAL",
+    "G51": "PASS_VIRTUAL",
+    "G52": "PASS_VIRTUAL",
+    "G53": "PASS_VIRTUAL",
+    "G54": "PASS_VIRTUAL"
+  },
+  "g49": {
+    "before": {
+      "ticks": [
+        960,
+        1380
+      ],
+      "length": [
+        240,
+        360
+      ],
+      "pitch": [
+        60,
+        64
+      ],
+      "vel": [
+        70,
+        90
+      ]
+    },
+    "r6_after": {
+      "ticks": [
+        960,
+        1380
+      ],
+      "length": [
+        720,
+        840
+      ],
+      "pitch": [
+        60,
+        64
+      ],
+      "vel": [
+        70,
+        90
+      ]
+    },
+    "r7_after": {
+      "ticks": [
+        1440,
+        1860
+      ],
+      "length": [
+        240,
+        360
+      ],
+      "pitch": [
+        62,
+        66
+      ],
+      "vel": [
+        70,
+        90
+      ]
+    }
+  },
+  "retained": {
+    "dsp_sha256": "09dbf845e6fb1992d6916d14c78383d036479c5350d38998dbde9aebf6fac469",
+    "icon_sha256": "a0bfacc6910038858045d19f2e1137d1d205488aae0586f1ce0a00a43ef4eae1",
+    "historical_apks": 7,
+    "engines": 10,
+    "presets": 62,
+    "native_parts": 4,
+    "native_voices": 8,
+    "pcm_voices": 24,
+    "ppqn": 960
+  },
+  "constraints": {
+    "audio_generated": false,
+    "hardware": false,
+    "permissions_changed": false,
+    "codexjos": false,
+    "merge": false,
+    "extensions": "STAND_BY",
+    "cost_eur": 0
+  },
+  "limitations": [
+    "No available R6 signing key; independent package, prior sandbox not migrated.",
+    "Physical Android tactile, acoustic and performance validation pending."
+  ]
+}

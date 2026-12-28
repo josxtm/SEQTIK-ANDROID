@@ -2,24 +2,24 @@
 package org.mwave.seqtik.soundlab;
 
 import android.graphics.*;
-import java.text.Normalizer;
-import java.util.Locale;
 import static org.mwave.seqtik.soundlab.Plan.Track;
 
-/** A role/type mapping, not a lane-number table. Does not change saved tracks. */
+/** Icon identifies the assigned source, never the editable track name or lane.
+ * Preset-specific bass/pad families below use the original pinned catalog IDs;
+ * otherwise the engine family determines the icon. PCM is a sample, not the
+ * residual native engine ID retained by the existing project format. */
 final class InstrumentIcon {
     enum Role { DRUMS, BASS, KEYS, WAVE, MIC, NOTE }
     static Role kind(Track t){
-        if(!t.pcm() && t.id>>>8==10)return Role.DRUMS;
-        String name=Normalizer.normalize(t.name==null?"":t.name,Normalizer.Form.NFD)
-            .replaceAll("\\p{M}+","").trim().toLowerCase(Locale.ROOT);
-        if(name.matches("(drums?|percussion|percusion|kick|bombo|snare|caja|clap|charles|hi[- ]?hat|toms?)( .*)?"))return Role.DRUMS;
-        if(name.matches("(bass|bajo)( .*)?"))return Role.BASS;
-        if(name.matches("(lead|synth|sinte|teclado|piano)( .*)?"))return Role.KEYS;
-        if(name.matches("(pad|onda|textura)( .*)?"))return Role.WAVE;
-        if(name.matches("(vox|voz|vocal|voice)( .*)?"))return Role.MIC;
         if(t.pcm())return Role.NOTE;
-        return switch(t.id>>>8){case 5->Role.MIC;case 0,6,12->Role.KEYS;case 2,3,7,9,11->Role.WAVE;default->Role.NOTE;};
+        int engine=t.id>>>8,preset=t.id&255;
+        if(engine==10)return Role.DRUMS;
+        // SQR BASS / SUB BASS, FM BASS, WAVE BASS, WOW BASS, FAT BASS.
+        if(engine==0&&(preset==2||preset==7)||engine==12&&preset==2||
+            engine==3&&preset==1||engine==5&&preset==2||engine==6&&preset==0)return Role.BASS;
+        // SOFT PAD / PWM STR / STRINGS and FM6 PAD.
+        if(engine==0&&(preset==1||preset==3||preset==11)||engine==12&&preset==4)return Role.WAVE;
+        return switch(engine){case 5->Role.MIC;case 0,6,7,12->Role.KEYS;case 2,3,9,11->Role.WAVE;default->Role.NOTE;};
     }
     static String glyph(Track t){return switch(kind(t)){
         case DRUMS->"🥁";case BASS->"♬";case KEYS->"▥";case WAVE->"∿";case MIC->"🎙";case NOTE->"♪";
