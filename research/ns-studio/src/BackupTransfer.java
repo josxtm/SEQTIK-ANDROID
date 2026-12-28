@@ -55,7 +55,7 @@ final class BackupTransfer {
         if(!raw.matches("[a-f0-9]{64}  [a-f0-9-]{36}\\.zip\\n[0-9]+\\n"))throw new IOException("Recibo inválido");
         String id=raw.substring(66,102);if(!ProjectBackup.id(id))throw new IOException("ID inválido");return id;
     }
-    static boolean safeFile(String n){if(n==null)return false;if(n.endsWith(".zip"))return backupStem(n.substring(0,n.length()-4));if(n.endsWith(".receipt"))return backupStem(n.substring(0,n.length()-8));if(n.endsWith(".seq"))return projectName(n.substring(0,n.length()-4));return n.matches("\\.seqtik-[a-f0-9-]{36}\\.tmp");}
+    static boolean safeFile(String n){if(n==null)return false;if(n.endsWith(".zip"))return backupStem(n.substring(0,n.length()-4));if(n.endsWith(".receipt"))return backupStem(n.substring(0,n.length()-8));if(n.endsWith(".seq")||n.endsWith(".mid"))return projectName(n.substring(0,n.length()-4));return n.matches("\\.seqtik-[a-f0-9-]{36}\\.tmp");}
     static void publish(Store store,Path local,String id)throws IOException{publish(store,local,id,id);}
     static void publish(Store store,Path local,String id,String stem)throws IOException{
         if(!backupStem(stem))throw new IOException("Nombre de copia inválido");

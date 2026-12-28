@@ -254,14 +254,22 @@ final class ProjectBackupUi {
         boolean contains(String n)throws IOException{return list().containsKey(n);}
         String[] projects()throws IOException{return list().entrySet().stream().filter(e->e.getKey().endsWith(".seq")&&e.getValue().file).map(Map.Entry::getKey).toArray(String[]::new);}
         void publishSeq(String name,byte[] data)throws IOException{
-            if(!name.endsWith(".seq")||contains(name))throw new IOException("Destino existente");
+            if(!name.endsWith(".seq"))throw new IOException("Formato incorrecto");
+            publishLocal(name,data,ProjectBackup.PROJECT);
+        }
+        void publishMidi(String name,byte[] data)throws IOException{
+            if(!name.endsWith(".mid"))throw new IOException("Formato incorrecto");
+            publishLocal(name,data,MidiScore.LIMIT);
+        }
+        private void publishLocal(String name,byte[] data,int limit)throws IOException{
+            if(!BackupTransfer.safeFile(name)||data.length>limit||contains(name))throw new IOException("Destino existente o inválido");
             String tmp=".seqtik-"+UUID.randomUUID()+".tmp";
             try(OutputStream out=createNew(tmp)){out.write(data);out.flush();}
-            if(!Arrays.equals(data,ProjectBackup.read(read(tmp),ProjectBackup.PROJECT)))throw new IOException("Escritura no verificada");
+            if(!Arrays.equals(data,ProjectBackup.read(read(tmp),limit)))throw new IOException("Escritura no verificada");
             if(contains(name))throw new IOException("Destino existente");
             Doc staged=list().get(tmp);Uri renamed=DocumentsContract.renameDocument(resolver,child(staged),name);
             if(renamed==null||!AUTH.equals(renamed.getAuthority())||!BackupTransfer.directChild(rootId,name,DocumentsContract.getDocumentId(renamed)))throw new IOException("Publicación no confirmada");
-            if(!Arrays.equals(data,ProjectBackup.read(read(name),ProjectBackup.PROJECT)))throw new IOException("Relectura no confirmada");
+            if(!Arrays.equals(data,ProjectBackup.read(read(name),limit)))throw new IOException("Relectura no confirmada");
         }
         private record Doc(String id,boolean file){}
         private Uri child(Doc d){return DocumentsContract.buildDocumentUriUsingTree(tree,d.id);}

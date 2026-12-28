@@ -20,6 +20,7 @@ public class Studio extends Activity {
     final ArrangerUi arranger=new ArrangerUi(this);
     final AutomationUi automationUi=new AutomationUi(this);
     final CatalogUi catalogUi=new CatalogUi(this);
+    final ProductionUi production=new ProductionUi(this);
     boolean backupBusy(){return projectBackupUi.busy();}
     void projectsMenu(){projects.menu();}
     void projectBackups(){projectBackupUi.menu();}
@@ -146,6 +147,15 @@ public class Studio extends Activity {
     void newProject()throws Exception{
         projects.beforeSwitch(()->{idle();quiet();reset(initial());undo.clear();redo.clear();slot="Proyecto";clearLocation();projects.newProject();});
     }
+    void importMidiProject(Plan next)throws Exception{
+        idle();validateCandidatePlan(next);
+        projects.beforeSwitch(()->{idle();quiet();reset(initial());undo.clear();redo.clear();slot="MIDI importado";clearLocation();projects.newProject();project=next;screen.invalidate();msg("MIDI importado como proyecto nuevo sin guardar");});
+    }
+    void saveTemplate(Plan next,String name)throws Exception{
+        idle();req(!backupBusy()&&BackupTransfer.projectName(name),"Nombre o almacenamiento no admitido");
+        byte[] bytes=next.save().getBytes("UTF-8");projectBackupUi.validateProject(bytes);
+        projectBackupUi.restoreDraftCopy(bytes,name);msg("Plantilla local verificada · "+name+".seq");
+    }
     void openRecentExternal(String tree,String file)throws Exception{projectBackupUi.openRecent(tree,file);}
     ProjectManager.Recent recent(String file,android.net.Uri tree){return new ProjectManager.Recent(slot,projectLocation,file,tree==null?null:tree.toString(),Math.max(1,System.currentTimeMillis()));}
     void openInternalName(String file)throws Exception{
@@ -242,8 +252,10 @@ public class Studio extends Activity {
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
         if(projectBackupUi.handle(request,result,data))return;
+        if(production.handle(request,result,data))return;
         if(request==7&&result==RESULT_OK&&data!=null)safe(()->{
             req(!projectBackupUi.busy(),"Espera a que termine la copia local");
+            req(project.automation.stream().noneMatch(a->a.lane()==lane),"Elimina automatización antes de cambiar instrumento");
             var uri=data.getData();
             req("content".equals(uri.getScheme())&&"com.android.externalstorage.documents".equals(uri.getAuthority())
                 &&DocumentsContract.getDocumentId(uri).startsWith("primary:"),"Usa almacenamiento interno");

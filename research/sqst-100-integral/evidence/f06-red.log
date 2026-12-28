@@ -1,0 +1,72 @@
+tests/TestMidiScore.java:9: error: package MidiScore does not exist
+  var source=new MidiScore.Song(137,List.of(new MidiScore.Lane("Test",0,notes),new MidiScore.Lane("Drums",9,List.of(new Plan.Note(100,50,90,List.of(36))))));
+                          ^
+tests/TestMidiScore.java:9: error: package MidiScore does not exist
+  var source=new MidiScore.Song(137,List.of(new MidiScore.Lane("Test",0,notes),new MidiScore.Lane("Drums",9,List.of(new Plan.Note(100,50,90,List.of(36))))));
+                                                         ^
+tests/TestMidiScore.java:9: error: package MidiScore does not exist
+  var source=new MidiScore.Song(137,List.of(new MidiScore.Lane("Test",0,notes),new MidiScore.Lane("Drums",9,List.of(new Plan.Note(100,50,90,List.of(36))))));
+                                                                                            ^
+tests/TestMidiScore.java:10: error: cannot find symbol
+  byte[] b=MidiScore.write(source);
+           ^
+  symbol:   variable MidiScore
+  location: class TestMidiScore
+tests/TestMidiScore.java:11: error: cannot find symbol
+  var got=MidiScore.read(b);
+          ^
+  symbol:   variable MidiScore
+  location: class TestMidiScore
+tests/TestMidiScore.java:13: error: cannot find symbol
+  ok(reject(()->MidiScore.read(Arrays.copyOf(b,b.length-1))),"truncated rejected");
+                ^
+  symbol:   variable MidiScore
+  location: class TestMidiScore
+tests/TestMidiScore.java:14: error: cannot find symbol
+  byte[] wrong=b.clone();wrong[0]=0;ok(reject(()->MidiScore.read(wrong)),"bad magic");
+                                                  ^
+  symbol:   variable MidiScore
+  location: class TestMidiScore
+tests/TestMidiScore.java:15: error: package MidiScore does not exist
+  ok(reject(()->MidiScore.write(new MidiScore.Song(120,List.of(new MidiScore.Lane("Bad",0,List.of(new Plan.Note(0,10,90,List.of(60)),new Plan.Note(5,20,90,List.of(60)))))))),"overlap rejected");
+                                             ^
+tests/TestMidiScore.java:15: error: package MidiScore does not exist
+  ok(reject(()->MidiScore.write(new MidiScore.Song(120,List.of(new MidiScore.Lane("Bad",0,List.of(new Plan.Note(0,10,90,List.of(60)),new Plan.Note(5,20,90,List.of(60)))))))),"overlap rejected");
+                                                                            ^
+tests/TestMidiScore.java:15: error: cannot find symbol
+  ok(reject(()->MidiScore.write(new MidiScore.Song(120,List.of(new MidiScore.Lane("Bad",0,List.of(new Plan.Note(0,10,90,List.of(60)),new Plan.Note(5,20,90,List.of(60)))))))),"overlap rejected");
+                ^
+  symbol:   variable MidiScore
+  location: class TestMidiScore
+tests/TestMidiScore.java:16: error: package MidiScore does not exist
+  ok(reject(()->MidiScore.write(new MidiScore.Song(120,List.of(new MidiScore.Lane("Bad",16,notes))))),"channel range");
+                                             ^
+tests/TestMidiScore.java:16: error: package MidiScore does not exist
+  ok(reject(()->MidiScore.write(new MidiScore.Song(120,List.of(new MidiScore.Lane("Bad",16,notes))))),"channel range");
+                                                                            ^
+tests/TestMidiScore.java:16: error: cannot find symbol
+  ok(reject(()->MidiScore.write(new MidiScore.Song(120,List.of(new MidiScore.Lane("Bad",16,notes))))),"channel range");
+                ^
+  symbol:   variable MidiScore
+  location: class TestMidiScore
+tests/TestMidiScore.java:17: error: cannot find symbol
+  var imported=MidiScore.read(HexFormat.of().parseHex("4d546864000000060000000100604d54726b0000000c00903c6460803c0000ff2f00"));
+               ^
+  symbol:   variable MidiScore
+  location: class TestMidiScore
+tests/TestMidiScore.java:20: error: cannot find symbol
+  ok(reject(()->MidiScore.read(nonexact)),"nonexact tick rejected, no silent rounding");
+                ^
+  symbol:   variable MidiScore
+  location: class TestMidiScore
+tests/TestMidiScore.java:22: error: cannot find symbol
+  ok(reject(()->MidiScore.read(sustain)),"unsupported sustain rejected");
+                ^
+  symbol:   variable MidiScore
+  location: class TestMidiScore
+tests/TestMidiScore.java:24: error: cannot find symbol
+  ok(MidiScore.read(running).lanes().get(0).notes().get(0).length()==960,"running status, velocity zero off");
+     ^
+  symbol:   variable MidiScore
+  location: class TestMidiScore
+17 errors

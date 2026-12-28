@@ -273,7 +273,8 @@ final class Desk extends View {
             SeqDialog.optional("PLAY · Arpegiador","edit",s.output==null&&!roll.drum(),"Pista melódica · detén PLAY",s.composition::arp),
             SeqDialog.optional("Ritmo / Generative","edit",s.output==null,"Detén PLAY",s.rhythm::menu),
             SeqDialog.optional("Song Arranger","tracks",s.output==null,"Detén PLAY",s.arranger::menu),
-            SeqDialog.optional("Automatización","params",s.output==null,"Detén PLAY",s.automationUi::menu)),4);
+            SeqDialog.optional("Automatización","params",s.output==null,"Detén PLAY",s.automationUi::menu),
+            SeqDialog.optional("Producción local","save",s.output==null,"Detén PLAY",s.production::menu)),4);
         d.label("SISTEMA");
         d.grid(List.of(SeqDialog.caption("Tema",s.light?"Cambiar a oscuro":"Cambiar a claro",s.light?"moon":"sun",false,()->s.setLight(!s.light)),
             SeqDialog.caption("Recursos","Rendimiento","resources",false,s::metrics),

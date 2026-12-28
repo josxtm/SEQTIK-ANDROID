@@ -1,0 +1,9 @@
+PASS 1 exact ticks/velocity/chord/tempo/channel roundtrip
+PASS 2 truncated rejected
+PASS 3 bad magic
+PASS 4 overlap rejected
+PASS 5 channel range
+PASS 6 division96 exact rational conversion
+PASS 7 nonexact tick rejected, no silent rounding
+PASS 8 unsupported sustain rejected
+PASS 9 running status, velocity zero off
