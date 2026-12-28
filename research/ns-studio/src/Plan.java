@@ -41,6 +41,7 @@ final class Plan {
         boolean pcm(){return !file.isEmpty();}
     }
     int bpm=120,master=100;
+    List<Automation.Point> automation=List.of();
     int usedBars(){
         long last=0;
         for(Track t:tracks)for(Note n:t.notes)last=Math.max(last,(long)n.start+n.length);
@@ -64,7 +65,12 @@ final class Plan {
                 .put("E",new JSONArray(t.params)).put("wav",t.file).put("root",t.root)
                 .put("mute",t.mute).put("solo",t.solo).put("volume",t.volume).put("pan",t.pan).put("notes",notes));
         }
-        return new JSONObject().put("version",2).put("ppqn",960).put("dsp",DSP).put("bpm",bpm).put("master",master).put("tracks",a).toString();
+        JSONObject result=new JSONObject().put("version",2).put("ppqn",960).put("dsp",DSP).put("bpm",bpm).put("master",master).put("tracks",a);
+        if(!automation.isEmpty()){
+            JSONArray points=new JSONArray();for(var p:Automation.validate(automation,tracks))points.put(new JSONArray().put(p.tick()).put(p.lane()).put(p.instrument()).put(p.param()).put(p.value()));
+            result.put("automation",points);
+        }
+        return result.toString();
     }
     static Plan open(String json,Set<Integer> ids)throws Exception{
         JSONObject o=new JSONObject(json);
@@ -89,6 +95,11 @@ final class Plan {
                 t.notes.add(new Note(n.getInt(0),n.getInt(1),n.getInt(2),pitches));
             }
             p.tracks.add(t);
+        }
+        if(o.has("automation")){
+            JSONArray points=o.getJSONArray("automation");req(points.length()<=Automation.MAX,"Demasiados puntos");ArrayList<Automation.Point> parsed=new ArrayList<>();
+            for(int j=0;j<points.length();j++){JSONArray x=points.getJSONArray(j);req(x.length()==5,"Punto inválido");parsed.add(new Automation.Point(x.getInt(0),x.getInt(1),x.getInt(2),x.getInt(3),x.getInt(4)));}
+            p.automation=Automation.validate(parsed,p.tracks);
         }
         return p;
     }

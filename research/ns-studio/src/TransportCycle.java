@@ -32,9 +32,13 @@ final class TransportCycle {
         return beginGroup(loop,rewind,group->group.forEach(send),release);
     }
     boolean beginGroup(boolean loop,boolean rewind,Consumer<List<Sampler.Event>> send,Runnable release){
+        return beginGroup(loop,rewind,send,release,f->{});
+    }
+    boolean beginGroup(boolean loop,boolean rewind,Consumer<List<Sampler.Event>> send,Runnable release,java.util.function.LongConsumer before){
         if(rewind)restart(release);
+        before.accept(frame);
         drain(send); // note offs at exact end before a new note on
-        if(loop&&frame>=period){restart(release);drain(send);}
+        if(loop&&frame>=period){restart(release);before.accept(frame);drain(send);}
         return frame<period+TAIL;
     }
     private void drain(Consumer<List<Sampler.Event>> send){

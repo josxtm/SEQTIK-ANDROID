@@ -73,8 +73,8 @@ final class Output {
         for(Mix x:pendingMix)if(x!=null)return true;
         return false;
     }
-    private void applyMix(){
-        if(stop)return;
+    private boolean applyMix(){
+        if(stop)return false;
         boolean changed=false;
         synchronized(this){
             for(int i=0;i<pendingMix.length;i++)if(pendingMix[i]!=null){
@@ -87,6 +87,7 @@ final class Output {
             mixInFlight=changed;
         }
         try{if(changed)applyMixFields();}finally{mixInFlight=false;}
+        return changed;
     }
     private void applyMixFields(){
         boolean soloed=plan.tracks.stream().anyMatch(t->t.solo);
@@ -96,6 +97,33 @@ final class Output {
             if(plan.parts[i]>=0){
                 req(mixPart(plan.parts[i],t.volume,t.pan,mute)>=0,"Mezcla Felucca rechazada");
             }else if(samples[i]!=null)pcm.mix(i,t.volume,t.pan,mute);
+        }
+    }
+    private Automation.Runner automationRunner(){
+        return new Automation.Runner(plan.automation.stream().filter(p->mixAvailable(p.lane())).toList(),plan.bpm,k->{
+            Track t=plan.tracks.get(k.lane());
+            return k.param()==Automation.VOL?t.volume:k.param()==Automation.PAN?t.pan:
+                t.params[k.param()]==Track.DEFAULT?Factory.values[t.id][k.param()]:t.params[k.param()];
+        });
+    }
+    /** Owner only, after transport establishes current cycle frame. No UI
+     * receipt because automation modifies only the playback snapshot. */
+    final class AutomationDispatch implements Automation.Sink,java.util.function.LongConsumer {
+        final Automation.Runner runner;boolean mixChanged;
+        AutomationDispatch(Automation.Runner runner){this.runner=runner;}
+        @Override public void set(Automation.Key k,int value){
+            Track t=plan.tracks.get(k.lane());
+            if(k.param()==Automation.VOL){if(t.volume!=value){t.volume=value;mixChanged=true;}}
+            else if(k.param()==Automation.PAN){if(t.pan!=value){t.pan=value;mixChanged=true;}}
+            else{
+                int p=plan.parts[k.lane()];req(p>=0&&!t.pcm(),"Ruta automatizada no disponible");
+                int current=t.params[k.param()]==Track.DEFAULT?Factory.values[t.id][k.param()]:t.params[k.param()];
+                if(current!=value){req(liveControl(p,k.param(),value)==value,"Automatización rechazada por motor");t.params[k.param()]=value;}
+            }
+        }
+        @Override public void accept(long frame){
+            if(frame>=period)return;
+            mixChanged=false;runner.at(frame,this);if(mixChanged)applyMixFields();
         }
     }
     private void releaseGates(Live.Sink sink){core.internalRestart(sink);}
@@ -277,6 +305,8 @@ final class Output {
             long last=0;
             period=plan.period;
             TransportCycle cycle=audition<0?new TransportCycle(events,period):null;
+            AutomationDispatch automation=cycle!=null&&!plan.automation.isEmpty()?new AutomationDispatch(automationRunner()):null;
+            java.util.function.LongConsumer automationBefore=automation!=null?automation:f->{};
             long frame=0,previousHead=0;int count=0;
             double l=0,r=0;boolean clip=false;
             float[] peaks=absentLevels();
@@ -294,8 +324,9 @@ final class Output {
                 }
                 long time=System.nanoTime();
                 applyChanges(); // before dispatch and next 128-frame render, same DSP owner
-                applyMix();
-                if(cycle!=null&&!cycle.beginGroup(loop,takeRewind(),e->live.scoreBlock(e,sink),()->releaseGates(sink))){
+                boolean mixUpdated=applyMix();
+                if(automation!=null&&mixUpdated)automation.runner.refresh();
+                if(cycle!=null&&!cycle.beginGroup(loop,takeRewind(),e->live.scoreBlock(e,sink),()->releaseGates(sink),automationBefore)){
                     accepting=false;readyForKeys=false;releaseGates(sink);break;
                 }
                 boolean pressed=live.pump(sink);

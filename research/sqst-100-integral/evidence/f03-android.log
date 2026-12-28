@@ -1,0 +1,13 @@
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+JUnit version 4.13.2
+.PASS TransportCycle callback before note dispatch, loop, no project mutation, wrong instrument rejection
+.PASS automation UI point, .seq exact roundtrip/backup validation, undo/redo
+.PASS arranger actual menu capture/repeat/review/undo
+.PASS SWING actual menu, selection review, atomic edit, undo
+.PASS stale selection rejection, Generative preview/insert/undo
+..
+Time: 23.768
+
+OK (7 tests)
+

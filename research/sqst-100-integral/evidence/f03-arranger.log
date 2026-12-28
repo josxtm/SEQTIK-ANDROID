@@ -1,0 +1,7 @@
+PASS 1 scenes repeat and preserve lanes
+PASS 2 original intact
+PASS 3 reject crossing source boundaries
+PASS 4 reject wrong geometry
+PASS 5 reject 33 bars
+PASS 6 empty intermediate bar retained
+PASS 7 invalid repetition

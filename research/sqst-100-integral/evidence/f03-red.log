@@ -1,0 +1,71 @@
+tests/TestArranger.java:10: error: cannot find symbol
+  var intro=Arranger.capture("Intro",tracks,0,3840);
+            ^
+  symbol:   variable Arranger
+  location: class TestArranger
+tests/TestArranger.java:11: error: cannot find symbol
+  var main=Arranger.capture("Desarrollo",tracks,3840,3840);
+           ^
+  symbol:   variable Arranger
+  location: class TestArranger
+tests/TestArranger.java:12: error: cannot find symbol
+  var r=Arranger.flatten(2,List.of(new Arranger.Scene(intro,1),new Arranger.Scene(main,2)));
+        ^
+  symbol:   variable Arranger
+  location: class TestArranger
+tests/TestArranger.java:12: error: package Arranger does not exist
+  var r=Arranger.flatten(2,List.of(new Arranger.Scene(intro,1),new Arranger.Scene(main,2)));
+                                               ^
+tests/TestArranger.java:12: error: package Arranger does not exist
+  var r=Arranger.flatten(2,List.of(new Arranger.Scene(intro,1),new Arranger.Scene(main,2)));
+                                                                           ^
+tests/TestArranger.java:15: error: cannot find symbol
+  ok(reject(()->Arranger.capture("bad",List.of(List.of(n(3700,240,60))),0,3840)),"reject crossing source boundaries");
+                ^
+  symbol:   variable Arranger
+  location: class TestArranger
+tests/TestArranger.java:16: error: cannot find symbol
+  ok(reject(()->Arranger.flatten(1,List.of(new Arranger.Scene(intro,1)))),"reject wrong geometry");
+                ^
+  symbol:   variable Arranger
+  location: class TestArranger
+tests/TestArranger.java:16: error: package Arranger does not exist
+  ok(reject(()->Arranger.flatten(1,List.of(new Arranger.Scene(intro,1)))),"reject wrong geometry");
+                                                       ^
+tests/TestArranger.java:17: error: cannot find symbol
+  ok(reject(()->Arranger.flatten(2,List.of(new Arranger.Scene(intro,16),new Arranger.Scene(main,16),new Arranger.Scene(intro,1)))),"reject 33 bars");
+                ^
+  symbol:   variable Arranger
+  location: class TestArranger
+tests/TestArranger.java:17: error: package Arranger does not exist
+  ok(reject(()->Arranger.flatten(2,List.of(new Arranger.Scene(intro,16),new Arranger.Scene(main,16),new Arranger.Scene(intro,1)))),"reject 33 bars");
+                                                       ^
+tests/TestArranger.java:17: error: package Arranger does not exist
+  ok(reject(()->Arranger.flatten(2,List.of(new Arranger.Scene(intro,16),new Arranger.Scene(main,16),new Arranger.Scene(intro,1)))),"reject 33 bars");
+                                                                                    ^
+tests/TestArranger.java:17: error: package Arranger does not exist
+  ok(reject(()->Arranger.flatten(2,List.of(new Arranger.Scene(intro,16),new Arranger.Scene(main,16),new Arranger.Scene(intro,1)))),"reject 33 bars");
+                                                                                                                ^
+tests/TestArranger.java:18: error: cannot find symbol
+  var silence=Arranger.capture("Break",tracks,7680,3840);
+              ^
+  symbol:   variable Arranger
+  location: class TestArranger
+tests/TestArranger.java:19: error: cannot find symbol
+  ok(Arranger.flatten(2,List.of(new Arranger.Scene(intro,1),new Arranger.Scene(silence,1),new Arranger.Scene(main,1))).notes().get(0).get(1).start()==7680,"empty intermediate bar retained");
+     ^
+  symbol:   variable Arranger
+  location: class TestArranger
+tests/TestArranger.java:19: error: package Arranger does not exist
+  ok(Arranger.flatten(2,List.of(new Arranger.Scene(intro,1),new Arranger.Scene(silence,1),new Arranger.Scene(main,1))).notes().get(0).get(1).start()==7680,"empty intermediate bar retained");
+                                            ^
+tests/TestArranger.java:19: error: package Arranger does not exist
+  ok(Arranger.flatten(2,List.of(new Arranger.Scene(intro,1),new Arranger.Scene(silence,1),new Arranger.Scene(main,1))).notes().get(0).get(1).start()==7680,"empty intermediate bar retained");
+                                                                        ^
+tests/TestArranger.java:19: error: package Arranger does not exist
+  ok(Arranger.flatten(2,List.of(new Arranger.Scene(intro,1),new Arranger.Scene(silence,1),new Arranger.Scene(main,1))).notes().get(0).get(1).start()==7680,"empty intermediate bar retained");
+                                                                                                      ^
+tests/TestArranger.java:20: error: package Arranger does not exist
+  ok(reject(()->new Arranger.Scene(main,0)),"invalid repetition");
+                            ^
+18 errors

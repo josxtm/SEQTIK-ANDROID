@@ -1,0 +1,51 @@
+tests/TestAutomation.java:8: error: package Automation does not exist
+  var v=new Automation.Key(0,-1);var pan=new Automation.Key(0,-2);
+                      ^
+tests/TestAutomation.java:8: error: package Automation does not exist
+  var v=new Automation.Key(0,-1);var pan=new Automation.Key(0,-2);
+                                                       ^
+tests/TestAutomation.java:9: error: package Automation does not exist
+  var ps=List.of(new Automation.Point(960,0,0,-1,50),new Automation.Point(1920,0,0,-1,75),new Automation.Point(960,0,0,-2,-20));
+                               ^
+tests/TestAutomation.java:9: error: package Automation does not exist
+  var ps=List.of(new Automation.Point(960,0,0,-1,50),new Automation.Point(1920,0,0,-1,75),new Automation.Point(960,0,0,-2,-20));
+                                                                   ^
+tests/TestAutomation.java:9: error: package Automation does not exist
+  var ps=List.of(new Automation.Point(960,0,0,-1,50),new Automation.Point(1920,0,0,-1,75),new Automation.Point(960,0,0,-2,-20));
+                                                                                                        ^
+tests/TestAutomation.java:10: error: package Automation does not exist
+  var r=new Automation.Runner(ps,120,k->k.param()==-1?100:0);
+                      ^
+tests/TestAutomation.java:11: error: package Automation does not exist
+  Map<Automation.Key,Integer> emitted=new TreeMap<>();
+                ^
+tests/TestAutomation.java:13: error: cannot find symbol
+  emitted.clear();r.at(Automation.frame(960,120)-128,emitted::put);ok(emitted.isEmpty(),"no early transition");
+                       ^
+  symbol:   variable Automation
+  location: class TestAutomation
+tests/TestAutomation.java:14: error: cannot find symbol
+  r.at(Automation.frame(960,120),emitted::put);ok(emitted.get(v)==50&&emitted.get(pan)==-20,"exact rounded block");
+       ^
+  symbol:   variable Automation
+  location: class TestAutomation
+tests/TestAutomation.java:15: error: cannot find symbol
+  emitted.clear();r.at(Automation.frame(1920,120),emitted::put);ok(emitted.get(v)==75&&emitted.size()==1,"only changed values");
+                       ^
+  symbol:   variable Automation
+  location: class TestAutomation
+tests/TestAutomation.java:17: error: package Automation does not exist
+  ok(reject(()->new Automation.Point(960,0,0,-1,101)),"bad volume");
+                              ^
+tests/TestAutomation.java:18: error: package Automation does not exist
+  ok(reject(()->new Automation.Point(960,0,0,14,128)),"bad effect");
+                              ^
+tests/TestAutomation.java:19: error: package Automation does not exist
+  ok(reject(()->new Automation.Runner(List.of(ps.get(0),ps.get(0)),120,k->0)),"duplicate point");
+                              ^
+tests/TestAutomation.java:20: error: cannot find symbol
+  ok(Automation.frame(960,120)==(22050+64)/128*128,"same rational clock as notes");
+     ^
+  symbol:   variable Automation
+  location: class TestAutomation
+14 errors

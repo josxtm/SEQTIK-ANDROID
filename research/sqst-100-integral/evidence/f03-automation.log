@@ -1,0 +1,9 @@
+PASS 1 base values
+PASS 2 no early transition
+PASS 3 exact rounded block
+PASS 4 only changed values
+PASS 5 loop/rewind restores baseline
+PASS 6 bad volume
+PASS 7 bad effect
+PASS 8 duplicate point
+PASS 9 same rational clock as notes

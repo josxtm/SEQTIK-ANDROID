@@ -17,6 +17,8 @@ public class Studio extends Activity {
     final ProjectManager projects=new ProjectManager(this);
     final CompositionUi composition=new CompositionUi(this);
     final RhythmUi rhythm=new RhythmUi(this);
+    final ArrangerUi arranger=new ArrangerUi(this);
+    final AutomationUi automationUi=new AutomationUi(this);
     boolean backupBusy(){return projectBackupUi.busy();}
     void projectsMenu(){projects.menu();}
     void projectBackups(){projectBackupUi.menu();}
@@ -227,7 +229,7 @@ public class Studio extends Activity {
         ArrayList<SeqDialog.Card> cards=new ArrayList<>();
         for(int k:sounds.keySet())if(k>>8==id){
             String name=sounds.get(k);cards.add(SeqDialog.caption(name,engine,engine,!track().pcm()&&track().id==k,()->{
-                remember();quiet();track().id=k;track().file="";screen.roll.e.clear();Arrays.fill(track().params,Track.DEFAULT);screen.roll.open(screen.roll.drum()?Roll.DRUMS:Roll.PIANO);
+                req(project.automation.stream().noneMatch(a->a.lane()==lane),"Elimina automatización de instrumento antes de cambiar preset");remember();quiet();track().id=k;track().file="";screen.roll.e.clear();Arrays.fill(track().params,Track.DEFAULT);screen.roll.open(screen.roll.drum()?Roll.DRUMS:Roll.PIANO);
                 if(screen.roll.listen&&tablet()) preview(List.of(screen.roll.drum()?36:60),screen.roll.vel,false);
             }));
         }
@@ -259,7 +261,7 @@ public class Studio extends Activity {
                     }
                     return null;
                 });
-                remember();track().file=hash;track().root=key;screen.roll.open(Roll.PIANO);
+                req(project.automation.stream().noneMatch(a->a.lane()==lane),"Elimina automatización antes de cambiar instrumento");remember();track().file=hash;track().root=key;screen.roll.open(Roll.PIANO);
             });
         });
     }
@@ -282,6 +284,7 @@ public class Studio extends Activity {
             quiet();if(snapshot)remember();t.params[param]=value;return;
         }
         Output o=output;
+        req(!Automation.owns(project.automation,lane,param),"Parámetro automatizado; detén PLAY para editar");
         req(canDirect(lane),
             "Pista no activa o transporte en preparación/pausa");
         LiveParams.Change c=o.changes.offer(lane,param,value);
@@ -307,7 +310,10 @@ public class Studio extends Activity {
         Track t=project.tracks.get(i);
         req(volume>=0&&volume<=100&&pan>=-64&&pan<=63,"Mezcla fuera de rango");
         if(output==null){if(snapshot)remember();}
-        else req(output.mix(i,volume,pan,mute,solo),"Mezcla no disponible en esta reproducción");
+        else {
+            req((volume==t.volume||!Automation.owns(project.automation,i,Automation.VOL))&&(pan==t.pan||!Automation.owns(project.automation,i,Automation.PAN)),"Mezcla automatizada; detén PLAY para editar");
+            req(output.mix(i,volume,pan,mute,solo),"Mezcla no disponible en esta reproducción");
+        }
         t.volume=volume;t.pan=pan;t.mute=mute;t.solo=solo;
     }
     void master(int value,boolean snapshot)throws Exception{
@@ -354,6 +360,7 @@ public class Studio extends Activity {
     Plan compositionPreviewPlan(CompositionPort.Proposal p)throws Exception{
         checkComposition(p.context());req(!p.notes().isEmpty(),"Propuesta vacía");
         Plan model=open(project.save(),sounds.keySet());
+        model.automation=List.of();
         for(Track t:model.tracks){t.notes.clear();t.mute=false;t.solo=false;}
         Track target=model.tracks.get(lane);int offset=p.context().startTick();
         for(Note n:p.notes())target.notes.add(new Note(n.start()-offset,n.length(),n.velocity(),n.pitches()));
