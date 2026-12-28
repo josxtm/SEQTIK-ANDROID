@@ -1,0 +1,17 @@
+7159defb7da6c749ca28ff8fe8e8f7021587c003e3955afef66581cd5ca42ac4  research/sqst-100-integral-r2/C.md
+c58f5b65a0d36bfd50a980855263c9b444ea029e04f0507e601f6420955d6127  research/sqst-100-integral-r2/ports/prepare.py
+6184cca734a7c06f7a02fb07b58bd97be9b420cd2dc3e7491419469da1284f78  research/sqst-100-integral-r2/ports/build.sh
+f06c162e5ea909e76c23b225cc15524e387d2ac07a60e582a705c702e529de6c  research/sqst-100-integral-r2/ports/test_state.c
+2c8fc8637d529b26bb2823869d3843d7e882d57ec7fa91d199428deaf34cec97  research/sqst-100-integral-r2/ports/scintilla/host.c
+60fc4714f3c05eab30a84315a78a56bfa72f16fa0a15a18355919ab94a4abb9d  research/sqst-100-integral-r2/ports/scintilla/scratch.patch
+5a86689242e6454e45471d85a0e3e616a1d836bad693b05e8932f900ae533909  research/sqst-100-integral-r2/ports/scintilla/LICENSING.md
+307fe39efe612e2b3bdbf381cc5496ec6b061ab952784034ec8ee3452d0071a3  research/sqst-100-integral-r2/ports/keys/host.c
+7f7e7f69a5dfeee904cbe5d7d95c37d845afac53eb88dd76b6513966d6d5feef  research/sqst-100-integral-r2/ports/keys/presets.h
+8bc1986130aa7afdda006b492db8db06609f2821bf3011a98fbf6e90619ab5a8  research/sqst-100-integral-r2/ports/keys/LICENSE-MIT-Plaits
+3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986  research/sqst-100-integral-r2/ports/LICENSE
+040832f2009741ff4fda79ddb811899ac71f4b273677d33edf7b271ebaecf797  research/sqst-100-integral-r2/evidence/C-prepare.log
+3d11da4674a05608f3e0d2f35a7dd059b63a48705246f3cf4f484c6ca2ac83b4  research/sqst-100-integral-r2/evidence/C-arm64.log
+4105b8491fbd10f2c45b22bb388d4d04b9d31920fb17ded18abf548c08a7e694  research/sqst-100-integral-r2/evidence/C-state.log
+23136a2640cec27e57fae7555d050c523ba650e300e98fe214ca5d860ec7d536  research/sqst-100-integral-r2/evidence/C-source-pins.log
+cbf2f38371221c521ded2a06e68cb43af656e5d355be3c89491c7759c58e3b0b  research/sqst-100-integral-r2/evidence/C-symbols.log
+959c47bfcf533e709299ba9227a5ff4d6f03addbee106ef88f493e77295e0e36  research/sqst-100-integral-r2/evidence/C-port-sha256.log
