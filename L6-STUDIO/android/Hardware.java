@@ -4,53 +4,64 @@ import static studio.l6.Surface.*;
 
 final class Hardware {
     private void jack(Surface u,int x,int y,int r){
-        u.dot(x,y,r,EDGE);u.dot(x,y,r-3,BG);u.dot(x,y,r-8,KEY);u.dot(x,y,r-13,0xff04070a);
+        u.dot(x,y,r,EDGE);u.dot(x,y,r-3,BG);u.dot(x,y,r-7,KEY);u.dot(x,y,r-11,0xff04070a);
     }
     void draw(Surface u){
         u.panel(10,66,1180,614,PANEL);
-        u.panel(21,521,643,121,0xff31345e);
-        u.panel(670,74,95,596,0xff323467);
-        u.text("POWER",66,99,15,DIM);u.dot(66,137,19,EDGE);u.power(66,137);
-        u.text("MIC / LINE",129,310,16,DIM);
-        jack(u,172,166,45);jack(u,83,242,45);
-        u.text("LINE   ·   L / R",450,100,16,DIM);
+        u.panel(18,484,653,155,0xff31345e);
+        u.panel(678,74,108,595,0xff323467);
+        u.dot(48,108,19,EDGE);u.power(48,108);
+        u.text("MIC / LINE",145,93,15,DIM);
+        jack(u,77,151,27);jack(u,183,151,27);
         for(int i=0;i<6;i++){
-            int x=74+i*107;
-            if(i>0)u.panel(x-54,335,1,183,EDGE);
+            int x=74+i*108;
+            if(i>0)u.panel(x-54,190,1,285,EDGE);
             if(i>=2){
-                jack(u,x,164,33);jack(u,x,251,33);
-                u.toggle(58+i,i<4?"MONO ×2":i==4?"USB 1/2":"USB 3/4",x-49,392,98,48);
+                u.text("LINE  "+(i+1),x,99,15,DIM);
+                jack(u,x-22,149,20);jack(u,x+22,149,20);
+                u.toggle(58+i,i<4?"MONO":i==4?"USB 1/2":"USB 3/4",x-50,351,100,47);
             }
-            u.text("SIGNAL",x,363,13,DIM);
-            u.toggle(54+i,"MUTE",x-49,457,98,50);
-            u.knob(x,580,40,u.bank*6+i);
-            u.text("CH "+(i+1)+(i>1?" ST":""),x,660,16,TEXT);
+            // Compact readouts are control positions, never audio meters.
+            final int strip=i;
+            for(int j=0;j<2;j++){
+                final int b=8-j,id=b*6+strip;
+                int y=201+70*j;
+                u.button("",x-50,y,100,62,b==u.bank?0xff304655:BG,()->u.select(b));
+                u.text(Studio.BANK[b],x,y+16,13,u.color(id));
+                u.text(u.val(id),x,y+41,20,u.m.get(id)<0?DIM:TEXT);
+            }
+            u.toggle(54+i,"MUTE",x-50,414,100,54);
+            u.knob(x,551,44,u.bank*6+i);
+            u.text(Studio.BANK[u.bank],x,618,15,u.color(u.bank*6+i));
+            u.text("CH "+(i+1)+(i>1?" ST":""),x,658,17,TEXT);
         }
-        u.button("48 V",76,392,101,48,BG,null);
+        u.button("48 V   ·   FÍSICO",28,351,202,47,BG,null);
         for(int b=0;b<9;b++){
             final int n=b;
-            u.button(Studio.BANK[b],676,89+64*b,83,52,b==u.bank?GREEN:KEY,()->u.bank=n);
+            u.button(Studio.BANK[b],684,84+65*b,96,57,b==u.bank?GREEN:KEY,()->u.select(n));
         }
         String[] ports={"MIDI","AUX SEND","MASTER","MONITOR"};
         String[] bottom={"PAD","FX RTN","MASTER","MONITOR"};
         for(int j=0;j<4;j++){
-            int x=821+j*104;
-            u.text(ports[j],x,101,15,DIM);
-            if(j==0){u.text("IN",x,156,15,DIM);u.text("OUT",x,218,15,DIM);}
-            else{jack(u,x,154,29);if(j<3)jack(u,x,229,29);}
-            u.dot(x,581,36,BG);u.dot(x,581,31,KEY);
-            u.text("—",x,581,23,DIM);u.text(bottom[j],x,650,15,DIM);
+            int x=837+j*99;
+            u.text(ports[j],x,98,14,DIM);
+            if(j==0){u.text("IN",x,144,15,DIM);u.text("OUT",x,198,15,DIM);}
+            else{jack(u,x,146,23);if(j<3)jack(u,x,201,23);}
+            u.dot(x,581,36,BG);u.dot(x,581,30,KEY);
+            u.text("FÍSICO",x,581,12,DIM);u.text(bottom[j],x,649,14,DIM);
         }
-        for(int i=0;i<4;i++){
-            final int n=i;
-            u.button("PAD "+(i+1),781,277+60*i,80,49,KEY,()->u.app.pad(n));
-        }
-        u.button("TAP",881,275,87,42,BG,null);
-        for(int i=0;i<5;i++)u.fx(i,881,324+i*41,87,38);
-        u.toggle(65,"COMP",982,457,95,50);
-        u.text("SCENE",1132,239,15,DIM);
-        for(int i=0;i<3;i++)u.scene(i,1090,264+53*i,84);
-        u.button("REC",1090,430,84,38,BG,null);
-        u.button("▶  /  ■",1090,475,84,38,BG,null);
+        for(int i=0;i<4;i++)u.pad(i,796,253+70*i,83,60);
+        u.button("TAP",890,253,90,42,BG,null);
+        for(int i=0;i<5;i++)u.fx(i,890,302+i*46,90,42);
+        u.text("FX",1036,280,14,DIM);
+        int fx=Studio.effect(u.m.get(64));
+        u.text(fx<0?"—":Studio.FX[fx],1036,310,18,fx<0?DIM:GREEN);
+        u.text("CC "+(u.m.cc(64)<0?"×":u.m.cc(64)),1036,344,14,DIM);
+        u.text(u.val(64),1036,374,19,TEXT);
+        u.toggle(65,"COMP",990,457,92,54);
+        u.text("SCENE",1134,217,15,DIM);
+        for(int i=0;i<3;i++)u.scene(i,1090,245+57*i,87);
+        u.button("REC",1090,430,87,38,BG,null);
+        u.button("▶  /  ■",1090,475,87,38,BG,null);
     }
 }

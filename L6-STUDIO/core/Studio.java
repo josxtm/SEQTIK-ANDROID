@@ -19,6 +19,31 @@ public final class Studio {
     public Snapshot snapshot;
     private long next;
     private int cursor;
+    // Keep only the newest pre-map value for each MIDI address, never replay on TX.
+    private final int[] early=new int[16*128], history=new int[66];
+    public int previous(int i){return history[i];}
+    public void remember(int i,int v){
+        if(v>=0&&v<128&&value[i]<0&&map[i]>0)history[i]=v;
+    }
+    public String profile(){return channel+Arrays.toString(map);}
+    public int rxCount(){
+        int n=0;
+        for(boolean seen:rx)if(seen)n++;
+        return n;
+    }
+    public static int effect(int v){
+        if(v<0)return -1;
+        for(int i=TYPES.length-1;i>0;i--)if(v>=TYPES[i])return i;
+        return 0;
+    }
+    public void abandon(){
+        stop();
+        Arrays.fill(pending,-1);
+    }
+    public void scene(){
+        forget();
+        snapshot=null;
+    }
     public final Mod[] mods=new Mod[54];
     public Studio(Sender output){
         sink=output;
@@ -39,7 +64,9 @@ public final class Studio {
         forget();
     }
     public void forget(){
-        stop();
+        abandon();
+        Arrays.fill(early,-1);
+        Arrays.fill(history,-1);
         Arrays.fill(value,-1);
         Arrays.fill(rx,false);
         Arrays.fill(pending,-1);
@@ -51,7 +78,17 @@ public final class Studio {
             fresh[i]=cc>0 && cc<=119?cc:-1;
             for(int j=0;j<i;j++) if(cc==s.at(21+j)) fresh[i]=fresh[j]=-1;
         }
-        if(channel!=1+s.at(20)||!Arrays.equals(map,fresh)) forget();
+        boolean changed=channel!=1+s.at(20)||!Arrays.equals(map,fresh);
+        if(changed){
+            abandon();
+            Arrays.fill(history,-1);
+            for(int i=0;i<66;i++){
+                int v=snapshot==null&&fresh[i]>0?early[s.at(20)*128+fresh[i]]:-1;
+                value[i]=v;
+                rx[i]=v>=0;
+            }
+        }
+        Arrays.fill(early,-1);
         System.arraycopy(fresh,0,map,0,66);
         channel=1+s.at(20);
         snapshot=s;
@@ -60,9 +97,12 @@ public final class Studio {
     public int get(int slot){return value[slot];}
     public boolean received(int slot){return rx[slot];}
     public void receive(int ch,int cc,int v){
-        if(ch!=channel||cc<1||v<0||v>127)return;
+        if(ch<1||ch>16||cc<1||cc>119||v<0||v>127)return;
+        if(snapshot==null)early[(ch-1)*128+cc]=v;
+        if(ch!=channel)return;
         for(int i=0;i<66;i++) if(map[i]==cc){
             value[i]=v;
+            history[i]=-1;
             rx[i]=true;
         }
     }
@@ -103,6 +143,8 @@ public final class Studio {
             int v=pass==0?pending[i]:i<54 && mods[i].active?mods[i].sample(now):-1;
             if(v<0 || (pass==1 && v==value[i]))continue;
             pending[i]=-1;
+            history[i]=-1;
+            early[(channel-1)*128+map[i]]=-1;
             value[i]=v;
             rx[i]=false;
             next=now+25;

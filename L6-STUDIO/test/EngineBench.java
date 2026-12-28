@@ -6,7 +6,25 @@ import java.util.*;
 public class EngineBench extends Context implements MidiEngine.Events {
     private final MidiManager manager=new MidiManager();
     private boolean open,tx;
-    private int received;
+    private int received,frames;
+    public void frame(byte[] data){
+        assert Snapshot.matches(data,42);
+        frames++;
+    }
+    static class Pair extends MidiDevice {
+        final MidiInputPort sxIn=new MidiInputPort();
+        final MidiOutputPort sxOut=new MidiOutputPort();
+        public MidiInputPort openInputPort(int i){
+            if(i==2)return sxIn;
+            assert i==1;
+            return super.openInputPort(i);
+        }
+        public MidiOutputPort openOutputPort(int i){
+            if(i==2)return sxOut;
+            assert i==1;
+            return super.openOutputPort(i);
+        }
+    }
     public <T> T getSystemService(Class<T> type){return type.cast(manager);}
     public void state(String label,boolean connected,boolean writable){open=connected;tx=writable;}
     public void refresh(){}
@@ -47,6 +65,34 @@ public class EngineBench extends Context implements MidiEngine.Events {
         assert !open && second.closed && second.in.closed && second.out.closed;
         second.out.listener.onSend(mute,0,3,0);
         assert received==1;
+        // Open USB 1 and 2 at once, fragment editor packets around a normal CC.
+        e.open(p.get(4),p.get(1));
+        Pair pair=new Pair();
+        manager.pending.onDeviceOpened(pair);
+        assert e.editor();
+        byte[] query=Snapshot.command(43);
+        e.sysex(query);
+        assert Arrays.equals(pair.sxIn.sent,query)&&pair.in.sent==null;
+        byte[] reply=Snapshot.command(42,3);
+        pair.sxOut.listener.onSend(reply,0,3,0);
+        pair.out.listener.onSend(mute,0,3,0);
+        pair.sxOut.listener.onSend(reply,3,reply.length-3,0);
+        assert received==2&&frames==1;
+        e.closeEditor();
+        pair.sxOut.listener.onSend(reply,0,reply.length,0);
+        assert frames==1&&pair.sxIn.closed&&pair.sxOut.closed&&!pair.out.closed;
+        e.send(mute);
+        assert Arrays.equals(pair.in.sent,mute);
+        manager.changes.onDeviceRemoved(p.get(0).device);
+        e.open(p.get(10),p.get(7));
+        Pair replacement=new Pair();
+        manager.pending.onDeviceOpened(replacement);
+        assert replacement.in.sent==null&&replacement.sxIn.sent==null;
+        pair.out.listener.onSend(mute,0,3,0);
+        assert received==2;
+        replacement.out.listener.onSend(mute,0,3,0);
+        assert received==3;
+        System.out.println("OK R02: USB 1 y 2 simultáneos, SysEx fragmentado, cierre aislado y cambio de ID");
         e.open(null,p.get(2));
         MidiDevice busy=new MidiDevice();
         busy.in=null;

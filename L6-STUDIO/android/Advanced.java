@@ -12,14 +12,14 @@ final class Advanced {
         int v=s==null?-1:s.at(i);
         String value=v<0?"—":v<options.length?options[v]:""+v;
         if(i>=87&&i<=90&&s!=null&&s.at(i+4)!=0)value="Sin nota";
-        u.button(label+"    "+value,x,y,w,61,KEY,()->u.app.edit(label+"  "+android.text.TextUtils.join(" / ",options),i));
+        u.button(label+"    "+value,x,y,w,61,KEY,()->u.app.edit((i>=95&&i<115?Studio.FX[(i-95)/4]+" · ":i>=115?"CH"+(1+(i-115)%6)+" · ":i>=6&&i<=13||i>=87&&i<=90?"Pad "+(1+(i>=87?i-87:i>=10?i-10:i-6))+" · ":"")+label,i,options));
     }
     void draw(Surface u){
         for(int i=0;i<tabs.length;i++){
             final int n=i;
-            u.button(tabs[i],12+151*i,72,144,50,u.section==i?BLUE:KEY,()->u.section=n);
+            u.button(tabs[i],12+151*i,72,144,50,u.section==i?BLUE:KEY,()->u.show(n));
         }
-        u.button("↻   LEER L6   /   USB 2",925,72,260,50,KEY,u.app::read);
+        u.button(u.app.link.busy()?"USB 2  ·  Leyendo…":"↻   LEER L6   /   USB 2",925,72,260,50,KEY,u.app::read);
         u.panel(12,134,1174,543,PANEL);
         switch(u.section){
         case 0:
@@ -82,7 +82,7 @@ final class Advanced {
         if(!lfo){
             for(int j=0;j<6;j++){
                 int id=60+j;
-                u.button(Studio.name(id)+"   "+(u.m.cc(id)<0?"×":u.m.cc(id)),30+j*191,609,182,50,BG,null);
+                u.button(Studio.name(id)+"   "+(u.m.cc(id)<0?"×":u.m.cc(id)+" / "+u.val(id)),30+j*191,609,182,50,KEY,()->u.app.choose(id));
             }
             u.text("CC / valor",1092,320,16,BLUE);u.text("Toca para",1092,355,15,DIM);u.text("enviar CC",1092,378,15,DIM);
             return;
@@ -116,12 +116,13 @@ final class Advanced {
         Studio.Mod m=u.m.mods[id];
         u.app.prefs.edit().putInt("mod"+id,m.shape*65536+m.rate*256+m.depth).apply();
     }
-    private void assignValue(Surface u,int id){
+    void assignValue(Surface u,int id){
         if(!u.app.ready()||u.m.cc(id)<1)return;
-        if(id>=54){u.app.notice("Usa MUTE en MIXER");return;}
+        if(id>=54){u.app.choose(id);return;}
         EditText input=new EditText(u.app);input.setInputType(2);
+        if(u.m.get(id)>=0){input.setText(""+u.m.get(id));input.selectAll();}
         int session=u.app.session;
-        new AlertDialog.Builder(u.app).setTitle(Studio.name(id)+"   0–127").setView(input)
+        new AlertDialog.Builder(u.app).setTitle(Studio.name(id)+"   /   CC"+u.m.cc(id)+"   ·   0–127").setView(input)
             .setNegativeButton("Cancelar",null).setPositiveButton("Enviar",(d,n)->{
                 try{
                     int v=Integer.parseInt(input.getText().toString());

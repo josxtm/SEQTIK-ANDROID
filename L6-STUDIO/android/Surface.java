@@ -5,8 +5,8 @@ import android.view.*;
 import java.util.*;
 
 final class Surface extends View {
-    static final int BG=0xff0c1119,PANEL=0xff171f2b,KEY=0xff263344,EDGE=0xff3e5065,
-        TEXT=0xffeff5ff,DIM=0xffa3b4c7,GREEN=0xff58e4a8,RED=0xffff5265,
+    static final int BG=0xff0c1119,PANEL=0xff171f2b,KEY=0xff263344,EDGE=0xff51667e,
+        TEXT=0xffeff5ff,DIM=0xffc0cedf,GREEN=0xff58e4a8,RED=0xffff5265,
         GOLD=0xffffb562,BLUE=0xff79beff,VIOLET=0xffb49aff;
     final MainActivity app;
     final Studio m;
@@ -27,8 +27,11 @@ final class Surface extends View {
     private Hit active;
     private float start;
     private int base,token;
+    private boolean moved;
     Surface(MainActivity a){
         super(a);app=a;m=a.model;
+        bank=a.prefs.getInt("bank",8);
+        section=a.prefs.getInt("section",0);
         page=a.prefs.getInt("page",1);
         p.setTextAlign(Paint.Align.CENTER);
         p.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
@@ -65,21 +68,42 @@ final class Surface extends View {
             Hit hit=new Hit();hit.box=new RectF(x,y,x+w,y+h);hit.tap=tap;hits.add(hit);
         }
     }
-    String val(int i){return m.cc(i)<0?"×":m.get(i)<0?"—":""+m.get(i);}
+    String val(int i){
+        if(m.cc(i)<0)return "×";
+        if(m.get(i)>=0)return ""+m.get(i);
+        return m.previous(i)<0?"—":"~"+m.previous(i);
+    }
+    void select(int n){
+        bank=n;
+        app.prefs.edit().putInt("bank",n).apply();
+        invalidate();
+    }
+    void segment(float x,float y,float radius,float start,float sweep,float width,int color){
+        p.setColor(color);p.setStrokeWidth(width);p.setStyle(Paint.Style.STROKE);
+        g.drawArc(x-radius,y-radius,x+radius,y+radius,start,sweep,false,p);
+        p.setStyle(Paint.Style.FILL);
+    }
     int color(int i){return i<24?BLUE:i<42?VIOLET:i<48?GOLD:GREEN;}
     void knob(float x,float y,float r,int i){
         int v=m.get(i),c=color(i);
-        dot(x,y,r+3,BG);dot(x,y,r-3,KEY);
-        for(int j=0;j<=16;j++){
-            double a=Math.toRadians(135+j*270/16.0);
-            dot(x+(float)Math.cos(a)*r,y+(float)Math.sin(a)*r,Math.max(1.7f,r*.058f),
-               v>=0&&j*127<=v*16?c:EDGE);
+        dot(x,y,r+4,0xff080d14);
+        dot(x,y,r-3,0xff354459);
+        dot(x,y+1,r-5,0xff172332);
+        int leds=r>30?25:15;
+        float step=276f/leds;
+        int pos=Math.round((leds-1)*v/127f);
+        boolean bipolar=i<6||i>=12&&i<24||i>=42&&i<48;
+        int origin=bipolar?leds/2:0;
+        for(int j=0;j<leds;j++){
+            boolean lit=v>=0&&j>=Math.min(origin,pos)&&j<=Math.max(origin,pos);
+            segment(x,y,r,132+j*step,step*.76f,r*.13f,lit?c:0xff43526a);
         }
         if(v>=0){
-            double a=Math.toRadians(135+270*v/127f);
-            dot(x+(float)Math.cos(a)*r*.69f,y+(float)Math.sin(a)*r*.69f,r*.10f,c);
+            float angle=132+276*v/127f;
+            segment(x,y,r*.76f,angle-4,8,r*.19f,TEXT);
         }
-        text(val(i),x,y,Math.min(25,r*.65f),v<0?DIM:TEXT);
+        if(r>30&&v>=0)text(m.received(i)?"RX":"TX",x,y+24,12,c);
+        text(val(i),x,y,r>30?24:13,v<0?(m.previous(i)<0?DIM:GOLD):TEXT);
         drag(i,x-r-18,y-r-4,2*r+36,2*r+8,false);
     }
     void drag(int i,float x,float y,float w,float h,boolean fader){
@@ -88,23 +112,28 @@ final class Surface extends View {
     void toggle(int i,String s,float x,float y,float w,float h){
         int v=m.get(i);
         boolean mute=i>=54&&i<60;
-        button(s+(v<0?"  ?":v<64?"  ○":"  ●"),x,y,w,h,v>=64?(mute?RED:GREEN):KEY,()->{
+        button(s+(v<0?"  "+val(i):v<64?"  OFF":"  ON"),x,y,w,h,v>=64?(mute?RED:GREEN):KEY,()->{
             if(!app.ready())return;
             if(m.cc(i)<0){app.notice("CC sin asignación única");return;}
-            if(v<0 && !mute)app.confirm("Estado desconocido. ¿Activar "+Studio.name(i)+"?",()->m.set(i,127));
+            if(m.get(i)<0)app.choose(i);
             else m.set(i,m.get(i)>=64?0:127);
         });
     }
     void page(int n){
         page=n;app.prefs.edit().putInt("page",n).apply();invalidate();
     }
-    void show(int n){section=n;page(2);}
+    void show(int n){section=n;app.prefs.edit().putInt("section",n).apply();page(2);}
     void fx(int i,float x,float y,float w,float h){
-        button(Studio.FX[i],x,y,w,h,m.get(64)>=(i==0?0:Studio.TYPES[i])&&(i==4||m.get(64)<Studio.TYPES[i+1])?GREEN:KEY,
-            ()->{if(app.ready())m.set(64,Studio.TYPES[i]);});
+        button(Studio.FX[i],x,y,w,h,Studio.effect(m.get(64))==i?GREEN:KEY,
+            ()->{if(app.ready()){if(m.cc(64)>0)m.set(64,Studio.TYPES[i]);else app.notice("FX sin CC único");}});
+    }
+    void pad(int i,float x,float y,float w,float h){
+        Snapshot s=m.snapshot;
+        boolean mapped=s!=null&&s.at(91+i)==0;
+        button("P"+(i+1)+(mapped?"":" —"),x,y,w,h,mapped?KEY:BG,mapped?()->app.pad(i):null);
     }
     void scene(int i,float x,float y,float w){
-        button(""+(char)('A'+i),x,y,w,46,KEY,()->app.recall(i));
+        button(""+(char)('A'+i),x,y,w,46,app.sceneNumber==i?BLUE:KEY,()->app.recall(i));
     }
     protected void onDraw(Canvas canvas){
         g=canvas;hits.clear();g.drawColor(BG);
@@ -125,8 +154,8 @@ final class Surface extends View {
         if(page==1)mixer.draw(this);
         if(page==2)editor.draw(this);
         text("CH "+m.channel+"    /    "+(m.snapshot==null?"CC DE FÁBRICA":"MAPA L6"),141,700,15,m.snapshot==null?GOLD:GREEN);
-        text("—  Sin dato      ×  CC ambiguo      ·      "+(page==0?"Gris: solo físico":"Arrastra en vertical"),587,700,15,DIM);
-        text(app.editor,1030,700,15,DIM);
+        text("RX  "+m.rxCount()+"/66     ·     —  Sin dato     ·     ~  Anterior     ·     ×  Sin CC",582,700,15,DIM);
+        text(app.editor,1030,700,15,app.awaiting()||m.snapshot==null?GOLD:TEXT);
         g.restore();g=null;
     }
     public boolean onTouchEvent(MotionEvent e){
@@ -137,13 +166,14 @@ final class Surface extends View {
             for(int j=hits.size()-1;j>=0;j--){
                 Hit h=hits.get(j);
                 if(!h.box.contains(x,y))continue;
-                active=h;start=y;
+                active=h;start=y;moved=false;
                 if(h.id>=0){
-                    if(!app.ready()||m.cc(h.id)<0){active=null;break;}
+                    if(!app.ready()){active=null;break;}
+                    if(m.cc(h.id)<0){active=null;app.notice("CC sin asignación única");break;}
                     base=m.get(h.id);
                     if(base<0&&!h.fader){
                         active=null;
-                        app.notice("Sin dato · mueve el encoder físico o usa el editor CC");
+                        editor.assignValue(this,h.id);
                     }
                 }
                 break;
@@ -154,7 +184,9 @@ final class Surface extends View {
         if(action==MotionEvent.ACTION_CANCEL||token!=app.session){active=null;return true;}
         if(h.id>=0&&(action==MotionEvent.ACTION_MOVE||action==MotionEvent.ACTION_UP)){
             int v=Math.round(h.fader?127*(h.box.bottom-y)/h.box.height():base+(start-y)*.65f);
-            if(h.fader||Math.abs(y-start)>2)m.set(h.id,Math.max(0,Math.min(127,v)));
+            if(Math.abs(y-start)>2)moved=true;
+            if(h.fader||moved)m.set(h.id,Math.max(0,Math.min(127,v)));
+            else if(action==MotionEvent.ACTION_UP&&h.box.contains(x,y))editor.assignValue(this,h.id);
         }
         if(action==MotionEvent.ACTION_UP){
             active=null;

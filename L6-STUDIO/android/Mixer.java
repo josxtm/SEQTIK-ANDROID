@@ -8,11 +8,14 @@ final class Mixer {
         for(int i=0;i<6;i++){
             int x=10+i*158;
             u.panel(x,64,151,616,PANEL);
-            u.text("CH "+channels[i],x+75,88,20,TEXT);
+            u.panel(x+7,70,137,35,i<2?0xff21405a:0xff343458);
+            u.text("CH "+channels[i],x+75,88,19,TEXT);
             for(int b=0;b<8;b++){
                 int y=134+b*46;
-                u.text(Studio.BANK[b],x+50,y,15,u.color(6*b));
+                u.panel(x+6,y-21,139,42,b%2==0?0xff1e2b3c:PANEL);
+                u.text(Studio.BANK[b],x+46,y,15,u.color(6*b));
                 u.knob(x+112,y,19,6*b+i);
+                u.drag(6*b+i,x+5,y-22,141,44,false);
             }
             int v=u.m.get(48+i);
             u.panel(x+47,483,9,129,BG);
@@ -26,11 +29,12 @@ final class Mixer {
             u.text("LEVEL",x+109,506,15,DIM);
             u.text(u.val(48+i),x+109,534,22,GREEN);
             u.drag(48+i,x+4,483,75,129,true);
-            if(i>=2)u.toggle(58+i,i<4?"MONO":i==4?"USB12":"USB34",x+78,560,71,48);
+            if(i>=2)u.toggle(58+i,i<4?"MONO":i==4?"1/2":"3/4",x+72,560,78,48);
+            else u.text("MIC",x+110,584,14,DIM);
             u.toggle(54+i,"MUTE",x+8,626,135,46);
         }
         u.panel(958,64,232,616,PANEL);
-        u.button("FX   ›",970,76,208,42,KEY,()->u.show(0));
+        u.button("FX   ·   "+u.val(64)+"   ›",970,76,208,42,KEY,()->u.show(0));
         for(int i=0;i<5;i++)u.fx(i,970,126+46*i,208,41);
         u.toggle(65,"COMP",970,363,208,46);
         u.text("SCENE",1074,435,16,DIM);
@@ -38,7 +42,7 @@ final class Mixer {
         u.button("SOUND PADS   ›",970,515,208,45,KEY,()->u.show(1));
         for(int i=0;i<4;i++){
             final int n=i;
-            u.button(""+(i+1),970+53*i,569,49,47,KEY,()->u.app.pad(n));
+            u.pad(n,970+53*i,569,49,47);
         }
         u.text("MASTER  /  RTN",1074,641,15,DIM);
         u.text("Solo físico",1074,661,14,DIM);

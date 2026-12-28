@@ -10,7 +10,7 @@ java -m jdk.compiler/com.sun.tools.javac.Main -source 8 -target 8 -Xlint:-option
 (cd build/gui/dex && zip -q ../raw.apk classes.dex)
 "$bt/apksigner" sign --ks build/debug.p12 --ks-pass pass:android --out build/gui/test.apk build/gui/raw.apk
 if [[ ${1:-} == compile ]]; then exit; fi
-adb install -r build/L6-STUDIO-F02-F05.apk
+adb install -r build/L6-STUDIO-R02.apk
 adb install -r build/gui/test.apk
 adb shell am instrument -w studio.l6.check/studio.l6.GuiBench | tee build/gui/result
 grep -q 'result=PASS' build/gui/result

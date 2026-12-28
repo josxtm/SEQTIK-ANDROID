@@ -3,7 +3,7 @@ package studio.l6;
 import java.util.Arrays;
 import static studio.l6.Snapshot.*;
 
-/** A user-initiated read, or one confirmed change with fresh preflight and readback. */
+/** An isolated settings read, or one confirmed change with fresh preflight and readback. */
 public final class EditorLink {
     public interface Host {
         void transmit(byte[] bytes);
@@ -16,6 +16,9 @@ public final class EditorLink {
     private Snapshot before;
     private long deadline, pulse;
     private byte[] change;
+    public String firmware="";
+    public boolean readingFiles(){return phase==5;}
+    public boolean writing(){return busy()&&change!=null;}
     public boolean busy(){return phase!=0;}
     public EditorLink(Host h){host=h;}
     public void start(long now,Snapshot previous,int setting,int target){
@@ -25,6 +28,7 @@ public final class EditorLink {
         before=previous;
         change=index<0?null:edit(index,target);
         phase=1;
+        firmware="";
         deadline=now+1800;
         pulse=now+100;
         host.transmit(new byte[]{-16,126,0,6,1,-9});
@@ -33,14 +37,19 @@ public final class EditorLink {
     private void end(String s){cancel();host.finish(s);}
     public void tick(long now){
         if(!busy())return;
-        if(now>=deadline){end("Sin respuesta · comprobar en L6");return;}
+        if(now>=deadline){
+            end(phase==5?"Mapa OK · archivos parciales":phase==1?"USB 2 · sin identidad":
+                phase==2?"USB 2 · sin mapa":"Sin verificar · releer");
+            return;
+        }
         if(phase>=3 && now>=pulse){pulse=now+100;host.transmit(command(49,11));}
     }
     public void accept(byte[] f,long now){
         if(phase==1){
-            if(f.length!=15||f[0]!=-16||f[1]!=126||f[3]!=6||f[4]!=2||f[5]!=82||
-                f[6]!=114||f[7]!=0||f[8]!=11||f[9]!=0||f[14]!=-9)return;
-            if(change!=null && (f[10]!=49||f[11]!=46||f[12]!=50||f[13]!=48)){
+            if(f.length<15||f.length>19||f[0]!=-16||f[1]!=126||f[3]!=6||f[4]!=2||f[5]!=82||
+                f[6]!=114||f[7]!=0||f[8]!=11||f[9]!=0||f[f.length-1]!=-9)return;
+            for(int i=10;i<f.length-1;i++)if(f[i]!=0)firmware+=(char)f[i];
+            if(change!=null && !"1.20".equals(firmware)){
                 end("Escritura bloqueada · requiere 1.20");return;
             }
             phase=2;
