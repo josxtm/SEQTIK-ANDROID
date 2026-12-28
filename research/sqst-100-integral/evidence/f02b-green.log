@@ -1,0 +1,12 @@
+PASS 1 swing only exact offbeats
+PASS 2 straight unchanged
+PASS 3 reject attack reorder
+PASS 4 reject invalid ratio
+PASS 5 reject collision instead of shortening
+PASS 6 reject crossing end
+PASS 7 humanize deterministic and zero identity
+PASS 8 humanize keeps pitch duration and simultaneous onset, collision-free
+PASS 9 generative reproducible
+PASS 10 generative in scale and grid
+PASS 11 generative bad grid rejected
+PASS 12 original immutable

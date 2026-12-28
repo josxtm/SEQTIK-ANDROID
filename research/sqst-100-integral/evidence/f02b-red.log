@@ -1,0 +1,56 @@
+tests/TestRhythmTools.java:12: error: cannot find symbol
+  var swung=RhythmTools.swing(source,240,67);
+            ^
+  symbol:   variable RhythmTools
+  location: class TestRhythmTools
+tests/TestRhythmTools.java:14: error: cannot find symbol
+  ok(RhythmTools.swing(source,240,50).equals(source),"straight unchanged");
+     ^
+  symbol:   variable RhythmTools
+  location: class TestRhythmTools
+tests/TestRhythmTools.java:15: error: cannot find symbol
+  ok(rejects(()->RhythmTools.swing(source,240,100)),"reject invalid ratio");
+                 ^
+  symbol:   variable RhythmTools
+  location: class TestRhythmTools
+tests/TestRhythmTools.java:16: error: cannot find symbol
+  ok(rejects(()->RhythmTools.swing(new Proposal(c(),List.of(n(240,240,80,60),n(480,100,80,60))),240,67)),"reject collision instead of shortening");
+                 ^
+  symbol:   variable RhythmTools
+  location: class TestRhythmTools
+tests/TestRhythmTools.java:17: error: cannot find symbol
+  ok(rejects(()->RhythmTools.swing(new Proposal(c(),List.of(n(3600,240,80,60))),240,67)),"reject crossing end");
+                 ^
+  symbol:   variable RhythmTools
+  location: class TestRhythmTools
+tests/TestRhythmTools.java:19: error: cannot find symbol
+  var a=RhythmTools.humanize(rhythm,7,30,20); var b=RhythmTools.humanize(rhythm,7,30,20);
+        ^
+  symbol:   variable RhythmTools
+  location: class TestRhythmTools
+tests/TestRhythmTools.java:19: error: cannot find symbol
+  var a=RhythmTools.humanize(rhythm,7,30,20); var b=RhythmTools.humanize(rhythm,7,30,20);
+                                                    ^
+  symbol:   variable RhythmTools
+  location: class TestRhythmTools
+tests/TestRhythmTools.java:20: error: cannot find symbol
+  ok(a.equals(b)&&RhythmTools.humanize(rhythm,7,0,0).equals(rhythm),"humanize deterministic and zero identity");
+                  ^
+  symbol:   variable RhythmTools
+  location: class TestRhythmTools
+tests/TestRhythmTools.java:23: error: cannot find symbol
+  var g=RhythmTools.generate(c(),0,1,48,60,240,75,60,80,42);
+        ^
+  symbol:   variable RhythmTools
+  location: class TestRhythmTools
+tests/TestRhythmTools.java:24: error: cannot find symbol
+  ok(g.equals(RhythmTools.generate(c(),0,1,48,60,240,75,60,80,42))&&!g.notes().isEmpty(),"generative reproducible");
+              ^
+  symbol:   variable RhythmTools
+  location: class TestRhythmTools
+tests/TestRhythmTools.java:26: error: cannot find symbol
+  ok(rejects(()->RhythmTools.generate(c(),0,1,48,60,0,75,60,80,42)),"generative bad grid rejected");
+                 ^
+  symbol:   variable RhythmTools
+  location: class TestRhythmTools
+11 errors

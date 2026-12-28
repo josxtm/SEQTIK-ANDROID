@@ -16,6 +16,7 @@ public class Studio extends Activity {
     private final ProjectBackupUi projectBackupUi=new ProjectBackupUi(this);
     final ProjectManager projects=new ProjectManager(this);
     final CompositionUi composition=new CompositionUi(this);
+    final RhythmUi rhythm=new RhythmUi(this);
     boolean backupBusy(){return projectBackupUi.busy();}
     void projectsMenu(){projects.menu();}
     void projectBackups(){projectBackupUi.menu();}
@@ -337,6 +338,11 @@ public class Studio extends Activity {
     AutosavePort.Snapshot autosaveSnapshot()throws Exception{
         req(Looper.myLooper()==Looper.getMainLooper(),"Snapshot solo en interfaz");byte[] bytes=project.save().getBytes("UTF-8");req(bytes.length<=ProjectBackup.PROJECT,"Proyecto demasiado grande");
         return new AutosavePort.Snapshot(slot,projectLocation,sha(bytes),bytes);
+    }
+    void validateCandidatePlan(Plan candidate)throws Exception{
+        projectBackupUi.validateProject(candidate.save().getBytes("UTF-8"));
+        boolean soloed=candidate.tracks.stream().anyMatch(t->t.solo);
+        if(candidate.tracks.stream().anyMatch(t->!t.notes.isEmpty()&&!t.mute&&(!soloed||t.solo)))candidate.playbackTimeline();
     }
     CompositionPort.Context compositionContext(int start,int end,int seed)throws Exception{
         idle();req(!screen.roll.drum(),"Selecciona una pista melódica");

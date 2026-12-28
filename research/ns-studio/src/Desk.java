@@ -270,7 +270,8 @@ final class Desk extends View {
             SeqDialog.optional("Duplicar","duplicate",editEnabled(6),s.output!=null?"Detén PLAY":"Selecciona notas",()->tool(6))),4);
         d.label("COMPOSICIÓN");
         d.grid(List.of(SeqDialog.optional("XCHORD","tracks",s.output==null&&!roll.drum(),"Pista melódica · detén PLAY",s.composition::chords),
-            SeqDialog.optional("PLAY · Arpegiador","edit",s.output==null&&!roll.drum(),"Pista melódica · detén PLAY",s.composition::arp)),4);
+            SeqDialog.optional("PLAY · Arpegiador","edit",s.output==null&&!roll.drum(),"Pista melódica · detén PLAY",s.composition::arp),
+            SeqDialog.optional("Ritmo / Generative","edit",s.output==null,"Detén PLAY",s.rhythm::menu)),4);
         d.label("SISTEMA");
         d.grid(List.of(SeqDialog.caption("Tema",s.light?"Cambiar a oscuro":"Cambiar a claro",s.light?"moon":"sun",false,()->s.setLight(!s.light)),
             SeqDialog.caption("Recursos","Rendimiento","resources",false,s::metrics),
