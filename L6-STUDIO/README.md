@@ -1,15 +1,15 @@
-# L6 STUDIO · Android · R02 · 0.2.1
+# L6 STUDIO · Android · R03 · 0.3.0
 
 Proyecto independiente para ZOOM LiveTrak L6 original. Solo USB MIDI nativo, sin red ni permisos declarados. En la rama de trabajo de SEQTIK, sin añadir dependencias al secuenciador.
 
-[APK R02](entrega/L6-STUDIO-R02.apk) · [Informe R02](docs/r02/README.md) · [Recuperación V0.2](entrega/L6-STUDIO-F02-F05.apk) · [Recuperación V0.1](entrega/L6-STUDIO-F01-F02.apk) · [SHA-256](SHA256SUMS) · [Auditoría y mapa](docs/FUENTES.md) · [Aceptación V0.2](docs/ACEPTACION.md) · [Informe V0.1 histórico](docs/V01.md)
+[APK R03](entrega/L6-STUDIO-R03.apk) · [Informe de los nueve bancos](docs/r03/README.md) · [Recuperación R02](entrega/L6-STUDIO-R02.apk) · [Informe R02](docs/r02/README.md) · [Recuperación V0.2](entrega/L6-STUDIO-F02-F05.apk) · [Recuperación V0.1](entrega/L6-STUDIO-F01-F02.apk) · [SHA-256](SHA256SUMS) · [Auditoría y mapa](docs/FUENTES.md) · [Aceptación V0.2](docs/ACEPTACION.md) · [Informe V0.1 histórico](docs/V01.md)
 
 ## Puesta en marcha
 
-1. Conserva las APK anteriores y los ajustes de la mesa. R02 usa el mismo certificado y versionCode 3. Cierra otros editores antes de conectar USB. El regreso a una versión inferior puede exigir desinstalar y perder preferencias locales. El proyecto no desinstala nada.
+1. Conserva las APK anteriores y los ajustes de la mesa. R03 usa el mismo certificado y versionCode 4. Cierra otros editores antes de conectar USB. El regreso a una versión inferior puede exigir desinstalar y perder preferencias locales. El proyecto no desinstala nada.
 2. Conecta la L6 con monitorización baja. La detección automática requiere producto L6 reconocible y tres pares USB, con un único candidato. Con varios, pulsa el estado USB para elegir por ID actual. Puedes escoger solo RX. Si la etiqueta de Android difiere, abre USB y después MIDI para registrar las etiquetas de los puertos. El ID de sesión no se guarda. Si hay número de serie, se utiliza solo localmente para distinguir el historial.
 3. En **MIXER**, las seis tiras comparten el último valor recibido o solicitado. Un guion indica dato desconocido. Arrastra faders o encoders verticalmente. Para un encoder desconocido mueve primero el físico o fija un valor concreto en EDITOR → MIDI CC. Un envío local no acredita efecto físico. Para un interruptor desconocido elige OFF u ON explícitamente. Toca el anillo para introducir un valor exacto.
-4. En **HARDWARE**, elige una de las nueve funciones centrales para los anillos. El banco seleccionado es local. Los mandos grises informativos no envían nada. La mesa y su panel no ofrecen aquí medición de audio.
+4. En **HARDWARE**, pulsa uno de los nueve botones centrales. Cambian los seis encoders y se muestra el CC de cada tira. LOCAL indica selección en pantalla. Con **SEGUIR CC** activo, al girar un encoder de la mesa aparece RX CC y se selecciona el grupo del parámetro recibido. Puedes desactivar el seguimiento y conservar la selección manual. No hay un mensaje acreditado para pulsar el selector de la mesa desde Android ni para ver la pulsación aislada. Los mandos grises informativos no envían nada. La mesa y su panel no ofrecen aquí medición de audio.
 5. En dúplex se consulta automáticamente USB 2. Usa **EDITOR → LEER L6** para repetir la consulta. La lectura no solicita volúmenes iniciales. Muestra mapa, ajustes, AUX, efectos y pads cuando existe respuesta. La recuperación de escena por PC lanza otra lectura. Al configurar notas se habilita su asignación. Los pads envían pulsos de 180 ms. No tienen pulsación sostenida variable.
 6. LFO usa celdas de parámetros continuos, con centro en el valor al arrancar. Selecciona una celda con dato, forma, frecuencia (0,1–4 Hz) y profundidad (1–63 pasos). El gesto manual cancela esa modulación. STOP LFO detiene todas y mantiene el último valor. Se detienen también al pausar, desconectar, leer o cambiar de escena. Con muchos destinos disminuye la resolución temporal.
 7. MIDI abre una captura de las últimas 160 líneas seleccionables. Vuelve a abrir para actualizar. Los paquetes largos muestran los primeros 24 bytes y longitud. Banco SIM prueba el decodificador en aislamiento.
@@ -32,6 +32,6 @@ MainActivity adapta callbacks al hilo principal. Surface dibuja y resuelve gesto
 JDK 21 con módulo jdk.compiler, Bash, zip, Android Platform 35, Build Tools 35.0.0. Define ANDROID_HOME o BT y API como directorio de herramientas y ruta a android.jar respectivamente. No se requieren descargas al compilar con estos componentes locales.
 
 - `bash build.sh test` ejecuta las pruebas JVM con aserciones.
-- `bash build.sh` ejecuta pruebas y genera build/L6-STUDIO-R02.apk. Crea una clave local de desarrollo si falta. No se distribuye la clave. Una compilación local con certificado diferente no podrá actualizar esta entrega directamente.
+- `bash build.sh` ejecuta pruebas y genera build/L6-STUDIO-R03.apk. Crea una clave local de desarrollo si falta. No se distribuye la clave. Una compilación local con certificado diferente no podrá actualizar esta entrega directamente.
 - `bash gui/test.sh` tras compilar, con adb en PATH y un emulador de prueba sin USB conectado. Instala el objetivo y el paquete de instrumentación separado. Solo el paquete de pruebas inyecta eventos y guarda las capturas en el directorio de aplicación del objetivo. No ejecutar el banco instrumentado en una mesa en uso.
-- `sha256sum -c SHA256SUMS` comprueba las tres APK archivadas.
+- `sha256sum -c SHA256SUMS` comprueba las cuatro APK archivadas.
