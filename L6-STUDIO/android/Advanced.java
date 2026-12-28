@@ -1,0 +1,133 @@
+package studio.l6;
+
+import android.app.AlertDialog;
+import android.widget.EditText;
+import static studio.l6.Surface.*;
+
+final class Advanced {
+    private final String[] tabs={"EFECTOS","PADS","AUX","MIDI CC","LFO","SISTEMA"};
+    private final String[] params={"Decay","Tone","Decay","Tone","Dwell","Tone","Time · ms","Feedback","Time · ms","Repeat"};
+    private void field(Surface u,String label,int i,int x,int y,int w,String... options){
+        Snapshot s=u.m.snapshot;
+        int v=s==null?-1:s.at(i);
+        String value=v<0?"—":v<options.length?options[v]:""+v;
+        if(i>=87&&i<=90&&s!=null&&s.at(i+4)!=0)value="Sin nota";
+        u.button(label+"    "+value,x,y,w,61,KEY,()->u.app.edit(label+"  "+android.text.TextUtils.join(" / ",options),i));
+    }
+    void draw(Surface u){
+        for(int i=0;i<tabs.length;i++){
+            final int n=i;
+            u.button(tabs[i],12+151*i,72,144,50,u.section==i?BLUE:KEY,()->u.section=n);
+        }
+        u.button("↻   LEER L6   /   USB 2",925,72,260,50,KEY,u.app::read);
+        u.panel(12,134,1174,543,PANEL);
+        switch(u.section){
+        case 0:
+            for(int i=0;i<5;i++){
+                int y=167+i*96;
+                u.fx(i,39,y,230,61);
+                for(int j=0;j<2;j++)field(u,params[i*2+j],95+4*i+2*j,295+438*j,y,416);
+            }
+            break;
+        case 1:
+            for(int i=0;i<4;i++){
+                final int n=i;
+                int x=32+289*i;
+                u.button("▶    PAD "+(i+1),x,165,268,75,KEY,()->u.app.pad(n));
+                field(u,"Nota",87+i,x,262,268);
+                field(u,"Nivel · raw",10+i,x,343,268);
+                field(u,"Modo",6+i,x,424,268,"One-shot","Loop","Hold");
+                String name=u.app.link.files[i];
+                u.text(name==null?"—":name.substring(0,Math.min(23,name.length())),x+134,531,16,TEXT);
+            }
+            u.text("Nivel 0 = −∞    /    49 = 0 dB    /    59 = +10 dB     ·     0 One-shot    1 Loop    2 Hold",600,614,17,DIM);
+            break;
+        case 2:
+            for(int i=0;i<6;i++){
+                u.text("CH "+(i+1),150,201+i*75,19,TEXT);
+                for(int j=0;j<2;j++)field(u,"AUX "+(j+1),115+6*j+i,272+j*450,170+75*i,418,"Pre","Post");
+            }
+            u.text("0   PRE     /     1   POST",600,642,16,DIM);
+            break;
+        case 3: grid(u,false);break;
+        case 4: grid(u,true);break;
+        case 5:
+            field(u,"Grabación",5,40,170,526,"Multi Track","Master Only");
+            String[] labels={"Pila","Auto off","Control MIDI","MIDI OUT"};
+            String[][] opts={{"Alcalina","Ni-MH","Litio"},{"10 h","Nunca"},{"Off","On"},{"Out","Thru"}};
+            for(int j=0;j<4;j++){
+                int i=j==3?19:j+2;
+                int v=u.m.snapshot==null?-1:u.m.snapshot.at(i);
+                u.button(labels[j]+"     "+(v<0||v>=opts[j].length?"—":opts[j][v]),40,252+86*j,526,64,BG,null);
+            }
+            for(int j=0;j<4;j++)u.button(new String[]{"microSD","Transferencia USB","Transporte REC","Clock de pads"}[j]+"   ·   Inactivo",614,170+86*j,530,64,BG,null);
+            u.text("0 Multi Track    /    1 Master Only",306,619,16,DIM);
+            u.text("USB 0   DIN     •     1   MIX     •     2   SYSEX",875,618,17,BLUE);
+        }
+    }
+    private void grid(Surface u,boolean lfo){
+        int w=lfo?101:139;
+        for(int i=0;i<6;i++)u.text("CH "+(i+1),162+i*w+w/2,156,16,TEXT);
+        for(int b=0;b<(lfo?9:10);b++){
+            u.text(Studio.BANK[b],86,197+42*b,15,b==9?RED:u.color(6*b));
+            for(int i=0;i<6;i++){
+                final int id=b*6+i;
+                int cc=u.m.cc(id);
+                u.button(lfo?u.val(id):(cc<0?"×":cc+"  /  "+u.val(id)),162+i*w,178+b*42,w-5,38,
+                   lfo&&id==u.slot?BLUE:lfo&&u.m.mods[id].active?GREEN:KEY,()->{
+                       if(lfo)u.slot=id;else assignValue(u,id);
+                   });
+            }
+        }
+        if(!lfo){
+            for(int j=0;j<6;j++){
+                int id=60+j;
+                u.button(Studio.name(id)+"   "+(u.m.cc(id)<0?"×":u.m.cc(id)),30+j*191,609,182,50,BG,null);
+            }
+            u.text("CC / valor",1092,320,16,BLUE);u.text("Toca para",1092,355,15,DIM);u.text("enviar CC",1092,378,15,DIM);
+            return;
+        }
+        int id=u.slot;
+        Studio.Mod mod=u.m.mods[id];
+        u.text(Studio.name(id),969,189,22,TEXT);
+        u.button(new String[]{"∿   Seno","△   Triangular","⊓   Cuadrada"}[mod.shape],800,226,340,56,KEY,()->{
+            mod.shape=(mod.shape+1)%3;save(u,id);
+        });
+        for(int j=0;j<2;j++){
+            int y=309+j*84;
+            final boolean rate=j==0;
+            u.text(rate?(mod.rate/10f)+" Hz":"± "+mod.depth+" CC",970,y+28,21,TEXT);
+            for(int d:new int[]{-1,1})u.button(d<0?"−":"+",d<0?800:1077,y,63,56,KEY,()->{
+                if(rate)mod.rate=Math.min(40,Math.max(1,mod.rate+d));
+                else mod.depth=Math.min(63,Math.max(1,mod.depth+d));
+                save(u,id);
+            });
+        }
+        u.button(mod.active?"■   Detener":"▶   Iniciar",800,489,340,61,mod.active?GOLD:KEY,()->{
+            if(u.app.ready()){
+                if(u.m.get(id)<0)u.app.notice("Primero recibe o fija un valor CC");
+                else u.m.toggle(id,MainActivity.now());
+            }
+        });
+        u.button("■   PARAR TODOS",800,569,340,60,RED,u.m::stop);
+        u.text("Centro = valor al iniciar     ·     Límite compartido 40 CC/s",458,611,17,DIM);
+    }
+    private void save(Surface u,int id){
+        Studio.Mod m=u.m.mods[id];
+        u.app.prefs.edit().putInt("mod"+id,m.shape*65536+m.rate*256+m.depth).apply();
+    }
+    private void assignValue(Surface u,int id){
+        if(!u.app.ready()||u.m.cc(id)<1)return;
+        if(id>=54){u.app.notice("Usa MUTE en MIXER");return;}
+        EditText input=new EditText(u.app);input.setInputType(2);
+        int session=u.app.session;
+        new AlertDialog.Builder(u.app).setTitle(Studio.name(id)+"   0–127").setView(input)
+            .setNegativeButton("Cancelar",null).setPositiveButton("Enviar",(d,n)->{
+                try{
+                    int v=Integer.parseInt(input.getText().toString());
+                    if(v<0||v>127)throw new NumberFormatException();
+                    if(session==u.app.session)u.m.set(id,v);
+                }catch(NumberFormatException e){u.app.notice("CC fuera de rango");}
+            }).show();
+    }
+}
