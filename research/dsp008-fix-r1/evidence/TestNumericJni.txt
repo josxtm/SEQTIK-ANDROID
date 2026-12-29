@@ -1,0 +1,4 @@
+PASS BASS303 real JNI 516-byte geometry, normalized and raw peak -> track .1 (numeric sentinel only)
+PASS SLOOP DRUM SYNTH real JNI 516-byte geometry, normalized and raw peak -> track .1 (numeric sentinel only)
+PASS PROPHET INIT real JNI 516-byte geometry, normalized and raw peak -> track .1 (numeric sentinel only)
+PASS CZ-1 INIT real JNI 516-byte geometry, normalized and raw peak -> track .1 (numeric sentinel only)

@@ -1,0 +1,49 @@
+PASS 1 QA lane zero only BASS303
+PASS 2 one context BASS303
+PASS 3 gain override BASS303
+PASS 4 pan override BASS303
+PASS 5 mute override BASS303
+PASS 6 no output before fixed gain applied
+PASS 7 no numerical provider call without gain
+PASS 8 actual bus normalized and raw peak BASS303
+PASS 9 missing/nonfinite raw peak BASS303
+PASS 10 close after fault BASS303
+PASS 11 signed maximum at bus BASS303
+PASS 12 mismatched telemetry BASS303
+PASS 13 QA lane zero only SLOOP DRUM SYNTH
+PASS 14 one context SLOOP DRUM SYNTH
+PASS 15 gain override SLOOP DRUM SYNTH
+PASS 16 pan override SLOOP DRUM SYNTH
+PASS 17 mute override SLOOP DRUM SYNTH
+PASS 18 no output before fixed gain applied
+PASS 19 no numerical provider call without gain
+PASS 20 actual bus normalized and raw peak SLOOP DRUM SYNTH
+PASS 21 missing/nonfinite raw peak SLOOP DRUM SYNTH
+PASS 22 close after fault SLOOP DRUM SYNTH
+PASS 23 signed maximum at bus SLOOP DRUM SYNTH
+PASS 24 mismatched telemetry SLOOP DRUM SYNTH
+PASS 25 QA lane zero only PROPHET INIT
+PASS 26 one context PROPHET INIT
+PASS 27 gain override PROPHET INIT
+PASS 28 pan override PROPHET INIT
+PASS 29 mute override PROPHET INIT
+PASS 30 no output before fixed gain applied
+PASS 31 no numerical provider call without gain
+PASS 32 actual bus normalized and raw peak PROPHET INIT
+PASS 33 missing/nonfinite raw peak PROPHET INIT
+PASS 34 close after fault PROPHET INIT
+PASS 35 signed maximum at bus PROPHET INIT
+PASS 36 mismatched telemetry PROPHET INIT
+PASS 37 QA lane zero only CZ-1 INIT
+PASS 38 one context CZ-1 INIT
+PASS 39 gain override CZ-1 INIT
+PASS 40 pan override CZ-1 INIT
+PASS 41 mute override CZ-1 INIT
+PASS 42 no output before fixed gain applied
+PASS 43 no numerical provider call without gain
+PASS 44 actual bus normalized and raw peak CZ-1 INIT
+PASS 45 missing/nonfinite raw peak CZ-1 INIT
+PASS 46 close after fault CZ-1 INIT
+PASS 47 signed maximum at bus CZ-1 INIT
+PASS 48 mismatched telemetry CZ-1 INIT
+PASS 49 production sealed

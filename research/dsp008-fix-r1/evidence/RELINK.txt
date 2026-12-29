@@ -1,0 +1,12 @@
+Pkg.Revision = 27.2.12479018
+out/sloop_tables.h: OK
+out/prophet_tables.h: OK
+out/cz_tables.h: OK
+out/sloop.o 7 allocated sections identical before final link
+out/prophet.o 10 allocated sections identical before final link
+out/cz.o 7 allocated sections identical before final link
+out/core.o: OK
+out/sloop.o: OK
+out/prophet.o: OK
+out/cz.o: OK
+098f67bfb2e014c4bf5d97a0cec2287781e77fd5ccddf209111a4d01fd11e48a  out/libsq_dsp008.so

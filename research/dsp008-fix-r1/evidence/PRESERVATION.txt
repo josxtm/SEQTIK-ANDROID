@@ -1,0 +1,19 @@
+Original entries: 474 unchanged before manifest refresh: 457
+CHANGED AndroidManifest.xml
+CHANGED READ-ME-FIRST.md
+CHANGED SHA256SUMS
+CHANGED classes/org/mwave/seqtik/soundlab/Dsp008Admission.class
+CHANGED classes/org/mwave/seqtik/soundlab/Dsp008Bus$1.class
+CHANGED classes/org/mwave/seqtik/soundlab/Dsp008Bus$2.class
+CHANGED classes/org/mwave/seqtik/soundlab/Dsp008Bus$Lane.class
+CHANGED classes/org/mwave/seqtik/soundlab/Dsp008Bus.class
+CHANGED classes/org/mwave/seqtik/soundlab/Output.class
+CHANGED lib/arm64-v8a/libsq_dsp008.so
+CHANGED sources/dsp008/jni.c
+CHANGED sources/dsp008/track_bridge.c
+CHANGED sources/dsp008/track_bridge.h
+CHANGED sources/ns-studio/src/Dsp008Admission.java
+CHANGED sources/ns-studio/src/Dsp008Bus.java
+CHANGED sources/ns-studio/src/Output.java
+CHANGED tools/verify-final.py
+PASS all kernel, project source, asset, icon, certificate and Felucca pins; no removed original entry

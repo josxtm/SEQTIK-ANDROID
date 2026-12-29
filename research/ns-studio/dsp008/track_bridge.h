@@ -8,6 +8,7 @@ int64_t dsp008_open(int key);
 /* Internal only: JNI must first consume the owner-bound one-shot QA permit. */
 int64_t dsp008_qa_open(int key);
 int dsp008_command(int64_t h,int key,int op,int a,int b);
+/* QA direct buffer: 128 mono normalized float scalars plus one raw peak. */
 int dsp008_render(int64_t h,int key,void *dst,int64_t bytes,int frames);
 int dsp008_admitted(void);
 const lab_controls *bass_controls(void);

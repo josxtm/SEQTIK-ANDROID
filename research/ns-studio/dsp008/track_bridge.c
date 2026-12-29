@@ -80,13 +80,17 @@ int dsp008_command(int64_t h,int key,int op,int a,int b){
     }
 end:leave();return r;
 }
+/* The only admitted route is the one-note QA lease. Use the original
+ * per-voice numeric references, not the F06 full-polyphony budget.
+ * A nominal reference is NOT a proven acoustic maximum. Overscale
+ * fails closed; the final QA PCM16 path has independent headroom. */
 static float domain(int key){
-    switch(key){case BASS:return 1;case DRUM:return 196608;case PROPHET_ID:return 240000;case CZ_ID:return 768000;default:return 0;}
+    switch(key){case BASS:return 1;case DRUM:return 32768;case PROPHET_ID:return 48000;case CZ_ID:return 96000;default:return 0;}
 }
 int dsp008_render(int64_t h,int key,void *dst,int64_t bytes,int frames){
-    if(!dst||(uintptr_t)dst%_Alignof(float)||frames!=FRAMES||bytes<4LL*frames)return BAD;
-    float *out=dst;int r=enter();if(r){memset(out,0,4u*FRAMES);return r;}
-    memset(out,0,4u*FRAMES);
+    if(!dst||(uintptr_t)dst%_Alignof(float)||frames!=FRAMES||bytes!=4LL*(frames+1))return BAD;
+    float *out=dst;int r=enter();if(r){memset(out,0,4u*(FRAMES+1));return r;}
+    memset(out,0,4u*(FRAMES+1));
     Slot *s=resolve(h,key);if(!s){r=SEALED;goto end;}
     if(fault||!active(s)||s->frames>44100u*4u-FRAMES){fault=1;r=FAULT;goto end;}
     float mono[FRAMES];
@@ -96,9 +100,15 @@ int dsp008_render(int64_t h,int key,void *dst,int64_t bytes,int frames){
         switch(key){case DRUM:sloop_i32(s->state,raw);break;case PROPHET_ID:prophet_i32(s->state,raw);break;case CZ_ID:cz_i32(s->state,raw);break;default:r=BAD;goto end;}
         for(int i=0;i<32;i++)mono[pos+i]=(float)raw[i];
     }
-    for(int i=0;i<FRAMES;i++){float scale=domain(key);if(!scale||!isfinite(mono[i])||fabsf(mono[i])>4*scale){fault=1;r=FAULT;goto end;}mono[i]=mono[i]/scale*.125f;}
+    float scale=domain(key),raw_peak=0;
+    for(int i=0;i<FRAMES;i++){
+        float raw=mono[i];
+        if(!scale||!isfinite(raw)||fabsf(raw)>4*scale){fault=1;r=FAULT;goto end;}
+        raw_peak=fmaxf(raw_peak,fabsf(raw));
+        mono[i]=raw/scale;
+    }
     if(!active(s)){fault=1;r=FAULT;goto end;}
     s->frames+=FRAMES;
-    memcpy(out,mono,sizeof mono);r=OK;
-end:if(r)memset(out,0,4u*FRAMES);leave();return r;
+    memcpy(out,mono,sizeof mono);out[FRAMES]=raw_peak;r=OK;
+end:if(r)memset(out,0,4u*(FRAMES+1));leave();return r;
 }

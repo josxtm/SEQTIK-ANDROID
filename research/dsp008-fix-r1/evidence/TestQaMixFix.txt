@@ -1,0 +1,8 @@
+Normalized .25 x track40% x master20%: 655/-655 expected 655/-655
+PASS QA PCM16 full-scale conversion
+PASS fixed worst case below clipping
+PASS reject nonfinite/overscale
+PASS reject nonfinite/overscale
+PASS reject nonfinite/overscale
+PASS reject unrelated PCM in QA
+PASS unchanged common Felucca/PCM arithmetic

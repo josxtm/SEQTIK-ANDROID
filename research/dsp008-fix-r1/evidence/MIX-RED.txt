@@ -1,0 +1,4 @@
+Normalized .25 x track40% x master20%: 328/-328 expected 655/-655
+Exception in thread "main" java.lang.AssertionError: QA PCM16 full-scale conversion
+	at org.mwave.seqtik.soundlab.TestQaMixFix.ok(TestQaMixFix.java:6)
+	at org.mwave.seqtik.soundlab.TestQaMixFix.main(TestQaMixFix.java:28)

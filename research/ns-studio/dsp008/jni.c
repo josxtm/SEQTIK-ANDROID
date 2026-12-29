@@ -25,7 +25,7 @@ static jint command(JNIEnv *e,jclass c,jlong h,jint key,jint op,jint a,jint b){
 }
 static jint render(JNIEnv *e,jclass c,jlong h,jint key,jobject dest,jint frames){
     (void)c;if(!dest||frames!=FRAMES)return BAD;
-    jlong cap=(*e)->GetDirectBufferCapacity(e,dest);if(cap<4LL*frames||(*e)->ExceptionCheck(e))return BAD;
+    jlong cap=(*e)->GetDirectBufferCapacity(e,dest);if(cap!=4LL*(frames+1)||(*e)->ExceptionCheck(e))return BAD;
     void *p=(*e)->GetDirectBufferAddress(e,dest);if(!p||(*e)->ExceptionCheck(e))return BAD;
     return dsp008_render(h,key,p,cap,frames);
 }

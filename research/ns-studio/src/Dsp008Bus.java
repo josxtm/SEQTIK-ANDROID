@@ -14,18 +14,22 @@ final class Dsp008Bus implements AutoCloseable {
     static final int SET=1,ON=2,OFF=3,RELEASE=4,CLOSE=5,FRAMES=128,MAX=4;
     final Thread owner=Thread.currentThread();
     private final Backend backend;
+    private final boolean qaMode;
     private static final class Lane {
         long handle; final Dsp008Catalog.Engine engine;
-        final ByteBuffer bytes=ByteBuffer.allocateDirect(FRAMES*4).order(ByteOrder.nativeOrder());
-        final FloatBuffer mono=bytes.asFloatBuffer();
+        final ByteBuffer bytes;
+        final FloatBuffer mono;
         int volume=100,pan;boolean mute;
-        float peak;
-        Lane(Dsp008Catalog.Engine engine){this.engine=engine;}
+        float peak,rawPeak;
+        Lane(Dsp008Catalog.Engine engine,boolean qa){this.engine=engine;bytes=ByteBuffer.allocateDirect((FRAMES+(qa?1:0))*4).order(ByteOrder.nativeOrder());mono=bytes.asFloatBuffer();}
     }
     private final Lane[] lanes=new Lane[16];
     final float[] stereo=new float[FRAMES*2]; // one scratch bus, not audio output
     private boolean closed,fault;
-    Dsp008Bus(Backend backend){this.backend=Objects.requireNonNull(backend);}
+    Dsp008Bus(Backend backend){this(backend,false);}
+    Dsp008Bus(Backend backend,boolean qaMode){this.backend=Objects.requireNonNull(backend);this.qaMode=qaMode;}
+    boolean isolatedQa(){return qaMode;}
+    private static float rawScale(int key){return switch(key){case 2->1;case 5->32768;case 3->48000;case 4->96000;default->throw new IllegalArgumentException("Clave DSP QA");};}
     static Dsp008Bus production(boolean tablet){
         Dsp008Catalog.requireAudio(tablet); // no native loading until explicit admission
         System.loadLibrary("sq_dsp008");
@@ -49,7 +53,7 @@ final class Dsp008Bus implements AutoCloseable {
                 if(!permit.active()||permit.engine.key()!=key)return -7;
                 return renderNative(h,key,t,f);
             }
-        });
+        },true);
     }
     /** Diagnostic entry is only used after byte verification by Dsp008Admission.
      * Sealed library returns SEALED for all providers; never render or enable a gate. */
@@ -77,9 +81,9 @@ final class Dsp008Bus implements AutoCloseable {
     int count(){int n=0;for(Lane l:lanes)if(l!=null)n++;return n;}
     private Lane lane(int i){owned();req(available(i),"Ruta DSP no preparada");return lanes[i];}
     void prepare(int lane,Plan.Track t){
-        owned();req(!closed&&!fault&&lane>=0&&lane<lanes.length&&lanes[lane]==null&&count()<MAX,"Cuota/contexto DSP");
+        owned();req(!closed&&!fault&&lane>=0&&lane<lanes.length&&lanes[lane]==null&&count()<(qaMode?1:MAX)&&(!qaMode||lane==0),"Cuota/contexto DSP");
         Dsp008Catalog.validateTrack(t.id,t.file,t.params);var e=Dsp008Catalog.get(t.id);req(e!=null,"ID DSP desconocido");
-        Lane l=new Lane(e); // allocate all buffers before native resource acquisition
+        Lane l=new Lane(e,qaMode); // allocate all buffers before native resource acquisition
         long h=backend.open(e.key());req(h>0,"DSP no admitido o no iniciado");l.handle=h;lanes[lane]=l;
         try{for(int p=0;p<t.params.length;p++)if(t.params[p]!=Plan.Track.DEFAULT)set(lane,p,t.params[p]);}
         catch(RuntimeException failure){fault=true;try{close();}catch(RuntimeException cleanup){failure.addSuppressed(cleanup);}throw failure;}
@@ -90,20 +94,27 @@ final class Dsp008Bus implements AutoCloseable {
     }
     void set(int i,int p,int v){Lane l=lane(i);req(Dsp008Catalog.valid(l.engine.id(),p,v),"Parámetro DSP no válido");command(l,SET,p,v);}
     void event(int i,int pitch,int velocity){Lane l=lane(i);req(pitch>=1&&pitch<=127&&velocity>=0&&velocity<=127,"Nota DSP inválida");command(l,velocity==0?OFF:ON,pitch,velocity);}
-    void mix(int i,int volume,int pan,boolean mute){Lane l=lane(i);req(Plan.mixRange(volume,pan),"Mezcla DSP inválida");l.volume=volume;l.pan=pan;l.mute=mute;}
+    void mix(int i,int volume,int pan,boolean mute){Lane l=lane(i);req(Plan.mixRange(volume,pan)&&(!qaMode||(volume==Dsp008Qa.VOLUME&&pan==0&&!mute)),"Mezcla DSP inválida");l.volume=volume;l.pan=pan;l.mute=mute;}
     float peak(int i){return available(i)?lanes[i].peak:-1;}
+    float rawPeak(int i){req(qaMode&&available(i),"Sin medición QA");return lanes[i].rawPeak;}
     void block(){
         owned();req(!closed&&!fault,"Bus DSP cerrado");Arrays.fill(stereo,0);
         try{
             for(Lane l:lanes)if(l!=null){
-                l.bytes.clear();l.peak=0;
+                l.bytes.clear();l.peak=0;l.rawPeak=0;
+                if(qaMode){req(l.volume==Dsp008Qa.VOLUME&&l.pan==0&&!l.mute,"Ganancia QA distinta");l.mono.put(FRAMES,Float.NaN);}
                 req(backend.renderMono(l.handle,l.engine.key(),l.bytes,FRAMES)==0,"Render DSP rechazado");
                 float g=l.mute?0:l.volume/100f;
                 float left=g*(l.pan>0?1-l.pan/63f:1),right=g*(l.pan<0?1+l.pan/64f:1);
                 for(int f=0;f<FRAMES;f++){
-                    float v=l.mono.get(f);req(Float.isFinite(v)&&Math.abs(v)<=.5f,"Dominio DSP inválido");
+                    float v=l.mono.get(f);req(Float.isFinite(v)&&Math.abs(v)<=(qaMode?4f:.5f),"Dominio DSP inválido");
                     l.peak=Math.max(l.peak,Math.abs(v));
                     stereo[2*f]+=v*left;stereo[2*f+1]+=v*right;
+                }
+                if(qaMode){
+                    l.rawPeak=l.mono.get(FRAMES);
+                    float normalized=l.rawPeak/rawScale(l.engine.key());
+                    req(Float.isFinite(l.rawPeak)&&l.rawPeak>=0&&normalized<=4f&&Math.abs(normalized-l.peak)<=1e-5f,"Telemetría DSP QA incoherente");
                 }
             }
         }catch(LinkageError e){Arrays.fill(stereo,0);fault=true;throw new IllegalStateException("Enlace DSP perdido",e);}

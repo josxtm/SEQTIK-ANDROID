@@ -1,0 +1,20 @@
+PASS 1 bad diagnostic cannot authorize
+PASS 2 device guard
+PASS 3 explicit local confirmation
+PASS 4 busy context
+PASS 5 expired diagnostic
+PASS 6 one diagnostic one permit
+PASS 7 disposable one-track bounded project
+PASS 8 reject master mutation
+PASS 9 must bind owner before native
+PASS 10 wrong provider rejected
+PASS 11 foreign thread cannot consume
+PASS 12 same owner exact key and single consumption
+PASS 13 cancel invalidates permit
+PASS 14 BASS303 exact key
+PASS 15 SLOOP DRUM SYNTH exact key
+PASS 16 PROPHET INIT exact key
+PASS 17 CZ-1 INIT exact key
+PASS 18 parameter outside contract
+PASS 19 owner lease expiry
+PASS 20 production remains sealed

@@ -11,7 +11,7 @@ import java.util.*;
  * project changes or admission capability can be issued by this class. */
 final class Dsp008Admission {
     static final String ORIGINAL="09dbf845e6fb1992d6916d14c78383d036479c5350d38998dbde9aebf6fac469";
-    static final String SEALED="e5ffc70c26d9d488cd60229845493e0d376a4c748af5549dea3a4bdf1dcaba4e";
+    static final String SEALED="098f67bfb2e014c4bf5d97a0cec2287781e77fd5ccddf209111a4d01fd11e48a";
     private static final long MAX_BYTES=16L*1024*1024;
     interface Loader { int[] load(Path exactLibrary); }
     record Report(String status,String detail,List<Integer> codes) {

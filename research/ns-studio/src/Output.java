@@ -154,11 +154,16 @@ final class Output {
     boolean nativeOn;
     private volatile Dsp008Bus dsp;
     private Dsp008Qa.Permit qa;
-    private long qaSamples;private int qaPeak,qaOn,qaOff;
+    private long qaSamples,qaBlocks;private int qaPeak,qaOn,qaOff,qaPreparedPeak;
+    private float qaRawPeak,qaNormalizedPeak,qaBusPeak;
     String qaSummary(String status){
         return qa.engine.name()+" · "+status+" · Note On/Off "+qaOn+"/"+qaOff+
             " · frames aceptados por AudioTrack "+qaSamples/2+
-            " · pico "+(qaSamples==0?"N/D":qaPeak+"/32768")+" · sin certificación acústica";
+            " · pico aceptado "+(qaSamples==0?"N/D":qaPeak+"/32768")+
+            " · bloques medidos "+qaBlocks+" · raw "+(qaBlocks==0?"N/D":String.format(Locale.ROOT,"%.6f",qaRawPeak))+
+            " · normalizado "+(qaBlocks==0?"N/D":String.format(Locale.ROOT,"%.6f",qaNormalizedPeak))+
+            " · bus pista "+(qaBlocks==0?"N/D":String.format(Locale.ROOT,"%.6f",qaBusPeak))+
+            " · PCM preparado "+(qaBlocks==0?"N/D":qaPreparedPeak+"/32768")+" · sin certificación acústica";
     }
     boolean isQa(){return qa!=null;}
     void cancelQa(){if(qa!=null)qa.cancel();}
@@ -341,6 +346,25 @@ final class Output {
         }
     }
     private boolean mixMaster(short[] out){
+        // QA is a separate one-note normalized-float route, not a legacy
+        // four-part contribution. Preserve the Felucca/PCM mixer below.
+        if(qa!=null){
+            req(!nativeOn&&inserts==null&&dsp!=null&&dsp.isolatedQa()&&dsp.count()==1&&dsp.available(0)&&plan.master==Dsp008Qa.MASTER,"Mezcla QA aislada");
+            final float busBound=4f*(Dsp008Qa.VOLUME/100f);
+            for(int i=0;i<256;i++){
+                float b=dspSample(i);
+                req(out[i]==0&&Float.isFinite(b)&&Math.abs(b)<=busBound,"Dominio de mezcla QA inválido");
+            }
+            int peak=0;float busPeak=0;
+            for(int i=0;i<256;i++){
+                float b=dspSample(i);
+                // With 40% lane and 20% master: |v| <= 10485.761 PCM16.
+                out[i]=(short)Math.round(b*32768.0*(Dsp008Qa.MASTER/100.0));
+                peak=Math.max(peak,Math.abs((int)out[i]));busPeak=Math.max(busPeak,Math.abs(b));
+            }
+            qaBlocks++;qaRawPeak=Math.max(qaRawPeak,dsp.rawPeak(0));qaNormalizedPeak=Math.max(qaNormalizedPeak,dsp.peak(0));qaBusPeak=Math.max(qaBusPeak,busPeak);qaPreparedPeak=Math.max(qaPreparedPeak,peak);
+            return false;
+        }
         boolean clip=false;double masterGain=plan.master/100.0;
         boolean useInsert=inserts!=null&&inserts.active();
         if(useInsert){for(int i=0;i<256;i++){double sum=combinedSample(out[i],nativeOn?floats.get(i):0,dspSample(i));req(Double.isFinite(sum)&&sum>=-32767&&sum<=32767,"Dominio de inserto excedido");effectScratch[i]=(int)Math.round(sum);}inserts.process(effectScratch,128);}

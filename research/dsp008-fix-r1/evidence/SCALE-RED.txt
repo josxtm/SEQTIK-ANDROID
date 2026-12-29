@@ -1,0 +1,5 @@
+key=2 raw=0.25000 bridge=0.031250000 raw_peak=0.00000 expected=.25
+key=5 raw=8192.00000 bridge=0.005208333 raw_peak=0.00000 expected=.25
+key=3 raw=12000.00000 bridge=0.006250000 raw_peak=0.00000 expected=.25
+key=4 raw=24000.00000 bridge=0.003906250 raw_peak=0.00000 expected=.25
+FAIL 4/4 normalization and measured raw peak

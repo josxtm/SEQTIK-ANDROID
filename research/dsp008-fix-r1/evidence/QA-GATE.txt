@@ -1,0 +1,2 @@
+PASS native wall deadline and cleanup after expiry
+PASS native control gate: SEALED, wrong provider, exclusivity, foreign thread, bounded note/velocity, cleanup, stale handle, 4 providers; render callbacks NOT EXECUTED.

@@ -1,0 +1,13 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.mwave.seqtik.studio.qa" android:versionCode="10001" android:versionName="1.0-qa.2">
+  <uses-sdk android:minSdkVersion="31" android:targetSdkVersion="36"/>
+  <application android:label="SEQTIK STUDIO 1.0 (QA)" android:theme="@style/SeqtikLaunch" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher"
+      android:allowBackup="false" android:fullBackupContent="false" android:allowAudioPlaybackCapture="false"
+      android:extractNativeLibs="true" android:usesCleartextTraffic="false">
+    <activity android:name="org.mwave.seqtik.soundlab.Studio" android:screenOrientation="sensorLandscape" android:exported="true" android:configChanges="orientation|screenSize|smallestScreenSize">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN"/>
+        <category android:name="android.intent.category.LAUNCHER"/>
+      </intent-filter>
+    </activity>
+  </application>
+</manifest>

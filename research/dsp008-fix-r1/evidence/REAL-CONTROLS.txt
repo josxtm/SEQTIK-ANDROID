@@ -1,0 +1,5 @@
+PASS provider 2 (12 parameters), init, bounds, note on/off, release/close; no render
+PASS provider 5 (3 parameters), init, bounds, note on/off, release/close; no render
+PASS provider 3 (8 parameters), init, bounds, note on/off, release/close; no render
+PASS provider 4 (0 parameters), init, bounds, note on/off, release/close; no render
+PASS 96 parameter boundary checks, four real source controls

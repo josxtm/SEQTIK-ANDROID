@@ -1,0 +1,16 @@
+PASS 1 Same note on independent DSP tracks does not alias
+PASS 2 Score/contact share only same physical route
+PASS 3 Score off cannot cut remaining contact
+PASS 4 Contact release leaves other lane alone
+PASS 5 Stop releases all owners exactly once
+PASS 6 One handle per track
+PASS 7 Context quota fail closed
+PASS 8 Control dispatched exclusively to owning track
+PASS 9 Independent pan/mute/volume on common numeric stereo bus
+PASS 10 Actual common Output sum adds DSP once; legacy arithmetic unchanged
+PASS 11 Nonfinite block rejected
+PASS 12 Fault discards all staged output
+PASS 13 Fault cleanup closes all contexts
+PASS 14 Two same-provider tracks get distinct handles
+PASS 15 Duplicate-provider lifecycle closed
+PASS 15 focused ownership / fake numeric common bus controls.

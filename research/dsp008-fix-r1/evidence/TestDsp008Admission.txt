@@ -1,0 +1,1 @@
+PASS 18 diagnostic controls; no JNI, audio, project or hardware.
