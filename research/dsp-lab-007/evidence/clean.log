@@ -1,0 +1,15 @@
+../dsp-lab-006/src/LabBridge.java: OK
+../dsp-lab-006/src/TabletConsent.java: OK
+../dsp-lab-006/arm64-v8a/libsq_lab006.so: OK
+../dsp-lab-006/campaign/events.csv: OK
+../dsp-lab-006/campaign/performance.csv: OK
+../dsp-lab-006/SHA256SUMS: OK
+PASS 006 manifest
+javac 21.0.13
+PASS Android Java type check against API 35 + lambda stubs
+gcc (Debian 14.2.0-19) 14.2.0
+PASS guarded JNI controls and hash rejection, 23 parameters, CZ locked
+PASS 301 host assertions, layered gestures, queue and 10000 cross-thread commands
+PASS 10 dry control plans x 3 cycles, synthetic timestamps only; no ART or render
+PASS static checks: manifest, ABI, single load and render sites, lifecycle and stop calls
+PASS 30 distinct physical rows and receipt NOT_RUN; no package produced

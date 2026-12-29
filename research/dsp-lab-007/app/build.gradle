@@ -1,0 +1,50 @@
+// SPDX-License-Identifier: GPL-3.0-only
+import java.security.MessageDigest
+
+plugins { id 'com.android.application' version '8.7.3' }
+
+def lab = file('../../dsp-lab-006')
+def binary = new File(lab, 'arm64-v8a/libsq_lab006.so')
+def plan = new File(lab, 'campaign/events.csv')
+def staging = layout.buildDirectory.dir('generated/pinned006')
+def stage006 = tasks.register('stage006', Sync) {
+    from(binary) { into 'jni/arm64-v8a' }
+    from(plan) { into 'assets' }
+    from(new File(lab,'src')) { include 'LabBridge.java', 'TabletConsent.java'; into 'java/org/mwave/seqtik/lab006' }
+    into staging
+    inputs.file('../prior.sha256')
+    inputs.files(new File(lab,'campaign/performance.csv'), new File(lab,'SHA256SUMS'))
+    doFirst {
+        file('../prior.sha256').eachLine { line ->
+            def (expected, path) = line.split('  ')
+            def actual = MessageDigest.getInstance('SHA-256')
+                .digest(rootProject.file(path).bytes).encodeHex().toString()
+            if (actual != expected) throw new GradleException("Input changed: " + path)
+        }
+    }
+}
+android {
+    namespace 'org.mwave.seqtik.lab007'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'org.mwave.seqtik.lab007'
+        minSdk 24
+        targetSdk 35
+        versionCode 7
+        versionName '0.0.7-lab'
+        ndk { abiFilters 'arm64-v8a' }
+    }
+    sourceSets.main {
+        java.srcDir staging.map { it.dir('java') }
+        jniLibs.srcDir staging.map { it.dir('jni') }
+        assets.srcDir staging.map { it.dir('assets') }
+    }
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+            keepDebugSymbols += ['**/libsq_lab006.so']
+        }
+    }
+    buildTypes { release { minifyEnabled false } }
+}
+tasks.named('preBuild').configure { dependsOn stage006 }
