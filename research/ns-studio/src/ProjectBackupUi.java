@@ -265,36 +265,45 @@ final class ProjectBackupUi {
             if(!name.endsWith(".score.json"))throw new IOException("Formato incorrecto");
             publishLocal(name,data,UniverseScore.LIMIT);
         }
+        private VerifiedPublish.Store transaction(){
+            return new VerifiedPublish.Store(){
+                private Uri stageUri;private String stageName;
+                public boolean exists(String n)throws IOException{return contains(n);}
+                public String reserve(String n)throws IOException{
+                    name(n);if(contains(n))throw new IOException("Stage existente");
+                    Uri created=DocumentsContract.createDocument(resolver,root,"application/octet-stream",n);
+                    if(created==null||!AUTH.equals(created.getAuthority())||!BackupTransfer.directChild(rootId,n,DocumentsContract.getDocumentId(created)))throw new IOException("Stage no confirmado");
+                    stageUri=created;stageName=n;return n;
+                }
+                private void owned(String n)throws IOException{if(stageUri==null||!n.equals(stageName))throw new IOException("Stage ajeno");}
+                public OutputStream write(String id)throws IOException{owned(id);OutputStream out=resolver.openOutputStream(stageUri,"w");if(out==null)throw new IOException("Escritura local no disponible");return out;}
+                public InputStream read(String id)throws IOException{return Saf.this.read(id);}
+                public String rename(String id,String target)throws IOException{
+                    owned(id);name(target);if(contains(target))throw new IOException("Destino existente");
+                    Uri renamed=DocumentsContract.renameDocument(resolver,stageUri,target);
+                    if(renamed==null||!AUTH.equals(renamed.getAuthority())||!BackupTransfer.directChild(rootId,target,DocumentsContract.getDocumentId(renamed)))throw new IOException("Publicación no confirmada");
+                    stageUri=null;return target;
+                }
+                public void removeStage(String id)throws IOException{
+                    if(stageUri==null||!id.equals(stageName))return;
+                    Doc d=list().get(id);
+                    if(d!=null&&d.file&&BackupTransfer.canonicalDocId(d.id).equals(BackupTransfer.canonicalDocId(DocumentsContract.getDocumentId(stageUri)))){
+                        if(!DocumentsContract.deleteDocument(resolver,stageUri))throw new IOException("Stage no retirado");
+                    }
+                    stageUri=null;
+                }
+            };
+        }
         private void publishLocal(String name,byte[] data,int limit)throws IOException{
-            if(!BackupTransfer.safeFile(name)||data.length>limit||contains(name))throw new IOException("Destino existente o inválido");
-            String tmp=".seqtik-"+UUID.randomUUID()+".tmp";
-            try(OutputStream out=createNew(tmp)){out.write(data);out.flush();}
-            if(!Arrays.equals(data,ProjectBackup.read(read(tmp),limit)))throw new IOException("Escritura no verificada");
-            if(contains(name))throw new IOException("Destino existente");
-            Doc staged=list().get(tmp);Uri renamed=DocumentsContract.renameDocument(resolver,child(staged),name);
-            if(renamed==null||!AUTH.equals(renamed.getAuthority())||!BackupTransfer.directChild(rootId,name,DocumentsContract.getDocumentId(renamed)))throw new IOException("Publicación no confirmada");
-            if(!Arrays.equals(data,ProjectBackup.read(read(name),limit)))throw new IOException("Relectura no confirmada");
+            if(!BackupTransfer.safeFile(name)||data==null||data.length>limit)throw new IOException("Destino inválido");
+            byte[] frozen=data.clone();
+            VerifiedPublish.write(transaction(),name,()->new ByteArrayInputStream(frozen),frozen.length,".seqtik-"+UUID.randomUUID()+".tmp",()->false);
         }
         void publishWav(String name,OfflineWav.Sealed sealed,java.util.function.BooleanSupplier canceled)throws Exception{
-            if(!name.endsWith(".wav")||!BackupTransfer.safeFile(name)||contains(name)||sealed.bytes()>OfflineWav.MAX_BYTES)throw new IOException("WAV destino o integridad inválidos");
+            if(!name.endsWith(".wav")||!BackupTransfer.safeFile(name)||sealed.bytes()>OfflineWav.MAX_BYTES)throw new IOException("WAV destino o integridad inválidos");
             sealed.verify();
-            String tmp=".seqtik-"+UUID.randomUUID()+".tmp";
-            boolean own=false,renamed=false;
-            try{
-                if(canceled.getAsBoolean())throw new java.util.concurrent.CancellationException();
-                try(InputStream in=Files.newInputStream(sealed.path(),LinkOption.NOFOLLOW_LINKS);OutputStream out=createNew(tmp)){
-                    own=true;byte[] buf=new byte[16384];long total=0;for(int n;(n=in.read(buf))!=-1;){if(canceled.getAsBoolean())throw new java.util.concurrent.CancellationException();total+=n;if(total>sealed.bytes())throw new IOException("WAV excesivo");out.write(buf,0,n);}if(total!=sealed.bytes())throw new IOException("WAV truncado");out.flush();
-                }
-                try(InputStream a=read(tmp);InputStream b=Files.newInputStream(sealed.path(),LinkOption.NOFOLLOW_LINKS)){if(!BackupTransfer.same(a,b,(int)sealed.bytes()))throw new IOException("WAV no releído");}
-                if(canceled.getAsBoolean())throw new java.util.concurrent.CancellationException();
-                if(contains(name))throw new IOException("Destino existente");
-                Doc staged=list().get(tmp);Uri result=DocumentsContract.renameDocument(resolver,child(staged),name);
-                if(result==null||!AUTH.equals(result.getAuthority())||!BackupTransfer.directChild(rootId,name,DocumentsContract.getDocumentId(result)))throw new IOException("Publicación WAV no confirmada");
-                renamed=true;
-                try(InputStream a=read(name);InputStream b=Files.newInputStream(sealed.path(),LinkOption.NOFOLLOW_LINKS)){if(!BackupTransfer.same(a,b,(int)sealed.bytes()))throw new IOException("WAV final no confirmado");}
-            }finally{
-                if(own&&!renamed)try{Doc staged=list().get(tmp);if(staged!=null&&staged.file)DocumentsContract.deleteDocument(resolver,child(staged));}catch(Exception ignored){/* isolated .tmp orphan, never user output */}
-            }
+            VerifiedPublish.write(transaction(),name,()->Files.newInputStream(sealed.path(),LinkOption.NOFOLLOW_LINKS),(int)sealed.bytes(),".seqtik-"+UUID.randomUUID()+".tmp",canceled);
+            sealed.verify();
         }
         private record Doc(String id,boolean file){}
         private Uri child(Doc d){return DocumentsContract.buildDocumentUriUsingTree(tree,d.id);}

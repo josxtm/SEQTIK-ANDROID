@@ -1,0 +1,25 @@
+tests/TestMidiLinkR3.java:7: error: package MidiLink does not exist
+ static class Port implements MidiLink.Port{final List<byte[]> sent=new ArrayList<>();int close;public void send(byte[] b){sent.add(b.clone());}public void close(){close++;}}
+                                      ^
+tests/TestMidiLinkR3.java:10: error: cannot find symbol
+  var port=new Port();var link=new MidiLink(true,port,live,sink,List.of(new MidiLink.Route(0,1)));long lease=link.lease();
+                                   ^
+  symbol:   class MidiLink
+  location: class TestMidiLinkR3
+tests/TestMidiLinkR3.java:10: error: package MidiLink does not exist
+  var port=new Port();var link=new MidiLink(true,port,live,sink,List.of(new MidiLink.Route(0,1)));long lease=link.lease();
+                                                                                    ^
+tests/TestMidiLinkR3.java:21: error: cannot find symbol
+  var p2=new Port();var l2=new MidiLink(true,p2,live,sink,List.of(new MidiLink.Route(0,1)));long second=l2.lease();ok(second!=lease&&!l2.offer(lease,b(0x90,67,90),0,3),"new link invalidates old generation");
+                               ^
+  symbol:   class MidiLink
+  location: class TestMidiLinkR3
+tests/TestMidiLinkR3.java:21: error: package MidiLink does not exist
+  var p2=new Port();var l2=new MidiLink(true,p2,live,sink,List.of(new MidiLink.Route(0,1)));long second=l2.lease();ok(second!=lease&&!l2.offer(lease,b(0x90,67,90),0,3),"new link invalidates old generation");
+                                                                              ^
+tests/TestMidiLinkR3.java:25: error: cannot find symbol
+  try{new MidiLink(false,new Port(),new Live(),sink,List.of());throw new AssertionError("gate");}catch(IllegalArgumentException expected){ok(true,"production admission required");}
+          ^
+  symbol:   class MidiLink
+  location: class TestMidiLinkR3
+6 errors

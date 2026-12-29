@@ -1,0 +1,14 @@
+PASS 1 RX admitted
+PASS 2 MIDI without clock and SCORE same token/pitch share physical gate
+PASS 3 MIDI off does not release score
+PASS 4 wire order same chunk
+PASS 5 explicit TX reference count, no RX echo
+PASS 6 TX off preserves second owner
+PASS 7 fragmented running-status input
+PASS 8 disconnect releases MIDI only and explicit TX notes
+PASS 9 late callback retired
+PASS 10 new link invalidates old generation
+PASS 11 bounded RX overflow fails closed
+PASS 12 overflow discards batch, preserves unrelated score
+PASS 13 score releases remaining owner
+PASS 14 production admission required

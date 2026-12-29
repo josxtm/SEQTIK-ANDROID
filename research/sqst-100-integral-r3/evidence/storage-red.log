@@ -1,0 +1,14 @@
+tests/TestPublishR3.java:6: error: package VerifiedPublish does not exist
+ static class Store implements VerifiedPublish.Store{
+                                              ^
+tests/TestPublishR3.java:15: error: cannot find symbol
+ static boolean reject(Store s,java.util.function.BooleanSupplier canceled){try{VerifiedPublish.write(s,"target.seq",()->new ByteArrayInputStream(data),data.length,"dummystage",canceled);return false;}catch(Exception ex){return true;}}
+                                                                                ^
+  symbol:   variable VerifiedPublish
+  location: class TestPublishR3
+tests/TestPublishR3.java:17: error: cannot find symbol
+  var s=new Store();VerifiedPublish.write(s,"target.seq",()->new ByteArrayInputStream(data),data.length,"dummystage",()->false);ok(Arrays.equals(s.file.get("target.seq"),data)&&s.file.size()==1,"publish verified generic bytes");
+                    ^
+  symbol:   variable VerifiedPublish
+  location: class TestPublishR3
+3 errors

@@ -8,7 +8,7 @@ import java.util.function.IntFunction;
  * Only Output.owner may mutate this ledger. A contact, score note and
  * physical token are deliberately separate identities. No DSP code. */
 final class NoteOwnership {
-    enum Source { SCORE, CONTACT }
+    enum Source { SCORE, CONTACT, MIDI }
     enum Kind { NATIVE, PCM, UNAVAILABLE }
     record Key(long generation,Source source,int event,int pitch) {}
     record Route(int lane,int channel,int pitch,Kind kind) {}

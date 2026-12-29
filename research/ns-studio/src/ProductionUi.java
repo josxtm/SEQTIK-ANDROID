@@ -23,15 +23,24 @@ final class ProductionUi{
   s.idle();exportBytes=MidiScore.write(MidiScore.fromPlan(s.project.materialized(s.sounds.keySet())));exportRevision=s.autosaveSnapshot().sha256();
   s.startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).putExtra(Intent.EXTRA_LOCAL_ONLY,true).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION),MIDI_EXPORT);
  }
+ byte[] localSample(Plan.Track track)throws Exception{
+  java.io.File file=new java.io.File(s.getFilesDir(),track.file);req(track.file.matches("[a-f0-9]{64}")&&!java.nio.file.Files.isSymbolicLink(file.toPath()),"WAV inválido");
+  byte[] bytes=Plan.read(java.nio.file.Files.newInputStream(file.toPath(),java.nio.file.LinkOption.NOFOLLOW_LINKS),8<<20);
+  Plan.wav(bytes);req(Plan.sha(bytes).equals(track.file),"WAV fuente cambiado");return bytes;
+ }
+ void commitRange(SampleEdit edit,Plan.Track original,SampleRange range)throws Exception{
+  s.idle();req(s.tablet(),"Solo tablet autorizada");byte[] bytes=localSample(original);
+  SampleRange next=edit.apply(s.project,s.lane,s.autosaveSnapshot().sha256(),Plan.sha(bytes),SampleRange.framesFromBytes(bytes.length),range);
+  s.remember();original.trim=next;s.screen.invalidate();trimMenu();
+ }
  void trimMenu()throws Exception{
   s.idle();req(s.tablet()&&s.track().pcm(),"Solo muestra propia local de tablet");Plan.Track track=s.track();String rev=s.autosaveSnapshot().sha256();
-  java.io.File file=new java.io.File(s.getFilesDir(),track.file);req(!java.nio.file.Files.isSymbolicLink(file.toPath()),"WAV inválido");
-  byte[] bytes=Plan.read(new java.io.FileInputStream(file),8<<20);Plan.wav(bytes);req(Plan.sha(bytes).equals(track.file),"WAV fuente cambiado");int total=SampleRange.framesFromBytes(bytes.length);
+  byte[] bytes=localSample(track);int total=SampleRange.framesFromBytes(bytes.length);SampleEdit edit=SampleEdit.capture(s.project,s.lane,rev,total);
   SeqDialog d=new SeqDialog(s,"SAMPLE EDITOR · Rango no destructivo",true);
   int from=track.trim==null?0:track.trim.start(),to=track.trim==null?total:track.trim.end();
   d.paragraph("Fuente original intacta · "+total+" frames a 44100 Hz. Vista actual "+from+"–"+to+" (fin exclusivo). No exporta audio ni modifica WAV.");
-  d.grid(List.of(SeqDialog.card("Editar inicio y fin","edit",()->s.edit("Inicio,fin (frames)",from+","+to,v->{String[] fields=v.split(",",-1);req(fields.length==2,"Formato inicio,fin");SampleRange range=new SampleRange(Integer.parseInt(fields[0].trim()),Integer.parseInt(fields[1].trim()));req(range.within(total)&&rev.equals(s.autosaveSnapshot().sha256()),"Fuente/revisión cambiada");s.remember();s.track().trim=range;s.screen.invalidate();trimMenu();})),
-   SeqDialog.optional("Restaurar original","new",track.trim!=null,"Rango completo",()->{req(rev.equals(s.autosaveSnapshot().sha256()),"Revisión cambiada");s.remember();s.track().trim=null;s.screen.invalidate();trimMenu();})),2);d.showWindow();
+  d.grid(List.of(SeqDialog.card("Editar inicio y fin","edit",()->s.edit("Inicio,fin (frames)",from+","+to,v->{String[] fields=v.split(",",-1);req(fields.length==2,"Formato inicio,fin");commitRange(edit,track,new SampleRange(Integer.parseInt(fields[0].trim()),Integer.parseInt(fields[1].trim())));})),
+   SeqDialog.optional("Restaurar original","new",track.trim!=null,"Rango completo",()->commitRange(edit,track,null))),2);d.showWindow();
  }
  void wavPicker()throws Exception{
   s.idle();req(s.tablet(),"Solo tablet autorizada");exportRevision=s.autosaveSnapshot().sha256();

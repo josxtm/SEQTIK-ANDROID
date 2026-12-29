@@ -1,0 +1,9 @@
+PASS 1 publish verified generic bytes
+PASS 2 existing target preserved
+PASS 3 failed write cleans owned staging
+PASS 4 corruption before rename rejected
+PASS 5 race preserves competing target
+PASS 6 unknown rename never delete final
+PASS 7 unverified final not deleted
+PASS 8 cancel before reserve
+PASS 9 cancel during writing leaves no stage

@@ -62,12 +62,20 @@ final class Live {
     /** Compatibility entry point; actual score adapter calls scoreBlock. */
     void route(Sampler.Event e,Sink sink){scoreBlock(List.of(e),sink);}
     void scoreBlock(List<Sampler.Event> events,Sink sink){
+        sourceBlock(events,sink,NoteOwnership.Source.SCORE);
+    }
+    private long midiLease;
+    long midiGeneration(){return generation;}
+    void attachMidi(long lease){if(lease<=0||midiLease!=0||closed||panic)throw new IllegalStateException("MIDI ocupado o transporte cerrado");midiLease=lease;}
+    void detachMidi(long lease,Sink sink){if(midiLease!=lease)return;try{ledger.releaseSource(NoteOwnership.Source.MIDI,sink);}finally{midiLease=0;}}
+    void midiBlock(long lease,List<Sampler.Event> events,Sink sink){if(midiLease!=lease||lease<=0)throw new IllegalStateException("MIDI obsoleto");sourceBlock(events,sink,NoteOwnership.Source.MIDI);}
+    private void sourceBlock(List<Sampler.Event> events,Sink sink,NoteOwnership.Source source){
         checkPanic(sink);
         ArrayList<NoteOwnership.Admission> on=new ArrayList<>();
         for(Sampler.Event e:events){
-            if(e.owner()<0){sink.send(e);continue;}
-            if(e.velocity()==0)ledger.off(new NoteOwnership.Key(generation,NoteOwnership.Source.SCORE,e.owner(),e.pitch()),e.lane(),e.channel(),e.frame(),sink);
-            else on.add(ledger.admission(generation,NoteOwnership.Source.SCORE,e));
+            if(e.owner()<0){if(source!=NoteOwnership.Source.SCORE)throw new IllegalArgumentException("Automatización MIDI no admitida");sink.send(e);continue;}
+            if(e.velocity()==0)ledger.off(new NoteOwnership.Key(generation,source,e.owner(),e.pitch()),e.lane(),e.channel(),e.frame(),sink);
+            else on.add(ledger.admission(generation,source,e));
         }
         if(!ledger.onGroup(on,sink)){
             IllegalStateException e=new IllegalStateException("Bloque de notas supera recursos; transporte cerrado");

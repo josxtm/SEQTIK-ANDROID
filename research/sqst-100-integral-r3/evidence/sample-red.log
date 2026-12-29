@@ -1,0 +1,6 @@
+tests/TestSampleEditR3.java:7: error: cannot find symbol
+  var e=SampleEdit.capture(p,1,rev,100);
+        ^
+  symbol:   variable SampleEdit
+  location: class TestSampleEditR3
+1 error

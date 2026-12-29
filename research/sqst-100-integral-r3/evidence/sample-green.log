@@ -1,0 +1,8 @@
+PASS 1 validate range without mutation
+PASS 2 different selected lane even same revision
+PASS 3 changed source hash
+PASS 4 changed source geometry
+PASS 5 stale revision
+PASS 6 range exceeds source
+PASS 7 restore original range metadata only
+PASS 8 replacement track identity denied
