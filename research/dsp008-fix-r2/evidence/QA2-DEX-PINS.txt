@@ -1,0 +1,30 @@
+  Class descriptor  : 'Lorg/mwave/seqtik/soundlab/Dsp008Admission;'
+      value         : "09dbf845e6fb1992d6916d14c78383d036479c5350d38998dbde9aebf6fac469"
+  Class descriptor  : 'Lorg/mwave/seqtik/soundlab/Dsp008Admission;'
+      value         : "098f67bfb2e014c4bf5d97a0cec2287781e77fd5ccddf209111a4d01fd11e48a"
+  Class descriptor  : 'Lorg/mwave/seqtik/soundlab/Dsp008QaUi;'
+116d00: 1a07 3c0e                              |002c: const-string v7, "09dbf845e6fb1992d6916d14c78383d036479c5350d38998dbde9aebf6fac469" // string@0e3c
+  Class descriptor  : 'Lorg/mwave/seqtik/soundlab/Dsp008QaUi;'
+116d04: 1a08 e22d                              |002e: const-string v8, "e5ffc70c26d9d488cd60229845493e0d376a4c748af5549dea3a4bdf1dcaba4e" // string@2de2
+  Class descriptor  : 'Lorg/mwave/seqtik/soundlab/Pin;'
+      value         : "09dbf845e6fb1992d6916d14c78383d036479c5350d38998dbde9aebf6fac469"
+  Class descriptor  : 'Lorg/mwave/seqtik/soundlab/Plan;'
+      value         : "09dbf845e6fb1992d6916d14c78383d036479c5350d38998dbde9aebf6fac469"
+  Class descriptor  : 'Lorg/mwave/seqtik/soundlab/Plan;'
+12fb10: 1a02 3c0e                              |001c: const-string v2, "09dbf845e6fb1992d6916d14c78383d036479c5350d38998dbde9aebf6fac469" // string@0e3c
+  Class descriptor  : 'Lorg/mwave/seqtik/soundlab/Plan;'
+12f272: 1a0e 3c0e                              |003d: const-string v14, "09dbf845e6fb1992d6916d14c78383d036479c5350d38998dbde9aebf6fac469" // string@0e3c
+  Class descriptor  : 'Lorg/mwave/seqtik/soundlab/Plan;'
+12eefa: 1a03 3c0e                              |010f: const-string v3, "09dbf845e6fb1992d6916d14c78383d036479c5350d38998dbde9aebf6fac469" // string@0e3c
+  Class descriptor  : 'Lorg/mwave/seqtik/soundlab/ProjectBackupUi;'
+133a3c: 1a02 3c0e                              |0006: const-string v2, "09dbf845e6fb1992d6916d14c78383d036479c5350d38998dbde9aebf6fac469" // string@0e3c
+  Class descriptor  : 'Lorg/mwave/seqtik/soundlab/ProjectManager;'
+13aa44: 1a06 3c0e                              |0048: const-string v6, "09dbf845e6fb1992d6916d14c78383d036479c5350d38998dbde9aebf6fac469" // string@0e3c
+  Class descriptor  : 'Lorg/mwave/seqtik/soundlab/ResourcePanel;'
+13b4b0: 1a07 3c0e                              |0038: const-string v7, "09dbf845e6fb1992d6916d14c78383d036479c5350d38998dbde9aebf6fac469" // string@0e3c
+  Class descriptor  : 'Lorg/mwave/seqtik/soundlab/ResourcePanel;'
+13b4b4: 1a08 e22d                              |003a: const-string v8, "e5ffc70c26d9d488cd60229845493e0d376a4c748af5549dea3a4bdf1dcaba4e" // string@2de2
+  Class descriptor  : 'Lorg/mwave/seqtik/soundlab/UniverseScore;'
+1514ba: 1a08 3c0e                              |010f: const-string v8, "09dbf845e6fb1992d6916d14c78383d036479c5350d38998dbde9aebf6fac469" // string@0e3c
+  Class descriptor  : 'Lorg/mwave/seqtik/soundlab/UniverseScore;'
+150f10: 1a02 3c0e                              |0182: const-string v2, "09dbf845e6fb1992d6916d14c78383d036479c5350d38998dbde9aebf6fac469" // string@0e3c

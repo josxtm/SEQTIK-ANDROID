@@ -1,0 +1,1 @@
+NO-GO DSP pin gate: retired DSP008 R2 pin still present in actual DEX

@@ -1,0 +1,4 @@
+PASS CRC 43
+Changed original payload: ['AndroidManifest.xml', 'classes.dex', 'resources.arsc']
+PASS 37/40 unchanged, both DSPs and all assets intact; no PCM/audio/credentials
+DEX SHA256 70a56dccb02511ea12b7cecad0f55b6c96be76f45733c0c4fc0783c225dde2cd

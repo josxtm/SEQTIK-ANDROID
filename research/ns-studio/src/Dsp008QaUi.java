@@ -12,7 +12,7 @@ final class Dsp008QaUi {
         String[] abis=android.os.Build.SUPPORTED_ABIS;
         long page=android.system.Os.sysconf(android.system.OsConstants._SC_PAGESIZE);
         String dir=s.getApplicationInfo().nativeLibraryDir;
-        return Dsp008Admission.inspect(dir==null?null:java.nio.file.Paths.get(dir),android.os.Process.is64Bit(),abis.length==0?"":abis[0],page,Dsp008Admission.ORIGINAL,Dsp008Admission.SEALED,Dsp008Bus::probeSealed);
+        return Dsp008Admission.inspectInstalled(dir==null?null:java.nio.file.Paths.get(dir),android.os.Process.is64Bit(),abis.length==0?"":abis[0],page,Dsp008Bus::probeSealed);
     }
     static void start(Studio s){
         req(s.tablet()&&idle(s),"Solo tablet autorizada en reposo.");

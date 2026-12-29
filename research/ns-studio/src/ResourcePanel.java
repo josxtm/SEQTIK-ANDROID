@@ -88,10 +88,7 @@ final class ResourcePanel {
             confirm.paragraph("Solo verifica ABI, tamaño de página, SHA/ELF y carga JNI. Comprueba que los cuatro motores siguen cerrados. No genera sonido, no cambia proyectos y no admite motores. Ejecutar únicamente en la tablet autorizada.");
             confirm.footer("Verificar",()->{
                 if(s.output!=null||s.audition!=null||s.record){s.msg("Detén el transporte.");return;}
-                String[] abi=android.os.Build.SUPPORTED_ABIS;
-                long page=android.system.Os.sysconf(android.system.OsConstants._SC_PAGESIZE);
-                String dir=s.getApplicationInfo().nativeLibraryDir;
-                var r=Dsp008Admission.inspect(dir==null?null:java.nio.file.Paths.get(dir),android.os.Process.is64Bit(),abi.length==0?"":abi[0],page,Dsp008Admission.ORIGINAL,Dsp008Admission.SEALED,Dsp008Bus::probeSealed);
+                var r=Dsp008QaUi.diagnostic(s);
                 s.notice("Resultado DSP 008",r.describe());
             });
             confirm.showWindow();

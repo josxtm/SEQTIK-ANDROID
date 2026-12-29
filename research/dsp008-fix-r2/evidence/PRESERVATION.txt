@@ -1,0 +1,13 @@
+Original entries: 507 unchanged: 496
+CHANGED AndroidManifest.xml
+CHANGED READ-ME-FIRST.md
+CHANGED SHA256SUMS
+CHANGED classes/org/mwave/seqtik/soundlab/Dsp008Admission.class
+CHANGED classes/org/mwave/seqtik/soundlab/Dsp008QaUi.class
+CHANGED classes/org/mwave/seqtik/soundlab/ResourcePanel.class
+CHANGED sources/ns-studio/src/Dsp008Admission.java
+CHANGED sources/ns-studio/src/Dsp008QaUi.java
+CHANGED sources/ns-studio/src/ResourcePanel.java
+CHANGED tools/package-after-authorization.sh
+CHANGED tools/verify-final.py
+PASS exactly three Java source files modified; original DSP libraries, all resources/assets, QA1 public cert unchanged

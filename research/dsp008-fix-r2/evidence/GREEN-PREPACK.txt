@@ -1,0 +1,10 @@
+PASS 1 actual installed diagnostic on final APK bytes / page 4096 (host loader stub)
+PASS 2 actual installed diagnostic on final APK bytes / page 16384 (host loader stub)
+PASS 3 one-byte corrupt libns.so blocked before JNI
+PASS 4 one-byte corrupt libsq_dsp008.so blocked before JNI
+PASS 5 wrong process blocked
+PASS 6 wrong page blocked
+PASS 7 unexpected open gate rejected
+PASS 8 JNI link failure closed
+PASS 9 recovery with original bytes
+No audio, no native render; ARM64 ART loading NOT_EXECUTED on host.

@@ -10,8 +10,8 @@ import java.util.*;
 /** Read-only, synchronous diagnostic. No audio, provider initialization,
  * project changes or admission capability can be issued by this class. */
 final class Dsp008Admission {
-    static final String ORIGINAL="09dbf845e6fb1992d6916d14c78383d036479c5350d38998dbde9aebf6fac469";
-    static final String SEALED="098f67bfb2e014c4bf5d97a0cec2287781e77fd5ccddf209111a4d01fd11e48a";
+    private static final String ORIGINAL="09dbf845e6fb1992d6916d14c78383d036479c5350d38998dbde9aebf6fac469";
+    private static final String SEALED="098f67bfb2e014c4bf5d97a0cec2287781e77fd5ccddf209111a4d01fd11e48a";
     private static final long MAX_BYTES=16L*1024*1024;
     interface Loader { int[] load(Path exactLibrary); }
     record Report(String status,String detail,List<Integer> codes) {
@@ -22,7 +22,12 @@ final class Dsp008Admission {
             return b.append("\nNo se ha solicitado render de audio. Este diagnóstico no cualifica acústica ni habilita producción. La escucha QA requiere una confirmación posterior separada por motor.").toString();}
     }
     private static Report block(String s,String why){return new Report(s,why,List.of());}
-    static Report inspect(Path directory, boolean process64,String abi,long page,String pinOriginal,String pinSealed,Loader loader){
+    /** The installed diagnostic has exactly one fixed pin authority.
+     * Callers cannot inline or supply pins, including across incremental builds. */
+    static Report inspectInstalled(Path directory,boolean process64,String abi,long page,Loader loader){
+        return inspect(directory,process64,abi,page,ORIGINAL,SEALED,loader);
+    }
+    private static Report inspect(Path directory, boolean process64,String abi,long page,String pinOriginal,String pinSealed,Loader loader){
         if(!process64||!"arm64-v8a".equals(abi))return block("ABI_BLOCKED","Requiere proceso ARM64 real.");
         if(page!=4096&&page!=16384)return block("PAGE_BLOCKED","Tamaño de página no admitido.");
         if(directory==null)return block("MISSING_BLOCKED","Directorio de bibliotecas no disponible.");

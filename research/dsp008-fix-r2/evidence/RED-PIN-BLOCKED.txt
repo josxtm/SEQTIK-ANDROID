@@ -1,0 +1,1 @@
+QA2 diagnostics with literal pins extracted from the real DEX: PIN_BLOCKED, loader calls=0, SHA-256 distinto del manifiesto fijo.
