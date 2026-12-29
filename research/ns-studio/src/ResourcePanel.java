@@ -75,6 +75,27 @@ final class ResourcePanel {
         return b.toString();
     }
     static void show(Studio s){
-        s.notice("Recursos · SEQTIK STUDIO",describe(s));
+        SeqDialog d=new SeqDialog(s,"Recursos · SEQTIK STUDIO");
+        d.paragraph(describe(s));
+        android.widget.TextView probe=d.button("Diagnóstico DSP 008 · sin audio",false);
+        boolean idle=s.output==null&&s.audition==null&&!s.record;
+        probe.setEnabled(idle);
+        probe.setAlpha(idle?1f:.55f);
+        probe.setOnClickListener(v->{
+            if(s.output!=null||s.audition!=null||s.record){s.msg("Detén el transporte y preescucha.");return;}
+            d.dismiss();
+            SeqDialog confirm=new SeqDialog(s,"DSP 008 · diagnóstico sellado");
+            confirm.paragraph("Solo verifica ABI, tamaño de página, SHA/ELF y carga JNI. Comprueba que los cuatro motores siguen cerrados. No genera sonido, no cambia proyectos y no admite motores. Ejecutar únicamente en la tablet autorizada.");
+            confirm.footer("Verificar",()->{
+                if(s.output!=null||s.audition!=null||s.record){s.msg("Detén el transporte.");return;}
+                String[] abi=android.os.Build.SUPPORTED_ABIS;
+                long page=android.system.Os.sysconf(android.system.OsConstants._SC_PAGESIZE);
+                String dir=s.getApplicationInfo().nativeLibraryDir;
+                var r=Dsp008Admission.inspect(dir==null?null:java.nio.file.Paths.get(dir),android.os.Process.is64Bit(),abi.length==0?"":abi[0],page,Dsp008Admission.ORIGINAL,Dsp008Admission.SEALED,Dsp008Bus::probeSealed);
+                s.notice("Resultado DSP 008",r.describe());
+            });
+            confirm.showWindow();
+        });
+        d.add(probe);d.showWindow();
     }
 }

@@ -1,0 +1,1 @@
+R3 exact parent pins 106/106 PASS. Child delta intentionally supersedes selected source files.

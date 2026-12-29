@@ -1,0 +1,1 @@
+PASS actual staged binaries SHA and ELF geometry; loader=FAKE, Android ART NOT_EXECUTED.

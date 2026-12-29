@@ -1,0 +1,1 @@
+10/10 R13 icon PNG decoded pixels exact; source resources R7 byte-identical; AAPT PNG encoding may differ.

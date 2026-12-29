@@ -1,0 +1,59 @@
+research/sqst-100-final/tests/TestDsp008Admission.java:19: error: package Dsp008Admission does not exist
+    class Fake implements Dsp008Admission.Loader{int calls;int[] keys={2,5,3,4};boolean fail;public int[] load(Path x){calls++;return fail?new int[]{-7,-7,0,-7}:new int[]{-7,-7,-7,-7};}}
+                                         ^
+research/sqst-100-final/tests/TestDsp008Admission.java:21: error: cannot find symbol
+    var ok=Dsp008Admission.inspect(p,true,"arm64-v8a",16384,h,h,f);
+           ^
+  symbol:   variable Dsp008Admission
+  location: class TestDsp008Admission
+research/sqst-100-final/tests/TestDsp008Admission.java:23: error: cannot find symbol
+    yes(Dsp008Admission.inspect(p,false,"arm64-v8a",16384,h,h,f).status().equals("ABI_BLOCKED"));
+        ^
+  symbol:   variable Dsp008Admission
+  location: class TestDsp008Admission
+research/sqst-100-final/tests/TestDsp008Admission.java:24: error: cannot find symbol
+    yes(Dsp008Admission.inspect(p,true,"x86_64",16384,h,h,f).status().equals("ABI_BLOCKED"));
+        ^
+  symbol:   variable Dsp008Admission
+  location: class TestDsp008Admission
+research/sqst-100-final/tests/TestDsp008Admission.java:25: error: cannot find symbol
+    yes(Dsp008Admission.inspect(p,true,"arm64-v8a",8192,h,h,f).status().equals("PAGE_BLOCKED"));yes(f.calls==1);
+        ^
+  symbol:   variable Dsp008Admission
+  location: class TestDsp008Admission
+research/sqst-100-final/tests/TestDsp008Admission.java:26: error: cannot find symbol
+    Files.write(ds,elf(4096));yes(Dsp008Admission.inspect(p,true,"arm64-v8a",4096,h,h,f).status().equals("PIN_BLOCKED"));
+                                  ^
+  symbol:   variable Dsp008Admission
+  location: class TestDsp008Admission
+research/sqst-100-final/tests/TestDsp008Admission.java:27: error: cannot find symbol
+    String bad=hash(elf(4096));yes(Dsp008Admission.inspect(p,true,"arm64-v8a",4096,h,bad,f).status().equals("ELF_BLOCKED"));yes(f.calls==1);
+                                   ^
+  symbol:   variable Dsp008Admission
+  location: class TestDsp008Admission
+research/sqst-100-final/tests/TestDsp008Admission.java:28: error: cannot find symbol
+    Files.delete(ds);yes(Dsp008Admission.inspect(p,true,"arm64-v8a",4096,h,h,f).status().equals("MISSING_BLOCKED"));
+                         ^
+  symbol:   variable Dsp008Admission
+  location: class TestDsp008Admission
+research/sqst-100-final/tests/TestDsp008Admission.java:29: error: cannot find symbol
+    Files.createSymbolicLink(ds,ns);yes(Dsp008Admission.inspect(p,true,"arm64-v8a",4096,h,h,f).status().equals("FILE_BLOCKED"));Files.delete(ds);
+                                        ^
+  symbol:   variable Dsp008Admission
+  location: class TestDsp008Admission
+research/sqst-100-final/tests/TestDsp008Admission.java:30: error: cannot find symbol
+    Files.write(ds,good);f.fail=true;var rejected=Dsp008Admission.inspect(p,true,"arm64-v8a",4096,h,h,f);yes(rejected.status().equals("GATE_BLOCKED"));yes(!rejected.audioAuthorized());
+                                                  ^
+  symbol:   variable Dsp008Admission
+  location: class TestDsp008Admission
+research/sqst-100-final/tests/TestDsp008Admission.java:31: error: cannot find symbol
+    var failure=Dsp008Admission.inspect(p,true,"arm64-v8a",4096,h,h,x->{throw new UnsatisfiedLinkError("fixture");});yes(failure.status().equals("ART_BLOCKED"));yes(!failure.audioAuthorized());
+                ^
+  symbol:   variable Dsp008Admission
+  location: class TestDsp008Admission
+research/sqst-100-final/tests/TestDsp008Admission.java:32: error: cannot find symbol
+    yes(Dsp008Admission.inspect(p,true,"arm64-v8a",4096,h,h,x->new int[]{-7}).status().equals("GATE_BLOCKED"));
+        ^
+  symbol:   variable Dsp008Admission
+  location: class TestDsp008Admission
+12 errors

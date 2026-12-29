@@ -35,6 +35,23 @@ final class Dsp008Bus implements AutoCloseable {
             public int renderMono(long h,int k,ByteBuffer t,int f){return renderNative(h,k,t,f);}
         });
     }
+    /** Diagnostic entry is only used after byte verification by Dsp008Admission.
+     * Sealed library returns SEALED for all providers; never render or enable a gate. */
+    static int[] probeSealed(java.nio.file.Path exactLibrary){
+        req(!Dsp008Catalog.AUDIO_ADMITTED,"Diagnóstico sellado no permitido");
+        System.load(exactLibrary.toString());
+        int[] codes=new int[Dsp008Catalog.ENGINES.size()];
+        for(int i=0;i<codes.length;i++){
+            int key=Dsp008Catalog.ENGINES.get(i).key();
+            long h=openNative(key);
+            if(h>0){
+                try{commandNative(h,key,RELEASE,0,0);}finally{commandNative(h,key,CLOSE,0,0);}
+                throw new IllegalStateException("Gate abierto inesperadamente; contexto cerrado");
+            }
+            codes[i]=(int)h;
+        }
+        return codes;
+    }
     private static native long openNative(int key);
     private static native int commandNative(long h,int key,int op,int a,int b);
     private static native int renderNative(long h,int key,ByteBuffer dest,int frames);

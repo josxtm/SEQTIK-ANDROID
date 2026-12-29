@@ -1,0 +1,10 @@
+JUnit version 4.13.2
+.PASS actual Android resources UI, explicit diagnostic confirmation, cancellation, unchanged project and gates.
+.PASS existing instrument selector, four offline assignments, signed edits, repeat selection, project save and unchanged legacy catalog
+.PASS real view: PCM import gated outside tablet, CS-1 remains non-selectable
+.PASS actual Android SAF API / injected local provider: publish, race, write failure, uncertain final, stage cleanup
+
+Time: 56.422
+
+OK (4 tests)
+
