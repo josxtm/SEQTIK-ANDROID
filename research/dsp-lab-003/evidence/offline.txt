@@ -1,0 +1,18 @@
+Registry consistent, active=null. F04 ELF hash matches. No admission.
+test_invalid (__main__.PolicyTests.test_invalid) ... ok
+test_missing (__main__.PolicyTests.test_missing) ... ok
+test_thresholds (__main__.PolicyTests.test_thresholds) ... ok
+test_collisions (__main__.RegistryTests.test_collisions) ... ok
+test_exclusive (__main__.RegistryTests.test_exclusive) ... ok
+test_inactive (__main__.RegistryTests.test_inactive) ... ok
+test_no_loader (__main__.RegistryTests.test_no_loader) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.006s
+
+OK
+HOLD: missing, invalid or unmeasured field
+javac 21.0.13
+F04 Java signatures: source check only
+Fake only: control script length 299
+Fake only: failure detected and closed, control 208 expected -1 got -4

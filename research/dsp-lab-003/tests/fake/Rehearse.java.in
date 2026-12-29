@@ -1,0 +1,17 @@
+// SPDX-License-Identifier: GPL-3.0-only
+import org.mwave.seqtik.lab003.ArtControls;
+import org.mwave.seqtik.nativeprobe.NativeSynth;
+public final class Rehearse {
+    public static void main(String[] args) {
+        NativeSynth.inject = args.length != 0;
+        try {
+            int n = ArtControls.runOnceAfterAdmission();
+            if (NativeSynth.inject || n!=299) throw new AssertionError(n);
+            System.out.println("Fake only: control script length " + n);
+        } catch (IllegalStateException ex) {
+            if (!NativeSynth.inject || !ex.getMessage().endsWith("expected -1 got -4")) throw ex;
+            System.out.println("Fake only: failure detected and closed, " + ex.getMessage());
+        }
+        if (!NativeSynth.closed()) throw new AssertionError("not closed");
+    }
+}

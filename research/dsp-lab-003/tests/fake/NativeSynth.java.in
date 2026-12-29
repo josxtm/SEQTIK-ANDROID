@@ -1,0 +1,51 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Test-only scripted return codes. No native declarations, DSP, loader or render.
+package org.mwave.seqtik.nativeprobe;
+public final class NativeSynth {
+    private static boolean active, terminal;
+    private static final boolean[] selected = new boolean[4];
+    private static final boolean[][] held = new boolean[4][128];
+    private static final int[] limit = {127,127,127,127,127,1,127,127,127,2,127,127};
+    public static boolean inject;
+    public static boolean closed() { return terminal; }
+    public static int boot() {
+        if (active || terminal) return -5;
+        active = true;
+        return 0;
+    }
+    public static int ready(int p) {
+        if (!active) return -5;
+        return selected[p] ? 0 : -2;
+    }
+    public static int select(int p, int e, int s) {
+        if (p<0 || p>=4 || e!=303 || s!=0) return -1;
+        for (boolean down : held[p]) if (down) return -3;
+        selected[p] = true;
+        return 0;
+    }
+    public static int setE(int p,int i,int v) {
+        if (inject && i==11 && p==2) return -4;
+        return i>=0 && i<12 && v>=0 && v<=limit[i] ? ready(p) : -1;
+    }
+    public static int noteOn(int p,int n,int v) {
+        if (v==0) return -1;
+        if (held[p][n]) return -3;
+        held[p][n]=true;
+        return 0;
+    }
+    public static int noteOff(int p,int n) {
+        if (!held[p][n]) return -1;
+        held[p][n]=false;
+        return 0;
+    }
+    public static int release() {
+        for (boolean[] keys : held) java.util.Arrays.fill(keys,false);
+        return 0;
+    }
+    public static int close() {
+        if (!active) return -5;
+        active=false;
+        terminal=true;
+        return 0;
+    }
+}

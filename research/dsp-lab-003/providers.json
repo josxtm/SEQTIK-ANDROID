@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "active": null,
+  "legacy_class": "org.mwave.seqtik.nativeprobe.NativeSynth",
+  "future_class": "org.mwave.seqtik.synth.ProviderBridge",
+  "providers": [
+    {"id":"felucca","revision":"1.8.4","key":1,"symbol":"sq_fel184","mode":"legacy","state":"BASELINE_ONLY"},
+    {"id":"x0x.bass303","revision":"1.1.0","key":2,"symbol":"sq_x303","mode":"legacy","state":"ARM64_BUILT","engine":303,"preset":0,"sha256":"c7cc31260000b1f2d22176bae0b61c01c22eff127c8d6e1a3cd9cab1b465d786"},
+    {"id":"melodee.prophet","revision":"1.4.5","key":3,"symbol":"sq_melp5","mode":"plan","state":"HOLD"},
+    {"id":"melodee.cz1","revision":"1.4.5","key":4,"symbol":"sq_melcz","mode":"plan","state":"HOLD"},
+    {"id":"sloop.drum_synth","revision":"2.8","key":5,"symbol":"sq_slds","mode":"plan","state":"HOLD"}
+  ]
+}
