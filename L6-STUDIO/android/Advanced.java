@@ -1,7 +1,6 @@
 package studio.l6;
 
-import android.app.AlertDialog;
-import android.widget.EditText;
+import android.view.ViewGroup;
 import static studio.l6.Surface.*;
 
 final class Advanced {
@@ -120,16 +119,8 @@ final class Advanced {
     void assignValue(Surface u,int id){
         if(!u.app.ready()||u.m.cc(id)<1)return;
         if(id>=54){u.app.choose(id);return;}
-        EditText input=new EditText(u.app);input.setInputType(2);
-        if(u.m.get(id)>=0){input.setText(""+u.m.get(id));input.selectAll();}
-        int session=u.app.session;
-        new AlertDialog.Builder(u.app).setTitle(Studio.name(id)+"   /   CC"+u.m.cc(id)+"   ·   0–127").setView(input)
-            .setNegativeButton("Cancelar",null).setPositiveButton("Enviar",(d,n)->{
-                try{
-                    int v=Integer.parseInt(input.getText().toString());
-                    if(v<0||v>127)throw new NumberFormatException();
-                    if(session==u.app.session&&u.app.ready()){u.m.set(id,v);u.invalidate();}
-                }catch(NumberFormatException e){u.app.notice("CC fuera de rango");}
-            }).show();
+        u.closePad();
+        u.pad=new ValuePad(u,id);
+        u.app.addContentView(u.pad,new ViewGroup.LayoutParams(-1,-1));
     }
 }

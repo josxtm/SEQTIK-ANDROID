@@ -57,6 +57,35 @@ final class MidiEngine {
         }
         return result;
     }
+    // Passive diagnostics never open a transmit port or feed editor transactions.
+    interface Monitor {void packet(int port,byte[] data);}
+    private Monitor monitor;
+    private MidiOutputPort tap;
+    void stopMonitor(){
+        monitor=null;
+        release(tap);
+        tap=null;
+    }
+    boolean monitor(Monitor target){
+        stopMonitor();
+        if(device==null||output==null)return false;
+        monitor=target;
+        try{
+            tap=device.openOutputPort(2);
+            if(tap==null)return false;
+            tap.connect(new MidiReceiver(){
+                public void onSend(byte[] bytes,int off,int len,long timestamp){
+                    byte[] copy=Arrays.copyOfRange(bytes,off,off+len);
+                    main.post(()->{if(monitor==target)target.packet(2,copy);});
+                }
+            });
+            return true;
+        }catch(RuntimeException ex){
+            release(tap);tap=null;
+            events.log("Monitor USB 2: "+ex);
+            return false;
+        }
+    }
     void closeEditor(){
         editorGeneration++;
         release(editorIn); release(editorOut);
@@ -133,6 +162,7 @@ final class MidiEngine {
         generation++;
         closeEditor();
         selected=-1;
+        stopMonitor();
         release(output); release(input); release(device);
         output=null; input=null; device=null;
         events.state(reason,false,false);
@@ -162,6 +192,7 @@ final class MidiEngine {
                                 byte[] copy=Arrays.copyOfRange(bytes,off,off+len);
                                 main.post(()->{
                                     if(token!=generation) return;
+                                    if(monitor!=null)monitor.packet(rx.index,copy);
                                     events.log("RX "+L6.hex(copy,0,len));
                                     decoder.feed(copy,0,len,events::cc,events::scene);
                                 });

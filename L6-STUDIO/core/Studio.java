@@ -105,6 +105,11 @@ public final class Studio {
         if(slot>=48)return 100;
         return slot>=24&&slot<42?0:64;
     }
+    // With no RX, don't bring LEVEL up to 100 just because a drag began.
+    public static int dragStart(int slot){
+        if(slot<0||slot>=54)throw new IllegalArgumentException();
+        return slot>=48?0:nominal(slot);
+    }
     public static String padLevel(int v){
         return v==0?"−∞ dB":(v>49?"+":"")+(v-49)+" dB";
     }

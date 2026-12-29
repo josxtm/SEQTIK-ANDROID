@@ -15,6 +15,20 @@ final class Surface extends ViewGroup {
     final BankFollow follow;
     boolean following;
     private String source="LOCAL";
+    private int deferred=-1;
+    ValuePad pad;
+    void closePad(){
+        if(pad==null)return;
+        ((ViewGroup)pad.getParent()).removeView(pad);
+        pad=null;
+        flushFollow();
+    }
+    void flushFollow(){
+        if(deferred<0||active!=null||pad!=null)return;
+        int next=deferred;
+        deferred=-1;
+        followSlot(next);
+    }
     final Hardware hardware=new Hardware();
     final Mixer mixer=new Mixer();
     final Advanced editor=new Advanced();
@@ -38,6 +52,7 @@ final class Surface extends ViewGroup {
         int id=active.id;
         cancelGesture();
         editor.assignValue(this,id);
+        flushFollow();
     }
     void cancelGesture(){
         removeCallbacks(exact);
@@ -121,6 +136,7 @@ final class Surface extends ViewGroup {
     }
     void select(int n){
         if(n<0||n>=keys.length)return;
+        deferred=-1;
         cancelGesture();
         follow.clearBuffer();
         app.prefs.edit().putInt("bank",n).apply();
@@ -135,12 +151,15 @@ final class Surface extends ViewGroup {
         invalidate();
     }
     void resetFollow(){
+        deferred=-1;
+        closePad();
         follow.reset();
         source="LOCAL";
         cancelGesture();
     }
     void switchFollow(){
         following=!following;
+        deferred=-1;
         cancelGesture();
         follow.clearBuffer();
         app.prefs.edit().putBoolean("followCC",following).apply();
@@ -148,12 +167,14 @@ final class Surface extends ViewGroup {
         invalidate();
     }
     void followSlot(int id){
-        if(!following||id<0||id>=54||active!=null)return;
+        if(!following||id<0||id>=54)return;
+        // Hold the original target through release. Only the newest external CC wins.
+        if(active!=null||pad!=null){deferred=id;return;}
         for(BankButton key:keys)if(key.isPressed())return;
         if(id/6!=bank||!source.equals("RX CC"))applyBank(id/6,"RX CC");
     }
     void bankStatus(){
-        text(Studio.BANK[bank]+"    /    "+source,130,356,15,source.equals("LOCAL")?TEXT:GREEN);
+        text(Studio.BANK[bank]+"  /  "+(source.equals("LOCAL")?"TABLET":"RX CC"),130,356,15,source.equals("LOCAL")?TEXT:GREEN);
         button(following?"SEGUIR CC   ON":"SEGUIR CC   OFF",25,369,207,40,following?BLUE:KEY,this::switchFollow);
     }
     int encoder(int strip){return 6*bank+strip;}
@@ -248,6 +269,7 @@ final class Surface extends ViewGroup {
         int action=e.getActionMasked();
         if(action==MotionEvent.ACTION_CANCEL||action==MotionEvent.ACTION_POINTER_DOWN){
             cancelGesture();
+            flushFollow();
             return true;
         }
         if(action==MotionEvent.ACTION_DOWN){
@@ -273,20 +295,26 @@ final class Surface extends ViewGroup {
         if(token!=app.session){cancelGesture();return true;}
         boolean up=action==MotionEvent.ACTION_UP;
         if(h.id>=0&&(action==MotionEvent.ACTION_MOVE||up)){
-            if(!moved&&Math.hypot((x-startX)*sx,(y-start)*sy)>ViewConfiguration.get(getContext()).getScaledTouchSlop()){
+            int slop=ViewConfiguration.get(getContext()).getScaledTouchSlop();
+            if(!moved&&!h.fader&&Math.abs(x-startX)*sx>slop&&Math.abs(start-y)*sy<slop){
+                cancelGesture();
+                flushFollow();
+                return true;
+            }
+            if(!moved&&Math.abs(y-start)*sy>=slop){
                 moved=true;
                 lastId=-1;
                 removeCallbacks(exact);
                 if(!h.fader&&base<0){
-                    cancelGesture();
-                    app.notice("Sin RX · Mantén para fijar el valor o toca dos veces para el nominal");
-                    return true;
+                    base=m.get(h.id);
+                    if(base<0)base=Studio.dragStart(h.id);
                 }
             }
             if(h.fader||moved){
                 float raw=h.fader?127*(h.box.bottom-y)/h.box.height():base+(start-y)*.65f;
                 int v=Math.max(0,Math.min(127,Math.round(raw)));
                 if(v!=lastValue){m.set(h.id,v);lastValue=v;invalidate();}
+                if(!h.fader&&(raw<0||raw>127)){base=v;start=y;}
             }else if(up&&h.box.contains(x,y)){
                 if(lastId==h.id){
                     m.set(h.id,Studio.nominal(h.id));
@@ -298,6 +326,7 @@ final class Surface extends ViewGroup {
             removeCallbacks(exact);
             active=null;
             if(h.tap!=null&&h.box.contains(x,y))h.tap.run();
+            flushFollow();
             invalidate();
         }
         return true;

@@ -87,7 +87,22 @@ public final class GuiBench extends Instrumentation {
                 if(!found)SystemClock.sleep(300);
             }
             if(!found)throw new AssertionError("valor exacto CC83");
-            sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
+            runOnMainSync(()->{
+                try{
+                    if(v.pad==null)throw new AssertionError("teclado integrado");
+                    press(v.pad,"1");press(v.pad,"2");press(v.pad,"7");
+                    if(a.model.get(48)!=-1)throw new AssertionError("TX previo a Enviar");
+                    Bitmap shot=Bitmap.createBitmap(v.pad.getWidth(),v.pad.getHeight(),Bitmap.Config.ARGB_8888);
+                    v.pad.draw(new Canvas(shot));
+                    try(FileOutputStream file=new FileOutputStream(new File(a.getExternalFilesDir(null),"valor.png"))){
+                        shot.compress(Bitmap.CompressFormat.PNG,100,file);
+                    }
+                    press(v.pad,"ENVIAR");
+                    if(v.pad!=null||a.model.get(48)!=127)throw new AssertionError("teclado 127");
+                }catch(Throwable failure){result=failure.toString();}
+                finally{a.model.abandon();}
+            });
+            if(result!=null)throw new AssertionError(result);
             waitForIdleSync();
             Bundle event=new Bundle();
             event.putString("hold","LEVEL CH1 · CC83 OK");
@@ -95,6 +110,53 @@ public final class GuiBench extends Instrumentation {
         }finally{
             runOnMainSync(()->{v.cancelGesture();a.writable=false;});
         }
+    }
+    void press(ValuePad pad,String name){
+        for(int i=0;i<pad.getChildCount();i++){
+            ViewGroup line=(ViewGroup)pad.getChildAt(i);
+            for(int j=0;j<line.getChildCount();j++){
+                android.widget.TextView key=(android.widget.TextView)line.getChildAt(j);
+                if(name.contentEquals(key.getText())&&key.performClick())return;
+            }
+        }
+        throw new AssertionError("tecla "+name);
+    }
+    void unknown(MainActivity a,Bitmap b)throws Exception{
+        Surface v=a.desk;
+        a.writable=true;
+        try{
+            v.page(0);
+            for(int k=0;k<9;k++){
+                v.select(k);render(v,b,null);
+                for(int ch=0;ch<6;ch++){
+                    int x=74+108*ch,id=k*6+ch;
+                    tap(v,x,551);
+                    if(a.model.get(id)!=-1||v.pad!=null)throw new AssertionError("toque "+id);
+                    touch(v,0,x,551);touch(v,2,x,511);
+                    int start=k<4||k==7?64:0;
+                    if(a.model.get(id)!=start+26||!a.model.requested(id))throw new AssertionError("arrastre "+id);
+                    touch(v,1,x,531);
+                    if(a.model.get(id)!=start+13)throw new AssertionError("retorno "+id);
+                }
+            }
+            a.model.abandon();
+            v.page(1);render(v,b,null);
+            for(int k=0;k<8;k++){
+                int y=134+k*46;
+                touch(v,0,120,y);touch(v,1,120,y-40);
+                if(a.model.get(6*k)!=Studio.dragStart(6*k)+26)throw new AssertionError("MIXER "+k);
+            }
+            a.model.abandon();
+            v.page(0);v.select(8);render(v,b,null);
+            touch(v,0,74,551);
+            a.cc(1,1,32);a.cc(1,73,71);
+            if(v.bank!=8)throw new AssertionError("destino en curso");
+            touch(v,1,74,511);
+            if(v.bank!=7||a.model.get(48)!=26||a.model.get(42)!=71)throw new AssertionError("RX diferido");
+            Bundle event=new Bundle();
+            event.putString("R06","54 mandos sin RX, 8 filas MIXER, destino estable y último banco RX OK");
+            sendStatus(1,event);
+        }finally{a.writable=false;a.model.reset();v.resetFollow();}
     }
     void touch(Surface v,int action,int x,int y){
         long t=SystemClock.uptimeMillis();
@@ -127,6 +189,7 @@ public final class GuiBench extends Instrumentation {
         v.layout(0,0,1200,720);
         if(!v.following)v.switchFollow();
         Bitmap b=Bitmap.createBitmap(1200,720,Bitmap.Config.ARGB_8888);
+        unknown(a,b);
         v.select(8);v.section=0;v.page(1);render(v,b,null);
         if(a.model.get(48)!=-1||b.getPixel(54,489)==Surface.TEXT)throw new AssertionError("estado inicial");
         new L6.Decoder().feed(new byte[]{-80,83,117,93,127},0,5,a::cc);

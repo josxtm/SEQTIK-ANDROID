@@ -69,6 +69,15 @@ public class EngineBench extends Context implements MidiEngine.Events {
         e.open(p.get(4),p.get(1));
         Pair pair=new Pair();
         manager.pending.onDeviceOpened(pair);
+        List<Integer> ports=new ArrayList<>();
+        assert e.monitor((port,data)->ports.add(port));
+        pair.sxOut.listener.onSend(mute,0,3,0);
+        pair.out.listener.onSend(new byte[]{-8},0,1,0);
+        assert ports.equals(Arrays.asList(2,1))&&pair.sxIn.sent==null&&pair.in.sent==null;
+        e.stopMonitor();
+        pair.sxOut.listener.onSend(mute,0,3,0);
+        assert ports.size()==2&&!pair.out.closed;
+        System.out.println("OK R06 · captura pasiva USB 1 y 2 sin TX, cierre y descarte tardío");
         assert e.editor();
         byte[] query=Snapshot.command(43);
         e.sysex(query);

@@ -63,8 +63,14 @@ public final class MainActivity extends Activity implements MidiEngine.Events,Ed
     public void onStop(){
         started=false;timer.removeCallbacksAndMessages(null);engine.stop();super.onStop();
     }
+    public void onBackPressed(){
+        if(desk.pad!=null)desk.closePad();
+        else super.onBackPressed();
+    }
     public void onPause(){
         desk.cancelGesture();
+        desk.closePad();
+        desk.flushFollow();
         model.abandon();
         for(Runnable release:new ArrayList<>(held.values()))release.run();
         super.onPause();
@@ -143,19 +149,65 @@ public final class MainActivity extends Activity implements MidiEngine.Events,Ed
                 }else if(n==options.size()*2){paused=false;refresh();}
             }).show();
     }
+    void monitorBanks(){
+        if(!connected||link.busy()||awaiting()||model.running()){
+            notice("Conecta la L6, espera al editor y detén los LFO");
+            return;
+        }
+        final int key=session;
+        TextView trace=new TextView(this);
+        trace.setTextIsSelectable(true);
+        trace.setTypeface(android.graphics.Typeface.MONOSPACE);
+        trace.setPadding(24,16,24,16);
+        ScrollView scroll=new ScrollView(this);
+        scroll.addView(trace);
+        AlertDialog window=new AlertDialog.Builder(this).setTitle("Selectores · escucha USB")
+            .setView(scroll).setPositiveButton("Cerrar",null).create();
+        Deque<String> packets=new ArrayDeque<>();
+        int[] counts=new int[3];
+        long start=now();
+        boolean both=engine.monitor((port,data)->{
+            if(key!=session)return;
+            counts[port]++;
+            String line=(now()-start)+" ms  USB "+port+"  "+L6.hex(data,0,data.length);
+            packets.addFirst(line);
+            if(packets.size()>64)packets.removeLast();
+            if(port==2)log(line);
+        });
+        Runnable refresh=new Runnable(){
+            public void run(){
+                if(!window.isShowing())return;
+                if(key!=session){window.dismiss();return;}
+                trace.setText("Pulsa un banco sin girar. Espera 2 s y gira un paso.\n"+
+                    "USB 1: "+counts[1]+"   USB 2: "+(both?""+counts[2]:"no disponible")+
+                    "   ·   Últimos paquetes RX\n"+android.text.TextUtils.join("\n",packets));
+                timer.postDelayed(this,200);
+            }
+        };
+        window.setOnDismissListener(d->{timer.removeCallbacks(refresh);engine.stopMonitor();});
+        window.show();
+        refresh.run();
+    }
     void console(){
         TextView t=new TextView(this);
         t.setTextIsSelectable(true);t.setTextSize(15);t.setPadding(24,16,24,16);
         t.setTypeface(android.graphics.Typeface.MONOSPACE);
         t.setText(android.text.TextUtils.join("\n",lines));
         ScrollView scroll=new ScrollView(this);scroll.addView(t);
-        new AlertDialog.Builder(this).setTitle("MIDI   /   "+status).setView(scroll)
+        LinearLayout body=new LinearLayout(this);
+        body.setOrientation(LinearLayout.VERTICAL);
+        Button capture=new Button(this);
+        capture.setText("Selectores · escuchar USB 1 y 2");
+        body.addView(capture);
+        body.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        AlertDialog console=new AlertDialog.Builder(this).setTitle("MIDI   /   "+status).setView(body)
           .setPositiveButton("Cerrar",null).setNeutralButton("Limpiar",(d,n)->lines.clear())
           .setNegativeButton("Banco SIM",(d,n)->{
               Studio test=new Studio(b->log("SIM TX "+L6.hex(b,0,b.length)));
               new L6.Decoder().feed(new byte[]{-80,83,117,93,127},0,5,test::receive);
               log("SIM RX · LEVEL "+test.get(48)+" MUTE "+test.get(54));console();
           }).show();
+        capture.setOnClickListener(v->{console.dismiss();monitorBanks();});
     }
     boolean ready(){
         if(awaiting()){notice("Sincronizando USB 2");return false;}
@@ -200,6 +252,8 @@ public final class MainActivity extends Activity implements MidiEngine.Events,Ed
         if(!held.isEmpty()){notice("Espera al final del pad");return;}
         if(!engine.editor()){finish("USB 2 ocupado");return;}
         desk.cancelGesture();
+        desk.closePad();
+        desk.flushFollow();
         editor="Consultando…";desk.invalidate();
         model.abandon();
         link.start(now(),model.snapshot,index,value);
