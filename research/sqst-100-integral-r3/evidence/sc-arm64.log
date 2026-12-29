@@ -1,0 +1,17 @@
+fd3bb2e682054428c8f2407d5f2cfc39377be229e06c76865ecb2e900f0a7bdb  out/libscintilla-r3.so
+  Type:                              DYN (Shared object file)
+  Machine:                           AArch64
+    13: 00000000000121b0    92 FUNC    GLOBAL DEFAULT   12 sc_host_release
+    17: 00000000000120e8     8 FUNC    GLOBAL DEFAULT   12 sc_host_configure
+    18: 00000000000122a8    84 FUNC    GLOBAL DEFAULT   12 sc_host_destroy
+    23: 000000000001209c    76 FUNC    GLOBAL DEFAULT   12 sc_host_patch_status
+    24: 00000000000122fc    12 FUNC    GLOBAL DEFAULT   12 sc_host_size
+    28: 0000000000012054    64 FUNC    GLOBAL DEFAULT   12 sc_host_create
+    34: 00000000000120f0   192 FUNC    GLOBAL DEFAULT   12 sc_host_note
+    41: 0000000000012094     8 FUNC    GLOBAL DEFAULT   12 sc_host_candidate_receipt
+    42: 000000000001220c   156 FUNC    GLOBAL DEFAULT   12 sc_host_render
+    95: 0000000000012054    64 FUNC    GLOBAL DEFAULT   12 sc_host_create
+    98: 0000000000012094     8 FUNC    GLOBAL DEFAULT   12 sc_host_candidate_receipt
+    99: 000000000001209c    76 FUNC    GLOBAL DEFAULT   12 sc_host_patch_status
+   101: 00000000000120e8     8 FUNC    GLOBAL DEFAULT   12 sc_host_configure
+   102: 00000000000120f0   192 FUNC    GLOBAL DEFAULT   12 sc_host_note

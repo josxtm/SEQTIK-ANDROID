@@ -1,0 +1,17 @@
+99f5ae10128ba9d1d362e0369d1f79e9606971424b87333fb488dc07d7c6be01  out/libcs1-r3.so
+  Type:                              DYN (Shared object file)
+  Machine:                           AArch64
+     9: 0000000000006420    92 FUNC    GLOBAL DEFAULT   12 cs1_host_create
+    10: 000000000000647c   176 FUNC    GLOBAL DEFAULT   12 cs1_host_initial
+    11: 000000000000652c   420 FUNC    GLOBAL DEFAULT   12 cs1_host_note
+    12: 00000000000066d0   168 FUNC    GLOBAL DEFAULT   12 cs1_host_gates
+    13: 00000000000067ec 13168 FUNC    GLOBAL DEFAULT   12 cs1_host_render_native
+    14: 0000000000009b5c    84 FUNC    GLOBAL DEFAULT   12 cs1_host_destroy
+    15: 0000000000006778   116 FUNC    GLOBAL DEFAULT   12 cs1_host_release
+    16: 0000000000009bb0    12 FUNC    GLOBAL DEFAULT   12 cs1_host_size
+    50: 0000000000006420    92 FUNC    GLOBAL DEFAULT   12 cs1_host_create
+    53: 000000000000647c   176 FUNC    GLOBAL DEFAULT   12 cs1_host_initial
+    55: 000000000000652c   420 FUNC    GLOBAL DEFAULT   12 cs1_host_note
+    56: 00000000000066d0   168 FUNC    GLOBAL DEFAULT   12 cs1_host_gates
+    57: 0000000000006778   116 FUNC    GLOBAL DEFAULT   12 cs1_host_release
+    58: 00000000000067ec 13168 FUNC    GLOBAL DEFAULT   12 cs1_host_render_native

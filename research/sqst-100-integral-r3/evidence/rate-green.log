@@ -1,0 +1,2 @@
+PASS exact 2500/2499 native/output cadence
+PASS 44100 frames drift-free, independent instances

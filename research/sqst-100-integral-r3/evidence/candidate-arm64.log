@@ -1,0 +1,11 @@
+4018642242ea2385ebe2161ec921e1bedcd33d5fb3bbe2ff408216febcba1adb  out/libnative_candidates_r3.so
+  Type:                              DYN (Shared object file)
+  Machine:                           AArch64
+    11: 0000000000006fac    52 FUNC    GLOBAL DEFAULT   12 Java_org_mwave_seqtik_soundlab_NativeCandidate_releaseNative
+    17: 0000000000006f70     8 FUNC    GLOBAL DEFAULT   12 Java_org_mwave_seqtik_soundlab_NativeCandidate_createNative
+    18: 0000000000006f78    52 FUNC    GLOBAL DEFAULT   12 Java_org_mwave_seqtik_soundlab_NativeCandidate_noteNative
+    31: 0000000000006fe0    52 FUNC    GLOBAL DEFAULT   12 Java_org_mwave_seqtik_soundlab_NativeCandidate_closeNative
+    74: 0000000000006f70     8 FUNC    GLOBAL DEFAULT   12 Java_org_mwave_seqtik_soundlab_NativeCandidate_createNative
+    75: 0000000000006f78    52 FUNC    GLOBAL DEFAULT   12 Java_org_mwave_seqtik_soundlab_NativeCandidate_noteNative
+    78: 0000000000006fac    52 FUNC    GLOBAL DEFAULT   12 Java_org_mwave_seqtik_soundlab_NativeCandidate_releaseNative
+    79: 0000000000006fe0    52 FUNC    GLOBAL DEFAULT   12 Java_org_mwave_seqtik_soundlab_NativeCandidate_closeNative

@@ -1,0 +1,7 @@
+/usr/bin/ld: /tmp/ccM1JwEy.o: in function `main':
+test_sc_gate.c:(.text.startup+0x35): undefined reference to `sc_host_patch_status'
+/usr/bin/ld: test_sc_gate.c:(.text.startup+0x45): undefined reference to `sc_host_patch_status'
+/usr/bin/ld: test_sc_gate.c:(.text.startup+0x82): undefined reference to `sc_host_candidate_receipt'
+/usr/bin/ld: test_sc_gate.c:(.text.startup+0x9e): undefined reference to `sc_host_candidate_receipt'
+/usr/bin/ld: test_sc_gate.c:(.text.startup+0xba): undefined reference to `sc_host_candidate_receipt'
+collect2: error: ld returned 1 exit status

@@ -1,0 +1,117 @@
+--- a/sc_synth.c
++++ b/sc_synth.c
+@@ -382,7 +382,7 @@
+ #define REV_FB(k, h) o[k] = (int32_t)(((int64_t)(h) * g[k] + (1 << 29)) >> 30)
+ void sc_reverb_run(sc_reverb_t *r, int32_t *L, int32_t *R, uint32_t n)
+ {
+-    static int32_t ol[256], orr[256];
++    int32_t *ol=r->scratch_l,*orr=r->scratch_r;
+     int32_t *b = &r->buf[0][0];
+     const int32_t *g = r->g;
+     uint32_t w = r->w;
+@@ -492,13 +492,13 @@
+         for (uint32_t i = 0; i < n; i++) bus[k][i] = 0;
+         for (int i = 0; i < SC_VOICES; i++)
+             if ((mask >> (k * SC_VOICES + i) & 1u) && !sc_voice_idle(&ls->v[i]))
+-                sc_voice_render_lane(&ls->v[i], &ls->prep, bus[k], n, lane);
++                sc_voice_render_lane(&ls->v[i], &ls->prep, bus[k], n, &s->voice_scratch[lane < SC_LANES ? lane : 0]);
+     }
+ }
+ 
+ void sc_render_end(sc_synth_t *s, const int32_t (*more)[256], int32_t *out, uint32_t n)
+ {
+-    static int32_t L[256], R[256], l2[256], r2[256];
++    int32_t *L=s->mix_l,*R=s->mix_r,*l2=s->layer_l,*r2=s->layer_r;
+     int nv = npoly(s);
+     int32_t vol = sc_mul(s->patch.volume, INV_SQRT[nv], 16);        /* the layer mixer and the master */
+     int layers = nlayers(s);
+--- a/sc_synth.h
++++ b/sc_synth.h
+@@ -38,6 +38,7 @@
+ typedef struct {
+     int32_t buf[SC_REV_LEN][SC_REV_LINES];      /* Q20, interleaved: slot j of line k is buf[j][k] */
+     uint32_t w;
++    int32_t scratch_l[256],scratch_r[256];
+     int32_t lpl, lpr;                           /* the output lowpass, Q20 */
+     int32_t g[SC_REV_LINES];                    /* each line's gain per pass, with the matrix's 1/sqrt(8): Q30 */
+     int32_t a, wet, dry;                        /* Q16 */
+@@ -71,6 +72,8 @@
+     volatile uint32_t q_w, q_r;
+     int32_t bus[2][256];                        /* scratch: each layer's voices, mono Q20 */
+     sc_limiter_t lim;
++    sc_lane_t voice_scratch[SC_LANES];
++    int32_t mix_l[256],mix_r[256],layer_l[256],layer_r[256];
+ #ifndef SC_HOST_REVERB
+     sc_reverb_t rev;                            /* after both layers' choruses: one for the two */
+ #endif
+--- a/sc_voice.c
++++ b/sc_voice.c
+@@ -978,19 +978,7 @@
+  * loop whose state fits the registers; one loop doing everything spilled ~120 values per sample. */
+ static const int32_t S_zero[256];              /* an LFO that is not routed reads as 0 */
+ /* the passes' buffers: one set per lane (sc_voice.h), so that two cores can render voices at once */
+-typedef struct {
+-    int32_t  amp[256], s1[256], s2[256], nz[256], e1[256], l1[256], l2[256];
+-    int32_t  s2x[256];                          /* OSC2's mirrored pulse, for the ring modulator */
+-    uint32_t dt1[256], dt2[256], pw1[256];
+-    int32_t  key[256];                          /* the portamento pitch per sample, for key tracking */
+-    int64_t  pw2[256];                          /* OSC2's PWM sum before OSC1's cross-mod term */
+-    int32_t  wrap[256];                         /* OSC1's wrap per sample, as the sync's tau (Q16), or -1 */
+-    int32_t  prev1[256];                        /* OSC1's previous sample, for OSC1 -> OSC2 cross-mod */
+-    int32_t  mix[256];
+-    uint32_t seg_at[257];                       /* the filter's coefficient segments: where each starts */
+-    int32_t  seg_c[256][3];                     /* and its a1, a2, a3 */
+-} sc_lane_t;
+-static sc_lane_t LANE[SC_LANES];
++
+ 
+ /* one oscillator over the block, its waveform a constant so each case compiles to its own loop.
+  * reset: OSC1's wraps (hard sync) or 0. pwacc / xs / xk / pwbase: OSC2's pulse width with OSC1 ->
+@@ -1218,10 +1206,11 @@
+ 
+ void sc_voice_render(sc_voice_t *v, const sc_prep_t *p, int32_t *out, uint32_t n)
+ {
+-    sc_voice_render_lane(v, p, out, n, 0);
+-}
+-
+-void sc_voice_render_lane(sc_voice_t *v, const sc_prep_t *p, int32_t *out, uint32_t n, unsigned lane)
++    sc_lane_t scratch;
++    sc_voice_render_lane(v, p, out, n, &scratch);
++}
++
++void sc_voice_render_lane(sc_voice_t *v, const sc_prep_t *p, int32_t *out, uint32_t n, sc_lane_t *w)
+ {
+     if (v->env2.stage == ENV_IDLE && !v->amp_gate) { sc_voice_advance(v, p, n); return; }
+     v->stepped = 1;
+@@ -1234,7 +1223,7 @@
+     const int sh1 = L->lfo[0].shape, sh2 = L->lfo[1].shape;
+     const uint32_t use = p->use;
+     const int32_t vgain = (SC_ONE16 + sc_mul(L->mm[SC_MM_VEL_AMP], v->vel - SC_ONE16, 16)) / 2;   /* velAmp * 0.5 */
+-    sc_lane_t *const w = &LANE[lane < SC_LANES ? lane : 0];
++
+ 
+     /* the filter's coefficient sets and where each starts: one per COEFF_BLOCK, plus one wherever
+      * the cutoff moves SC_CUTOFF_STEP within a block (every sample through a fast filter attack) */
+--- a/sc_voice.h
++++ b/sc_voice.h
+@@ -107,7 +107,19 @@
+ #ifndef SC_LANES
+ #define SC_LANES 1
+ #endif
+-void sc_voice_render_lane(sc_voice_t *v, const sc_prep_t *p, int32_t *out, uint32_t n, unsigned lane);
++typedef struct {
++    int32_t  amp[256], s1[256], s2[256], nz[256], e1[256], l1[256], l2[256];
++    int32_t  s2x[256];                          /* OSC2's mirrored pulse, for the ring modulator */
++    uint32_t dt1[256], dt2[256], pw1[256];
++    int32_t  key[256];                          /* the portamento pitch per sample, for key tracking */
++    int64_t  pw2[256];                          /* OSC2's PWM sum before OSC1's cross-mod term */
++    int32_t  wrap[256];                         /* OSC1's wrap per sample, as the sync's tau (Q16), or -1 */
++    int32_t  prev1[256];                        /* OSC1's previous sample, for OSC1 -> OSC2 cross-mod */
++    int32_t  mix[256];
++    uint32_t seg_at[257];                       /* the filter's coefficient segments: where each starts */
++    int32_t  seg_c[256][3];                     /* and its a1, a2, a3 */
++} sc_lane_t;
++void sc_voice_render_lane(sc_voice_t *v, const sc_prep_t *p, int32_t *out, uint32_t n, sc_lane_t *scratch);
+ 
+ uint32_t sc_pitch_inc(int32_t note_q16);
+ 

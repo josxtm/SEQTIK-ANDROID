@@ -1,0 +1,78 @@
+tests/TestStemFreezeR3.java:6: error: package StemFreeze does not exist
+ static class Stage implements StemFreeze.Sink{int calls;boolean sealed,rolled;public void block(int lane,long frame,int count){calls++;}public void seal(){sealed=true;}public void rollback(){rolled=true;}}
+                                         ^
+tests/TestStemFreezeR3.java:9: error: cannot find symbol
+  ok(StemFreeze.assess(p,1)==StemFreeze.Topology.SINGLE_PCM_DRY,"one PCM lane logical independence");
+     ^
+  symbol:   variable StemFreeze
+  location: class TestStemFreezeR3
+tests/TestStemFreezeR3.java:9: error: package StemFreeze does not exist
+  ok(StemFreeze.assess(p,1)==StemFreeze.Topology.SINGLE_PCM_DRY,"one PCM lane logical independence");
+                                       ^
+tests/TestStemFreezeR3.java:10: error: cannot find symbol
+  p.tracks.get(2).notes.add(new Plan.Note(0,120,90,List.of(61)));ok(StemFreeze.assess(p,1)==StemFreeze.Topology.SHARED_MIX,"native/PCM mixing shares master");
+                                                                    ^
+  symbol:   variable StemFreeze
+  location: class TestStemFreezeR3
+tests/TestStemFreezeR3.java:10: error: package StemFreeze does not exist
+  p.tracks.get(2).notes.add(new Plan.Note(0,120,90,List.of(61)));ok(StemFreeze.assess(p,1)==StemFreeze.Topology.SHARED_MIX,"native/PCM mixing shares master");
+                                                                                                      ^
+tests/TestStemFreezeR3.java:11: error: cannot find symbol
+  ok(StemFreeze.assess(p,2)==StemFreeze.Topology.NATIVE_SHARED,"native FX/voices unsupported");
+     ^
+  symbol:   variable StemFreeze
+  location: class TestStemFreezeR3
+tests/TestStemFreezeR3.java:11: error: package StemFreeze does not exist
+  ok(StemFreeze.assess(p,2)==StemFreeze.Topology.NATIVE_SHARED,"native FX/voices unsupported");
+                                       ^
+tests/TestStemFreezeR3.java:12: error: cannot find symbol
+  p.tracks.get(2).file="b".repeat(64);ok(StemFreeze.assess(p,1)==StemFreeze.Topology.SHARED_MIX,"two PCM lanes coupled by voice pool and limiter");
+                                         ^
+  symbol:   variable StemFreeze
+  location: class TestStemFreezeR3
+tests/TestStemFreezeR3.java:12: error: package StemFreeze does not exist
+  p.tracks.get(2).file="b".repeat(64);ok(StemFreeze.assess(p,1)==StemFreeze.Topology.SHARED_MIX,"two PCM lanes coupled by voice pool and limiter");
+                                                                           ^
+tests/TestStemFreezeR3.java:13: error: cannot find symbol
+  p.tracks.get(2).mute=true;ok(StemFreeze.assess(p,1)==StemFreeze.Topology.SHARED_MIX,"muted reserve still conservatively counted");
+                               ^
+  symbol:   variable StemFreeze
+  location: class TestStemFreezeR3
+tests/TestStemFreezeR3.java:13: error: package StemFreeze does not exist
+  p.tracks.get(2).mute=true;ok(StemFreeze.assess(p,1)==StemFreeze.Topology.SHARED_MIX,"muted reserve still conservatively counted");
+                                                                 ^
+tests/TestStemFreezeR3.java:14: error: cannot find symbol
+  p.tracks.get(2).notes.clear();ok(StemFreeze.assess(p,1)==StemFreeze.Topology.SINGLE_PCM_DRY,"original single-lane case retained");
+                                   ^
+  symbol:   variable StemFreeze
+  location: class TestStemFreezeR3
+tests/TestStemFreezeR3.java:14: error: package StemFreeze does not exist
+  p.tracks.get(2).notes.clear();ok(StemFreeze.assess(p,1)==StemFreeze.Topology.SINGLE_PCM_DRY,"original single-lane case retained");
+                                                                     ^
+tests/TestStemFreezeR3.java:15: error: package StemFreeze does not exist
+  var stage=new Stage();var pass=new StemFreeze.Capture(true,1,256,stage);
+                                               ^
+tests/TestStemFreezeR3.java:17: error: package StemFreeze does not exist
+  var gap=new Stage();var g=new StemFreeze.Capture(true,1,256,gap);ok(reject(()->g.accept(1,128,128))&&gap.rolled&&!gap.sealed,"reject missing initial block, rollback");
+                                          ^
+tests/TestStemFreezeR3.java:18: error: package StemFreeze does not exist
+  var foreign=new Stage();var f=new StemFreeze.Capture(true,1,256,foreign);ok(reject(()->f.accept(2,0,128))&&foreign.rolled,"foreign lane cannot publish");
+                                              ^
+tests/TestStemFreezeR3.java:19: error: package StemFreeze does not exist
+  var partial=new Stage();var z=new StemFreeze.Capture(true,1,256,partial);z.accept(1,0,128);ok(reject(z::finish)&&partial.rolled&&!partial.sealed,"incomplete capture cannot seal");
+                                              ^
+tests/TestStemFreezeR3.java:20: error: package StemFreeze does not exist
+  var canceled=new Stage();var c=new StemFreeze.Capture(true,1,256,canceled);c.cancel();c.cancel();ok(canceled.rolled&&!canceled.sealed&&reject(()->c.accept(1,0,128)),"cancel idempotent");
+                                               ^
+tests/TestStemFreezeR3.java:21: error: package StemFreeze does not exist
+  ok(reject(()->new StemFreeze.Capture(false,1,256,new Stage()))&&!StemFreeze.PRODUCTION_ADMITTED,"production gate remains closed");
+                              ^
+tests/TestStemFreezeR3.java:21: error: cannot find symbol
+  ok(reject(()->new StemFreeze.Capture(false,1,256,new Stage()))&&!StemFreeze.PRODUCTION_ADMITTED,"production gate remains closed");
+                                                                   ^
+  symbol:   variable StemFreeze
+  location: class TestStemFreezeR3
+tests/TestStemFreezeR3.java:23: error: package StemFreeze does not exist
+  var receipt=StemFreeze.Receipt.seal(original,frozen,1,outSha,256);original[0]=99;
+                        ^
+21 errors

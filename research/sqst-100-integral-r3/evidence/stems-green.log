@@ -1,0 +1,14 @@
+PASS 1 one PCM lane logical independence
+PASS 2 native/PCM mixing shares master
+PASS 3 native FX/voices unsupported
+PASS 4 two PCM lanes coupled by voice pool and limiter
+PASS 5 muted reserve still conservatively counted
+PASS 6 original single-lane case retained
+PASS 7 finite fake sink exact coverage
+PASS 8 reject missing initial block, rollback
+PASS 9 foreign lane cannot publish
+PASS 10 incomplete capture cannot seal
+PASS 11 cancel idempotent
+PASS 12 production gate remains closed
+PASS 13 restore sealed exact immutable original
+PASS 14 later project edit or changed asset rejects full restore

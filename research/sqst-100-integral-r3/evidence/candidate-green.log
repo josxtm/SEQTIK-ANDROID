@@ -1,0 +1,7 @@
+PASS 1 production gate denies before native load
+PASS 2 SCINTILLA unapproved patch denied
+PASS 3 KEYS preset bounds
+PASS 4 KEYS control and host geometry
+PASS 5 owner rejects cross-thread
+PASS 6 close idempotent and stale handle denied
+PASS 7 CS1 native 256 frame boundary not hidden as 128

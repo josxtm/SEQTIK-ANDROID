@@ -1,0 +1,17 @@
+d7f758397511be7dbf410d3e82a5ce8373f8ec6a746d3dc312abc6231c3a4b05  out/libkeys-r3.so
+  Type:                              DYN (Shared object file)
+  Machine:                           AArch64
+     9: 0000000000005018   192 FUNC    GLOBAL DEFAULT   12 keys_host_create
+    10: 00000000000050d8 12508 FUNC    GLOBAL DEFAULT   12 keys_host_note
+    11: 0000000000008308   216 FUNC    GLOBAL DEFAULT   12 keys_host_render
+    12: 0000000000008f78     8 FUNC    GLOBAL DEFAULT   12 keys_host_size
+    13: 0000000000008f80    16 FUNC    GLOBAL DEFAULT   12 keys_host_rate
+    14: 0000000000008f90  1480 FUNC    GLOBAL DEFAULT   12 keys_host_render_44100
+    15: 0000000000009558    64 FUNC    GLOBAL DEFAULT   12 keys_host_rate_out
+    16: 00000000000081b4    80 FUNC    GLOBAL DEFAULT   12 keys_host_release
+    17: 0000000000004f30   232 FUNC    GLOBAL DEFAULT   12 keys_host_preset
+    18: 0000000000008204   260 FUNC    GLOBAL DEFAULT   12 keys_host_cut
+    19: 0000000000008f24    84 FUNC    GLOBAL DEFAULT   12 keys_host_destroy
+    20: 0000000000009598   116 FUNC    GLOBAL DEFAULT   12 keys_host_state
+    46: 0000000000004f30   232 FUNC    GLOBAL DEFAULT   12 keys_host_preset
+    49: 0000000000005018   192 FUNC    GLOBAL DEFAULT   12 keys_host_create

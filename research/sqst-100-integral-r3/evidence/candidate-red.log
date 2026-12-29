@@ -1,0 +1,44 @@
+tests/TestNativeCandidateR3.java:5: error: package NativeCandidate does not exist
+ static class Fake implements NativeCandidate.Backend{int opens,notes,closes;public long create(int type,int preset){opens++;return 9;}public boolean note(long h,int p,int v){notes++;return true;}public boolean release(long h){return true;}public boolean close(long h){closes++;return true;}}
+                                             ^
+tests/TestNativeCandidateR3.java:7: error: package NativeCandidate does not exist
+  var f=new Fake();ok(reject(()->NativeCandidate.production(NativeCandidate.Kind.KEYS,0,true))&&f.opens==0,"production gate denies before native load");
+                                                                           ^
+tests/TestNativeCandidateR3.java:7: error: cannot find symbol
+  var f=new Fake();ok(reject(()->NativeCandidate.production(NativeCandidate.Kind.KEYS,0,true))&&f.opens==0,"production gate denies before native load");
+                                 ^
+  symbol:   variable NativeCandidate
+  location: class TestNativeCandidateR3
+tests/TestNativeCandidateR3.java:8: error: cannot find symbol
+  ok(reject(()->new NativeCandidate(NativeCandidate.Kind.SCINTILLA,0,f,true))&&f.opens==0,"SCINTILLA unapproved patch denied");
+                    ^
+  symbol:   class NativeCandidate
+  location: class TestNativeCandidateR3
+tests/TestNativeCandidateR3.java:8: error: package NativeCandidate does not exist
+  ok(reject(()->new NativeCandidate(NativeCandidate.Kind.SCINTILLA,0,f,true))&&f.opens==0,"SCINTILLA unapproved patch denied");
+                                                   ^
+tests/TestNativeCandidateR3.java:9: error: cannot find symbol
+  ok(reject(()->new NativeCandidate(NativeCandidate.Kind.KEYS,10,f,true))&&f.opens==0,"KEYS preset bounds");
+                    ^
+  symbol:   class NativeCandidate
+  location: class TestNativeCandidateR3
+tests/TestNativeCandidateR3.java:9: error: package NativeCandidate does not exist
+  ok(reject(()->new NativeCandidate(NativeCandidate.Kind.KEYS,10,f,true))&&f.opens==0,"KEYS preset bounds");
+                                                   ^
+tests/TestNativeCandidateR3.java:10: error: cannot find symbol
+  var c=new NativeCandidate(NativeCandidate.Kind.KEYS,9,f,true);c.note(60,90);ok(f.notes==1&&c.blockFrames()==128,"KEYS control and host geometry");
+            ^
+  symbol:   class NativeCandidate
+  location: class TestNativeCandidateR3
+tests/TestNativeCandidateR3.java:10: error: package NativeCandidate does not exist
+  var c=new NativeCandidate(NativeCandidate.Kind.KEYS,9,f,true);c.note(60,90);ok(f.notes==1&&c.blockFrames()==128,"KEYS control and host geometry");
+                                           ^
+tests/TestNativeCandidateR3.java:13: error: cannot find symbol
+  var d=new NativeCandidate(NativeCandidate.Kind.CS1,0,f,true);ok(d.blockFrames()==256&&reject(()->d.note(0,100)),"CS1 native 256 frame boundary not hidden as 128");d.close();
+            ^
+  symbol:   class NativeCandidate
+  location: class TestNativeCandidateR3
+tests/TestNativeCandidateR3.java:13: error: package NativeCandidate does not exist
+  var d=new NativeCandidate(NativeCandidate.Kind.CS1,0,f,true);ok(d.blockFrames()==256&&reject(()->d.note(0,100)),"CS1 native 256 frame boundary not hidden as 128");d.close();
+                                           ^
+11 errors

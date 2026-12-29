@@ -1,0 +1,5 @@
+/usr/bin/ld: /tmp/cchla4MM.o: in function `main':
+test_keys_host.c:(.text.startup+0x30): undefined reference to `keys_host_rate_out'
+/usr/bin/ld: test_keys_host.c:(.text.startup+0x78): undefined reference to `keys_host_state'
+/usr/bin/ld: test_keys_host.c:(.text.startup+0x9b): undefined reference to `keys_host_state'
+collect2: error: ld returned 1 exit status
