@@ -587,7 +587,7 @@ final class Roll {
             else if(!first)at=Math.max(0,cursor-s.step);
             Note n=new Note(at,s.step,vel,keys);
             if(s.output!=null){
-                ArrayList<Note> list=new ArrayList<>(e.notes());list.add(n);validate(list);s.track().notes=list;
+                ArrayList<Note> list=new ArrayList<>(e.notes());list.add(n);e.commit(list);
             }else{
                 e.add(n);
                 if(first){cursor=at+s.step;if(cursor>=viewStart()+span())setStart(cursor/3840*3840);}
@@ -668,7 +668,7 @@ final class Roll {
         // Keep normal row click, REC, playback, paste, and all track controls
         // in Desk. Only an actual note hit in the current idle lane begins an
         // arrangement move; dragging over another lane cannot change it.
-        if(s.output!=null||s.record||s.tool==4||xx<248||xx>=1268)return false;
+        if(!s.canEdit()||s.record||s.tool==4||xx<248||xx>=1268)return false;
         int i=arrangeFind(xx,yy);if(i<0||s.tool!=0&&s.tool!=1&&!isGroupHit(i))return false;
         x0=xx;y0=yy;gestureViewStart=viewStart();startTick=arrangeRaw(xx);
         delta=pitchDelta=dragVel=edge=0;moved=false;resetGroupGesture();
@@ -703,7 +703,7 @@ final class Roll {
             if(y<velTop()||x<134){
                 drag=5;resizeOrigin=velHeight;return;
             }
-            s.idle();drag=0;
+            s.editReady();drag=0;
             int near=velocityHit(x);
             gestureSelectionBefore=new TreeSet<>(e.selected);
             if(near>=0&&!e.selected.contains(near))e.select(near,false);
@@ -711,7 +711,7 @@ final class Roll {
             return;
         }
         if(x<134){drag=3;sidePress(x,y);return;}
-        s.idle();drag=0;
+        s.editReady();drag=0;
         startPitch=noteAt(y);
         startTick=raw(x);
         hit=findTouch(startPitch,x);
@@ -784,7 +784,7 @@ final class Roll {
         s.choose("Pegar · "+e.clipTrackName+" → "+s.track().name,
             new String[]{"Confirmar nuevo destino","Cancelar"},i->s.safe(()->{
                 if(i!=0)return;
-                s.idle();req(s.lane==lane&&s.track().id==instrument&&s.track().root==root&&s.track().file.equals(file),"Destino cambiado");
+                s.editReady();req(s.lane==lane&&s.track().id==instrument&&s.track().root==root&&s.track().file.equals(file),"Destino cambiado");
                 e.paste(at,true);s.tool=0;
             }));
     }
@@ -793,7 +793,7 @@ final class Roll {
         s.choose("Grupo · "+count+" seleccionadas",
             new String[]{"Seleccionar todas (pista)","Deseleccionar","Copiar grupo","Pegar · tocar destino",
                 "Duplicar a continuación","Cortar al portapapeles","Eliminar grupo","Duración · 1/"+(3840/s.step),"Velocidad del grupo"},i->s.safe(()->{
-            s.idle();
+            s.editReady();
             switch(i){
                 case 0 -> {e.selectAll();multi=true;s.tool=0;}
                 case 1 -> e.clear();
@@ -808,7 +808,7 @@ final class Roll {
                     int lane=s.lane;
                     TreeSet<Integer> group=new TreeSet<>(e.selected);
                     s.slider("Velocidad del grupo",1,127,e.notes().get(group.first()).velocity(),v->{
-                        s.idle();req(s.lane==lane&&e.selected.equals(group),"Selección cambiada");e.velocity(v);s.setEntryVelocity(v);
+                        s.editReady();req(s.lane==lane&&e.selected.equals(group),"Selección cambiada");e.velocity(v);s.setEntryVelocity(v);
                     });
                 }
             }

@@ -37,15 +37,16 @@ final class SeqDialog extends Dialog {
         activeBg=t.tint(card,accent,.04f);
         requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
         panel=new LinearLayout(getContext()){@Override public boolean dispatchTouchEvent(MotionEvent event){if(internal&&event.getActionMasked()==MotionEvent.ACTION_DOWN&&s.dock!=null){var e=s.dock.entries.get(panelKey);if(e!=null&&e.dialog==SeqDialog.this)s.dock.focus(e);}return super.dispatchTouchEvent(event);}};panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setBackground(fill(surface,20,edge));panel.setPadding(dp(12),dp(compact?5:10),dp(12),dp(compact?6:12));
+        panel.setBackground(fill(surface,20,edge));panel.setPadding(dp(8),dp(compact?3:6),dp(8),dp(compact?3:6));
         header=new LinearLayout(getContext());header.setGravity(Gravity.CENTER_VERTICAL);
-        heading=text(title,22,fg,true);heading.setMaxLines(2);
+        heading=text(title,compact?17:19,fg,true);heading.setMaxLines(2);
         header.addView(heading,new LinearLayout.LayoutParams(0,-2,1));
-        close=button("×",false);close.setTextSize(25);close.setContentDescription("Cerrar ventana");
-        close.setOnClickListener(v->dismiss());header.addView(close,new LinearLayout.LayoutParams(dp(48),dp(48)));
+        close=headerButton("×");close.setTextSize(23);close.setContentDescription("Cerrar ventana");
+        close.setOnClickListener(v->dismiss());header.addView(close,new LinearLayout.LayoutParams(dp(42),dp(42)));
+        TextView back=headerButton("‹");back.setContentDescription("Atrás");back.setOnClickListener(v->{if(internal){var entry=s.dock.entries.get(panelKey);if(entry!=null)s.dock.back(entry);}else dismiss();});header.addView(back,0,new LinearLayout.LayoutParams(dp(36),dp(42)));
         panel.addView(header,new LinearLayout.LayoutParams(-1,-2));
         View rule=new View(getContext());accentRule=rule;rule.setBackgroundColor(accent);
-        LinearLayout.LayoutParams rl=new LinearLayout.LayoutParams(-1,dp(2));rl.topMargin=dp(3);rl.bottomMargin=dp(4);panel.addView(rule,rl);
+        LinearLayout.LayoutParams rl=new LinearLayout.LayoutParams(-1,dp(1));rl.topMargin=dp(1);rl.bottomMargin=dp(2);panel.addView(rule,rl);
         scroll=new ScrollView(getContext()){
             @Override protected void onMeasure(int w,int h){
                 // Use the actually laid-out application surface rather than
@@ -75,6 +76,7 @@ final class SeqDialog extends Dialog {
         setOnDismissListener(d->{if(s.screen!=null){s.screen.invalidate();s.screen.post(()->s.screen.requestFocus());}});
     }
     int dp(float v){return Math.max(1,Math.round(v*getContext().getResources().getDisplayMetrics().density));}
+    TextView headerButton(String title){TextView v=text(title,20,fg,true);v.setGravity(Gravity.CENTER);v.setBackground(null);v.setClickable(true);v.setFocusable(true);return v;}
     int surfaceWidth(){
         int width=s.screen==null?0:s.screen.getWidth();
         return width>0?width:s.getResources().getDisplayMetrics().widthPixels;
@@ -98,22 +100,27 @@ final class SeqDialog extends Dialog {
     }
     TextView button(String title,boolean selected){
         TextView t=text(title,16,selected?accent:fg,true);t.setGravity(Gravity.CENTER);
-        t.setMinHeight(dp(48));t.setPadding(dp(10),dp(6),dp(10),dp(6));
+        t.setMinHeight(dp(44));t.setPadding(dp(7),dp(3),dp(7),dp(3));
         t.setBackground(pressable(selected));tinted.put(t,selected);t.setFocusable(true);t.setClickable(true);return t;
     }
     void label(String title){
         TextView t=text(title,13,accent,true);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);
-        p.topMargin=dp(compact?6:10);p.bottomMargin=dp(compact?3:7);body.addView(t,p);
+        p.topMargin=dp(compact?3:6);p.bottomMargin=dp(2);body.addView(t,p);
     }
     void paragraph(String message){
         TextView t=text(message,16,fg,false);t.setLineSpacing(dp(2),1.05f);
-        t.setPadding(dp(4),dp(5),dp(4),dp(8));body.addView(t,new LinearLayout.LayoutParams(-1,-2));
+        t.setPadding(dp(3),dp(2),dp(3),dp(4));body.addView(t,new LinearLayout.LayoutParams(-1,-2));
     }
-    void add(View v){LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.topMargin=dp(compact?3:5);p.bottomMargin=dp(compact?3:6);body.addView(v,p);}
+    void help(String key){String message=SmartHelp.example(key);if(message.isBlank())return;
+        TextView title=headerButton("ⓘ  Guía y ejemplo");title.setGravity(Gravity.LEFT|Gravity.CENTER_VERTICAL);title.setTextSize(13);title.setMinHeight(dp(34));title.setTextColor(accent);
+        TextView details=text(message,13,fg,false);details.setPadding(dp(6),dp(2),dp(6),dp(5));details.setVisibility(View.GONE);
+        title.setOnClickListener(v->details.setVisibility(details.getVisibility()==View.VISIBLE?View.GONE:View.VISIBLE));add(title);add(details);
+    }
+    void add(View v){LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.topMargin=dp(compact?1:3);p.bottomMargin=dp(compact?1:3);body.addView(v,p);}
     void footer(String positive,Studio.Action action){
         LinearLayout row=new LinearLayout(getContext());row.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);
         TextView cancel=button("Cancelar",false);cancel.setOnClickListener(v->dismiss());row.addView(cancel,new LinearLayout.LayoutParams(dp(120),-2));
-        TextView ok=button(positive,true);accept=ok;ok.setOnClickListener(v->{if(!internal){dismiss();s.safe(action);}else s.safe(()->{checked(action);if(panelKey.equals("proposal")||panelKey.startsWith("parameter"))dismiss();});});
+        TextView ok=button(positive,true);accept=ok;ok.setOnClickListener(v->{if(!internal){dismiss();s.safe(action);}else s.safe(()->{s.dock.navigate(panelKey,()->checked(action));if(panelKey.equals("proposal")||panelKey.startsWith("parameter"))dismiss();});});
         LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(dp(124),-2);p.leftMargin=dp(9);row.addView(ok,p);
         LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,-2);rp.topMargin=dp(8);panel.addView(row,rp);
     }
@@ -130,24 +137,24 @@ final class SeqDialog extends Dialog {
     static Card caption(String title,String detail,String icon,boolean selected,Studio.Action a){return new Card(title,detail,icon,null,-1,selected,a);}
     LinearLayout tile(Card data){
         LinearLayout tile=new LinearLayout(getContext());tile.setGravity(Gravity.CENTER_VERTICAL);
-        tile.setOrientation(LinearLayout.HORIZONTAL);tile.setMinimumHeight(dp(Math.max(48,(compact?50:58)*s.appearance.current.density()/100f)));
-        tile.setPadding(dp(compact?5:8),dp(compact?3:6),dp(compact?5:8),dp(compact?3:6));
+        tile.setOrientation(LinearLayout.HORIZONTAL);tile.setMinimumHeight(dp(Math.max(44,(compact?44:50)*s.appearance.current.density()/100f)));
+        tile.setPadding(dp(5),dp(2),dp(5),dp(2));
         boolean enabled=data.action!=null;
         tile.setBackground(enabled?pressable(data.selected):fill(card,12,edge));if(enabled)tinted.put(tile,data.selected);tile.setClickable(enabled);tile.setFocusable(enabled);tile.setEnabled(enabled);
         if(data.track!=null||!data.icon.isEmpty()){
             Icon icon=new Icon(data);
-            LinearLayout.LayoutParams ip=new LinearLayout.LayoutParams(dp(compact?24:32),dp(compact?24:32));
+            LinearLayout.LayoutParams ip=new LinearLayout.LayoutParams(dp(compact?20:26),dp(compact?20:26));
             ip.rightMargin=dp(6);tile.addView(icon,ip);
         }
         LinearLayout labels=new LinearLayout(getContext());labels.setOrientation(LinearLayout.VERTICAL);
-        TextView name=text(data.title,compact?15:16,!enabled?muted:data.selected?accent:fg,true);
+        TextView name=text(data.title,compact?13:15,!enabled?muted:data.selected?accent:fg,true);
         // Keep text legible even with the owner's Android font scale; wrap
         // naturally rather than overlapping the accompanying icon or ellipsizing.
         labels.addView(name,new LinearLayout.LayoutParams(-1,-2));
-        if(!data.detail.isEmpty()){TextView info=text(data.detail,compact?12:13,muted,false);labels.addView(info,new LinearLayout.LayoutParams(-1,-2));}
+        if(!data.detail.isEmpty()){TextView info=text(data.detail,compact?11:12,muted,false);labels.addView(info,new LinearLayout.LayoutParams(-1,-2));}
         tile.addView(labels,new LinearLayout.LayoutParams(0,-2,1));tile.setSelected(data.selected);
         tile.setContentDescription(data.title+(data.detail.isEmpty()?"":", "+data.detail)+(data.selected?", seleccionado":"")+(!enabled?", no disponible":""));
-        if(enabled){tile.setOnClickListener(v->{if(!internal)dismiss();s.safe(()->checked(data.action));});tile.setOnLongClickListener(v->{s.msg(SmartHelp.parameter(data.title,data.detail));return true;});}else tile.setAlpha(.65f);return tile;
+        if(enabled){tile.setOnClickListener(v->{if(!internal)dismiss();s.safe(()->{if(internal)s.dock.navigate(panelKey,()->checked(data.action));else checked(data.action);});});TextView help=text(SmartHelp.parameter(data.title,data.detail),12,muted,false);help.setVisibility(View.GONE);labels.addView(help,new LinearLayout.LayoutParams(-1,-2));tile.setOnLongClickListener(v->{help.setVisibility(help.getVisibility()==View.VISIBLE?View.GONE:View.VISIBLE);return true;});}else tile.setAlpha(.65f);return tile;
     }
     void grid(List<Card> cards,int wanted){
         ArrayList<View> tiles=new ArrayList<>();for(Card c:cards){View tile=tile(c);choices.add(tile);tiles.add(tile);}
@@ -171,7 +178,7 @@ final class SeqDialog extends Dialog {
         });body.addView(group,new LinearLayout.LayoutParams(-1,-2));
     }
     void selection(String[] names,java.util.function.IntConsumer action){
-        ArrayList<Card> cards=new ArrayList<>();for(int i=0;i<names.length;i++){int n=i;cards.add(card(names[i],"",()->action.accept(n)));}
+        ArrayList<Card> cards=new ArrayList<>();for(int i=0;i<names.length;i++){int n=i;cards.add(card(names[i],"",()->{if(internal)dismiss();action.accept(n);}));}
         grid(cards,names.length>4?3:2);
     }
     final class Icon extends View{
@@ -208,6 +215,13 @@ final class SeqDialog extends Dialog {
                     case "tracks"->{for(int k=-1;k<=1;k++)line(c,-10,k*7,10,k*7);}
                     case "pcm"->{c.drawRoundRect(-11,-10,11,10,3,3,p);line(c,-8,0,-5,0,-3,-7,0,7,3,-3,6,2,8,2);}
                     case "edit"->{line(c,-10,9,-7,0,7,-11,11,-7,-2,7,-10,9);}
+                    case "chord"->{for(int k=0;k<3;k++){c.drawOval(-11+k*7,4-k*5,-5+k*7,9-k*5,p);line(c,-5+k*7,6-k*5,-5+k*7,-7-k*2);}}
+                    case "connect"->{line(c,-10,0,-3,0,-3,-5,4,-5,4,5,-3,5,-3,0);line(c,4,0,11,0);}
+                    case "BASS303"->line(c,-11,7,-11,-7,-4,-7,-4,7,3,7,3,-7,11,7);
+                    case "SLOOP"->{c.drawCircle(0,0,10,p);c.drawCircle(0,0,4,p);line(c,0,-10,5,-5);}
+                    case "PROPHET"->{line(c,-11,7,-7,-7,-3,7,1,-7,5,7,9,-7);line(c,-11,11,11,11);}
+                    case "CZ-1"->{c.drawArc(-11,-9,4,9,65,278,false,p);line(c,3,-8,11,-8,3,8,11,8);}
+                    case "ANALOG"->line(c,-11,8,-3,-8,-3,8,5,-8,5,8,11,-5);
                     case "FM6"->{c.drawCircle(-6,0,5,p);c.drawCircle(4,0,7,p);}
                     case "PHASE"->{c.drawCircle(0,0,10,p);line(c,0,0,8,-5);}
                     case "LOFI"->line(c,-11,6,-11,-6,-5,-6,-5,1,1,1,1,-2,6,-2,6,6,11,6);
@@ -227,7 +241,8 @@ final class SeqDialog extends Dialog {
     SeqDialog floating(String key){panelKey=key;return this;}
     Plan openedProject;Plan.Track openedTrack;int openedLane,openedId;
     void checked(Studio.Action a)throws Exception{
-        if(internal&&panelKey!=null&&panelKey.matches("automation.*|arranger.*|parameter.*"))Plan.req(openedProject==s.project&&openedLane==s.lane&&openedTrack==s.track()&&openedId==s.track().id,"Pista/proyecto cambiado: vuelve a abrir el panel");
+        if(internal&&panelKey!=null&&panelKey.matches("automation.*|arranger.*|parameter.*|instrument|presets|catalog"))
+          Plan.req(openedProject==s.project&&openedLane==s.lane&&openedTrack==s.track()&&(panelKey.matches("instrument|presets|catalog")||openedId==s.track().id),"Pista/proyecto cambiado: vuelve a abrir el panel");
         a.run();
     }
     @Override public void setOnDismissListener(android.content.DialogInterface.OnDismissListener l){floatingListener=l;super.setOnDismissListener(l);}
@@ -236,8 +251,8 @@ final class SeqDialog extends Dialog {
     void floatingClosed(){internal=false;if(floatingListener!=null)floatingListener.onDismiss(this);}
     void panelControls(PanelDock.Entry entry,PanelDock dock){
         scroll.setLayoutParams(new LinearLayout.LayoutParams(-1,0,1));heading.setSingleLine(true);heading.setTextSize(15);
-        for(String name:new String[]{"−","□","⋯"}){TextView b=button(name,false);b.setTextSize(17);b.setContentDescription(name.equals("−")?"Minimizar":name.equals("□")?"Maximizar/restaurar":"Opciones de panel");b.setOnClickListener(v->{if(name.equals("−"))dock.minimize(entry);else if(name.equals("□"))dock.maximize(entry);else dock.options(entry);});header.addView(b,header.getChildCount()-1,new LinearLayout.LayoutParams(dp(42),dp(42)));}
-        TextView resize=button("◢",false);resize.setContentDescription("Arrastra para redimensionar");resize.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);resize.setOnTouchListener(dock.new Drag(entry,true));panel.addView(resize,new LinearLayout.LayoutParams(-1,dp(26)));
+        for(String name:new String[]{"?","−","↗","⋯"}){TextView b=headerButton(name);b.setTextSize(17);b.setContentDescription(name.equals("?")?"Ayuda":name.equals("−")?"Minimizar":name.equals("↗")?"Ampliar/restaurar":"Opciones de panel");b.setOnClickListener(v->{if(name.equals("?"))s.notice("Ayuda · "+heading.getText(),SmartHelp.example(panelKey).isBlank()?"Arrastra la cabecera para mover. Atrás recupera el panel anterior. Mantén un control para ayuda.":SmartHelp.example(panelKey));else if(name.equals("−"))dock.minimize(entry);else if(name.equals("↗"))dock.maximize(entry);else dock.options(entry);});header.addView(b,header.getChildCount()-1,new LinearLayout.LayoutParams(dp(34),dp(40)));}
+        LinearLayout corner=new LinearLayout(getContext());corner.setGravity(Gravity.RIGHT);TextView resize=headerButton("⌟");resize.setTextSize(17);resize.setContentDescription("Arrastra para redimensionar");resize.setOnTouchListener(dock.new Drag(entry,true));corner.addView(resize,new LinearLayout.LayoutParams(dp(44),dp(26)));panel.addView(corner,new LinearLayout.LayoutParams(-1,dp(26)));
     }
     void retheme(){
         SmartTheme t=s.appearance.current;surface=t.color("surface");card=t.color("card");fg=t.color("text");muted=t.color("muted");edge=t.color("border");accent=t.color("accent");activeBg=t.tint(card,accent,.04f);

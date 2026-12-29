@@ -9,7 +9,7 @@ final class AutomationUi {
  AutomationUi(Studio s){this.s=s;}
  static String name(int p){return switch(p){case -2->"PAN";case -1->"Volumen";case 9->"Decay";case 12->"Drive";case 13->"Chorus";case 14->"Delay";case 15->"Reverb";default->"Parámetro E"+(p+1);};}
  void menu()throws Exception{
-  s.idle();SeqDialog d=new SeqDialog(s,"AUTOMATIZACIÓN · "+s.track().name,true);d.floating("automation");d.paragraph(SmartHelp.example("automation"));
+  s.idle();SeqDialog d=new SeqDialog(s,"AUTOMATIZACIÓN · "+s.track().name,true);d.floating("automation");d.help("automation");
   d.paragraph("Puntos escalonados o curvas lineales hacia el punto siguiente en TIK960. Se aplican al inicio de bloque de audio, antes de notas, sin modificar los valores guardados. FX son envíos de pista a buses compartidos.");
   ArrayList<SeqDialog.Card> cards=new ArrayList<>();
   cards.add(SeqDialog.card("Nuevo punto","new",()->{tick=Math.max(0,Math.min(Edit.END-1,s.screen.roll.cursor));param=Automation.VOL;value=s.track().volume;linear=false;edit();}));
@@ -29,7 +29,7 @@ final class AutomationUi {
   next.add(new Automation.Point(tick,s.lane,s.track().id,param,value,linear));commit(next);
  }
  void edit()throws Exception{
-  s.idle();SeqDialog d=new SeqDialog(s,"AUTOMATIZACIÓN · Punto",true);d.floating("automation-point");d.paragraph(SmartHelp.example("automation"));
+  s.idle();SeqDialog d=new SeqDialog(s,"AUTOMATIZACIÓN · Punto",true);d.floating("automation-point");d.help("automation");
   d.grid(List.of(
    SeqDialog.caption("Parámetro",nameFor(param),"",false,()->{var params=new ArrayList<Integer>(List.of(Automation.VOL,Automation.PAN));if(!s.track().pcm())for(int p=0;p<16;p++)if(LiveParams.supports(s.track().id>>8,p))params.add(p);s.choose("Parámetro",params.stream().map(this::nameFor).toArray(String[]::new),i->{param=params.get(i);value=param==Automation.VOL?s.track().volume:param==Automation.PAN?s.track().pan:s.directValue(s.lane,param);s.safe(this::edit);});}),
    SeqDialog.caption("Tick",""+tick,"",false,()->s.edit("Tick 0–122879",""+tick,v->{int a=Integer.parseInt(v);req(a>=0&&a<Edit.END,"Tick inválido");tick=a;edit();})),

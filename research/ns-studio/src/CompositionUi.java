@@ -37,9 +37,9 @@ final class CompositionUi {
         s.getSharedPreferences("smart-composition",0).edit().putInt("root",root).putInt("scale",scale).putInt("first",first).putInt("last",last).putInt("size",size).putInt("invFirst",invFirst).putInt("invLast",invLast).putInt("between",between).putInt("chordTicks",chordTicks).putInt("profile",profile.ordinal()).putInt("mode",mode.ordinal()).putInt("octaves",octaves).putInt("rate",rate).putInt("gate",gate).putInt("bars",bars).putInt("seed",seed).putString("customFirst",customFirst==null?"":midi(customFirst)).putString("customLast",customLast==null?"":midi(customLast)).putString("arpNotes",midi(arpNotes)).apply();
     }
     void cancelSearch(){generation++;if(pending!=null){pending.cancel(true);pending=null;}if(progress!=null){SeqDialog d=progress;progress=null;if(d.isShowing())d.dismiss();}}
-    void cancelPreview(){if(ownPreview!=null&&s.audition==ownPreview)s.quiet();ownPreview=null;}
+    void cancelPreview(){if(ownPreview!=null&&s.audition==ownPreview)s.quiet();else if(ownPreview!=null&&s.output==ownPreview)ownPreview.stopPreview();ownPreview=null;}
     void close(){closed=true;cancelSearch();cancelPreview();worker.shutdownNow();}
-    private void admit(){s.idle();req(!s.screen.roll.drum(),"Selecciona una pista melódica");}
+    private void admit(){s.editReady();req(!s.screen.roll.drum(),"Selecciona una pista melódica");}
     void menu(){
         admit();SeqDialog d=new SeqDialog(s,"COMPOSICIÓN · "+s.track().name,true);
         d.paragraph("Propuestas editables en Piano Roll · TIK 960. Elige la pista y el cursor antes de generar.");
@@ -67,7 +67,7 @@ final class CompositionUi {
         return CompositionEngine.degreeVoicing(root,scale,end?last:first,size,48,end?invLast:invFirst);
     }
     private void selectEnd(boolean end){
-        SeqDialog d=new SeqDialog(s,end?"ACORDE FINAL":"ACORDE INICIAL",true);
+        SeqDialog d=new SeqDialog(s,end?"ACORDE FINAL":"ACORDE INICIAL",true);d.floating("chord-choice");
         ArrayList<SeqDialog.Card> cards=new ArrayList<>();
         for(int i=0;i<7;i++){final int ix=i;var n=CompositionEngine.degreeVoicing(root,scale,i,size,48,0);
             cards.add(SeqDialog.caption(DEG[i],keys(n),"",ix==(end?last:first)&&(end?customLast:customFirst)==null,()->{
@@ -84,7 +84,7 @@ final class CompositionUi {
     }
     private static String duration(int ticks){return "1/"+(3840/ticks)+(ticks==3840?" · compás":"");}
     void chords(){
-        admit();saveSettings();SeqDialog d=new SeqDialog(s,"XCHORD · Progresiones",true);d.floating("chords");d.paragraph(SmartHelp.example("chords"));
+        admit();saveSettings();SeqDialog d=new SeqDialog(s,"XCHORD · Progresiones",true);d.floating("chords");d.help("chords");
         d.paragraph(s.track().name+" · "+position()+" · "+CompositionEngine.SCALE_NAMES[scale]+" · "+keys(scaleNotes())+" · voicings conservados");
         String[] notes=Edit.NAMES;String[] sizes={"Tríada","Séptima","Novena"};String[] counts={"AUTO","0","1","2","3","4","5","6","7","8"};int[] ticks={480,960,1920,3840};
         String[] profiles={"Suave","Equilibrado","Tensión"};
@@ -100,7 +100,7 @@ final class CompositionUi {
             SeqDialog.caption("Perfil",profiles[profile.ordinal()],"",false,()->s.choose("Perfil armónico",profiles,i->{profile=CompositionEngine.Profile.values()[i];chords();})),
             SeqDialog.caption("Duración",duration(chordTicks),"",false,()->s.choose("Duración por acorde",Arrays.stream(ticks).mapToObj(CompositionUi::duration).toArray(String[]::new),i->{chordTicks=ticks[i];chords();}))
         ),4);
-        d.footer("Generar",this::generateChords);d.showWindow();
+        d.grid(List.of(SeqDialog.card("Ejemplo · menor","chord",()->{root=9;scale=1;first=0;last=4;size=3;between=2;invFirst=invLast=0;customFirst=customLast=null;chordTicks=3840;chords();})),1);d.footer("Generar",this::generateChords);d.showWindow();
     }
     private List<Integer> scaleNotes(){return java.util.Arrays.stream(CompositionEngine.scale(scale)).map(x->48+root+x).boxed().toList();}
     private void generateChords()throws Exception{
@@ -113,7 +113,7 @@ final class CompositionUi {
         generate("XCHORD",()->CompositionEngine.harmony(q).proposal());
     }
     void arp(){
-        admit();saveSettings();SeqDialog d=new SeqDialog(s,"PLAY · Arpegiador",true);d.floating("arp");d.paragraph(SmartHelp.example("arp"));
+        admit();saveSettings();SeqDialog d=new SeqDialog(s,"PLAY · Arpegiador",true);d.floating("arp");d.help("arp");
         d.paragraph(s.track().name+" · "+position()+" · notas de origen: "+keys(arpNotes));
         int[] rates={120,160,240,320,480,960};String[] rateNames={"1/32","1/16T","1/16","1/8T","1/8","1/4"};
         String[] modes={"UP","DOWN","UP/DOWN","ORDER","RANDOM"};
@@ -129,7 +129,7 @@ final class CompositionUi {
             SeqDialog.card("Usar selección","copy",()->{arpNotes=selected(false);arp();}),
             SeqDialog.card("Notas MIDI en orden","edit",()->s.edit("Notas MIDI separadas por coma",midi(arpNotes),v->{arpNotes=parse(v,false);arp();})),
             SeqDialog.caption("Usar escala",Edit.NAMES[root]+" "+CompositionEngine.SCALE_NAMES[scale],"",false,()->{arpNotes=scaleNotes();arp();})
-        ),4);d.footer("Generar",this::generateArp);d.showWindow();
+        ),4);d.grid(List.of(SeqDialog.card("Ejemplo · arpegio","play",()->{arpNotes=List.of(57,60,64);mode=ArpMode.UP;octaves=1;rate=240;gate=75;bars=1;arp();})),1);d.footer("Generar",this::generateArp);d.showWindow();
     }
     private void generateArp()throws Exception{
         admit();int start=start(),end=start+bars*3840;req(end<=Edit.END,"El patrón no cabe en el proyecto");
@@ -148,7 +148,7 @@ final class CompositionUi {
         }catch(Exception e){s.runOnUiThread(()->{if(closed||token!=generation||s.isFinishing()||s.isDestroyed())return;generation++;pending=null;progress=null;waiting.dismiss();s.msg(e.getMessage()==null?"Generación cancelada":e.getMessage());});}});
     }
     void showResult(String title,Proposal p){
-        SeqDialog d=new SeqDialog(s,title+" · Propuesta",true);d.floating("proposal");
+        SeqDialog d=new SeqDialog(s,title+" · Propuesta",true);d.floating("proposal");if(s.dock.navigationParent==null){String parent=title.startsWith("XCHORD")?"chords":title.startsWith("PLAY")?"arp":"generative";if(s.dock.entries.containsKey(parent))s.dock.navigationParent=parent;}
         d.paragraph(p.notes().size()+" eventos · "+p.notes().stream().mapToInt(n->n.pitches().size()).sum()+" notas · no modifica el proyecto hasta insertar.");
         StringJoiner table=new StringJoiner("\n");for(int i=0;i<Math.min(p.notes().size(),16);i++){var n=p.notes().get(i);table.add((i+1)+". "+keys(n.pitches())+"   ·   "+n.length()+" ticks");}
         if(p.notes().size()>16)table.add("… "+(p.notes().size()-16)+" eventos más");

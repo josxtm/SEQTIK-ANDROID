@@ -65,6 +65,16 @@ final class Live {
     void scoreBlock(List<Sampler.Event> events,Sink sink){
         sourceBlock(events,sink,NoteOwnership.Source.SCORE);
     }
+    void restartScore(Sink sink){ledger.releaseSource(NoteOwnership.Source.SCORE,sink);}
+    void endPreview(Sink sink){ledger.releaseSource(NoteOwnership.Source.PREVIEW,sink);}
+    boolean previewBlock(List<Sampler.Event> events,Sink sink){
+        checkPanic(sink);ArrayList<NoteOwnership.Admission> next=new ArrayList<>();
+        for(var e:events){
+            if(e.velocity()==0)ledger.off(new NoteOwnership.Key(generation,NoteOwnership.Source.PREVIEW,e.owner(),e.pitch()),e.lane(),e.channel(),e.frame(),sink);
+            else next.add(ledger.admission(generation,NoteOwnership.Source.PREVIEW,e));
+        }
+        if(!ledger.onGroup(next,sink)){endPreview(sink);return false;}return true;
+    }
     private long midiLease;
     long midiGeneration(){return generation;}
     void attachMidi(long lease){if(lease<=0||midiLease!=0||closed||panic)throw new IllegalStateException("MIDI ocupado o transporte cerrado");midiLease=lease;}
@@ -78,7 +88,10 @@ final class Live {
             if(e.velocity()==0)ledger.off(new NoteOwnership.Key(generation,source,e.owner(),e.pitch()),e.lane(),e.channel(),e.frame(),sink);
             else on.add(ledger.admission(generation,source,e));
         }
-        if(!ledger.onGroup(on,sink)){
+        boolean admitted=ledger.onGroup(on,sink);
+        if(!admitted&&source==NoteOwnership.Source.SCORE){endPreview(sink);admitted=ledger.onGroup(on,sink);
+            if(!admitted&&ledger.ownerCount()>0){flush(sink);admitted=ledger.onGroup(on,sink);}}
+        if(!admitted){
             IllegalStateException e=new IllegalStateException("Bloque de notas supera recursos; transporte cerrado");
             closed=true;clearInbox();Arrays.fill(active,null);ledger.fail(sink,e);throw e;
         }

@@ -25,7 +25,7 @@ final class Output {
         long frame=positionFrame>=0?positionFrame:head;
         long tick=frame*plan.bpm*960/(60*44100L);
         if(positionFrame<0)return (int)tick; // before first block / QA cursor
-        int limit=plan.usedBars()*3840;
+        int limit=(audition<0&&liveBars>=0?liveBars:plan.usedBars())*3840;
         return frame>=period?limit:(int)Math.min(limit,tick);
     }
     private volatile boolean rewindRequested;
@@ -131,7 +131,7 @@ final class Output {
             mixChanged=false;runner.at(frame,this);if(mixChanged)applyMixFields();
         }
     }
-    private void releaseGates(Live.Sink sink){core.internalRestart(sink);}
+    private void releaseGates(Live.Sink sink){cycleEpoch++;activePreview=null;core.internalRestart(sink);}
     Live.Sink ownerSink(){
         return new Live.Sink(){
             public void send(Sampler.Event e){dispatch(e);}
@@ -144,6 +144,58 @@ final class Output {
         };
     }
     final Plan plan;
+    final LiveScore liveScore=new LiveScore();
+    final Set<Integer> padRoutes=new TreeSet<>();
+    boolean padAudition;
+    final LiveScore.Builder revisions=new LiveScore.Builder();
+    volatile int liveBars;
+    volatile long liveRevision,cycleEpoch,heardEpoch,seekEpoch,positionVersion;
+    record Stamp(long head,int tick,long epoch,long seek,int limit,long revision){}
+    Stamp stamp(){
+        // Read timing metadata only from UI; avoid a torn loop/head pair.
+        for(int i=0;i<64;i++){long v=positionVersion;if((v&1)!=0)continue;
+            Stamp s=new Stamp(head,position(),heardEpoch,seekEpoch,liveBars*3840,liveRevision);
+            if(v==positionVersion)return s;
+        }throw new IllegalArgumentException("Reloj en transición; repite el gesto");
+    }
+    record Preview(List<Sampler.Event> events){Preview{events=List.copyOf(events);}}
+    final java.util.concurrent.atomic.AtomicReference<Preview> previewInbox=new java.util.concurrent.atomic.AtomicReference<>();
+    Preview activePreview;int previewCursor;long previewStart;
+    void stopPreview(){previewInbox.set(new Preview(List.of()));}
+    void startPreview(Plan model){
+        req(readyForKeys&&!pause&&!stop&&audition<0&&offline==null,"Escucha no disponible");
+        ArrayList<Sampler.Event> list=new ArrayList<>();
+        for(var e:model.playbackTimeline())if(e.getOwner()>0){req(mixAvailable(e.getLane()),"Pista sin ruta preparada");
+            list.add(new Sampler.Event(e.getFrame(),e.getOwner(),e.getLane(),e.getChannel(),e.getNote(),e.getVelocity(),1));}
+        previewInbox.set(new Preview(list));
+    }
+    void pumpPreview(long frame,Live.Sink sink){
+        Preview p=previewInbox.getAndSet(null);
+        if(p!=null){live.endPreview(sink);activePreview=p;previewCursor=0;previewStart=frame;}
+        if(activePreview==null)return;
+        var list=activePreview.events();int start=previewCursor;
+        while(previewCursor<list.size()&&list.get(previewCursor).frame()<=frame-previewStart)previewCursor++;
+        if(previewCursor>start&&!live.previewBlock(list.subList(start,previewCursor),sink)){activePreview=null;return;}
+        if(previewCursor==list.size()){live.endPreview(sink);activePreview=null;}
+    }
+    // UI thread only after readyForKeys publication. No parsing or disk I/O
+    // on the render thread; reject topology, tempo or automation changes.
+    void publishScore(Plan changed){
+        req(readyForKeys&&accepting&&!stop&&!pause&&audition<0&&offline==null,"PLAY no editable ahora");
+        req(changed.bpm==plan.bpm&&changed.tracks.size()==plan.tracks.size()&&changed.automation.equals(plan.automation)&&changed.arrangement==null&&plan.arrangement==null,"Cambio de estructura: detén PLAY");
+        for(int i=0;i<changed.tracks.size();i++){Track a=plan.tracks.get(i),b=changed.tracks.get(i);req(a.id==b.id&&a.file.equals(b.file)&&a.root==b.root&&Objects.equals(a.trim,b.trim),"Instrumento no preparado; detén PLAY");}
+        List<Sampler.Event> list=new ArrayList<>();
+        boolean any=changed.tracks.stream().anyMatch(t->!t.notes.isEmpty());
+        if(any){
+            for(var e:changed.timeline(true))if(e.getOwner()>0){
+                int i=e.getLane();
+                req(mixAvailable(i),"Pista sin ruta preparada en PLAY");
+                list.add(new Sampler.Event(e.getFrame(),e.getOwner(),i,e.getChannel(),e.getNote(),e.getVelocity(),1));
+            }
+        }
+        long p=any?changed.period:Math.max(128,Math.round((3840L*60*44100.0/(960*changed.bpm))/128)*128L);
+        liveScore.inbox.set(revisions.prepare(list,p,changed.usedBars()));
+    }
     final ByteBuffer buffer=ByteBuffer.allocateDirect(1024).order(ByteOrder.nativeOrder());
     final FloatBuffer floats=buffer.asFloatBuffer();
     volatile boolean stop,pause,loop;
@@ -336,6 +388,17 @@ final class Output {
                     req(free<4,"REC necesita una parte nativa libre");plan.parts[armed]=free;
                 }
             }
+            if((audition<0||padAudition)&&offline==null){
+                // Prepare only explicitly selected/pad routes, without stealing
+                // parts from the score. Failed optional PCM readiness is not admission.
+                for(int i:padRoutes){
+                    if(i<0||i>=plan.tracks.size()||plan.nativeReserved(i)||samples[i]!=null)continue;
+                    Track t=plan.tracks.get(i);
+                    if(t.pcm()){try{loadSample(i);}catch(Exception unavailable){samples[i]=null;}}
+                    else if(Dsp008Catalog.candidate(t.id)){if(plan.dspCount()<Dsp008Bus.MAX)plan.dspParts[i]=true;}
+                    else{int free=1+Arrays.stream(plan.parts).max().orElse(-1);if(free<4)plan.parts[i]=free;}
+                }
+            }
             if(plan.dspCount()>0){if(qa==null)Dsp008Catalog.requireAudio(ui.tablet());else req(qa.active()&&plan.dspCount()==1&&plan.dspReserved(0),"Ruta QA distinta");req(offline==null,"Exportación DSP no admitida");}
             for(int i=0;i<plan.tracks.size();i++)if(plan.parts[i]>=0)prepare(plan.parts[i],plan.tracks.get(i));
             for(int i=0;i<plan.tracks.size();i++)if(plan.dspReserved(i))prepareDsp(i,plan.tracks.get(i));
@@ -347,7 +410,7 @@ final class Output {
             }
             // apply_preset_to raises panic_req even when the engine stays the same.
             if(nativeOn&&!stop)block();
-            if(!stop){applyMixFields();if(offline!=null){accepting=false;readyForKeys=false;offlineStream(events);}else{readyForKeys=qa==null;stream(events);}}
+            if(!stop){applyMixFields();if(offline!=null){accepting=false;readyForKeys=false;offlineStream(events);}else{stream(events);}}
         }catch(Throwable e){result=e.getMessage()==null?e.toString():e.getMessage();}
         finally{
             try{if(live.panic)live.checkPanic(ownerSink());else core.internalStop(ownerSink());}
@@ -429,19 +492,22 @@ final class Output {
             Live.Sink sink=ownerSink();
             long last=0;
             period=plan.period;
-            TransportCycle cycle=audition<0?new TransportCycle(events,period):null;
+            LiveScore.Snapshot initial=audition<0?revisions.prepare(events,period,plan.usedBars()):null;
+            liveBars=plan.usedBars();
+            TransportCycle cycle=initial==null?null:new TransportCycle(initial.events(),period);
+            if(cycle!=null)cycle.adoptInitial(initial);
             AutomationDispatch automation=cycle!=null&&!plan.automation.isEmpty()?new AutomationDispatch(automationRunner()):null;
             java.util.function.LongConsumer automationBefore=automation!=null?automation:f->{};
             long frame=0,previousHead=0;int count=0;
             double l=0,r=0;boolean clip=false;
             float[] peaks=absentLevels();
             MeterTelemetry.Recorder measured=new MeterTelemetry.Recorder();
-            track.play();req(track.getPlayState()==AudioTrack.PLAYSTATE_PLAYING,"Audio detenido");core.internalStart();
+            track.play();req(track.getPlayState()==AudioTrack.PLAYSTATE_PLAYING,"Audio detenido");core.internalStart();readyForKeys=qa==null;
             while(!stop){
                 if(qa!=null){req(qa.active(),"Tiempo QA agotado");if(frame>=Dsp008Qa.FRAME_LIMIT){releaseGates(sink);break;}}
                 live.checkPanic(sink);
                 if(pause){
-                    core.internalPause(sink);track.pause();
+                    live.endPreview(sink);activePreview=null;core.internalPause(sink);track.pause();
                     left=right=0;clipped=false;levels=absentLevels();meterFrame=null;
                     measured.clear();dspBudget.reset();Arrays.fill(peaks,-1);l=r=0;clip=false;
                     ui.screen.postInvalidate();while(pause&&!stop)Thread.sleep(20);
@@ -452,9 +518,16 @@ final class Output {
                 applyChanges(); // before dispatch and next 128-frame render, same DSP owner
                 boolean mixUpdated=applyMix();
                 if(automation!=null&&mixUpdated)automation.runner.refresh();
-                if(cycle!=null&&!cycle.beginGroup(loop,takeRewind(),e->live.scoreBlock(e,sink),()->releaseGates(sink),automationBefore)){
+                if(cycle!=null){
+                    var next=liveScore.inbox.getAndSet(null);
+                    if(next!=null){cycle.replace(next,e->live.scoreBlock(e,sink));period=next.period();liveBars=next.bars();liveRevision++;}
+                }
+                boolean rewind=cycle!=null&&takeRewind();
+                if(rewind)seekEpoch++;
+                if(cycle!=null&&!cycle.beginGroup(loop&&liveBars>0,rewind,e->live.scoreBlock(e,sink),()->{if(rewind)releaseGates(sink);else {cycleEpoch++;live.restartScore(sink);}},automationBefore)){
                     accepting=false;readyForKeys=false;releaseGates(sink);break;
                 }
+                if(cycle!=null)pumpPreview(frame,sink);
                 boolean pressed=live.pump(sink);
                 if(audition>=0){
                     if(pressed)last=frame;
@@ -491,8 +564,8 @@ final class Output {
                 }
                 written+=128;frame+=128;if(cycle!=null)cycle.blockWritten();
                 long raw=Integer.toUnsignedLong(track.getPlaybackHeadPosition());
-                head+=(raw-previousHead)&0xffffffffL;previousHead=raw;
-                if(cycle!=null){positionFrame=cycle.position(head);core.internalPosition(position());}
+                positionVersion++;head+=(raw-previousHead)&0xffffffffL;previousHead=raw;
+                if(cycle!=null){positionFrame=cycle.position(head);heardEpoch=cycle.heardEpoch;core.internalPosition(position());}positionVersion++;
                 if(count%32==0){
                     tick=position();
                     cuts=track.getUnderrunCount();active=nativeOn?voices():0;
@@ -513,8 +586,8 @@ final class Output {
             while(!stop&&head<written){
                 req(SystemClock.elapsedRealtime()<deadline,"Salida incompleta");Thread.sleep(5);
                 long raw=Integer.toUnsignedLong(track.getPlaybackHeadPosition());
-                head+=(raw-previousHead)&0xffffffffL;previousHead=raw;
-                if(cycle!=null){positionFrame=cycle.position(head);core.internalPosition(position());}
+                positionVersion++;head+=(raw-previousHead)&0xffffffffL;previousHead=raw;
+                if(cycle!=null){positionFrame=cycle.position(head);heardEpoch=cycle.heardEpoch;core.internalPosition(position());}positionVersion++;
             }
             if(cycle!=null){tick=position();ui.screen.postInvalidate();}
         }finally{try{if(stop||qa!=null){track.pause();track.flush();}}finally{track.release();}}

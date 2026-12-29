@@ -1,0 +1,6 @@
+PASS lib/arm64-v8a/libns.so 09dbf845e6fb1992d6916d14c78383d036479c5350d38998dbde9aebf6fac469
+PASS lib/arm64-v8a/libsq_dsp008.so a7d64ff42467dcc22f4f809122798aec85a49bbd7696184a76e5711963163264
+PASS stage identity, policy, certificate, icons, classes, manifest; no APK, DEX, audio or key
+PASS lib/arm64-v8a/libns.so 09dbf845e6fb1992d6916d14c78383d036479c5350d38998dbde9aebf6fac469
+PASS lib/arm64-v8a/libsq_dsp008.so a7d64ff42467dcc22f4f809122798aec85a49bbd7696184a76e5711963163264
+PASS signed APK d8f08c88c803431c51f932d6d9f14cf995d821ad50639dd135f11ff0a045e62d 2076052

@@ -257,6 +257,10 @@ final class ProjectBackupUi {
             if(!name.endsWith(".seq"))throw new IOException("Formato incorrecto");
             publishLocal(name,data,ProjectBackup.PROJECT);
         }
+        void publishPad(String name,byte[] data)throws IOException{
+            if(!name.endsWith(".seqpad"))throw new IOException("Formato incorrecto");
+            publishLocal(name,data,PadConfig.LIMIT);
+        }
         void publishTheme(String name,byte[] data)throws IOException{
             if(!name.endsWith(".seqtheme"))throw new IOException("Formato incorrecto");
             publishLocal(name,data,SmartTheme.LIMIT);

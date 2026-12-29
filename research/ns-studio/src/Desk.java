@@ -150,7 +150,7 @@ final class Desk extends View {
     static final String[] EDIT_ICONS={"icon:select","icon:draw","icon:trash","icon:cut","icon:copy","icon:paste","icon:duplicate","icon:delete","icon:undo","icon:redo"};
     static float editX(int i){return 876+i*42;}
     boolean editEnabled(int i){
-        if(s.output!=null)return false;
+        if(!s.canEdit())return false;
         return switch(i){
             case 4,6,7 -> !roll.e.selected.isEmpty();
             case 5 -> !roll.e.clip.isEmpty();
@@ -184,7 +184,7 @@ final class Desk extends View {
     }
     void tool(int k)throws Exception{
         if(!editEnabled(k))return; // reject even a stale/disabled touch zone
-        s.idle();s.record=false;
+        s.editReady();s.record=false;
         if(k>=8){
             if(s.tool==4)s.tool=0;
             s.history(k==8);return;
@@ -209,7 +209,7 @@ final class Desk extends View {
         else if(k==7)roll.e.remove();
     }
     void cutSelection()throws Exception{
-        s.idle();roll.e.cut();
+        s.editReady();roll.e.cut();
         if(roll.mode==0||roll.mode==Roll.KEYS||roll.mode==Roll.MIXER)roll.open(roll.drum()?Roll.DRUMS:Roll.PIANO);
         s.tool=4;s.msg("Cortado · toca para pegar");
     }
@@ -259,19 +259,19 @@ final class Desk extends View {
             SeqDialog.caption("Pistas","Gestión y selección","tracks",false,this::trackMenu)),4);
         d.label("EDICIÓN");
         d.grid(List.of(SeqDialog.card("Instrumento","params",s::instrument),
-            SeqDialog.optional("Cortar selección","cut",editEnabled(6),s.output!=null?"Detén PLAY":"Selecciona notas",()->{if(editEnabled(6))cutSelection();}),
-            SeqDialog.optional("Pegar","paste",editEnabled(5),s.output!=null?"Detén PLAY":"Portapapeles vacío",()->tool(5)),
-            SeqDialog.optional("Duplicar","duplicate",editEnabled(6),s.output!=null?"Detén PLAY":"Selecciona notas",()->tool(6))),4);
+            SeqDialog.optional("Cortar selección","cut",editEnabled(6),!s.canEdit()?"Edición no disponible":"Selecciona notas",()->{if(editEnabled(6))cutSelection();}),
+            SeqDialog.optional("Pegar","paste",editEnabled(5),!s.canEdit()?"Edición no disponible":"Portapapeles vacío",()->tool(5)),
+            SeqDialog.optional("Duplicar","duplicate",editEnabled(6),!s.canEdit()?"Edición no disponible":"Selecciona notas",()->tool(6))),4);
         d.label("COMPOSICIÓN");
-        d.grid(List.of(SeqDialog.optional("XCHORD","tracks",s.output==null&&!roll.drum(),"Pista melódica · detén PLAY",s.composition::chords),
-            SeqDialog.optional("PLAY · Arpegiador","edit",s.output==null&&!roll.drum(),"Pista melódica · detén PLAY",s.composition::arp),
+        d.grid(List.of(SeqDialog.optional("XCHORD","tracks",s.canEdit()&&!roll.drum(),"Pista melódica editable",s.composition::chords),
+            SeqDialog.optional("PLAY · Arpegiador","edit",s.canEdit()&&!roll.drum(),"Pista melódica editable",s.composition::arp),
             SeqDialog.optional("Ritmo / Generative","edit",s.output==null,"Detén PLAY",s.rhythm::menu),
             SeqDialog.optional("Song Arranger","tracks",s.output==null,"Detén PLAY",s.arranger::menu),
             SeqDialog.optional("Automatización","params",s.output==null,"Detén PLAY",s.automationUi::menu),
             SeqDialog.optional("Producción local","save",s.output==null,"Detén PLAY",s.production::menu),
             SeqDialog.card("FM1 Connect","tracks",s.connect::menu),
             SeqDialog.card("Universe Connect","tracks",s.universe::menu),
-            SeqDialog.card("Live Performance","play",s.universe::live)),4);
+            SeqDialog.card("Live Performance","play",s.universe::live),SeqDialog.card("Performance Pad","DRUM",s.pads::menu)),4);
         d.label("SISTEMA");
         d.grid(List.of(SeqDialog.card("Apariencia y temas","theme",s.appearance::menu),
             SeqDialog.caption("Recursos","Rendimiento","resources",false,s::metrics),
@@ -342,8 +342,8 @@ final class Desk extends View {
             text(c,t.name.substring(0,Math.min(11,t.name.length())),107,y-10,16,fg);
             String sound=t.pcm()?"PCM "+t.root:s.instrumentName(t.id);
             text(c,sound,107,y+10,13,muted);
-            zone(10,top,150,h,()->{roll.lane(i);if(s.output==null)s.instrument();},
-                s.output==null?"Pista · toca para elegir instrumento, mantén pulsado para renombrar.":"Pista · detén PLAY para renombrar o cambiar el instrumento.",
+            zone(10,top,150,h,()->{roll.lane(i);s.instrument();},
+                s.output==null?"Pista · toca para elegir instrumento, mantén pulsado para renombrar.":"Pista · cambiar motor requiere STOP; parámetros activos en PLAY.",
                 s.output==null?()->s.renameTrack(i):null);
             for(int k=0;k<2;k++){
                 boolean mute=k==0;int x=181+36*k;
@@ -386,12 +386,12 @@ final class Desk extends View {
             zone(248,top,1020,h,()->{
                 if(s.record){s.capture(i);return;}
                 int selectedTick=Edit.clamp(start+(int)((tap-248)/unit),0,Edit.END-1);
-                if(s.tool==4&&s.output==null){
+                if(s.tool==4&&s.canEdit()){
                     if(i!=s.lane)roll.lane(i);
                     roll.pasteAt(roll.pasteTick(selectedTick));return;
                 }
                 roll.lane(i);
-                if(s.output!=null)return;
+                if(!s.canEdit())return;
                 roll.open(roll.drum()?Roll.DRUMS:Roll.PIANO);roll.setStart(selectedTick/3840*3840);roll.cursor=selectedTick;
             });
         }

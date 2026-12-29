@@ -130,7 +130,7 @@ final class Plan {
         try{return timeline(true);}catch(IllegalArgumentException ex){return timeline(false);}
     }
     List<Edge7> timeline(){return timeline(false);}
-    private List<Edge7> timeline(boolean reserveMasked){
+    List<Edge7> timeline(boolean reserveMasked){
         boolean solo=tracks.stream().anyMatch(t->t.solo);
         List<Lane> lanes=new ArrayList<>();List<Part> patterns=new ArrayList<>();
         List<Placement> clips=new ArrayList<>();

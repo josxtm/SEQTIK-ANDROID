@@ -128,7 +128,7 @@ final class Edit {
     }
     void commit(List<Note> next)throws Exception{
         if(next.equals(notes()))return;
-        validate(next);s.remember();s.track().notes=next;
+        validate(next);s.editNotes(java.util.Map.of(s.lane,next));
     }
     void add(Note n)throws Exception{
         List<Note> next=new ArrayList<>(notes());next.add(n);commit(next);select(next.size()-1,false);
