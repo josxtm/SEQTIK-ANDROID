@@ -1,0 +1,12 @@
+{
+ "mission":"COMPACT-SMART-GUI","base":"46d474708162ad8139a1e40c00a494b8dd87d31c",
+ "release":"SEQTIK-STUDIO-1.0-QA5-arm64.apk","size":2055572,"sha256":"2a7113ab03d680a10c31f483ba5e8e746b1bac96874d33dff59fc1c8b8f7dd16",
+ "dexSha256":"3dae562bd1f56e371593b2121ea75a5b7721d0f64669d6ce761305da1d278496",
+ "package":"org.mwave.seqtik.studio.qa5","versionCode":10004,"versionName":"1.0-qa.5",
+ "certificateSha256":"32b16cb4af273a311ede301b7d47141121004fe432ecab7e74060a50c3782318","experimental":true,
+ "engines":14,"presetsIncludingInit":66,"feluccaUnchanged":true,"dsp008Unchanged":true,
+ "host":{"themeGeometry":48,"themePublication":8,"regressions":40,"apkPinChecks":15,"baseSourcePins":15},
+ "archive":{"driveReadbackExact":true,"apkCRC":43,"zipalign16KiB":true},
+ "physicalAndroid":"NOT_EXECUTED","acoustic":"NOT_EXECUTED","actualTouchAndSAF":"NOT_EXECUTED",
+ "status":"GO_EXPERIMENTAL_APK_PARTIAL_GUI_ACCEPTANCE","additionalCostEUR":0
+}

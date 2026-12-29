@@ -1,0 +1,147 @@
+----------
+1. ERROR in tests/TestSmartGui.java (at line 8)
+	for(boolean light:new boolean[]{false,true})for(String preset:SmartTheme.PRESETS){
+	                                                              ^^^^^^^^^^
+SmartTheme cannot be resolved to a variable
+----------
+2. ERROR in tests/TestSmartGui.java (at line 9)
+	SmartTheme t=SmartTheme.preset(light,preset);
+	^^^^^^^^^^
+SmartTheme cannot be resolved to a type
+----------
+3. ERROR in tests/TestSmartGui.java (at line 9)
+	SmartTheme t=SmartTheme.preset(light,preset);
+	             ^^^^^^^^^^
+SmartTheme cannot be resolved
+----------
+4. ERROR in tests/TestSmartGui.java (at line 10)
+	ok(SmartTheme.decode(t.encode()).equals(t),"roundtrip "+light+" "+preset);
+	   ^^^^^^^^^^
+SmartTheme cannot be resolved
+----------
+5. ERROR in tests/TestSmartGui.java (at line 11)
+	ok(SmartTheme.contrast(t.color("text"),t.color("background"))>=4.5,"contrast "+light+" "+preset);
+	   ^^^^^^^^^^
+SmartTheme cannot be resolved
+----------
+6. ERROR in tests/TestSmartGui.java (at line 13)
+	var t=SmartTheme.preset(false,"Lima");
+	      ^^^^^^^^^^
+SmartTheme cannot be resolved
+----------
+7. ERROR in tests/TestSmartGui.java (at line 14)
+	bad(()->SmartTheme.decode("{}"),"missing schema");bad(()->SmartTheme.decode(t.encode().replace("\"version\":1","\"version\":2")),"unknown version");
+	        ^^^^^^^^^^
+SmartTheme cannot be resolved
+----------
+8. ERROR in tests/TestSmartGui.java (at line 14)
+	bad(()->SmartTheme.decode("{}"),"missing schema");bad(()->SmartTheme.decode(t.encode().replace("\"version\":1","\"version\":2")),"unknown version");
+	                                                          ^^^^^^^^^^
+SmartTheme cannot be resolved
+----------
+9. ERROR in tests/TestSmartGui.java (at line 14)
+	bad(()->SmartTheme.decode("{}"),"missing schema");bad(()->SmartTheme.decode(t.encode().replace("\"version\":1","\"version\":2")),"unknown version");
+	                                                                              ^^^^^^
+The method encode() is undefined for the type Object
+----------
+10. ERROR in tests/TestSmartGui.java (at line 15)
+	bad(()->SmartTheme.decode(t.encode().replace("#F4F4F7","#06070A")),"poor contrast");
+	        ^^^^^^^^^^
+SmartTheme cannot be resolved
+----------
+11. ERROR in tests/TestSmartGui.java (at line 15)
+	bad(()->SmartTheme.decode(t.encode().replace("#F4F4F7","#06070A")),"poor contrast");
+	                            ^^^^^^
+The method encode() is undefined for the type Object
+----------
+12. ERROR in tests/TestSmartGui.java (at line 16)
+	bad(()->SmartTheme.decode(t.encode().replace("\"version\":1","\"version\":1,\"script\":\"x\"")),"unexpected field");
+	        ^^^^^^^^^^
+SmartTheme cannot be resolved
+----------
+13. ERROR in tests/TestSmartGui.java (at line 16)
+	bad(()->SmartTheme.decode(t.encode().replace("\"version\":1","\"version\":1,\"script\":\"x\"")),"unexpected field");
+	                            ^^^^^^
+The method encode() is undefined for the type Object
+----------
+14. ERROR in tests/TestSmartGui.java (at line 17)
+	bad(()->SmartTheme.decode(t.encode().replace("#BCFF00","#AABBCCDD")),"reject alpha");
+	        ^^^^^^^^^^
+SmartTheme cannot be resolved
+----------
+15. ERROR in tests/TestSmartGui.java (at line 17)
+	bad(()->SmartTheme.decode(t.encode().replace("#BCFF00","#AABBCCDD")),"reject alpha");
+	                            ^^^^^^
+The method encode() is undefined for the type Object
+----------
+16. ERROR in tests/TestSmartGui.java (at line 19)
+	var b=PanelGeometry.clamp(new PanelGeometry.Bounds(-500,9999,5000,5000),size[0],size[1],80,200,160);
+	      ^^^^^^^^^^^^^
+PanelGeometry cannot be resolved
+----------
+17. ERROR in tests/TestSmartGui.java (at line 19)
+	var b=PanelGeometry.clamp(new PanelGeometry.Bounds(-500,9999,5000,5000),size[0],size[1],80,200,160);
+	                              ^^^^^^^^^^^^^
+PanelGeometry cannot be resolved to a type
+----------
+18. ERROR in tests/TestSmartGui.java (at line 20)
+	ok(b.x()>=0&&b.y()>=80&&b.x()+b.w()<=size[0]&&b.y()+b.h()<=size[1],"clamp "+Arrays.toString(size));
+	     ^
+The method x() is undefined for the type Object
+----------
+19. ERROR in tests/TestSmartGui.java (at line 20)
+	ok(b.x()>=0&&b.y()>=80&&b.x()+b.w()<=size[0]&&b.y()+b.h()<=size[1],"clamp "+Arrays.toString(size));
+	               ^
+The method y() is undefined for the type Object
+----------
+20. ERROR in tests/TestSmartGui.java (at line 20)
+	ok(b.x()>=0&&b.y()>=80&&b.x()+b.w()<=size[0]&&b.y()+b.h()<=size[1],"clamp "+Arrays.toString(size));
+	                          ^
+The method x() is undefined for the type Object
+----------
+21. ERROR in tests/TestSmartGui.java (at line 20)
+	ok(b.x()>=0&&b.y()>=80&&b.x()+b.w()<=size[0]&&b.y()+b.h()<=size[1],"clamp "+Arrays.toString(size));
+	                                ^
+The method w() is undefined for the type Object
+----------
+22. ERROR in tests/TestSmartGui.java (at line 20)
+	ok(b.x()>=0&&b.y()>=80&&b.x()+b.w()<=size[0]&&b.y()+b.h()<=size[1],"clamp "+Arrays.toString(size));
+	                                                ^
+The method y() is undefined for the type Object
+----------
+23. ERROR in tests/TestSmartGui.java (at line 20)
+	ok(b.x()>=0&&b.y()>=80&&b.x()+b.w()<=size[0]&&b.y()+b.h()<=size[1],"clamp "+Arrays.toString(size));
+	                                                      ^
+The method h() is undefined for the type Object
+----------
+24. ERROR in tests/TestSmartGui.java (at line 22)
+	var b=PanelGeometry.clamp(new PanelGeometry.Bounds(90,120,400,300),1280,720,80,200,160);
+	      ^^^^^^^^^^^^^
+PanelGeometry cannot be resolved
+----------
+25. ERROR in tests/TestSmartGui.java (at line 22)
+	var b=PanelGeometry.clamp(new PanelGeometry.Bounds(90,120,400,300),1280,720,80,200,160);
+	                              ^^^^^^^^^^^^^
+PanelGeometry cannot be resolved to a type
+----------
+26. ERROR in tests/TestSmartGui.java (at line 23)
+	ok(b.equals(new PanelGeometry.Bounds(90,120,400,300)),"preserve valid bounds");
+	                ^^^^^^^^^^^^^
+PanelGeometry cannot be resolved to a type
+----------
+27. ERROR in tests/TestSmartGui.java (at line 24)
+	ok(PanelGeometry.dock("bottom",false,48)==48,"dock reserve");
+	   ^^^^^^^^^^^^^
+PanelGeometry cannot be resolved
+----------
+28. ERROR in tests/TestSmartGui.java (at line 25)
+	ok(PanelGeometry.dock("left",true,48)==24,"collapsed dock reserve");
+	   ^^^^^^^^^^^^^
+PanelGeometry cannot be resolved
+----------
+29. ERROR in tests/TestSmartGui.java (at line 26)
+	bad(()->PanelGeometry.dock("top",false,48),"invalid dock edge");
+	        ^^^^^^^^^^^^^
+PanelGeometry cannot be resolved
+----------
+29 problems (29 errors)

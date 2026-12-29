@@ -46,7 +46,7 @@ final class ConnectUi{
   }return List.copyOf(result);
  }
  void menu(){
-  SeqDialog d=new SeqDialog(s,"FM1 CONNECT · Laboratorio",true);
+  SeqDialog d=new SeqDialog(s,"FM1 CONNECT · Laboratorio",true);d.floating("connect");d.paragraph(SmartHelp.example("connect"));
   d.paragraph("Enumeración MIDI Android (USB/virtual). Puertos cerrados: ninguna transmisión, escucha ni sincronización externa se activa automáticamente. Bluetooth no admitido.");
   try{var found=devices();if(found.isEmpty())d.paragraph("No hay dispositivos MIDI enumerados.");
    for(var x:found)d.paragraph(x.name()+" · "+(x.type()==MidiDeviceInfo.TYPE_USB?"USB":"Virtual")+" · IN "+x.inputs()+" · OUT "+x.outputs());

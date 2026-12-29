@@ -9,8 +9,10 @@ final class RhythmUi {
  final Studio s;
  int grid=240,swing=60,timing=12,velocity=8,seed=1,root=0,scale=0,low=48,high=60,bars=1,density=70,gate=75;
  RhythmUi(Studio s){this.s=s;}
+ void loadSettings(){var p=s.getSharedPreferences("smart-rhythm",0);grid=p.getInt("grid",240)==480?480:240;swing=Edit.clamp(p.getInt("swing",60),50,75);timing=Edit.clamp(p.getInt("timing",12),0,120);velocity=Edit.clamp(p.getInt("velocity",8),0,32);seed=p.getInt("seed",1);root=Edit.clamp(p.getInt("root",0),0,11);scale=Edit.clamp(p.getInt("scale",0),0,CompositionEngine.SCALE_NAMES.length-1);low=Edit.clamp(p.getInt("low",48),1,127);high=Edit.clamp(p.getInt("high",60),low,Math.min(127,low+36));bars=Edit.clamp(p.getInt("bars",1),1,8);density=Edit.clamp(p.getInt("density",70),1,100);gate=Edit.clamp(p.getInt("gate",75),1,100);}
+ void saveSettings(){s.getSharedPreferences("smart-rhythm",0).edit().putInt("grid",grid).putInt("swing",swing).putInt("timing",timing).putInt("velocity",velocity).putInt("seed",seed).putInt("root",root).putInt("scale",scale).putInt("low",low).putInt("high",high).putInt("bars",bars).putInt("density",density).putInt("gate",gate).apply();}
  void menu(){
-  s.idle();SeqDialog d=new SeqDialog(s,"RITMO · "+s.track().name,true);
+  s.idle();SeqDialog d=new SeqDialog(s,"RITMO · "+s.track().name,true);d.floating("rhythm");d.paragraph(SmartHelp.example("rhythm"));
   boolean selected=!s.screen.roll.e.selected.isEmpty();
   d.paragraph("Swing y Humanizer actúan solo sobre la selección. Generative propone notas nuevas; no modifica el original hasta confirmar.");
   d.grid(List.of(SeqDialog.optional("Swing","edit",selected,"Selecciona notas",()->settings(false)),
@@ -22,8 +24,8 @@ final class RhythmUi {
   s.edit(label,""+value,v->{done.accept(Integer.parseInt(v));back.run();});
  }
  void settings(boolean human){
-  s.idle();req(!s.screen.roll.e.selected.isEmpty(),"Selecciona notas");
-  SeqDialog d=new SeqDialog(s,human?"HUMANIZER":"SWING",true);
+  s.idle();saveSettings();req(!s.screen.roll.e.selected.isEmpty(),"Selecciona notas");
+  SeqDialog d=new SeqDialog(s,human?"HUMANIZER":"SWING",true);d.floating(human?"humanizer":"swing");d.paragraph(SmartHelp.example("rhythm"));
   d.paragraph("Mantiene alturas, duraciones y ataques simultáneos. Si hay colisión, se rechaza la edición completa.");
   if(human)d.grid(List.of(
     SeqDialog.caption("Tiempo","±"+timing+" ticks","",false,()->numeric("Desviación 0–120 ticks",timing,v->{req(v>=0&&v<=120,"Tiempo fuera de rango");timing=v;},()->settings(true))),
@@ -61,7 +63,7 @@ final class RhythmUi {
   d.footer("Aplicar",()->apply(p));d.showWindow();
  }
  void generative(){
-  s.idle();req(!s.screen.roll.drum(),"Selecciona una pista melódica");SeqDialog d=new SeqDialog(s,"GENERATIVE · Secuencia",true);
+  s.idle();saveSettings();req(!s.screen.roll.drum(),"Selecciona una pista melódica");SeqDialog d=new SeqDialog(s,"GENERATIVE · Secuencia",true);d.floating("generative");d.paragraph(SmartHelp.example("generative"));
   d.paragraph("Ejercicio diatónico original, determinista y editable. Usa el cursor como inicio.");
   d.grid(List.of(
    SeqDialog.caption("Tonalidad",Edit.NAMES[root],"",false,()->s.choose("Tonalidad",Edit.NAMES,i->{root=i;generative();})),

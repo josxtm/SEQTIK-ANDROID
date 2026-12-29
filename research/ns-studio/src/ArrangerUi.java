@@ -15,7 +15,7 @@ final class ArrangerUi {
  void menu()throws Exception{
   s.idle();String now=current();
   if(!revision.equals(now)){var stored=ArrangerStore.load(prefs(),now,s.project.tracks.size());clear();revision=now;patterns.addAll(stored.patterns());scenes.addAll(stored.scenes());if(patterns.isEmpty()&&s.project.arrangement!=null){patterns.addAll(s.project.arrangement.patterns);scenes.addAll(s.project.arrangement.scenes);}}
-  SeqDialog d=new SeqDialog(s,"SONG ARRANGER",true);
+  SeqDialog d=new SeqDialog(s,"SONG ARRANGER",true);d.floating("arranger");d.paragraph(SmartHelp.example("arranger"));
   d.paragraph("Captura patrones de las notas base. Guarda los clips dentro de .seq sin sobrescribir las notas; activa o desactiva la reproducción de clips. Undo/Redo conserva ambos estados. La materialización de R1 sigue disponible como operación explícita.");
   d.grid(List.of(SeqDialog.card("Capturar patrón","copy",this::captureMenu),SeqDialog.optional("Añadir escena","duplicate",!patterns.isEmpty(),"Captura un patrón",this::sceneMenu),
    SeqDialog.optional("Quitar última escena","erase",!scenes.isEmpty(),"Lista vacía",()->{var next=new ArrayList<>(scenes);next.remove(next.size()-1);replace(List.copyOf(patterns),next);menu();}),

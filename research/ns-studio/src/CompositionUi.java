@@ -21,6 +21,21 @@ final class CompositionUi {
     private ArpMode mode=ArpMode.UP;private int octaves=1,rate=240,gate=75,bars=1,seed=1;
     private Output ownPreview;
     CompositionUi(Studio s){this.s=s;}
+    void loadSettings(){
+        var p=s.getSharedPreferences("smart-composition",0);
+        root=Edit.clamp(p.getInt("root",0),0,11);scale=Edit.clamp(p.getInt("scale",0),0,CompositionEngine.SCALE_NAMES.length-1);
+        first=Edit.clamp(p.getInt("first",0),0,6);last=Edit.clamp(p.getInt("last",4),0,6);size=Edit.clamp(p.getInt("size",3),3,5);
+        invFirst=Edit.clamp(p.getInt("invFirst",0),0,size-1);invLast=Edit.clamp(p.getInt("invLast",0),0,size-1);between=Edit.clamp(p.getInt("between",2),-1,8);
+        chordTicks=p.getInt("chordTicks",1920);if(!Set.of(480,960,1920,3840).contains(chordTicks))chordTicks=1920;
+        profile=CompositionEngine.Profile.values()[Edit.clamp(p.getInt("profile",1),0,CompositionEngine.Profile.values().length-1)];
+        mode=ArpMode.values()[Edit.clamp(p.getInt("mode",0),0,ArpMode.values().length-1)];octaves=Edit.clamp(p.getInt("octaves",1),1,4);
+        rate=p.getInt("rate",240);if(!Set.of(120,160,240,320,480,960).contains(rate))rate=240;
+        gate=p.getInt("gate",75);if(!Set.of(25,50,75,100).contains(gate))gate=75;bars=Edit.clamp(p.getInt("bars",1),1,8);seed=p.getInt("seed",1);
+        try{String a=p.getString("customFirst",""),b=p.getString("customLast","");customFirst=a.isEmpty()?null:parse(a,true);customLast=b.isEmpty()?null:parse(b,true);arpNotes=parse(p.getString("arpNotes","60,64,67"),false);}catch(IllegalArgumentException ex){customFirst=null;customLast=null;arpNotes=List.of(60,64,67);}
+    }
+    void saveSettings(){
+        s.getSharedPreferences("smart-composition",0).edit().putInt("root",root).putInt("scale",scale).putInt("first",first).putInt("last",last).putInt("size",size).putInt("invFirst",invFirst).putInt("invLast",invLast).putInt("between",between).putInt("chordTicks",chordTicks).putInt("profile",profile.ordinal()).putInt("mode",mode.ordinal()).putInt("octaves",octaves).putInt("rate",rate).putInt("gate",gate).putInt("bars",bars).putInt("seed",seed).putString("customFirst",customFirst==null?"":midi(customFirst)).putString("customLast",customLast==null?"":midi(customLast)).putString("arpNotes",midi(arpNotes)).apply();
+    }
     void cancelSearch(){generation++;if(pending!=null){pending.cancel(true);pending=null;}if(progress!=null){SeqDialog d=progress;progress=null;if(d.isShowing())d.dismiss();}}
     void cancelPreview(){if(ownPreview!=null&&s.audition==ownPreview)s.quiet();ownPreview=null;}
     void close(){closed=true;cancelSearch();cancelPreview();worker.shutdownNow();}
@@ -69,7 +84,7 @@ final class CompositionUi {
     }
     private static String duration(int ticks){return "1/"+(3840/ticks)+(ticks==3840?" · compás":"");}
     void chords(){
-        admit();SeqDialog d=new SeqDialog(s,"XCHORD · Progresiones",true);
+        admit();saveSettings();SeqDialog d=new SeqDialog(s,"XCHORD · Progresiones",true);d.floating("chords");d.paragraph(SmartHelp.example("chords"));
         d.paragraph(s.track().name+" · "+position()+" · "+CompositionEngine.SCALE_NAMES[scale]+" · "+keys(scaleNotes())+" · voicings conservados");
         String[] notes=Edit.NAMES;String[] sizes={"Tríada","Séptima","Novena"};String[] counts={"AUTO","0","1","2","3","4","5","6","7","8"};int[] ticks={480,960,1920,3840};
         String[] profiles={"Suave","Equilibrado","Tensión"};
@@ -98,7 +113,7 @@ final class CompositionUi {
         generate("XCHORD",()->CompositionEngine.harmony(q).proposal());
     }
     void arp(){
-        admit();SeqDialog d=new SeqDialog(s,"PLAY · Arpegiador",true);
+        admit();saveSettings();SeqDialog d=new SeqDialog(s,"PLAY · Arpegiador",true);d.floating("arp");d.paragraph(SmartHelp.example("arp"));
         d.paragraph(s.track().name+" · "+position()+" · notas de origen: "+keys(arpNotes));
         int[] rates={120,160,240,320,480,960};String[] rateNames={"1/32","1/16T","1/16","1/8T","1/8","1/4"};
         String[] modes={"UP","DOWN","UP/DOWN","ORDER","RANDOM"};
@@ -133,7 +148,7 @@ final class CompositionUi {
         }catch(Exception e){s.runOnUiThread(()->{if(closed||token!=generation||s.isFinishing()||s.isDestroyed())return;generation++;pending=null;progress=null;waiting.dismiss();s.msg(e.getMessage()==null?"Generación cancelada":e.getMessage());});}});
     }
     void showResult(String title,Proposal p){
-        SeqDialog d=new SeqDialog(s,title+" · Propuesta",true);
+        SeqDialog d=new SeqDialog(s,title+" · Propuesta",true);d.floating("proposal");
         d.paragraph(p.notes().size()+" eventos · "+p.notes().stream().mapToInt(n->n.pitches().size()).sum()+" notas · no modifica el proyecto hasta insertar.");
         StringJoiner table=new StringJoiner("\n");for(int i=0;i<Math.min(p.notes().size(),16);i++){var n=p.notes().get(i);table.add((i+1)+". "+keys(n.pitches())+"   ·   "+n.length()+" ticks");}
         if(p.notes().size()>16)table.add("… "+(p.notes().size()-16)+" eventos más");

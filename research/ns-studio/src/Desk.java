@@ -52,11 +52,11 @@ final class Desk extends View {
         };
     }
     void box(Canvas c,float x,float y,float w,float h,int color){
-        p.setColor(color);p.setStyle(Paint.Style.FILL);c.drawRoundRect(x,y,x+w,y+h,7,7,p);
-        p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1);p.setColor(line);c.drawRoundRect(x,y,x+w,y+h,7,7,p);
+        p.setColor(color);p.setStyle(Paint.Style.FILL);c.drawRoundRect(x,y,x+w,y+h,s.appearance.current.radius(),s.appearance.current.radius(),p);
+        p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1);p.setColor(line);c.drawRoundRect(x,y,x+w,y+h,s.appearance.current.radius(),s.appearance.current.radius(),p);
     }
     void text(Canvas c,String v,float x,float y,int size,int color){
-        p.setStyle(Paint.Style.FILL);p.setColor(color);p.setTextSize(size);p.setTextAlign(Paint.Align.CENTER);
+        p.setStyle(Paint.Style.FILL);p.setColor(color);p.setTextSize(size*s.appearance.current.textScale()/100f);p.setTextAlign(Paint.Align.CENTER);
         p.setFakeBoldText(size>=15);c.drawText(v,x,y+size*.34f,p);
     }
     void stroke(Canvas c,int color,float... xy){
@@ -64,11 +64,12 @@ final class Desk extends View {
         for(int i=2;i<xy.length;i+=2)c.drawLine(xy[i-2],xy[i-1],xy[i],xy[i+1],p);
     }
     void key(Canvas c,float x,float y,float w,String icon,boolean selected,Studio.Action a){
-        box(c,x-w/2,y-17,w,34,selected?accent:card);
-        if(icon.startsWith("icon:")){drawIcon(c,icon.substring(5),x,y,selected?(s.light?Color.WHITE:Color.BLACK):fg);}
+        boolean topBar=y<=93; if(!topBar)box(c,x-w/2,y-17,w,34,selected?accent:card);
+        int ink=selected?(topBar?accent:s.appearance.current.onAccent()):topBar?s.appearance.current.color("icons"):fg;
+        if(icon.startsWith("icon:")){drawIcon(c,icon.substring(5),x,y,ink);}
         else if(icon.equals("▱"))stroke(c,fg,x-12,y+8,x-12,y-9,x-3,y-9,x,y-6,x+11,y-6,x+11,y-3,x-8,y-3,x-12,y+8,x+9,y+8,x+14,y-3,x+11,y-3);
         else if(icon.equals("▤"))stroke(c,fg,x-10,y+10,x-10,y-10,x+6,y-10,x+10,y-6,x+10,y+10,x-10,y+10,x-5,y+10,x-5,y+1,x+5,y+1,x+5,y+10);
-        else text(c,icon,x,y,icon.length()>4?16:21,selected?(s.light?Color.WHITE:Color.BLACK):fg);zone(x-w/2,y-21,w,42,a,icon.equals("+")?(x<80?"Añadir pista · hasta 16 pistas.":"Ampliar · duplica el zoom visual."):helpFor(icon));
+        else text(c,icon,x,y,icon.length()>4?16:21,ink);zone(x-w/2,y-21,w,42,a,icon.equals("+")?(x<80?"Añadir pista · hasta 16 pistas.":"Ampliar · duplica el zoom visual."):helpFor(icon));
     }
     void drawIcon(Canvas c,String name,float x,float y,int color){
         c.save();c.translate(x,y);
@@ -115,7 +116,7 @@ final class Desk extends View {
     }
     void tools(Canvas c){
         if(roll.mode==Roll.MIXER){
-            box(c,10,53,1260,38,card);
+            
             text(c,"MIXER · volumen, panorama, Mute y Solo",231,72,16,fg);
             text(c,"Medidores de nivel y pico · MASTER L/R",836,72,14,muted);
             return;
@@ -126,8 +127,7 @@ final class Desk extends View {
         int[] steps={3840,1920,960,480,240,120};
         for(int i=0;i<6;i++){int n=steps[i];int x=193+i*47;
             boolean selected=s.step==n;
-            box(c,x-21,56,42,34,selected?accent:card);
-            int color=selected?(s.light?Color.WHITE:Color.BLACK):fg;
+            int color=selected?accent:fg;
             p.setColor(color);p.setStrokeWidth(2);p.setStyle(i<=1?Paint.Style.STROKE:Paint.Style.FILL);
             c.drawOval(x-8,75,x+4,82,p);
             if(i>0)stroke(c,color,x+4,78,x+4,63);
@@ -166,16 +166,10 @@ final class Desk extends View {
         // Three independent enclosures: editing modes (1–4), clipboard and
         // selection actions (5–8), history (9–10). Centers, 40×40 hit zones,
         // enabled states and long-press help remain exactly where they were.
-        for(int group=0;group<3;group++){
-            int first=group*4,last=Math.min(9,first+3);
-            float left=editX(first)-21, width=editX(last)-editX(first)+41;
-            box(c,left,53,width,40,s.light?0xfff0eee9:0xff20232b);
-        }
         for(int i=0;i<EDIT_ICONS.length;i++){
             int k=i;float x=editX(i);
             boolean enabled=editEnabled(i),selected=editActive(i);
-            box(c,x-19,56,38,34,selected?accent:card);
-            int color=selected?(s.light?Color.WHITE:Color.BLACK):enabled?fg:s.light?0xffa0a4ad:0xff656a75;
+            int color=selected?accent:enabled?s.appearance.current.color("icons"):muted;
             drawIcon(c,EDIT_ICONS[i].substring(5),x,73,color);
             String help=helpFor(EDIT_ICONS[i]);
             if(!enabled)help+=s.output!=null?" · Detén la reproducción.":i==5?" · Portapapeles vacío.":i==8||i==9?" · Sin historial.":" · Selecciona notas primero.";
@@ -229,7 +223,7 @@ final class Desk extends View {
         // close the settings window and retain independent state.
         d.paired(d.toggleControl("Escucha previa",roll.listen,s::setPreview),
             d.toggleControl("Pantalla completa",s.isFullscreen(),on->{if(s.isFullscreen()!=on)s.toggleFullscreen();}));
-        d.label("Tema");d.theme();
+        d.label("Apariencia");d.grid(List.of(SeqDialog.card("Temas y apariencia","theme",s.appearance::menu),SeqDialog.card("Dock y paneles","settings",()->s.dock.settings())),2);
         android.widget.TextView velocity=d.text("Velocidad de entrada · "+roll.vel,16,d.fg,true);
         d.add(velocity);android.widget.SeekBar seek=d.seek(1,127,roll.vel);d.add(seek);
         seek.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener(){
@@ -253,7 +247,7 @@ final class Desk extends View {
         d.showWindow();
     }
     void menu(){
-        SeqDialog d=new SeqDialog(s,"SEQTIK STUDIO · "+s.slot,true);
+        SeqDialog d=new SeqDialog(s,"SEQTIK STUDIO · "+s.slot,true);d.floating("menu");
         d.paragraph(s.projectLocation+" · "+s.projects.statusNow());d.label("PROYECTO");
         d.grid(List.of(SeqDialog.card("Nuevo","new",this::newProject),
             SeqDialog.card("Abrir","open",()->s.files(false)),
@@ -279,7 +273,7 @@ final class Desk extends View {
             SeqDialog.card("Universe Connect","tracks",s.universe::menu),
             SeqDialog.card("Live Performance","play",s.universe::live)),4);
         d.label("SISTEMA");
-        d.grid(List.of(SeqDialog.caption("Tema",s.light?"Cambiar a oscuro":"Cambiar a claro",s.light?"moon":"sun",false,()->s.setLight(!s.light)),
+        d.grid(List.of(SeqDialog.card("Apariencia y temas","theme",s.appearance::menu),
             SeqDialog.caption("Recursos","Rendimiento","resources",false,s::metrics),
             SeqDialog.card("Ayuda","help",this::help),
             SeqDialog.card("Ajustes","settings",this::settings)),4);
@@ -290,7 +284,7 @@ final class Desk extends View {
             "Pulsa una fila para editar, toca su nombre para elegir sonido o mantén pulsado el nombre para renombrarla sin cambiar el instrumento. Lápiz añade notas. Una nota: arrastra el cuerpo para mover y los tiradores visibles para cambiar duración. Un grupo: arrastra cualquiera de sus notas para moverlas juntas; duración colectiva solo desde Grupo. Multi agrupa notas y Q ajusta el inicio a la figura. Copia y toca el destino. Piano: dos dedos para desplazar vista o pellizcar; barra lateral recorre las notas MIDI. Los botones Oct siguen disponibles. Mantén un icono para ver su ayuda. Menú → Panic libera las notas y detiene el transporte. Menú → Cortar selección, Pegar o Duplicar. Desliza VEL para editar. En DRUM toca un paso o arrastra su velocidad.\n\nTeclado permite escuchar, insertar por figura o grabar con REC. Arma antes de Play. Baja el volumen antes de tocar. Pistas: arrastra los mandos hacia arriba/abajo y toca o desliza las barras FX. Se aplican durante Play en pistas nativas activas. Usa FX para plegar el panel. Cuatro partes y ocho voces nativas compartidas.");
     }
     void header(Canvas c,int tick){
-        box(c,0,0,1280,48,card);text(c,"☰",35,24,24,fg);zone(0,0,68,48,this::menu,"Menú · funciones generales y ayuda.");
+        p.setStyle(Paint.Style.FILL);p.setColor(card);c.drawRect(0,0,1280,48,p);text(c,"☰",35,24,24,fg);zone(0,0,68,48,this::menu,"Menú · funciones generales y ayuda.");
         stroke(c,accent,74,24,80,24,85,13,91,34,96,18,101,25,109,25);
         text(c,"SEQTIK",159,24,23,fg);text(c,"STUDIO",261,24,23,accent);
         text(c,s.projects.dirty()?"●":"○",337,24,17,s.projects.dirty()?0xffffb45c:accent);zone(313,0,49,48,s::projectsMenu,"Proyecto · "+s.projects.state());
@@ -306,7 +300,7 @@ final class Desk extends View {
         int used=s.project.usedBars();text(c,(s.project.arrangement!=null&&s.project.arrangement.enabled?"CLIPS ":"")+used+"c · "+String.format(Locale.ROOT,"%.1fs",used*240.0/s.project.bpm),993,24,13,fg);zone(968,0,61,48,()->s.msg(used+" compases · "+stringDuration(used)));
         Output o=s.output;
         text(c,ResourcePanel.headerStatus(o),1098,24,15,fg);
-        box(c,1151,7,48,34,card);drawIcon(c,"follow",1175,24,s.follow&&!roll.manualNavigation?accent:muted);
+        drawIcon(c,"follow",1175,24,s.follow&&!roll.manualNavigation?accent:muted);
         zone(1151,3,48,42,s::followHead,helpFor("icon:follow"));zone(1040,0,100,48,s::metrics,"Recursos · diagnóstico de CPU, voces, memoria y audio.");
         text(c,"⚙",1245,24,26,fg);zone(1210,0,70,48,this::settings,"Ajustes · tema, preescucha e instrumentos.");
     }
@@ -316,7 +310,7 @@ final class Desk extends View {
     float tap;
     static final int[] TRACK_DARK={0xfff0a34a,0xffed779b,0xff66d3bb,0xffb3df5e,0xff85baff,0xffd5a5ff,0xffffd66b,0xff80dce5};
     static final int[] TRACK_LIGHT={0xffa65b07,0xffb22e60,0xff087964,0xff58760e,0xff275ea7,0xff7954aa,0xff926700,0xff087985};
-    int trackColor(int lane){return (s.light?TRACK_LIGHT:TRACK_DARK)[lane%TRACK_DARK.length];}
+    int trackColor(int lane){return s.appearance.current.color("track"+(lane%8));}
     float laneTop(){return 137;}
     float laneBottom(){return s.panelExpanded?514:655;}
     float laneHeight(){return (laneBottom()-laneTop())/6;}
@@ -341,7 +335,7 @@ final class Desk extends View {
             if(s.grid){int spacing=Roll.gridStep(span,Math.min(240,s.step),1020);
                 for(int at=((start+spacing-1)/spacing)*spacing;at<start+span;at+=spacing){
                     float xx=248+(at-start)*unit;
-                    p.setStyle(Paint.Style.STROKE);p.setColor(Roll.gridColor(at,s.light));p.setStrokeWidth(Roll.gridWidth(at));c.drawLine(xx,top+1,xx,top+h-1,p);
+                    p.setStyle(Paint.Style.STROKE);p.setColor(Roll.gridColor(at,s.appearance.current));p.setStrokeWidth(Roll.gridWidth(at));c.drawLine(xx,top+1,xx,top+h-1,p);
                 }
             }
             mark(c,i,34,y,trackColor(i));
@@ -368,7 +362,7 @@ final class Desk extends View {
             for(int k=0;k<t.notes.size();k++){
                 Note n=selected&&roll.drag==6&&roll.groupPreview!=null?roll.groupPreview.get(k):t.notes.get(k);
                 boolean marked=selected&&roll.e.selected.contains(k);
-                int fill=marked?fg:trackColor(i);
+                int fill=marked?s.appearance.current.color("note"):trackColor(i);
                 for(int pitch:n.pitches()){
                     RectF b=arrangeNoteBox(n,pitch,y,h);
                     float w=b.width(),gap=Math.min(2,w*.16f);
@@ -508,8 +502,7 @@ final class Desk extends View {
     void mixer(Canvas c){mixerPanel.draw(c);roll.tabs(c,683);}
     @Override protected void onDraw(Canvas c){
         boolean light=s.light;
-        bg=light?0xfff8f8fa:0xff06070a;card=light?Color.WHITE:0xff101116;line=light?0xffadb2bc:0xff4a4b55;
-        fg=light?0xff191b20:0xfff4f4f7;accent=light?0xffb94900:0xffbcff00;muted=light?0xff4b505b:0xffb8bac5;
+        SmartTheme t=s.appearance.current;bg=t.color("background");card=t.color("surface");line=t.color("border");fg=t.color("text");accent=t.color("accent");muted=t.color("muted");
         c.drawColor(bg);c.scale(getWidth()/1280f,getHeight()/720f);zones.clear();adjusts.clear();
         Output o=s.output;int tick=o==null?roll.cursor:o.position();
         if(o!=null&&!o.pause&&!o.stop){o.meter.update();postInvalidateDelayed(250);}

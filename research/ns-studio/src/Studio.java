@@ -26,10 +26,12 @@ public class Studio extends Activity {
     boolean backupBusy(){return projectBackupUi.busy();}
     void projectsMenu(){projects.menu();}
     void projectBackups(){projectBackupUi.menu();}
-    @Override protected void onDestroy(){if(audition!=null&&audition.isQa())quiet();connect.close();composition.close();projects.close();projectBackupUi.close();super.onDestroy();}
+    @Override protected void onDestroy(){if(audition!=null&&audition.isQa())quiet();connect.close();composition.close();if(dock!=null)dock.shutdown();projects.close();projectBackupUi.close();super.onDestroy();}
     final LinkedHashMap<Integer,String> engines=new LinkedHashMap<>(),sounds=new LinkedHashMap<>();
     final Deque<String> undo=new ArrayDeque<>(),redo=new ArrayDeque<>();
     Desk screen;
+    final AppearanceUi appearance=new AppearanceUi(this);
+    PanelDock dock;
     Output output,last;
     int lane,tool=1,step=960,zoom=8,bar,index=-1,first;
     boolean loop,grid=true,snap=true,light,record,follow=true;
@@ -39,7 +41,7 @@ public class Studio extends Activity {
     void toggleFullscreen(){
         fullscreen=!fullscreen;saveGuiPreferences();applyFullscreen();
     }
-    void setLight(boolean value){light=value;saveGuiPreferences();if(screen!=null)screen.invalidate();}
+    void setLight(boolean value){appearance.setMode(value);}
     void setPreview(boolean value){
         screen.roll.listen=value;if(!value)quiet();saveGuiPreferences();screen.invalidate();
     }
@@ -89,7 +91,7 @@ public class Studio extends Activity {
         super.onCreate(b);
         screen=new Desk(this);
         restoreGuiPreferences();
-        setContentView(screen);
+        appearance.restore();composition.loadSettings();rhythm.loadSettings();dock=new PanelDock(this,screen);setContentView(dock.root);
         screen.post(this::applyFullscreen);
         safe(()->{
             JSONArray a=new JSONObject(new String(read(getAssets().open("catalog.json"),64000),"UTF-8")).getJSONArray("engines");
@@ -101,6 +103,7 @@ public class Studio extends Activity {
             req(engines.size()==10&&sounds.size()==62,"Catálogo incorrecto");projects.start();
         });
     }
+    @Override public void onBackPressed(){if(dock!=null&&dock.back())return;super.onBackPressed();}
     boolean tablet(){return Build.PRODUCT.equalsIgnoreCase("T60_Pro_EEA")&&android.os.Process.is64Bit()&&Build.SUPPORTED_ABIS[0].equals("arm64-v8a");}
     void idle(){req(output==null,"Detén la reproducción antes de editar");}
     void remember()throws Exception{
@@ -114,7 +117,7 @@ public class Studio extends Activity {
         lane=Math.min(lane,project.tracks.size()-1);first=lane/6*6;
         if(screen.roll.mode==Roll.DRUMS&&!screen.roll.drum())screen.roll.mode=Roll.PIANO;
     }
-    void reset(Plan p){screen.roll.open(0);screen.roll.resetViews();screen.roll.e.clear();screen.roll.cursor=0;project=p;index=-1;first=lane=bar=0;last=null;record=false;}
+    void reset(Plan p){if(dock!=null)dock.closeAll();screen.roll.open(0);screen.roll.resetViews();screen.roll.e.clear();screen.roll.cursor=0;project=p;index=-1;first=lane=bar=0;last=null;record=false;}
     android.content.Context dialogContext(){
         int id=getResources().getIdentifier(light?"SeqtikDialogLight":"SeqtikDialogDark","style",getPackageName());
         return new android.view.ContextThemeWrapper(this,id!=0?id:(light?android.R.style.Theme_Material_Light_Dialog_Alert:android.R.style.Theme_Material_Dialog_Alert));
@@ -237,8 +240,8 @@ public class Studio extends Activity {
             String name=engines.get(id);long count=sounds.keySet().stream().filter(k->k>>8==id).count();
             cards.add(SeqDialog.caption(name,count+" presets",name,!track().pcm()&&track().id>>8==id,()->presets(id)));
         }
-        d.grid(cards,3);d.label("DSP008 · instrumentos musicales experimentales");
-        ArrayList<SeqDialog.Card> candidates=new ArrayList<>();for(var e:Dsp008Catalog.ENGINES)candidates.add(SeqDialog.caption(e.name(),"INIT · "+e.voices()+" voces máximas","params",track().id==e.id()&&!track().pcm(),()->chooseDsp(e)));d.grid(candidates,3);d.label("PISTA");
+        d.grid(cards,4);d.label("DSP008 · instrumentos musicales experimentales");
+        ArrayList<SeqDialog.Card> candidates=new ArrayList<>();for(var e:Dsp008Catalog.ENGINES)candidates.add(SeqDialog.caption(e.name(),"INIT · "+e.voices()+" voces máximas","params",track().id==e.id()&&!track().pcm(),()->chooseDsp(e)));d.grid(candidates,4);d.label("PISTA");
         d.grid(List.of(
             SeqDialog.optional("PCM · importar WAV local","pcm",tablet()&&!Dsp008Catalog.candidate(track().id),"Solo tablet autorizada; DSP sin muestras",this::samplePicker),
             SeqDialog.card("Renombrar pista","edit",()->renameTrack(lane)),
@@ -265,6 +268,7 @@ public class Studio extends Activity {
     }
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
+        if(appearance.handle(request,result,data))return;
         if(projectBackupUi.handle(request,result,data))return;
         if(production.handle(request,result,data))return;
         if(universe.handle(request,result,data))return;
@@ -480,7 +484,7 @@ public class Studio extends Activity {
     }
     void inspectDsp(int k){
         var e=Dsp008Catalog.get(track().id);req(e!=null,"DSP inválido");if(e.params().isEmpty()){notice(e.name(),"INIT sin parámetros originales expuestos.");return;}
-        java.util.function.IntConsumer adjust=i->{var p=Dsp008Catalog.param(track().id,i);req(p!=null,"Parámetro no disponible");slider(p.name(),p.min(),p.max(),directValue(lane,i),v->{direct(lane,i,v,true);});};
+        java.util.function.IntConsumer adjust=i->{var p=Dsp008Catalog.param(track().id,i);req(p!=null,"Parámetro no disponible");parameterSlider(p.name(),p.min(),p.max(),directValue(lane,i),v->{direct(lane,i,v,true);});};
         if(k<0)choose(e.name()+" · parámetros de proyecto",e.params().stream().map(Dsp008Catalog.Param::name).toArray(String[]::new),adjust);else adjust.accept(k);
     }
     void parameters(Output o,String[] labels){
@@ -494,7 +498,7 @@ public class Studio extends Activity {
         java.util.function.IntConsumer adjust=i->{
             if(labels[i]==null){msg("Parámetro reservado");return;}
             String[] a=labels[i].split(",",4);
-            slider(a[3],Integer.parseInt(a[0]),Integer.parseInt(a[1]),Integer.parseInt(a[2]),n->{
+            parameterSlider(a[3],Integer.parseInt(a[0]),Integer.parseInt(a[1]),Integer.parseInt(a[2]),n->{
                 if(i==0&&screen.roll.drum()&&n>=1&&n<=3)throw new IllegalArgumentException("Kit retirado · elige 0 o 4–11");
                 quiet();remember();track().params[i]=n;
             });
@@ -502,9 +506,11 @@ public class Studio extends Activity {
         if(requested<0){if(items.isEmpty())notice("Parámetros","Este instrumento no ofrece parámetros adicionales.");else choose(instrumentName(track().id),items.toArray(new String[0]),i->adjust.accept(indices.get(i)));}else adjust.accept(requested);
     }
     interface SetValue{void set(int value)throws Exception;}
-    void slider(String label,int min,int max,int value,SetValue action){
+    void slider(String label,int min,int max,int value,SetValue action){slider(label,min,max,value,action,false);}
+    void parameterSlider(String label,int min,int max,int value,SetValue action){slider(label,min,max,value,action,true);}
+    void slider(String label,int min,int max,int value,SetValue action,boolean floating){
         java.util.function.IntFunction<String> show=n->label+"   ·   "+(label.equals("Nota raíz")?Edit.name(n):n);
-        SeqDialog d=new SeqDialog(this,show.apply(value));
+        SeqDialog d=new SeqDialog(this,show.apply(value));if(floating)d.floating("parameter");
         SeekBar seek=d.seek(min,max,value);d.add(seek);
         d.footer("Aplicar",()->action.set(min+seek.getProgress()));
         seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){

@@ -1,0 +1,48 @@
+PASS 1 roundtrip false Lima
+PASS 2 contrast false Lima
+PASS 3 roundtrip false Azul
+PASS 4 contrast false Azul
+PASS 5 roundtrip false Cian
+PASS 6 contrast false Cian
+PASS 7 roundtrip false Violeta
+PASS 8 contrast false Violeta
+PASS 9 roundtrip false Naranja
+PASS 10 contrast false Naranja
+PASS 11 roundtrip false Rojo
+PASS 12 contrast false Rojo
+PASS 13 roundtrip false Esmeralda
+PASS 14 contrast false Esmeralda
+PASS 15 roundtrip false Plata
+PASS 16 contrast false Plata
+PASS 17 roundtrip true Lima
+PASS 18 contrast true Lima
+PASS 19 roundtrip true Azul
+PASS 20 contrast true Azul
+PASS 21 roundtrip true Cian
+PASS 22 contrast true Cian
+PASS 23 roundtrip true Violeta
+PASS 24 contrast true Violeta
+PASS 25 roundtrip true Naranja
+PASS 26 contrast true Naranja
+PASS 27 roundtrip true Rojo
+PASS 28 contrast true Rojo
+PASS 29 roundtrip true Esmeralda
+PASS 30 contrast true Esmeralda
+PASS 31 roundtrip true Plata
+PASS 32 contrast true Plata
+PASS 33 missing schema
+PASS 34 unknown version
+PASS 35 poor contrast
+PASS 36 unexpected field
+PASS 37 reject alpha
+PASS 38 duplicate field
+PASS 39 noncanonical integer
+PASS 40 trailing bytes
+PASS 41 clamp [1280, 720]
+PASS 42 clamp [720, 1280]
+PASS 43 clamp [360, 640]
+PASS 44 clamp [1920, 1200]
+PASS 45 preserve valid bounds
+PASS 46 dock reserve
+PASS 47 collapsed dock reserve
+PASS 48 invalid dock edge

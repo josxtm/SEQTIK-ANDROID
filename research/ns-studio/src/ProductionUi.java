@@ -10,7 +10,7 @@ final class ProductionUi{
  final Studio s;private byte[] exportBytes;private String exportRevision;
  ProductionUi(Studio s){this.s=s;}
  void menu(){
-  s.idle();SeqDialog d=new SeqDialog(s,"PRODUCTION STUDIO · Local",true);
+  s.idle();SeqDialog d=new SeqDialog(s,"PRODUCTION STUDIO · Local",true);d.floating("production");d.paragraph(SmartHelp.example("production"));
   d.paragraph("MIDI: notas, duración, velocidad, canal y tempo fijo exactos. No lleva sonidos, mezcla, FX ni automatización. Rechazo de CC, cambios de programa, SysEx, pitch bend, tempo variable y tiempos no representables. Solo almacenamiento local; no elijas carpetas sincronizadas.");
   d.grid(List.of(SeqDialog.card("Importar MIDI","open",this::importPicker),SeqDialog.card("Exportar MIDI","save",this::exportPicker),
    SeqDialog.card("Guardar plantilla","save",()->template(false)),SeqDialog.card("Guardar instrumento","params",()->template(true)),SeqDialog.optional("Exportar WAV local","save",s.tablet(),"Solo tablet autorizada",this::wavPicker),SeqDialog.optional("Editar rango de muestra","edit",s.tablet()&&s.track().pcm(),"Solo WAV propio en tablet",this::trimMenu)),2);

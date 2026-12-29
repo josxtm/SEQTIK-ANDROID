@@ -272,14 +272,12 @@ final class Roll {
         if(pixelWidth*960/span>=9)return 960;
         return 3840;
     }
-    static int gridColor(int tick,boolean light){
-        return tick%3840==0?(light?0xff7d8795:0xff7b8792):
-            tick%960==0?(light?0xffb3bac4:0xff48515c):
-            (light?0xffd8dce2:0xff303740);
+    static int gridColor(int tick,SmartTheme t){
+        int g=t.color("grid"),b=t.color("background");return tick%3840==0?g:tick%960==0?t.tint(g,b,.42f):t.tint(g,b,.68f);
     }
     static float gridWidth(int tick){return tick%3840==0?2.5f:tick%960==0?1.5f:1f;}
     void gridLine(Canvas c,int tick,float top,float bottom){
-        d.p.setColor(gridColor(tick,s.light));d.p.setStyle(Paint.Style.STROKE);
+        d.p.setColor(gridColor(tick,s.appearance.current));d.p.setStyle(Paint.Style.STROKE);
         d.p.setStrokeWidth(gridWidth(tick));float xx=x(tick);c.drawLine(xx,top,xx,bottom,d.p);
     }
     boolean isBlack(int pitch){return NAMES[pitch%12].contains("♯");}
@@ -457,7 +455,7 @@ final class Roll {
                 boolean pressed=held.containsValue(k);
                 d.box(c,10,y,119,h()-1,pressed?d.accent:d.card);
                 d.p.setColor(drumColor(i));d.p.setStyle(Paint.Style.FILL);c.drawRoundRect(13,y+4,19,y+h()-4,3,3,d.p);
-                d.text(c,drumName(s.track(),i),69,y+h()/2,15,pressed?(s.light?Color.WHITE:Color.BLACK):d.fg);
+                d.text(c,drumName(s.track(),i),69,y+h()/2,15,pressed?(s.appearance.current.onAccent()):d.fg);
             }
             c.save();c.clipRect(134,y,1268,y+h());
             d.p.setStyle(Paint.Style.FILL);
@@ -493,7 +491,7 @@ final class Roll {
                 int rr=row(k);if(rr<0||rr>=rowCount())continue;
                 float top=GRID_TOP+rr*h();
                 d.p.setStyle(Paint.Style.FILL);
-                int fill=sel?d.fg:mode==DRUMS?drumColor(rr):d.trackColor(s.lane);
+                int fill=sel?s.appearance.current.color("note"):mode==DRUMS?drumColor(rr):d.trackColor(s.lane);
                 d.p.setColor(fill);
                 if(mode==DRUMS&&!sel){
                     int alpha=176+value*79/127;

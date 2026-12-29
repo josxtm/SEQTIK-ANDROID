@@ -1,0 +1,17 @@
+# COMPACT & SMART GUI · QA5
+Base exacta: 46d474708162ad8139a1e40c00a494b8dd87d31c / QA4. Directiva SYNC #8202384814.
+- Motor original y DSP008 byte a byte; sin render ni audio fuera de la tablet.
+- Interfaz: barra superior plana, comandos intactos, biblioteca de 14 motores disponibles y referencias filtradas, cuadrículas de tarjetas reflow.
+- Paneles internos Activity/FrameLayout: movimiento, resize, minimizar, restaurar, anclar, fijar, maximizar, cerrar, foco, límite ocho, área de transporte reservada. Dock lateral/inferior, reordenamiento, scroll, nombres y densidad. Geometría/orientación y reapertura explícita segura; no se restauran automáticamente propuestas o puntos antiguos.
+- Previsualización de tema reversible, 16 variantes de fábrica, HEX/RGB, roles, densidad, texto y esquinas. Gestor local estricto .seqtheme v1 con límites y validación de contraste; SAF local por publicación transaccional existente, verificación posterior, colisiones sin sobrescritura.
+- Ejemplos originales textuales y ayuda contextual por parámetro en herramientas de composición; propuestas existentes conservan control de revisión, escucha únicamente en tablet y edición explícita. Los paneles de confirmación, operaciones críticas y SAF continúan modales.
+- Preferencias locales persistentes de composición, ritmo, apariencia, dock y posiciones. Aplicación experimental separada de QA4, no actualiza la instalación antigua. Proyectos originales intactos; migración manual mediante copia local existente.
+## Evidencias y puertas
+48/48 pruebas JVM de esquema, presets, contraste y límites geométricos (cuatro superficies); 8/8 publicación de tema mediante Store de control en memoria y nombres; 40/40 controles de regresión de proyecto v2, DSP008, identidad, parámetros, Note Ownership y recuperación con rutas reales Java y sentinelas numéricos (no audio); 15/15 fuentes base modificadas comparadas contra GitHub. Compilación completa Java con Android SDK36 pin exacto. No se ha ejecutado Android ART, MotionEvent, SAF real ni captura gráfica virtual: anfitrión no tiene adb ni /dev/kvm; la auditoría física/acústica y la geometría real de la T60 Pro quedan pendientes. La Activity conserva su orientación horizontal histórica, se han probado límites matemáticos en vertical, no se acredita experiencia Android vertical. No se presume equivalencia acústica nueva.
+## Protocolo físico
+Instala QA5 aparte. Abre menú; prueba sin audio la estructura, Dock en tres bordes y colapso, mueve/redimensiona/minimiza XCHORD y PLAY, toca herramientas de DAW que quedan libres, comprueba STOP/Panic y retorno. Cambia tema, RGB/HEX, guarda y duplica, reinicia y verifica; exporta a carpeta local, importa preservando original. Crea proyecto de prueba, genera propuesta, cancela, inserta otra y Undo. Prueba los 14 motores como en QA4, guarda y reabre. No borres versiones previas. Reporta error exacto, captura, y paso que lo produce.
+## Dictamen
+GO para ensayo experimental instalable si puerta final APK supera hashes/firma/pines. Validación integral GUI real PARTIAL; aceptación física pendiente.
+
+### Empaquetado
+APK 2.055.572 bytes SHA-256 `2a7113ab03d680a10c31f483ba5e8e746b1bac96874d33dff59fc1c8b8f7dd16`; 43/43 CRC, firma experimental v2/v3, alineación 16 KiB, Android 31–36 ARM64; 15/15 controles de la lógica diagnóstica real sobre los bytes de la APK final. Lectura posterior Drive comparación binaria exacta. No Termux. El certificado público de F00C permanece intacto y no se usó su clave. El firmante QA5 efímero se retiró tras firmar: instalaciones separadas.

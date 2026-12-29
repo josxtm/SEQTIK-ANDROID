@@ -11,7 +11,7 @@ final class UniverseUi{
  final Studio s;private byte[] pending;private String revision;
  UniverseUi(Studio s){this.s=s;}
  void menu(){
-  SeqDialog d=new SeqDialog(s,"UNIVERSE CONNECT",true);
+  SeqDialog d=new SeqDialog(s,"UNIVERSE CONNECT",true);d.floating("universe");d.paragraph(SmartHelp.example("universe"));
   d.paragraph("Intercambio local Score v2/TIK960, usando ScoreInput/Multi originales. No servicio externo, sin audio ni datos privados en nube. Solo perfil nativo exacto Felucca admitido; no importe observaciones de MUSIC ANALIZER como eventos certificados.");
   d.grid(List.of(SeqDialog.optional("Importar Score","open",s.output==null,"Detén PLAY",this::importPicker),
     SeqDialog.optional("Exportar Score","save",s.output==null,"Detén PLAY",this::exportPicker),
@@ -50,7 +50,7 @@ final class UniverseUi{
   d.footer("Importar",()->s.importSymbolicProject(p,"Score importado"));d.showWindow();
  }
  void live(){
-  SeqDialog d=new SeqDialog(s,"LIVE PERFORMANCE",true);
+  SeqDialog d=new SeqDialog(s,"LIVE PERFORMANCE",true);d.floating("live");d.paragraph(SmartHelp.example("live"));
   d.paragraph(s.output==null?"Reposo":s.output.pause?"Pausa":"Reproducción · mismo Output.owner");
   d.grid(List.of(
    SeqDialog.optional(s.output==null?"Play":s.output.pause?"Continuar":"Pause",s.output!=null&&!s.output.pause?"pause":"play",s.tablet(),"Tablet autorizada",()->{s.play();live();}),

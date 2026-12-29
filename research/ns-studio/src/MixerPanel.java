@@ -57,7 +57,7 @@ final class MixerPanel {
     }
     private void button(Canvas c,float x,float y,float width,String label,boolean selected,boolean enabled,int lane,Kind kind){
         d.box(c,x,y,width,42,selected?d.accent:d.card);
-        int color=selected?(s.light?Color.WHITE:Color.BLACK):enabled?d.fg:d.muted;
+        int color=selected?(s.appearance.current.onAccent()):enabled?d.fg:d.muted;
         d.text(c,label,x+width/2,y+21,15,color);
         target(x,y,width,42,lane,kind);
     }
@@ -74,7 +74,7 @@ final class MixerPanel {
             d.stroke(c,d.muted,x-19,y,x-13,y);d.text(c,level+"%",x-34,y,10,d.muted);
         }
         d.box(c,x-18,pos-9,36,18,enabled?color:d.muted);
-        d.stroke(c,s.light?Color.WHITE:Color.BLACK,x-10,pos,x+10,pos);
+        d.stroke(c,s.appearance.current.onAccent(),x-10,pos,x+10,pos);
         target(x-29,FADER_TOP-3,58,FADER_BOTTOM-FADER_TOP+16,lane,lane<0?Kind.MASTER:Kind.FADER);
     }
     private void pan(Canvas c,float x,int lane,int value,boolean enable,int color){
