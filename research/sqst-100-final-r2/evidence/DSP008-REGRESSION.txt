@@ -1,0 +1,23 @@
+PASS 1 Legacy Felucca project byte-identical round trip
+PASS 2 Closed gate preserves 4 engine IDs, parameters, mix, notes, automation (no remap)
+PASS 3 Stable ID 0
+PASS 4 Stable ID 1
+PASS 5 Stable ID 2
+PASS 6 Stable ID 3
+PASS 7 Existing backup validator accepts candidate without sample or new project format
+PASS 8 Tablet assertion alone cannot load JNI
+PASS 9 Non-tablet cannot load JNI
+PASS 10 No sample masquerading as DSP
+PASS 11 CZ-1 INIT setters remain blocked
+PASS 12 Wave selector range checked
+PASS 13 Signed Prophet coarse bounds checked
+PASS 14 Signed automation range checked
+PASS 15 No unaccredited DSP interpolation
+PASS 16 MIDI CC local scaling maps exact signed range
+PASS 17 Legacy project not mutated by candidate tests
+PASS 18 Score/TIK allocates four distinct DSP lanes, no Felucca slot stolen
+PASS 19 Four real Score note-ons, no extra clocks
+PASS 20 Original block 128/TIK960 cadence
+PASS 21 Mixed project separates four candidate contexts and legacy part
+PASS 22 Masked unavailable DSP cannot reroute or block audible legacy path
+PASS 23 Fifth active candidate context rejected

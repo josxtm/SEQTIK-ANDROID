@@ -1,0 +1,4 @@
+PASS BASS303 Output factory, sole bounded note, no project/export/REC/loop or gain override, cancellation before owner
+PASS SLOOP DRUM SYNTH Output factory, sole bounded note, no project/export/REC/loop or gain override, cancellation before owner
+PASS PROPHET INIT Output factory, sole bounded note, no project/export/REC/loop or gain override, cancellation before owner
+PASS CZ-1 INIT Output factory, sole bounded note, no project/export/REC/loop or gain override, cancellation before owner

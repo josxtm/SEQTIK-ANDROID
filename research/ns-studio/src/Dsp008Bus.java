@@ -35,6 +35,22 @@ final class Dsp008Bus implements AutoCloseable {
             public int renderMono(long h,int k,ByteBuffer t,int f){return renderNative(h,k,t,f);}
         });
     }
+    /** QA path: only one owner-consumed permit, already loaded by exact SHA
+     * diagnostic. Normal production() remains sealed. */
+    static Dsp008Bus qa(Dsp008Qa.Permit permit){
+        req(permit!=null&&permit.active(),"Permiso QA no activo");
+        return new Dsp008Bus(new Backend(){
+            public long open(int key){return openQaNative(key,permit);}
+            public int command(long h,int key,int op,int a,int b){
+                if(op!=OFF&&op!=RELEASE&&op!=CLOSE&&(!permit.active()||permit.engine.key()!=key))return -7;
+                return commandNative(h,key,op,a,b);
+            }
+            public int renderMono(long h,int key,ByteBuffer t,int f){
+                if(!permit.active()||permit.engine.key()!=key)return -7;
+                return renderNative(h,key,t,f);
+            }
+        });
+    }
     /** Diagnostic entry is only used after byte verification by Dsp008Admission.
      * Sealed library returns SEALED for all providers; never render or enable a gate. */
     static int[] probeSealed(java.nio.file.Path exactLibrary){
@@ -53,6 +69,7 @@ final class Dsp008Bus implements AutoCloseable {
         return codes;
     }
     private static native long openNative(int key);
+    private static native long openQaNative(int key,Dsp008Qa.Permit permit);
     private static native int commandNative(long h,int key,int op,int a,int b);
     private static native int renderNative(long h,int key,ByteBuffer dest,int frames);
     private void owned(){req(Thread.currentThread()==owner,"Owner DSP incorrecto");}
@@ -67,7 +84,10 @@ final class Dsp008Bus implements AutoCloseable {
         try{for(int p=0;p<t.params.length;p++)if(t.params[p]!=Plan.Track.DEFAULT)set(lane,p,t.params[p]);}
         catch(RuntimeException failure){fault=true;try{close();}catch(RuntimeException cleanup){failure.addSuppressed(cleanup);}throw failure;}
     }
-    private void command(Lane l,int op,int a,int b){if(backend.command(l.handle,l.engine.key(),op,a,b)!=0){fault=true;throw new IllegalStateException("Control DSP rechazado");}}
+    private void command(Lane l,int op,int a,int b){
+        try{if(backend.command(l.handle,l.engine.key(),op,a,b)!=0){fault=true;throw new IllegalStateException("Control DSP rechazado");}}
+        catch(LinkageError e){fault=true;throw new IllegalStateException("Enlace DSP perdido",e);}
+    }
     void set(int i,int p,int v){Lane l=lane(i);req(Dsp008Catalog.valid(l.engine.id(),p,v),"Parámetro DSP no válido");command(l,SET,p,v);}
     void event(int i,int pitch,int velocity){Lane l=lane(i);req(pitch>=1&&pitch<=127&&velocity>=0&&velocity<=127,"Nota DSP inválida");command(l,velocity==0?OFF:ON,pitch,velocity);}
     void mix(int i,int volume,int pan,boolean mute){Lane l=lane(i);req(Plan.mixRange(volume,pan),"Mezcla DSP inválida");l.volume=volume;l.pan=pan;l.mute=mute;}
@@ -86,7 +106,8 @@ final class Dsp008Bus implements AutoCloseable {
                     stereo[2*f]+=v*left;stereo[2*f+1]+=v*right;
                 }
             }
-        }catch(RuntimeException e){Arrays.fill(stereo,0);fault=true;throw e;}
+        }catch(LinkageError e){Arrays.fill(stereo,0);fault=true;throw new IllegalStateException("Enlace DSP perdido",e);}
+        catch(RuntimeException e){Arrays.fill(stereo,0);fault=true;throw e;}
     }
     void release(){
         owned();RuntimeException error=null;

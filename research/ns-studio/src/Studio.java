@@ -26,7 +26,7 @@ public class Studio extends Activity {
     boolean backupBusy(){return projectBackupUi.busy();}
     void projectsMenu(){projects.menu();}
     void projectBackups(){projectBackupUi.menu();}
-    @Override protected void onDestroy(){connect.close();composition.close();projects.close();projectBackupUi.close();super.onDestroy();}
+    @Override protected void onDestroy(){if(audition!=null&&audition.isQa())quiet();connect.close();composition.close();projects.close();projectBackupUi.close();super.onDestroy();}
     final LinkedHashMap<Integer,String> engines=new LinkedHashMap<>(),sounds=new LinkedHashMap<>();
     final Deque<String> undo=new ArrayDeque<>(),redo=new ArrayDeque<>();
     Desk screen;
@@ -70,10 +70,12 @@ public class Studio extends Activity {
     @Override public void onWindowFocusChanged(boolean focused){
         super.onWindowFocusChanged(focused);
         if(focused)applyFullscreen();
+        else if(audition!=null&&audition.isQa())quiet();
     }
     @Override protected void onResume(){super.onResume();applyFullscreen();projects.resume();}
     final Map<Integer,LiveParams.Change> pendingParams=new HashMap<>();
     Output audition;
+    String qaLast="Sin escucha QA ejecutada";
     String slot="Proyecto";
     Track track(){return project.tracks.get(lane);}
     String instrumentName(int id){return Dsp008Catalog.label(id,sounds.getOrDefault(id,"N/D"));}
@@ -368,8 +370,8 @@ public class Studio extends Activity {
         if(token==0){msg("Límite de pulsaciones");return 0;}
         if(held)contactOutputs.put(token,o);return token;
     }
-    void quiet(){if(audition!=null){Output old=audition;old.stop=true;audition=null;contactOutputs.values().removeIf(o->o==old);}}
-    void panic(){screen.roll.cancel();if(audition!=null){audition.live.requestPanic();audition.stop=true;audition=null;}if(output!=null){output.live.requestPanic();output.stop=true;}contactOutputs.clear();record=false;msg("Panic · liberando todas las notas");}
+    void quiet(){if(audition!=null){Output old=audition;old.cancelQa();old.stop=true;audition=null;contactOutputs.values().removeIf(o->o==old);}}
+    void panic(){screen.roll.cancel();if(audition!=null){audition.cancelQa();audition.live.requestPanic();audition.stop=true;audition=null;}if(output!=null){output.live.requestPanic();output.stop=true;}contactOutputs.clear();record=false;msg("Panic · liberando todas las notas");}
     AutosavePort.Snapshot autosaveSnapshot()throws Exception{
         req(Looper.myLooper()==Looper.getMainLooper(),"Snapshot solo en interfaz");byte[] bytes=project.save().getBytes("UTF-8");req(bytes.length<=ProjectBackup.PROJECT,"Proyecto demasiado grande");
         return new AutosavePort.Snapshot(slot,projectLocation,sha(bytes),bytes);
@@ -455,7 +457,14 @@ public class Studio extends Activity {
     }
     void stop(){screen.roll.cancel();quiet();if(output!=null)output.stop=true;contactOutputs.clear();record=false;}
     @Override protected void onPause(){connect.close();composition.cancelSearch();saveGuiPreferences();stop();projects.pause();super.onPause();}
+    void startDspQa(Dsp008Qa.Permit permit){
+        req(tablet()&&output==null&&audition==null&&!record&&!isFinishing()&&!isDestroyed(),"QA solo en tablet, transporte detenido");
+        Output o=Output.individualQa(this,permit);audition=o;qaLast="QA en curso · "+permit.engine.name();
+        msg(qaLast+" · STOP/Panic para cancelar");Output.owner.execute(o::play);
+    }
     void done(Output o,String text){
+        if(o.isQa()){qaLast="QA · "+o.qaSummary(text);if(o==audition)msg(qaLast);}
+
         contactOutputs.values().removeIf(v->v==o);
         if(o==audition){audition=null;if(!o.stop&&!"Fin".equals(text))msg(text);return;}
         if(output!=o)return;

@@ -96,6 +96,12 @@ final class ResourcePanel {
             });
             confirm.showWindow();
         });
-        d.add(probe);d.showWindow();
+        d.add(probe);
+        d.paragraph(s.qaLast);
+        android.widget.TextView qa=d.button("Escucha QA DSP 008 · individual",false);
+        boolean available=s.tablet()&&Dsp008QaUi.idle(s);
+        qa.setEnabled(available);qa.setAlpha(available?1f:.55f);
+        qa.setOnClickListener(v->{d.dismiss();s.safe(()->Dsp008QaUi.start(s));});
+        d.add(qa);d.showWindow();
     }
 }

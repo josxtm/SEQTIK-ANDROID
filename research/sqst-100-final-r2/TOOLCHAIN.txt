@@ -1,0 +1,5 @@
+ECJ 3.38.0 SHA-256 97c566b120009c203a2fc8b291f4a9adbc171cf1ccb70f06f6b4e1828c00ce8e
+Android SDK36 android.jar SHA-256 d9eb9da824d9e247a352f570f01e1169e725b2954bca9e283a71786c59b59f9a
+Android NDK r27c 27.2.12479018 linux archive SHA-256 59c2f6dc96743b5daf5d1626684640b20a6bd2b1d85b13156b90333741bad5cc
+org.json 20240303 SHA-256 3cf6cd6892e32e2b4c1c39e0f52f5248a2f5b37646fdfbb79a66b46b618414ed
+OpenJDK 21; GCC host UBSan, Android API stubs filtered for neutral JVM compile only, no ART or APK.

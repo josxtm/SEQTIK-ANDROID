@@ -1,0 +1,5 @@
+In file included from r2/tests/qa_gate.c:3:
+r2/tests/qa_gate.c: In function ‘foreign’:
+r2/tests/qa_gate.c:22:46: error: implicit declaration of function ‘dsp008_qa_open’; did you mean ‘dsp008_open’? [-Wimplicit-function-declaration]
+   22 | static void *foreign(void *p){(void)p;assert(dsp008_qa_open(DRUM)==OWNER);assert(dsp008_command(h,BASS,NOTE_ON,60,64)==OWNER);return NULL;}
+      |                                              ^~~~~~~~~~~~~~

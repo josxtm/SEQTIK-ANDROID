@@ -11,7 +11,7 @@ import java.util.*;
  * project changes or admission capability can be issued by this class. */
 final class Dsp008Admission {
     static final String ORIGINAL="09dbf845e6fb1992d6916d14c78383d036479c5350d38998dbde9aebf6fac469";
-    static final String SEALED="f6727b809d2ea324459b97db0fb58a56053ed81b84db7e83158c9bcf28bb4c9a";
+    static final String SEALED="e5ffc70c26d9d488cd60229845493e0d376a4c748af5549dea3a4bdf1dcaba4e";
     private static final long MAX_BYTES=16L*1024*1024;
     interface Loader { int[] load(Path exactLibrary); }
     record Report(String status,String detail,List<Integer> codes) {
@@ -19,7 +19,7 @@ final class Dsp008Admission {
         String describe(){StringBuilder b=new StringBuilder(status+"\n"+detail+"\n");
             String[] names={"BASS303","SLOOP DRUM SYNTH","PROPHET INIT","CZ-1 INIT"};
             for(int i=0;i<names.length;i++)b.append(names[i]).append(": ").append(i<codes.size()?codes.get(i)==-7?"SEALED (correcto)":"rechazo/valor inesperado "+codes.get(i):"N/D").append(" · AUDIO NO AUTORIZADO\n");
-            return b.append("\nNo se ha solicitado render de audio. Este diagnóstico no cualifica acústica ni habilita producción.").toString();}
+            return b.append("\nNo se ha solicitado render de audio. Este diagnóstico no cualifica acústica ni habilita producción. La escucha QA requiere una confirmación posterior separada por motor.").toString();}
     }
     private static Report block(String s,String why){return new Report(s,why,List.of());}
     static Report inspect(Path directory, boolean process64,String abi,long page,String pinOriginal,String pinSealed,Loader loader){

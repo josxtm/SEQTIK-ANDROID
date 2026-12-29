@@ -1,0 +1,172 @@
+----------
+1. ERROR in WORKSPACE/r2/tests/TestDsp008Qa.java (at line 14)
+	reject(()->new Dsp008Qa.Receipt(bad,clock::get).confirm(id,values,true,true,true),"bad diagnostic cannot authorize");
+	               ^^^^^^^^
+Dsp008Qa cannot be resolved to a type
+----------
+2. ERROR in WORKSPACE/r2/tests/TestDsp008Qa.java (at line 15)
+	reject(()->new Dsp008Qa.Receipt(good,clock::get).confirm(id,values,false,true,true),"device guard");
+	               ^^^^^^^^
+Dsp008Qa cannot be resolved to a type
+----------
+3. ERROR in WORKSPACE/r2/tests/TestDsp008Qa.java (at line 16)
+	reject(()->new Dsp008Qa.Receipt(good,clock::get).confirm(id,values,true,false,true),"explicit local confirmation");
+	               ^^^^^^^^
+Dsp008Qa cannot be resolved to a type
+----------
+4. ERROR in WORKSPACE/r2/tests/TestDsp008Qa.java (at line 17)
+	reject(()->new Dsp008Qa.Receipt(good,clock::get).confirm(id,values,true,true,false),"busy context");
+	               ^^^^^^^^
+Dsp008Qa cannot be resolved to a type
+----------
+5. ERROR in WORKSPACE/r2/tests/TestDsp008Qa.java (at line 18)
+	var expired=new Dsp008Qa.Receipt(good,clock::get);clock.addAndGet(121_000_000_000L);
+	                ^^^^^^^^
+Dsp008Qa cannot be resolved to a type
+----------
+6. ERROR in WORKSPACE/r2/tests/TestDsp008Qa.java (at line 20)
+	var receipt=new Dsp008Qa.Receipt(good,clock::get);
+	                ^^^^^^^^
+Dsp008Qa cannot be resolved to a type
+----------
+7. ERROR in WORKSPACE/r2/tests/TestDsp008Qa.java (at line 23)
+	var model=p.plan();ok(model.tracks.size()==1&&model.master==Dsp008Qa.MASTER&&model.tracks.get(0).params[0]==77&&model.tracks.get(0).notes.isEmpty(),"disposable one-track bounded project");
+	            ^^^^
+The method plan() is undefined for the type Object
+----------
+8. ERROR in WORKSPACE/r2/tests/TestDsp008Qa.java (at line 23)
+	var model=p.plan();ok(model.tracks.size()==1&&model.master==Dsp008Qa.MASTER&&model.tracks.get(0).params[0]==77&&model.tracks.get(0).notes.isEmpty(),"disposable one-track bounded project");
+	                            ^^^^^^
+tracks cannot be resolved or is not a field
+----------
+9. ERROR in WORKSPACE/r2/tests/TestDsp008Qa.java (at line 23)
+	var model=p.plan();ok(model.tracks.size()==1&&model.master==Dsp008Qa.MASTER&&model.tracks.get(0).params[0]==77&&model.tracks.get(0).notes.isEmpty(),"disposable one-track bounded project");
+	                                                    ^^^^^^
+master cannot be resolved or is not a field
+----------
+10. ERROR in WORKSPACE/r2/tests/TestDsp008Qa.java (at line 23)
+	var model=p.plan();ok(model.tracks.size()==1&&model.master==Dsp008Qa.MASTER&&model.tracks.get(0).params[0]==77&&model.tracks.get(0).notes.isEmpty(),"disposable one-track bounded project");
+	                                                            ^^^^^^^^
+Dsp008Qa cannot be resolved to a variable
+----------
+11. ERROR in WORKSPACE/r2/tests/TestDsp008Qa.java (at line 23)
+	var model=p.plan();ok(model.tracks.size()==1&&model.master==Dsp008Qa.MASTER&&model.tracks.get(0).params[0]==77&&model.tracks.get(0).notes.isEmpty(),"disposable one-track bounded project");
+	                                                                                   ^^^^^^
+tracks cannot be resolved or is not a field
+----------
+12. ERROR in WORKSPACE/r2/tests/TestDsp008Qa.java (at line 23)
+	var model=p.plan();ok(model.tracks.size()==1&&model.master==Dsp008Qa.MASTER&&model.tracks.get(0).params[0]==77&&model.tracks.get(0).notes.isEmpty(),"disposable one-track bounded project");
+	                                                                                                                      ^^^^^^
+tracks cannot be resolved or is not a field
+----------
+13. ERROR in WORKSPACE/r2/tests/TestDsp008Qa.java (at line 24)
+	p.validate(model);model.master=100;reject(()->p.validate(model),"reject master mutation");model.master=Dsp008Qa.MASTER;
+	  ^^^^^^^^
+The method validate(Object) is undefined for the type Object
+----------
+14. ERROR in WORKSPACE/r2/tests/TestDsp008Qa.java (at line 24)
+	p.validate(model);model.master=100;reject(()->p.validate(model),"reject master mutation");model.master=Dsp008Qa.MASTER;
+	                        ^^^^^^
+master cannot be resolved or is not a field
+----------
+15. ERROR in WORKSPACE/r2/tests/TestDsp008Qa.java (at line 24)
+	p.validate(model);model.master=100;reject(()->p.validate(model),"reject master mutation");model.master=Dsp008Qa.MASTER;
+	                                                ^^^^^^^^
+The method validate(Object) is undefined for the type Object
+----------
+16. ERROR in WORKSPACE/r2/tests/TestDsp008Qa.java (at line 24)
+	p.validate(model);model.master=100;reject(()->p.validate(model),"reject master mutation");model.master=Dsp008Qa.MASTER;
+	                                                                                                ^^^^^^
+master cannot be resolved or is not a field
+----------
+17. ERROR in WORKSPACE/r2/tests/TestDsp008Qa.java (at line 24)
+	p.validate(model);model.master=100;reject(()->p.validate(model),"reject master mutation");model.master=Dsp008Qa.MASTER;
+	                                                                                                       ^^^^^^^^
+Dsp008Qa cannot be resolved to a variable
+----------
+18. ERROR in WORKSPACE/r2/tests/TestDsp008Qa.java (at line 25)
+	ok(!p.consumeNative(2),"must bind owner before native");
+	      ^^^^^^^^^^^^^
+The method consumeNative(int) is undefined for the type Object
+----------
+19. ERROR in WORKSPACE/r2/tests/TestDsp008Qa.java (at line 26)
+	p.bindOwner(model);
+	  ^^^^^^^^^
+The method bindOwner(Object) is undefined for the type Object
+----------
+20. ERROR in WORKSPACE/r2/tests/TestDsp008Qa.java (at line 27)
+	ok(!p.consumeNative(5),"wrong provider rejected");
+	      ^^^^^^^^^^^^^
+The method consumeNative(int) is undefined for the type Object
+----------
+21. ERROR in WORKSPACE/r2/tests/TestDsp008Qa.java (at line 28)
+	Thread t=new Thread(()->{if(p.consumeNative(2))throw new AssertionError("foreign owner accepted");});t.start();t.join();
+	                              ^^^^^^^^^^^^^
+The method consumeNative(int) is undefined for the type Object
+----------
+22. ERROR in WORKSPACE/r2/tests/TestDsp008Qa.java (at line 29)
+	ok(p.consumeNative(2)&&!p.consumeNative(2),"same owner exact key and single consumption");
+	     ^^^^^^^^^^^^^
+The method consumeNative(int) is undefined for the type Object
+----------
+23. ERROR in WORKSPACE/r2/tests/TestDsp008Qa.java (at line 29)
+	ok(p.consumeNative(2)&&!p.consumeNative(2),"same owner exact key and single consumption");
+	                          ^^^^^^^^^^^^^
+The method consumeNative(int) is undefined for the type Object
+----------
+24. ERROR in WORKSPACE/r2/tests/TestDsp008Qa.java (at line 30)
+	p.cancel();ok(!p.active(),"cancel invalidates permit");
+	  ^^^^^^
+The method cancel() is undefined for the type Object
+----------
+25. ERROR in WORKSPACE/r2/tests/TestDsp008Qa.java (at line 30)
+	p.cancel();ok(!p.active(),"cancel invalidates permit");
+	                 ^^^^^^
+The method active() is undefined for the type Object
+----------
+26. ERROR in WORKSPACE/r2/tests/TestDsp008Qa.java (at line 31)
+	for(var engine:Dsp008Catalog.ENGINES){int[] a=new int[16];Arrays.fill(a,Plan.Track.DEFAULT);var q=new Dsp008Qa.Receipt(good,clock::get).confirm(engine.id(),a,true,true,true);q.bindOwner(q.plan());ok(q.consumeNative(engine.key()),engine.name()+" exact key");q.cancel();}
+	                                                                                                      ^^^^^^^^
+Dsp008Qa cannot be resolved to a type
+----------
+27. ERROR in WORKSPACE/r2/tests/TestDsp008Qa.java (at line 31)
+	for(var engine:Dsp008Catalog.ENGINES){int[] a=new int[16];Arrays.fill(a,Plan.Track.DEFAULT);var q=new Dsp008Qa.Receipt(good,clock::get).confirm(engine.id(),a,true,true,true);q.bindOwner(q.plan());ok(q.consumeNative(engine.key()),engine.name()+" exact key");q.cancel();}
+	                                                                                                                                                                                            ^^^^
+The method plan() is undefined for the type Object
+----------
+28. ERROR in WORKSPACE/r2/tests/TestDsp008Qa.java (at line 31)
+	for(var engine:Dsp008Catalog.ENGINES){int[] a=new int[16];Arrays.fill(a,Plan.Track.DEFAULT);var q=new Dsp008Qa.Receipt(good,clock::get).confirm(engine.id(),a,true,true,true);q.bindOwner(q.plan());ok(q.consumeNative(engine.key()),engine.name()+" exact key");q.cancel();}
+	                                                                                                                                                                                                         ^^^^^^^^^^^^^
+The method consumeNative(int) is undefined for the type Object
+----------
+29. ERROR in WORKSPACE/r2/tests/TestDsp008Qa.java (at line 31)
+	for(var engine:Dsp008Catalog.ENGINES){int[] a=new int[16];Arrays.fill(a,Plan.Track.DEFAULT);var q=new Dsp008Qa.Receipt(good,clock::get).confirm(engine.id(),a,true,true,true);q.bindOwner(q.plan());ok(q.consumeNative(engine.key()),engine.name()+" exact key");q.cancel();}
+	                                                                                                                                                                                                                                                                   ^^^^^^
+The method cancel() is undefined for the type Object
+----------
+30. ERROR in WORKSPACE/r2/tests/TestDsp008Qa.java (at line 32)
+	int[] invalid=values.clone();invalid[0]=128;reject(()->new Dsp008Qa.Receipt(good,clock::get).confirm(id,invalid,true,true,true),"parameter outside contract");
+	                                                           ^^^^^^^^
+Dsp008Qa cannot be resolved to a type
+----------
+31. ERROR in WORKSPACE/r2/tests/TestDsp008Qa.java (at line 33)
+	var q=new Dsp008Qa.Receipt(good,clock::get).confirm(id,values,true,true,true);q.bindOwner(q.plan());clock.addAndGet(9_000_000_000L);ok(!q.active()&&!q.consumeNative(2),"owner lease expiry");
+	          ^^^^^^^^
+Dsp008Qa cannot be resolved to a type
+----------
+32. ERROR in WORKSPACE/r2/tests/TestDsp008Qa.java (at line 33)
+	var q=new Dsp008Qa.Receipt(good,clock::get).confirm(id,values,true,true,true);q.bindOwner(q.plan());clock.addAndGet(9_000_000_000L);ok(!q.active()&&!q.consumeNative(2),"owner lease expiry");
+	                                                                                            ^^^^
+The method plan() is undefined for the type Object
+----------
+33. ERROR in WORKSPACE/r2/tests/TestDsp008Qa.java (at line 33)
+	var q=new Dsp008Qa.Receipt(good,clock::get).confirm(id,values,true,true,true);q.bindOwner(q.plan());clock.addAndGet(9_000_000_000L);ok(!q.active()&&!q.consumeNative(2),"owner lease expiry");
+	                                                                                                                                          ^^^^^^
+The method active() is undefined for the type Object
+----------
+34. ERROR in WORKSPACE/r2/tests/TestDsp008Qa.java (at line 33)
+	var q=new Dsp008Qa.Receipt(good,clock::get).confirm(id,values,true,true,true);q.bindOwner(q.plan());clock.addAndGet(9_000_000_000L);ok(!q.active()&&!q.consumeNative(2),"owner lease expiry");
+	                                                                                                                                                       ^^^^^^^^^^^^^
+The method consumeNative(int) is undefined for the type Object
+----------
+34 problems (34 errors)

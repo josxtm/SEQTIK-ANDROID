@@ -1,0 +1,18 @@
+PASS 1 four legacy JNI openings SEALED
+PASS 2 owner Note On BASS303
+PASS 3 owner Note Off BASS303
+PASS 4 closed legacy gate after BASS303
+PASS 5 owner Note On SLOOP DRUM SYNTH
+PASS 6 owner Note Off SLOOP DRUM SYNTH
+PASS 7 closed legacy gate after SLOOP DRUM SYNTH
+PASS 8 owner Note On PROPHET INIT
+PASS 9 owner Note Off PROPHET INIT
+PASS 10 closed legacy gate after PROPHET INIT
+PASS 11 owner Note On CZ-1 INIT
+PASS 12 owner Note Off CZ-1 INIT
+PASS 13 closed legacy gate after CZ-1 INIT
+PASS 14 STOP releases held note after cancellation
+PASS 15 Panic releases held note after cancellation
+PASS 16 injected provider failure closes ownership
+PASS 17 new context after failed control
+PASS 18 normal production never admitted

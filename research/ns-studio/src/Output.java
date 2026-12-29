@@ -65,11 +65,11 @@ final class Output {
         return lane>=0&&lane<plan.tracks.size()&&(plan.parts[lane]>=0||dspReady(lane)||samples[lane]!=null);
     }
     synchronized boolean mix(int lane,int volume,int pan,boolean mute,boolean solo){
-        if(!readyForKeys||!accepting||stop||pause||!mixAvailable(lane)||!mixRange(volume,pan))return false;
+        if(qa!=null||!readyForKeys||!accepting||stop||pause||!mixAvailable(lane)||!mixRange(volume,pan))return false;
         pendingMix[lane]=new Mix(lane,volume,pan,mute,solo);return true;
     }
     synchronized boolean master(int volume){
-        if(!readyForKeys||!accepting||stop||pause||!mixRange(volume,0))return false;
+        if(qa!=null||!readyForKeys||!accepting||stop||pause||!mixRange(volume,0))return false;
         pendingMaster=volume;return true;
     }
     synchronized boolean mixPending(){
@@ -153,8 +153,22 @@ final class Output {
     final Sampler.Sample[] samples=new Sampler.Sample[16];
     boolean nativeOn;
     private volatile Dsp008Bus dsp;
+    private Dsp008Qa.Permit qa;
+    private long qaSamples;private int qaPeak,qaOn,qaOff;
+    String qaSummary(String status){
+        return qa.engine.name()+" · "+status+" · Note On/Off "+qaOn+"/"+qaOff+
+            " · frames aceptados por AudioTrack "+qaSamples/2+
+            " · pico "+(qaSamples==0?"N/D":qaPeak+"/32768")+" · sin certificación acústica";
+    }
+    boolean isQa(){return qa!=null;}
+    void cancelQa(){if(qa!=null)qa.cancel();}
+    static Output individualQa(Studio ui,Dsp008Qa.Permit permit){
+        Output o=new Output(ui,permit.plan());o.qa=permit;o.audition=0;
+        req(o.live.press(0,List.of(permit.pitch()),Dsp008Qa.VELOCITY,Dsp008Qa.NOTE_BLOCKS)>0,"Nota QA no admitida");
+        return o;
+    }
     private boolean dspReady(int lane){Dsp008Bus b=dsp;return b!=null&&b.available(lane);}
-    private void prepareDsp(int lane,Track t){if(dsp==null)dsp=Dsp008Bus.production(ui.tablet());dsp.prepare(lane,t);}
+    private void prepareDsp(int lane,Track t){if(dsp==null)dsp=qa!=null?Dsp008Bus.qa(qa):Dsp008Bus.production(ui.tablet());dsp.prepare(lane,t);}
     private int setDsp(int lane,int param,int value){req(dspReady(lane),"Ruta DSP no admitida");dsp.set(lane,param,value);return value;}
     private int defaultParam(Track t,int param){return Dsp008Catalog.candidate(t.id)?Dsp008Catalog.base(t.id,param):Factory.values[t.id][param];}
     private void soundBlocks(){if(nativeOn)block();if(dsp!=null)dsp.block();}
@@ -172,7 +186,7 @@ final class Output {
     void dispatch(Sampler.Event e){
         try{
             int p=plan.parts[e.lane()];
-            if(dspReady(e.lane()))dsp.event(e.lane(),e.pitch(),e.velocity());
+            if(dspReady(e.lane())){dsp.event(e.lane(),e.pitch(),e.velocity());if(qa!=null){if(e.velocity()==0)qaOff++;else qaOn++;}}
             else if(p<0){req(samples[e.lane()]!=null,"Ruta PCM no preparada");pcm.event(e,samples[e.lane()]);}
             else check(e.velocity()==0?noteOff(p,e.pitch()):noteOn(p,e.pitch(),e.velocity()));
         }catch(RuntimeException refused){rejectedDispatch++;throw refused;}catch(LinkageError err){rejectedDispatch++;throw new IllegalStateException("Backend Felucca no disponible",err);}
@@ -248,10 +262,15 @@ final class Output {
         String result="Fin";
         try{
             req(core.mode()==CoreTransport.Mode.INTERNAL,"Reloj externo: solo control lógico en R11");
+            if(qa!=null){
+                if(stop)return;
+                req(ui.tablet()&&offline==null&&armed<0&&audition==0&&!loop&&!pause,"Ámbito QA no admitido");
+                qa.bindOwner(plan);accepting=false;
+            }
             if(offline!=null)req(ui.tablet()&&audition<0&&armed<0,"Exportación exclusivamente tablet sin REC");
             List<Edge7> edges;
             if(audition>=0){
-                if(Dsp008Catalog.candidate(plan.tracks.get(audition).id))Dsp008Catalog.requireAudio(ui.tablet());
+                if(Dsp008Catalog.candidate(plan.tracks.get(audition).id)&&qa==null)Dsp008Catalog.requireAudio(ui.tablet());
                 edges=List.of();Arrays.fill(plan.parts,-1);Arrays.fill(plan.dspParts,false);
                 if(plan.tracks.get(audition).pcm())loadSample(audition);else if(Dsp008Catalog.candidate(plan.tracks.get(audition).id))plan.dspParts[audition]=true;else plan.parts[audition]=0;
             }else{
@@ -290,7 +309,7 @@ final class Output {
                     req(free<4,"REC necesita una parte nativa libre");plan.parts[armed]=free;
                 }
             }
-            if(plan.dspCount()>0){Dsp008Catalog.requireAudio(ui.tablet());req(offline==null,"Exportación DSP no admitida");}
+            if(plan.dspCount()>0){if(qa==null)Dsp008Catalog.requireAudio(ui.tablet());else req(qa.active()&&plan.dspCount()==1&&plan.dspReserved(0),"Ruta QA distinta");req(offline==null,"Exportación DSP no admitida");}
             for(int i=0;i<plan.tracks.size();i++)if(plan.parts[i]>=0)prepare(plan.parts[i],plan.tracks.get(i));
             for(int i=0;i<plan.tracks.size();i++)if(plan.dspReserved(i))prepareDsp(i,plan.tracks.get(i));
             ArrayList<Sampler.Event> events=new ArrayList<>();
@@ -301,13 +320,14 @@ final class Output {
             }
             // apply_preset_to raises panic_req even when the engine stays the same.
             if(nativeOn&&!stop)block();
-            if(!stop){applyMixFields();if(offline!=null){accepting=false;readyForKeys=false;offlineStream(events);}else{readyForKeys=true;stream(events);}}
+            if(!stop){applyMixFields();if(offline!=null){accepting=false;readyForKeys=false;offlineStream(events);}else{readyForKeys=qa==null;stream(events);}}
         }catch(Throwable e){result=e.getMessage()==null?e.toString():e.getMessage();}
         finally{
             try{if(live.panic)live.checkPanic(ownerSink());else core.internalStop(ownerSink());}
             catch(RuntimeException cleanup){result=cleanup.getMessage()==null?"Error de cierre":cleanup.getMessage();}
             try{if(nativeOn&&booted)check(release());}catch(RuntimeException|LinkageError e){result="Liberación Felucca no confirmada";}
-            if(dsp!=null){try{dsp.close();}catch(RuntimeException cleanup){result="Liberación DSP no confirmada";}finally{dsp=null;}}
+            if(dsp!=null){try{dsp.close();}catch(RuntimeException|LinkageError cleanup){result="Liberación DSP no confirmada";}finally{dsp=null;}}
+            cancelQa();
             if(inserts!=null){inserts.close();inserts=null;}
             changes.close();accepting=false;readyForKeys=false;
             synchronized(this){Arrays.fill(pendingMix,null);pendingMaster=-1;mixInFlight=false;}
@@ -371,6 +391,7 @@ final class Output {
             MeterTelemetry.Recorder measured=new MeterTelemetry.Recorder();
             track.play();req(track.getPlayState()==AudioTrack.PLAYSTATE_PLAYING,"Audio detenido");core.internalStart();
             while(!stop){
+                if(qa!=null){req(qa.active(),"Tiempo QA agotado");if(frame>=Dsp008Qa.FRAME_LIMIT){releaseGates(sink);break;}}
                 live.checkPanic(sink);
                 if(pause){
                     core.internalPause(sink);track.pause();
@@ -412,8 +433,12 @@ final class Output {
                 meter.feed(out,count%32==31);
                 times[count++%256]=System.nanoTime()-time;
                 for(int i=0;i<256&&!stop;){
-                    int n=track.write(out,i,256-i,AudioTrack.WRITE_BLOCKING);
-                    req(n>0,"Fallo de salida");i+=n;
+                    if(qa!=null)req(qa.active(),"Tiempo QA agotado");
+                    int n=track.write(out,i,256-i,qa==null?AudioTrack.WRITE_BLOCKING:AudioTrack.WRITE_NON_BLOCKING);
+                    if(qa!=null&&n==0){Thread.sleep(2);continue;}
+                    req(n>0,"Fallo de salida");
+                    if(qa!=null){qaSamples+=n;for(int j=i;j<i+n;j++)qaPeak=Math.max(qaPeak,Math.abs((int)out[j]));}
+                    i+=n;
                 }
                 written+=128;frame+=128;if(cycle!=null)cycle.blockWritten();
                 long raw=Integer.toUnsignedLong(track.getPlaybackHeadPosition());
@@ -443,6 +468,6 @@ final class Output {
                 if(cycle!=null){positionFrame=cycle.position(head);core.internalPosition(position());}
             }
             if(cycle!=null){tick=position();ui.screen.postInvalidate();}
-        }finally{try{if(stop){track.pause();track.flush();}}finally{track.release();}}
+        }finally{try{if(stop||qa!=null){track.pause();track.flush();}}finally{track.release();}}
     }
 }

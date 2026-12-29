@@ -4,10 +4,24 @@
 /* The Java gate is not the security boundary. These JNI entries also fail
  * closed; direct/reflected invocation cannot allocate or render a provider. */
 static jlong start(JNIEnv *e,jclass c,jint key){
-    (void)e;(void)c;return dsp008_admitted()?dsp008_open(key):SEALED;
+    (void)e;(void)c;return dsp008_open(key);
+}
+/* Separate QA entry, never used by normal DAW. Native code calls back into
+ * the exact owner-bound permit and consumes it before any state allocation. */
+static jlong start_qa(JNIEnv *e,jclass c,jint key,jobject permit){
+    (void)c;if(!permit)return SEALED;
+    jclass cls=(*e)->FindClass(e,"org/mwave/seqtik/soundlab/Dsp008Qa$Permit");
+    if(!cls||(*e)->ExceptionCheck(e))return SEALED;
+    if(!(*e)->IsInstanceOf(e,permit,cls)){(*e)->DeleteLocalRef(e,cls);return SEALED;}
+    jmethodID consume=(*e)->GetMethodID(e,cls,"consumeNative","(I)Z");
+    if(!consume||(*e)->ExceptionCheck(e)){(*e)->DeleteLocalRef(e,cls);return SEALED;}
+    jboolean granted=(*e)->CallBooleanMethod(e,permit,consume,key);
+    (*e)->DeleteLocalRef(e,cls);
+    if((*e)->ExceptionCheck(e)||granted!=JNI_TRUE)return SEALED;
+    return dsp008_qa_open(key);
 }
 static jint command(JNIEnv *e,jclass c,jlong h,jint key,jint op,jint a,jint b){
-    (void)e;(void)c;return dsp008_admitted()||op==RELEASE||op==CLOSE?dsp008_command(h,key,op,a,b):SEALED;
+    (void)e;(void)c;return dsp008_command(h,key,op,a,b);
 }
 static jint render(JNIEnv *e,jclass c,jlong h,jint key,jobject dest,jint frames){
     (void)c;if(!dest||frames!=FRAMES)return BAD;
@@ -17,6 +31,7 @@ static jint render(JNIEnv *e,jclass c,jlong h,jint key,jobject dest,jint frames)
 }
 static JNINativeMethod methods[]={
     {"openNative","(I)J",(void *)start},
+    {"openQaNative","(ILorg/mwave/seqtik/soundlab/Dsp008Qa$Permit;)J",(void *)start_qa},
     {"commandNative","(JIIII)I",(void *)command},
     {"renderNative","(JILjava/nio/ByteBuffer;I)I",(void *)render}
 };
