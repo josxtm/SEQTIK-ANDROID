@@ -1,0 +1,24 @@
+DSP-LAB-004 cz, Android arm64-v8a API24, NDK r27c
+Android (12470979, +pgo, +bolt, +lto, +mlgo, based on r522817c) clang version 18.0.3 (https://android.googlesource.com/toolchain/llvm-project d8003a456d14a3deb8054cdaa529ffbf02d9b262)
+Target: aarch64-unknown-linux-android24
+qemu-aarch64 version 10.0.13 (Debian 1:10.0.13+ds-0+deb13u1)
+gcc (Debian 14.2.0-19) 14.2.0
+-std=c11 -O2 -Wall -Wextra -Werror -fvisibility=hidden -fPIC -ffp-contract=off -fno-fast-math -fstack-protector-strong -Isrc -Iout -DCZ
+e41473d6bb8258676aa575f80daab61996a17db5e722598d543f9a4355fa2203  out/cz_tables.h
+out/cz.o: src/provider.c src/model.h src/control.h out/cz_tables.h \
+  src/cz_patch.h src/cz_types.inc src/cz.inc src/fastmath.h
+PASS: AArch64 DYN LE API24 r27c, LOAD >=16 KiB, NOW RELRO NX, private DSP linked
+sole export sq_melcz_f04 needed ['libdl.so', 'libc.so']
+b6bd88f2ee2906099e86586a59dc92326726d4c8619a81f7ed694360e4c0758c  out/cz.o
+4cb69532b48afcacfaef77e4c0ab30c9a69a4ae368af2854c6e361ab3f347248  out/libsq_cz.so
+AArch64 qemu-user: ABI with the same object as the shared library
+CZ: INIT, disabled banks, six envelopes, reset and gates OK
+PASS key=4 checks=198 bytes/context=1944 voices=8 isolation=4 contexts
+AArch64 qemu-user: guarded UBSan (trap mode)
+CZ: internal two-line cache and end conditions OK
+CZ: INIT, disabled banks, six envelopes, reset and gates OK
+PASS key=4 checks=202 bytes/context=1944 voices=8 isolation=4 contexts
+Linux x86_64: guarded GCC UBSan (fatal)
+CZ: internal two-line cache and end conditions OK
+CZ: INIT, disabled banks, six envelopes, reset and gates OK
+PASS key=4 checks=202 bytes/context=1944 voices=8 isolation=4 contexts

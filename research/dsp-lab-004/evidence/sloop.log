@@ -1,0 +1,22 @@
+DSP-LAB-004 sloop, Android arm64-v8a API24, NDK r27c
+Android (12470979, +pgo, +bolt, +lto, +mlgo, based on r522817c) clang version 18.0.3 (https://android.googlesource.com/toolchain/llvm-project d8003a456d14a3deb8054cdaa529ffbf02d9b262)
+Target: aarch64-unknown-linux-android24
+qemu-aarch64 version 10.0.13 (Debian 1:10.0.13+ds-0+deb13u1)
+gcc (Debian 14.2.0-19) 14.2.0
+-std=c11 -O2 -Wall -Wextra -Werror -fvisibility=hidden -fPIC -ffp-contract=off -fno-fast-math -fstack-protector-strong -Isrc -Iout -DSLOOP
+e01f383edf7f4cdc0455e837f2f17e6182458014b4a0e280bb57b66c6efea875  out/sloop_tables.h
+out/sloop.o: src/provider.c src/model.h src/control.h out/sloop_tables.h \
+  src/sloop.inc
+PASS: AArch64 DYN LE API24 r27c, LOAD >=16 KiB, NOW RELRO NX, private DSP linked
+sole export sq_slds_f04 needed ['libdl.so', 'libc.so']
+4fb2ebbdad347e4b75c7d5cadc0e9ec3d5b0a8df568d1a8d390b3e1c815610bd  out/sloop.o
+aa156b52357a847ebae19ebe9844beaa96e907d1b4f64bb4216aacd9a2a341c0  out/libsq_sloop.so
+AArch64 qemu-user: ABI with the same object as the shared library
+SLOOP: 16 lanes, RNG, tune16/decay/crush, choke and one-shot gates OK
+PASS key=5 checks=3247 bytes/context=1936 voices=6 isolation=4 contexts
+AArch64 qemu-user: guarded UBSan (trap mode)
+SLOOP: 16 lanes, RNG, tune16/decay/crush, choke and one-shot gates OK
+PASS key=5 checks=3247 bytes/context=1936 voices=6 isolation=4 contexts
+Linux x86_64: guarded GCC UBSan (fatal)
+SLOOP: 16 lanes, RNG, tune16/decay/crush, choke and one-shot gates OK
+PASS key=5 checks=3247 bytes/context=1936 voices=6 isolation=4 contexts

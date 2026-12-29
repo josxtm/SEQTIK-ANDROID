@@ -1,0 +1,25 @@
+DSP-LAB-004 prophet, Android arm64-v8a API24, NDK r27c
+Android (12470979, +pgo, +bolt, +lto, +mlgo, based on r522817c) clang version 18.0.3 (https://android.googlesource.com/toolchain/llvm-project d8003a456d14a3deb8054cdaa529ffbf02d9b262)
+Target: aarch64-unknown-linux-android24
+qemu-aarch64 version 10.0.13 (Debian 1:10.0.13+ds-0+deb13u1)
+gcc (Debian 14.2.0-19) 14.2.0
+-std=c11 -O2 -Wall -Wextra -Werror -fvisibility=hidden -fPIC -ffp-contract=off -fno-fast-math -fstack-protector-strong -Isrc -Iout -DPROPHET
+34313125edcb10219319f6f6d13fc9e6e4a0942a7711858597e151f159c4ebc7  out/prophet_tables.h
+out/prophet.o: src/provider.c src/model.h src/control.h \
+  out/prophet_tables.h src/prophet_types.inc src/fastmath.h \
+  src/prophet_patch.h src/prophet.inc
+PASS: AArch64 DYN LE API24 r27c, LOAD >=16 KiB, NOW RELRO NX, private DSP linked
+sole export sq_melp5_f04 needed ['libdl.so', 'libc.so']
+eba566585922b60e908617b2be84821a5092688aa25457d2059278e84bbcf229  out/prophet.o
+cbcce251ac25703b38307da4c698c5af2de9ae315064f5ef756bbfcdebd03cc5  out/libsq_prophet.so
+AArch64 qemu-user: ABI with the same object as the shared library
+Prophet: INIT, eight signed offsets, cache, legato and gates OK
+PASS key=3 checks=1992 bytes/context=1576 voices=5 isolation=4 contexts
+AArch64 qemu-user: guarded UBSan (trap mode)
+Prophet: internal bend target 16384/16384 OK
+Prophet: INIT, eight signed offsets, cache, legato and gates OK
+PASS key=3 checks=18377 bytes/context=1576 voices=5 isolation=4 contexts
+Linux x86_64: guarded GCC UBSan (fatal)
+Prophet: internal bend target 16384/16384 OK
+Prophet: INIT, eight signed offsets, cache, legato and gates OK
+PASS key=3 checks=18377 bytes/context=1576 voices=5 isolation=4 contexts

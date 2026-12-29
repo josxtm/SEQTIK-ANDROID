@@ -1,0 +1,25 @@
+There are 16 section headers, starting at offset 0x33a0:
+
+Section Headers:
+  [Nr] Name              Type            Address          Off    Size   ES Flg Lk Inf Al
+  [ 0]                   NULL            0000000000000000 000000 000000 00      0   0  0
+  [ 1] .strtab           STRTAB          0000000000000000 003228 000171 00      0   0  1
+  [ 2] .text             PROGBITS        0000000000000000 000040 000d1c 00  AX  0   0  4
+  [ 3] .rela.text        RELA            0000000000000000 002df0 0001b0 18   I 15   2  8
+  [ 4] .text.private_block32 PROGBITS    0000000000000000 000d5c 000af0 00 AXR  0   0  4
+  [ 5] .rela.text.private_block32 RELA   0000000000000000 002fa0 000138 18   I 15   4  8
+  [ 6] .data.rel.ro      PROGBITS        0000000000000000 001850 000048 00  WA  0   0  8
+  [ 7] .rela.data.rel.ro RELA            0000000000000000 0030d8 000090 18   I 15   6  8
+  [ 8] .rodata           PROGBITS        0000000000000000 001898 000fee 00   A  0   0  4
+  [ 9] .rodata.cst8      PROGBITS        0000000000000000 002886 000008 08  AM  0   0  1
+  [10] .rodata.cst16     PROGBITS        0000000000000000 00288e 000010 10  AM  0   0  2
+  [11] .comment          PROGBITS        0000000000000000 00289e 0000b9 01  MS  0   0  1
+  [12] .note.GNU-stack   PROGBITS        0000000000000000 002957 000000 00      0   0  1
+  [13] .eh_frame         PROGBITS        0000000000000000 002958 000138 00   A  0   0  8
+  [14] .rela.eh_frame    RELA            0000000000000000 003168 0000c0 18   I 15  13  8
+  [15] .symtab           SYMTAB          0000000000000000 002a90 000360 18      1  33  8
+Key to Flags:
+  W (write), A (alloc), X (execute), M (merge), S (strings), I (info),
+  L (link order), O (extra OS processing required), G (group), T (TLS),
+  C (compressed), x (unknown), o (OS specific), E (exclude),
+  R (retain), p (processor specific)

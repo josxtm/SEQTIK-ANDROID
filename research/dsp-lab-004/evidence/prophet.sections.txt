@@ -1,0 +1,30 @@
+There are 21 section headers, starting at offset 0x61f8:
+
+Section Headers:
+  [Nr] Name              Type            Address          Off    Size   ES Flg Lk Inf Al
+  [ 0]                   NULL            0000000000000000 000000 000000 00      0   0  0
+  [ 1] .strtab           STRTAB          0000000000000000 005fc0 000232 00      0   0  1
+  [ 2] .text             PROGBITS        0000000000000000 000040 000b04 00  AX  0   0  4
+  [ 3] .rela.text        RELA            0000000000000000 005828 000150 18   I 20   2  8
+  [ 4] .rodata.cst16     PROGBITS        0000000000000000 000b50 000030 10  AM  0   0 16
+  [ 5] .text.private_block32 PROGBITS    0000000000000000 000b80 0008c0 00 AXR  0   0  4
+  [ 6] .rela.text.private_block32 RELA   0000000000000000 005978 000330 18   I 20   5  8
+  [ 7] .rodata.cst8      PROGBITS        0000000000000000 001440 000010 08  AM  0   0  8
+  [ 8] .audio_text       PROGBITS        0000000000000000 001450 00002c 00  AX  0   0  4
+  [ 9] .rela.audio_text  RELA            0000000000000000 005ca8 000060 18   I 20   8  8
+  [10] .dsp_text         PROGBITS        0000000000000000 00147c 0012b0 00  AX  0   0  4
+  [11] .rela.dsp_text    RELA            0000000000000000 005d08 0000c0 18   I 20  10  8
+  [12] .data.rel.ro      PROGBITS        0000000000000000 002730 000048 00  WA  0   0  8
+  [13] .rela.data.rel.ro RELA            0000000000000000 005dc8 000090 18   I 20  12  8
+  [14] .rodata           PROGBITS        0000000000000000 002778 00290c 00   A  0   0  4
+  [15] .rodata.str1.1    PROGBITS        0000000000000000 005084 00000d 01 AMS  0   0  1
+  [16] .comment          PROGBITS        0000000000000000 005091 0000b9 01  MS  0   0  1
+  [17] .note.GNU-stack   PROGBITS        0000000000000000 00514a 000000 00      0   0  1
+  [18] .eh_frame         PROGBITS        0000000000000000 005150 000228 00   A  0   0  8
+  [19] .rela.eh_frame    RELA            0000000000000000 005e58 000168 18   I 20  18  8
+  [20] .symtab           SYMTAB          0000000000000000 005378 0004b0 18      1  47  8
+Key to Flags:
+  W (write), A (alloc), X (execute), M (merge), S (strings), I (info),
+  L (link order), O (extra OS processing required), G (group), T (TLS),
+  C (compressed), x (unknown), o (OS specific), E (exclude),
+  R (retain), p (processor specific)
