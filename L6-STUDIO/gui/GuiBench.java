@@ -173,7 +173,7 @@ public final class GuiBench extends Instrumentation {
         for(int k=0;k<9;k++){
             a.cc(1,a.model.cc(6*k+5),32+k);
             render(v,b,k==4?"aux1":null);
-            if(b.getPixel(693,110+65*k)!=Surface.GREEN)throw new AssertionError("led "+k);
+            if(b.getPixel(687,96+65*k)!=Surface.GREEN)throw new AssertionError("led "+k+" bank "+v.bank+" color "+Integer.toHexString(b.getPixel(687,96+65*k)));
             for(int j=0;j<9;j++)if(v.keys[j].isChecked()!=(j==k))throw new AssertionError("rx key "+k);
             if(v.bank!=k||a.model.get(48)!=117)throw new AssertionError("selector "+k);
         }
