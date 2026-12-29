@@ -1,0 +1,35 @@
+Pkg.Revision = 27.2.12479018
+upstream/bass303.c: OK
+upstream/bass303.h: OK
+upstream/fastmath.h: OK
+upstream/x0x_param.h: OK
+src/NativeSynth.java: OK
+src/native_contract.h: OK
+src/native_jni.c: OK
+licenses/GPL-3.0.txt: OK
+licenses/Open303-MIT.txt: OK
+licenses/schwung-303-NOTICE.txt: OK
+Android (12470979, +pgo, +bolt, +lto, +mlgo, based on r522817c) clang version 18.0.3 (https://android.googlesource.com/toolchain/llvm-project d8003a456d14a3deb8054cdaa529ffbf02d9b262)
+Target: aarch64-unknown-linux-android24
+qemu-aarch64 version 10.0.13 (Debian 1:10.0.13+ds-0+deb13u1)
+javac 21.0.13
+ARM64 original.o and core.o identical
+a447253123a269a6ac07fdccb18e4a7c7147c71af6534ce4ab5e2b9e23f6fa59  out/original.o
+a447253123a269a6ac07fdccb18e4a7c7147c71af6534ce4ab5e2b9e23f6fa59  out/core.o
+c7cc31260000b1f2d22176bae0b61c01c22eff127c8d6e1a3cd9cab1b465d786  out/libns_bass303.so
+Two links match archived DSO
+Java_org_mwave_seqtik_nativeprobe_NativeSynth_boot
+Java_org_mwave_seqtik_nativeprobe_NativeSynth_close
+Java_org_mwave_seqtik_nativeprobe_NativeSynth_noteOff
+Java_org_mwave_seqtik_nativeprobe_NativeSynth_noteOn
+Java_org_mwave_seqtik_nativeprobe_NativeSynth_ready
+Java_org_mwave_seqtik_nativeprobe_NativeSynth_release
+Java_org_mwave_seqtik_nativeprobe_NativeSynth_render0
+Java_org_mwave_seqtik_nativeprobe_NativeSynth_select
+Java_org_mwave_seqtik_nativeprobe_NativeSynth_setE
+PASS ELF64 AArch64 DYN LE, 4 LOAD >=16 KiB, RELRO NOW NX, deps ['libdl.so', 'libc.so']
+Static Android arm64 controls under qemu-user
+PASS 10656 checks; 4 parts; 12 pots; 1285 values/part; accent, slide, isolation, lifecycle; sizeof(bass303_t)=752
+Linux x86_64 controls with UBSan
+PASS 10650 checks; 4 parts; 12 pots; 1285 values/part; accent, slide, isolation, lifecycle; sizeof(bass303_t)=752
+PASS JVM JNI: 253 checks, 8 control methods
