@@ -123,16 +123,16 @@ final class Surface extends ViewGroup {
         int width=Math.max(1,getMeasuredWidth()-getPaddingLeft()-getPaddingRight());
         int height=Math.max(1,getMeasuredHeight()-getPaddingTop()-getPaddingBottom());
         for(BankButton key:keys)key.measure(
-            MeasureSpec.makeMeasureSpec(Math.round(width*100f/1200),MeasureSpec.EXACTLY),
-            MeasureSpec.makeMeasureSpec(Math.round(height*59f/720),MeasureSpec.EXACTLY));
+            MeasureSpec.makeMeasureSpec(Math.round(width*Hardware.BANK_W/1200),MeasureSpec.EXACTLY),
+            MeasureSpec.makeMeasureSpec(Math.round(height*Hardware.BANK_H/720),MeasureSpec.EXACTLY));
     }
     protected void onLayout(boolean changed,int left,int top,int right,int bottom){
         float w=(getWidth()-getPaddingLeft()-getPaddingRight())/1200f;
         float h=(getHeight()-getPaddingTop()-getPaddingBottom())/720f;
         for(int i=0;i<keys.length;i++){
-            int x=getPaddingLeft()+Math.round(682*w);
-            int y=getPaddingTop()+Math.round((83+65*i)*h);
-            keys[i].layout(x,y,x+Math.round(100*w),y+Math.round(59*h));
+            int x=getPaddingLeft()+Math.round(Hardware.BANK_X*w);
+            int y=getPaddingTop()+Math.round((Hardware.BANK_Y+Hardware.BANK_STEP*i)*h);
+            keys[i].layout(x,y,x+Math.round(Hardware.BANK_W*w),y+Math.round(Hardware.BANK_H*h));
         }
     }
     void select(int n){
@@ -178,6 +178,32 @@ final class Surface extends ViewGroup {
         text(Studio.BANK[bank]+"  /  "+(source.equals("LOCAL")?"TABLET":"RX CC"),130,356,15,source.equals("LOCAL")?TEXT:GREEN);
         button(following?"SEGUIR CC   ON":"SEGUIR CC   OFF",25,369,207,40,following?BLUE:KEY,this::switchFollow);
     }
+    void hardwareStatus(int x,int y,int w,int h){
+        button("",x,y,w,h,following?Hardware.ACTIVE:Hardware.PALE,this::switchFollow);
+        text("SEGUIR CC "+(following?"ON":"OFF"),x+w/2,y+h/2,14,Hardware.DARK);
+        text(Studio.BANK[bank]+" / "+(source.equals("LOCAL")?"TABLET":"RX CC"),x+w/2,y+h+8,12,Hardware.INK);
+    }
+    void hardwareKnob(float x,float y,float r,int i){
+        int v=m.get(i);
+        dot(x,y,r+5,0xff252729);dot(x,y,r-4,0xff74797b);
+        dot(x,y-1,r-8,0xff585e61);
+        int leds=25,pos=Math.round((leds-1)*v/127f);
+        boolean bipolar=i<6||i>=12&&i<24||i>=42&&i<48;
+        int origin=bipolar?leds/2:0;
+        float step=276f/leds;
+        for(int j=0;j<leds;j++){
+            boolean lit=v>=0&&j>=Math.min(origin,pos)&&j<=Math.max(origin,pos);
+            segment(x,y,r,132+j*step,step*.76f,5,lit?Hardware.ORANGE:Hardware.UNLIT);
+        }
+        if(v>=0){
+            float angle=132+276*v/127f;
+            segment(x,y,r*.76f,angle-4,8,5,Hardware.INK);
+        }
+        text(val(i),x,y-4,20,Hardware.INK);
+        if(v>=0)text(m.origin(i),x,y+17,10,Hardware.INK);
+        // Keep the tap/long/double/drag handling and capture a single original parameter.
+        drag(i,x-50,y-35,100,81,false);
+    }
     int encoder(int strip){return 6*bank+strip;}
     void segment(float x,float y,float radius,float start,float sweep,float width,int color){
         p.setColor(color);p.setStrokeWidth(width);p.setStyle(Paint.Style.STROKE);
@@ -215,10 +241,13 @@ final class Surface extends ViewGroup {
         int v=m.get(i);
         boolean mute=i>=54&&i<60;
         String state=v<0?(m.cc(i)<1?"×":m.previous(i)<0?"?":"? "+val(i)):(v<64?"OFF ":"ON ")+m.origin(i);
-        int bg=v>=64?(mute?RED:GREEN):KEY;
+        int bg=page==0?(v>=64?Hardware.ACTIVE:Hardware.PALE):v>=64?(mute?RED:GREEN):KEY;
         button("",x,y,w,h,bg,()->app.choose(i));
-        int ink=v>=64?BG:TEXT;
-        if(w<110){
+        int ink=page==0?Hardware.DARK:v>=64?BG:TEXT;
+        if(page==0&&h<45){
+            text(s,x+w/2,y+h*.27f,11,ink);
+            text(state,x+w/2,y+h*.73f,11,ink);
+        }else if(w<110){
             text(s,x+w/2,y+h*.29f,15,ink);
             text(state,x+w/2,y+h*.73f,15,ink);
         }else text(s+"  "+state,x+w/2,y+h/2,17,ink);
@@ -233,8 +262,10 @@ final class Surface extends ViewGroup {
     }
     void show(int n){section=n;app.prefs.edit().putInt("section",n).apply();page(2);}
     void fx(int i,float x,float y,float w,float h){
-        button(Studio.FX[i]+(Studio.effect(m.get(64))==i?" "+m.origin(64):""),x,y,w,h,Studio.effect(m.get(64))==i?GREEN:KEY,
+        boolean selected=Studio.effect(m.get(64))==i;
+        button(page==0?"":Studio.FX[i]+(selected?" "+m.origin(64):""),x,y,w,h,page==0?(selected?Hardware.ACTIVE:Hardware.PALE):selected?GREEN:KEY,
             ()->{if(app.ready()){if(m.cc(64)>0)m.set(64,Studio.TYPES[i]);else app.notice("FX sin CC único");}});
+        if(page==0)text(Studio.FX[i]+(selected?" "+m.origin(64):""),x+w/2,y+h/2,12,Hardware.DARK);
     }
     void pad(int i,float x,float y,float w,float h){
         Snapshot s=m.snapshot;
@@ -245,6 +276,7 @@ final class Surface extends ViewGroup {
         String event=app.pads.last(i);
         int fill=held?GOLD:flash?(event.startsWith("RX")?GREEN:BLUE):mapped?KEY:BG;
         int ink=held||flash?BG:mapped?TEXT:DIM;
+        if(page==0){fill=held||flash?Hardware.ACTIVE:mapped?Hardware.PALE:Hardware.DARK;ink=held||flash||mapped?Hardware.DARK:Hardware.INK;}
         panel(x,y,w,h,fill);
         String label="P"+(i+1);
         String info=mapped?""+s.at(87+i):w>=150||w>=75&&blocked.length()<=9?blocked:"—";
@@ -259,9 +291,9 @@ final class Surface extends ViewGroup {
     }
     void localTap(float x,float y,float w,float h){
         int ms=app.tapTime.ms();
-        button("",x,y,w,h,KEY,()->app.tapTime.tap(MainActivity.now()));
-        text("TAP LOCAL",x+w/2,y+h*.29f,13,BLUE);
-        text(ms<0?"— ms":ms+" ms",x+w/2,y+h*.72f,14,TEXT);
+        button("",x,y,w,h,page==0?Hardware.PALE:KEY,()->app.tapTime.tap(MainActivity.now()));
+        text("TAP LOCAL",x+w/2,y+h*.29f,13,page==0?Hardware.DARK:BLUE);
+        text(ms<0?"— ms":ms+" ms",x+w/2,y+h*.72f,14,page==0?Hardware.DARK:TEXT);
     }
     private boolean padGesture;
     private int padSession;
@@ -295,7 +327,9 @@ final class Surface extends ViewGroup {
     }
     void scene(int i,float x,float y,float w){
         boolean selected=app.sceneNumber==i;
-        button(""+(char)('A'+i)+(selected?(app.sceneRx?" RX":" TX"):""),x,y,w,46,selected?(app.sceneRx?BLUE:GOLD):KEY,()->app.recall(i));
+        String label=""+(char)('A'+i)+(selected?(app.sceneRx?" RX":" TX"):"");
+        button(page==0?"":label,x,y,w,46,page==0?(selected?Hardware.ACTIVE:Hardware.PALE):selected?(app.sceneRx?BLUE:GOLD):KEY,()->app.recall(i));
+        if(page==0)text(label,x+w/2,y+23,15,Hardware.DARK);
     }
     protected void onDraw(Canvas canvas){
         g=canvas;hits.clear();g.drawColor(BG);
@@ -322,6 +356,27 @@ final class Surface extends ViewGroup {
         text("RX "+m.rxCount()+"/66    "+detail,563,700,15,DIM);
         text(app.editor,1030,700,15,app.awaiting()||m.snapshot==null?GOLD:TEXT);
         g.restore();g=null;
+    }
+    // Native RadioButtons supply checked state, touch and accessibility. Paint
+    // their visible captions in the same live bounds after child backgrounds,
+    // avoiding stale TextView text layout when the window changes size.
+    @Override protected void dispatchDraw(Canvas canvas){
+        super.dispatchDraw(canvas);
+        if(page!=0)return;
+        p.setStyle(Paint.Style.FILL);p.setTextAlign(Paint.Align.CENTER);
+        p.setTypeface(Typeface.DEFAULT_BOLD);p.setColor(Hardware.DARK);
+        for(BankButton key:keys){
+            if(key.getVisibility()!=VISIBLE)continue;
+            int w=key.getWidth(),h=key.getHeight();
+            if(w<=12||h<=0)continue;
+            String name=key.getText().toString();
+            p.setTextSize(Math.min(w*.16f,h*.32f));
+            float measured=p.measureText(name);
+            if(measured>w-12)p.setTextSize(p.getTextSize()*(w-12)/measured);
+            Paint.FontMetrics f=p.getFontMetrics();
+            canvas.drawText(name,key.getLeft()+w/2f,key.getTop()+h/2f-(f.ascent+f.descent)/2f,p);
+        }
+        p.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
     }
     public boolean onTouchEvent(MotionEvent e){
         float x=(e.getX()-getPaddingLeft())/sx,y=(e.getY()-getPaddingTop())/sy;

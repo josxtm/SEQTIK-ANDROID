@@ -1,0 +1,78 @@
+Verifies
+Verified using v1 scheme (JAR signing): true
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+Signer #1 certificate DN: CN=L6 Studio Debug
+Signer #1 certificate SHA-256 digest: f29cdd6bba1db622e0cad623a4d76a85ca2eb05188ee303ba411c87c83f43604
+Signer #1 certificate SHA-1 digest: 3a3d86b9c5d51d2003c81b3a8274929c23938fcf
+Signer #1 certificate MD5 digest: 231b85aae1020efa4c0d0ee021afdeea
+Signer #1 key algorithm: RSA
+Signer #1 key size (bits): 3072
+Signer #1 public key SHA-256 digest: 2ab9f4fa1e859d9f91387c39534e6ec6bd8528ec1b085fd11b3b060063b7cc73
+Signer #1 public key SHA-1 digest: 14afc6dfe6f7767d10826739fb93a13054546a75
+Signer #1 public key MD5 digest: 9dd25f5d297b7db5f31ed3e2ec7a6ee8
+package: name='studio.l6.r08' versionCode='10' versionName='0.8.0' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'
+sdkVersion:'23'
+targetSdkVersion:'35'
+application: label='' icon=''
+launchable-activity: name='studio.l6.MainActivity'  label='' icon=''
+feature-group: label=''
+  uses-feature-not-required: name='android.software.midi'
+  uses-feature: name='android.hardware.faketouch'
+  uses-implied-feature: name='android.hardware.faketouch' reason='default feature for all apps'
+  uses-feature: name='android.hardware.screen.landscape'
+  uses-implied-feature: name='android.hardware.screen.landscape' reason='one or more activities have specified a landscape orientation'
+main
+supports-screens: 'small' 'normal' 'large' 'xlarge'
+supports-any-density: 'true'
+locales:
+densities:
+package: studio.l6.r08
+Verifying alignment of entrega/L6-STUDIO-R08.apk (4)...
+      49 AndroidManifest.xml (OK - compressed)
+     930 assets/Companion-MIT.txt (OK - compressed)
+    1629 classes.dex (OK - compressed)
+   54015 META-INF/DEBUG.SF (OK - compressed)
+   54370 META-INF/DEBUG.RSA (OK - compressed)
+   55865 META-INF/MANIFEST.MF (OK - compressed)
+Verification succesful
+Archive:  entrega/L6-STUDIO-R08.apk
+    testing: AndroidManifest.xml      OK
+    testing: assets/Companion-MIT.txt   OK
+    testing: classes.dex              OK
+    testing: META-INF/DEBUG.SF        OK
+    testing: META-INF/DEBUG.RSA       OK
+    testing: META-INF/MANIFEST.MF     OK
+No errors detected in compressed data of entrega/L6-STUDIO-R08.apk.
+N: android=http://schemas.android.com/apk/res/android
+  E: manifest (line=1)
+    A: android:versionCode(0x0101021b)=(type 0x10)0xa
+    A: android:versionName(0x0101021c)="0.8.0" (Raw: "0.8.0")
+    A: android:compileSdkVersion(0x01010572)=(type 0x10)0x23
+    A: android:compileSdkVersionCodename(0x01010573)="15" (Raw: "15")
+    A: package="studio.l6.r08" (Raw: "studio.l6.r08")
+    A: platformBuildVersionCode=(type 0x10)0x23 (Raw: "35")
+    A: platformBuildVersionName=(type 0x10)0xf (Raw: "15")
+    E: uses-sdk (line=2)
+      A: android:minSdkVersion(0x0101020c)=(type 0x10)0x17
+      A: android:targetSdkVersion(0x01010270)=(type 0x10)0x23
+    E: uses-feature (line=3)
+      A: android:name(0x01010003)="android.software.midi" (Raw: "android.software.midi")
+      A: android:required(0x0101028e)=(type 0x12)0x0
+    E: application (line=4)
+      A: android:theme(0x01010000)=@0x0103022e
+      A: android:label(0x01010001)="L6 STUDIO R08" (Raw: "L6 STUDIO R08")
+      A: android:allowBackup(0x01010280)=(type 0x12)0x0
+      E: activity (line=5)
+        A: android:name(0x01010003)="studio.l6.MainActivity" (Raw: "studio.l6.MainActivity")
+        A: android:exported(0x01010010)=(type 0x12)0xffffffff
+        A: android:screenOrientation(0x0101001e)=(type 0x10)0x6
+        E: intent-filter (line=6)
+          E: action (line=7)
+            A: android:name(0x01010003)="android.intent.action.MAIN" (Raw: "android.intent.action.MAIN")
+          E: category (line=8)
+            A: android:name(0x01010003)="android.intent.category.LAUNCHER" (Raw: "android.intent.category.LAUNCHER")

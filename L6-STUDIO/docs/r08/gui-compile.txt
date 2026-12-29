@@ -1,0 +1,1 @@
+PASS: compilación de instrumentación Android separada (no ejecutada con ADB).

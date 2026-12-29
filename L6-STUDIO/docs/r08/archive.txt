@@ -1,0 +1,9 @@
+entrega/L6-STUDIO-F01-F02.apk: OK
+entrega/L6-STUDIO-F02-F05.apk: OK
+entrega/L6-STUDIO-R02.apk: OK
+entrega/L6-STUDIO-R03.apk: OK
+entrega/L6-STUDIO-R05.apk: OK
+entrega/L6-STUDIO-R06.apk: OK
+entrega/L6-STUDIO-R06.1.apk: OK
+entrega/L6-STUDIO-R07.apk: OK
+entrega/L6-STUDIO-R08.apk: OK
