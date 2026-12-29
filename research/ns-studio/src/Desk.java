@@ -346,7 +346,7 @@ final class Desk extends View {
             }
             mark(c,i,34,y,trackColor(i));
             text(c,t.name.substring(0,Math.min(11,t.name.length())),107,y-10,16,fg);
-            String sound=t.pcm()?"PCM "+t.root:s.sounds.getOrDefault(t.id,"—");
+            String sound=t.pcm()?"PCM "+t.root:s.instrumentName(t.id);
             text(c,sound,107,y+10,13,muted);
             zone(10,top,150,h,()->{roll.lane(i);if(s.output==null)s.instrument();},
                 s.output==null?"Pista · toca para elegir instrumento, mantén pulsado para renombrar.":"Pista · detén PLAY para renombrar o cambiar el instrumento.",
@@ -406,7 +406,7 @@ final class Desk extends View {
         timelineMarkers(c,248,1268,laneTop(),bottom,x,limit,s.project.usedBars()>0);
     }
     int fx(int i){
-        if(s.track().pcm())return -1;
+        if(s.track().pcm()||Dsp008Catalog.candidate(s.track().id))return -1;
         return switch(i){
             case 0,1 -> switch(s.track().id>>8){case 0->4+i;case 6->5+i;case 11->2+i;default->-1;};
             case 2 -> 12;
@@ -472,7 +472,7 @@ final class Desk extends View {
             float[] b=o.meter.bands;
             for(int k=1;k<64;k++)stroke(c,accent,400+(k-1)*7.3f,y0+72-b[k-1]*60,400+k*7.3f,y0+72-b[k]*60);
         }
-        text(c,s.track().name+"  ·  "+(s.track().pcm()?"PCM":s.sounds.get(s.track().id)),635,y0+11,15,fg);
+        text(c,s.track().name+"  ·  "+(s.track().pcm()?"PCM":s.instrumentName(s.track().id)),635,y0+11,15,fg);
         if(measured==null)text(c,"Espectro · "+ResourcePanel.idleMeasurement(o),635,y0+51,15,muted);
         else if(measured.channel(MeterTelemetry.LEFT).state()==MeterTelemetry.State.SILENT&&measured.channel(MeterTelemetry.RIGHT).state()==MeterTelemetry.State.SILENT)text(c,"Silencio medido",635,y0+51,15,muted);
         else text(c,"Salida común L/R",635,y0+109,12,muted);

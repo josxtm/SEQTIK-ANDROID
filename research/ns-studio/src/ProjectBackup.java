@@ -31,7 +31,7 @@ final class ProjectBackup {
         this(pins,ids,check,ProjectBackup::syncDirJvm);
     }
     ProjectBackup(Set<String> pins,Set<Integer> ids,SampleCheck check,DirSync sync){
-        this.dspPins=Set.copyOf(pins);this.ids=Set.copyOf(ids);this.sampleCheck=Objects.requireNonNull(check);this.dirSync=Objects.requireNonNull(sync);
+        this.dspPins=Set.copyOf(pins);this.ids=Dsp008Catalog.ids(ids);this.sampleCheck=Objects.requireNonNull(check);this.dirSync=Objects.requireNonNull(sync);
     }
     private static void need(boolean b,String m)throws IOException{if(!b)throw new IOException(m);}
     static String sha(byte[] b)throws IOException{try{StringBuilder out=new StringBuilder(64);for(byte v:MessageDigest.getInstance("SHA-256").digest(b))out.append(String.format(Locale.ROOT,"%02x",v&255));return out.toString();}catch(NoSuchAlgorithmException e){throw new IOException(e);}}
@@ -73,7 +73,8 @@ final class ProjectBackup {
             // First 8 engine-specific integer ranges are validated by the existing
             // engine controls at playback, not guessed here. No DSP execution.
             for(Object v:e)n(v,Integer.MIN_VALUE,Integer.MAX_VALUE);
-            String wav=str(t.get("wav"));need(wav.isEmpty()||digest(wav),"Referencia WAV inválida");if(!wav.isEmpty())refs.add(wav);
+            String wav=str(t.get("wav"));need(wav.isEmpty()||digest(wav),"Referencia WAV inválida");
+            if(Dsp008Catalog.candidateEngine(engine)){int[] params=new int[16];Arrays.fill(params,Plan.Track.DEFAULT);for(int k=0;k<e.size();k++)params[k]=((Long)e.get(k)).intValue();try{Dsp008Catalog.validateTrack(engine*256+preset,wav,params);}catch(IllegalArgumentException ex){throw new IOException(ex.getMessage(),ex);}}if(!wav.isEmpty())refs.add(wav);
             if(t.containsKey("trim")){List<Object> range=arr(t.get("trim"));need(!wav.isEmpty()&&range.size()==2,"Trim sin WAV");int from=(int)n(range.get(0),0,SampleRange.MAX-2),to=(int)n(range.get(1),2,SampleRange.MAX);need(to-from>=2,"Trim inválido");trims.merge(wav,to,Math::max);}
             n(t.get("root"),1,127);bool(t.get("mute"));bool(t.get("solo"));if(t.containsKey("volume"))n(t.get("volume"),0,100);if(t.containsKey("pan"))n(t.get("pan"),-64,63);
             for(Object event:arr(t.get("notes"))){
@@ -89,12 +90,12 @@ final class ProjectBackup {
             for(Object v:points){
                 List<Object> a=arr(v);need(a.size()==5||a.size()==6&&a.get(5) instanceof Boolean,"Punto inválido");
                 int tick=(int)n(a.get(0),0,122879),lane=(int)n(a.get(1),0,tracks.size()-1),instrument=(int)n(a.get(2),0,65535),param=(int)n(a.get(3),-2,15);
-                n(a.get(4),param==Automation.PAN?-64:0,param==Automation.PAN?63:param==Automation.VOL?100:127);
+                var dspParam=Dsp008Catalog.param(instrument,param);n(a.get(4),dspParam!=null?dspParam.min():param==Automation.PAN?-64:0,dspParam!=null?dspParam.max():param==Automation.PAN?63:param==Automation.VOL?100:127);
                 Map<String,Object> tr=obj(tracks.get(lane));
                 int actual=(int)n(tr.get("engine"),0,255)*256+(int)n(tr.get("preset"),0,255);
                 need(actual==instrument&&(param<0||str(tr.get("wav")).isEmpty()&&LiveParams.supports(instrument>>8,param)),"Ruta de automatización incompatible");
                 need(seen.add(tick+":"+lane+":"+param),"Punto duplicado");
-                need(a.size()!=6||!Boolean.TRUE.equals(a.get(5))||Automation.linearAllowed(param),"Curva no admitida");
+                need(a.size()!=6||!Boolean.TRUE.equals(a.get(5))||(!Dsp008Catalog.candidate(instrument)||param<0)&&Automation.linearAllowed(param),"Curva no admitida");
             }
         }
         if(p.containsKey("arrangement")){try{var clip=ClipArrangement.decode(p.get("arrangement"),tracks.size());if(clip.enabled)end=(long)clip.project().bars()*3840;}catch(RuntimeException invalid){throw new IOException("Clips inválidos",invalid);}}

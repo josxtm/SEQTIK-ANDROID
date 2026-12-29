@@ -7,7 +7,7 @@ final class CatalogUi {
  void menu(){
   s.idle();SeqDialog d=new SeqDialog(s,"BIBLIOTECA · Instrumentos",true);
   d.paragraph("Felucca original: "+s.engines.size()+" motores · "+s.sounds.size()+" presets disponibles. Candidatos DOCK de investigación (no asignables). No .dock ejecutado en Android.");
-  List<SeqDialog.Card> cards=new ArrayList<>();for(var r:CandidateCatalog.ROWS)cards.add(SeqDialog.caption(r.name()+" · "+r.version(),CandidateCatalog.statusLabel(r),"",false,()->detail(r)));
+  List<SeqDialog.Card> cards=new ArrayList<>();for(var e:Dsp008Catalog.ENGINES)cards.add(SeqDialog.caption(e.name(),"INIT · editable sin audio; ART/tablet pendiente","params",false,()->s.notice(e.name(),e.firmware()+" · "+e.params().size()+" parámetros acreditados. Seleccionar en Instrumento de pista. Sin admisión sonora.")));for(var r:CandidateCatalog.ROWS)cards.add(SeqDialog.caption(r.name()+" · "+r.version(),CandidateCatalog.statusLabel(r),"",false,()->detail(r)));
   d.grid(cards,3);d.showWindow();
  }
  void detail(CandidateCatalog.Row r){

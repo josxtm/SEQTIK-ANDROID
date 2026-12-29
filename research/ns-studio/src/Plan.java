@@ -64,6 +64,7 @@ final class Plan {
     String save()throws Exception{
         JSONArray a=new JSONArray();
         for(Track t:tracks){
+            Dsp008Catalog.validateTrack(t.id,t.file,t.params);
             JSONArray notes=new JSONArray();
             for(Note n:t.notes)notes.put(new JSONArray().put(n.start).put(n.length).put(n.velocity).put(new JSONArray(n.pitches)));
             JSONObject row=new JSONObject().put("name",t.name).put("engine",t.id>>8).put("preset",t.id&255)
@@ -87,12 +88,14 @@ final class Plan {
         req(a.length()>0&&a.length()<=16&&p.bpm>=30&&p.bpm<=300,"Proyecto inválido");
         for(int i=0;i<a.length();i++){
             JSONObject x=a.getJSONObject(i);
-            Track t=new Track(x.getString("name"),256*x.getInt("engine")+x.getInt("preset"));
+            int engine=x.getInt("engine"),preset=x.getInt("preset");req(engine>=0&&engine<=255&&preset>=0&&preset<=255,"ID de instrumento inválido");
+            Track t=new Track(x.getString("name"),256*engine+preset);
             t.file=x.getString("wav");t.root=x.getInt("root");
             if(x.has("trim")){JSONArray range=x.getJSONArray("trim");req(t.pcm()&&range.length()==2,"Trim inválido");t.trim=new SampleRange(range.getInt(0),range.getInt(1));}
-            req(ids.contains(t.id)&&(!t.pcm()||t.file.matches("[a-f0-9]{64}"))&&t.root>=1&&t.root<=127,"Instrumento desconocido");
+            req(Dsp008Catalog.ids(ids).contains(t.id)&&(!t.pcm()||t.file.matches("[a-f0-9]{64}"))&&t.root>=1&&t.root<=127,"Instrumento desconocido");
             req(x.getJSONArray("E").length()==8||x.getJSONArray("E").length()==16,"Parámetros");
             for(int k=0;k<x.getJSONArray("E").length();k++)t.params[k]=x.getJSONArray("E").getInt(k);
+            Dsp008Catalog.validateTrack(t.id,t.file,t.params);
             t.mute=x.getBoolean("mute");t.solo=x.getBoolean("solo");
             t.volume=x.has("volume")?x.getInt("volume"):100;t.pan=x.has("pan")?x.getInt("pan"):0;req(mixRange(t.volume,t.pan),"Mezcla fuera de rango");
             JSONArray ns=x.getJSONArray("notes");
@@ -113,6 +116,10 @@ final class Plan {
         return p;
     }
     int[] parts=new int[16];
+    final boolean[] dspParts=new boolean[16];
+    boolean dspReserved(int lane){return lane>=0&&lane<dspParts.length&&dspParts[lane];}
+    boolean nativeReserved(int lane){return parts[lane]>=0||dspReserved(lane);}
+    int dspCount(){int n=0;for(boolean x:dspParts)if(x)n++;return n;}
     int end;long period;
     // Keep the admitted historical path. Reserve masked routes when the complete
     // project fits all original part/voice limits; otherwise keep its audible subset.
@@ -127,14 +134,16 @@ final class Plan {
         boolean solo=tracks.stream().anyMatch(t->t.solo);
         List<Lane> lanes=new ArrayList<>();List<Part> patterns=new ArrayList<>();
         List<Placement> clips=new ArrayList<>();
-        Arrays.fill(parts,-1);int used=0;end=0;var effective=effectiveNotes();
+        Arrays.fill(parts,-1);Arrays.fill(dspParts,false);int used=0;end=0;var effective=effectiveNotes();
         for(Track t:tracks){
             int i=lanes.size();String key="t"+i;
             List<Hit> hits=new ArrayList<>();
-            if((reserveMasked||!t.mute&&(!solo||t.solo))&&!effective.get(i).isEmpty()){
+            boolean audible=!t.mute&&(!solo||t.solo);
+            boolean reserve=reserveMasked&&(!Dsp008Catalog.candidate(t.id)||Dsp008Catalog.AUDIO_ADMITTED);
+            if((reserve||audible)&&!effective.get(i).isEmpty()){
                 if(!t.pcm()){
-                    req(used<4,"Máximo 4 pistas nativas activas · silencia una pista");
-                    parts[i]=used++;
+                    if(Dsp008Catalog.candidate(t.id)){req(dspCount()<Dsp008Bus.MAX,"Máximo 4 contextos DSP candidatos");dspParts[i]=true;}
+                    else{req(used<4,"Máximo 4 pistas Felucca activas · silencia una pista");parts[i]=used++;}
                 }
                 for(Note n:effective.get(i)){
                     req(!n.pitches.contains(0),"Nota mínima 1");
@@ -143,8 +152,9 @@ final class Plan {
                     end=Math.max(end,n.start+n.length);
                 }
             }
-            lanes.add(new Lane(key,t.name,i+1,t.pcm()?"pcm":"native",new Voice(key,t.pcm()?"PCM":"Felucca 1.8.4",
-                t.pcm()?t.file:DSP,t.pcm()?"root"+t.root:(t.id>>8)+"/"+(t.id&255),""),List.of(new Point("0","1"))));
+            var candidate=Dsp008Catalog.get(t.id);
+            lanes.add(new Lane(key,t.name,i+1,t.pcm()?"pcm":"native",new Voice(key,t.pcm()?"PCM":candidate==null?"Felucca 1.8.4":candidate.firmware(),
+                t.pcm()?t.file:candidate==null?DSP:candidate.sha(),t.pcm()?"root"+t.root:(t.id>>8)+"/"+(t.id&255),""),List.of(new Point("0","1"))));
             patterns.add(new Part(key,"122880",hits));clips.add(new Placement(key,key,key,"0"));
         }
         req(end>0,"Añade notas a una pista audible");
@@ -161,6 +171,11 @@ final class Plan {
             }else req(Objects.equals(held.remove(k),e.getOwner()),"Note Off sin propietario");
         }
         req(held.isEmpty(),"Notas sin cierre");
+        Map<Integer,Integer> candidateHeld=new HashMap<>();int[] usage=new int[16];
+        for(Edge7 e:edges)if(e.getOwner()>0&&dspReserved(e.getLane())){int lane=e.getLane(),k=lane*128+e.getNote();
+            if(e.getVelocity()>0){req(candidateHeld.put(k,e.getOwner())==null&&++usage[lane]<=8,"Cuota de notas DSP por pista");}
+            else{req(Objects.equals(candidateHeld.remove(k),e.getOwner()),"Note Off DSP sin propietario");usage[lane]--;}
+        }req(candidateHeld.isEmpty(),"Notas DSP sin cierre");
         return edges;
     }
 }

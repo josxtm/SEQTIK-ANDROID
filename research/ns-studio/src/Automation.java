@@ -16,8 +16,8 @@ final class Automation {
   Point(int tick,int lane,int instrument,int param,int value){this(tick,lane,instrument,param,value,false);}
   Point{
    req(tick>=0&&tick<Edit.END&&lane>=0&&lane<16&&instrument>=0&&instrument<=65535&&param>=PAN&&param<16,"Punto fuera de rango");
-   req(param==VOL?value>=0&&value<=100:param==PAN?value>=-64&&value<=63:value>=0&&value<=127,"Valor de automatización");
-   req(param<0||LiveParams.supports(instrument>>8,param),"Parámetro no disponible");req(!linear||linearAllowed(param),"Curva no admitida");
+   req(param==VOL?value>=0&&value<=100:param==PAN?value>=-64&&value<=63:Dsp008Catalog.candidate(instrument)?Dsp008Catalog.valid(instrument,param,value):value>=0&&value<=127,"Valor de automatización");
+   req(param<0||LiveParams.supports(instrument>>8,param),"Parámetro no disponible");req(!linear||(Dsp008Catalog.candidate(instrument)&&param>=0?false:linearAllowed(param)),"Curva no admitida");
   }
   Key key(){return new Key(lane,param);}
  }

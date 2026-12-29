@@ -23,8 +23,8 @@ final class UniverseScore {
   Plan result=new Plan();result.bpm=Integer.parseInt(bpm);req(result.bpm>=30&&result.bpm<=300,"Tempo fuera de rango");
   Map<String,Integer> indices=new LinkedHashMap<>();
   for(var lane:score.getTracks()){
-   var v=lane.getVoice();req(lane.getRoute().equals("native")&&v.getFirmware().equals("Felucca 1.8.4")&&v.getSha256().equals(Plan.DSP)&&v.getSnapshotSha().isEmpty()&&v.getPreset().matches("[0-9]{1,3}/[0-9]{1,3}"),"Perfil no admitido: no se sustituye el timbre");
-   String[] p=v.getPreset().split("/");int e=Integer.parseInt(p[0]),preset=Integer.parseInt(p[1]);req(e<=255&&preset<=255,"Instrumento fuera de rango");int id=e*256+preset;req(instruments.contains(id),"Instrumento no disponible");
+   var v=lane.getVoice();req(lane.getRoute().equals("native")&&v.getSnapshotSha().isEmpty()&&v.getPreset().matches("[0-9]{1,3}/[0-9]{1,3}"),"Perfil no admitido: no se sustituye el timbre");
+   String[] p=v.getPreset().split("/");int e=Integer.parseInt(p[0]),preset=Integer.parseInt(p[1]);req(e<=255&&preset<=255,"Instrumento fuera de rango");int id=e*256+preset;req(Dsp008Catalog.ids(instruments).contains(id),"Instrumento no disponible");var candidate=Dsp008Catalog.get(id);req(candidate==null?v.getFirmware().equals("Felucca 1.8.4")&&v.getSha256().equals(Plan.DSP):v.getFirmware().equals(candidate.firmware())&&v.getSha256().equals(candidate.sha()),"Identidad de instrumento incorrecta");
    req(lane.getGain().size()==1&&lane.getGain().get(0).getTick().equals("0")&&lane.getGain().get(0).getValue().equals("1"),"Ganancia de Score no soportada");
    req(lane.getName().length()<=128&&lane.getName().codePoints().noneMatch(Character::isISOControl),"Nombre de pista inválido");
    indices.put(lane.getId(),result.tracks.size());result.tracks.add(new Plan.Track(lane.getName(),id));
@@ -54,7 +54,7 @@ final class UniverseScore {
    for(var n:t.notes){total+=n.pitches().size();req(total<=8192,"Demasiadas notas");
     hits.put(new JSONObject().put("id","h"+hits.length()).put("form",n.pitches().size()>1?"CHORD":"NOTE").put("start",""+n.start()).put("duration",""+n.length()).put("velocity",n.velocity()).put("pitches",new JSONArray(n.pitches())).put("stride","0"));
    }
-   tracks.put(new JSONObject().put("id",k).put("name",t.name).put("channel",i+1).put("route","native").put("voice",new JSONObject().put("instance",k).put("firmware","Felucca 1.8.4").put("sha256",Plan.DSP).put("preset",(t.id>>8)+"/"+(t.id&255)).put("snapshotSha","")).put("gain",new JSONArray().put(new JSONObject().put("tick","0").put("value","1"))));
+   var candidate=Dsp008Catalog.get(t.id);tracks.put(new JSONObject().put("id",k).put("name",t.name).put("channel",i+1).put("route","native").put("voice",new JSONObject().put("instance",k).put("firmware",candidate==null?"Felucca 1.8.4":candidate.firmware()).put("sha256",candidate==null?Plan.DSP:candidate.sha()).put("preset",(t.id>>8)+"/"+(t.id&255)).put("snapshotSha","")).put("gain",new JSONArray().put(new JSONObject().put("tick","0").put("value","1"))));
    patterns.put(new JSONObject().put("id",k).put("length",""+Edit.END).put("hits",hits));clips.put(new JSONObject().put("id",k).put("lane",k).put("pattern",k).put("tick","0"));
   }
   req(total>0,"Score vacío");

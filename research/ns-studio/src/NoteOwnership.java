@@ -9,7 +9,7 @@ import java.util.function.IntFunction;
  * physical token are deliberately separate identities. No DSP code. */
 final class NoteOwnership {
     enum Source { SCORE, CONTACT, MIDI }
-    enum Kind { NATIVE, PCM, UNAVAILABLE }
+    enum Kind { NATIVE, DSP008, PCM, UNAVAILABLE }
     record Key(long generation,Source source,int event,int pitch) {}
     record Route(int lane,int channel,int pitch,Kind kind) {}
     record Admission(Key key,Route route,int velocity,long frame) {}
@@ -47,6 +47,8 @@ final class NoteOwnership {
             routes.add(a.route());
         }
         long nat=routes.stream().filter(r->r.kind()==Kind.NATIVE).count(),pcm=routes.stream().filter(r->r.kind()==Kind.PCM).count();
+        int[] extra=new int[16];for(Route r:routes)if(r.kind()==Kind.DSP008){if(r.lane()<0||r.lane()>=16||++extra[r.lane()]>8){rejected++;return false;}}
+        if(Arrays.stream(extra).filter(n->n>0).count()>Dsp008Bus.MAX){rejected++;return false;}
         if(logical.size()+fresh.size()>OWNER_LIMIT||nat>NATIVE_LIMIT||pcm>PCM_LIMIT||token>Integer.MAX_VALUE-group.size()){rejected++;return false;}
         try{
             for(Admission a:group){

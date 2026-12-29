@@ -163,7 +163,7 @@ final class MixerPanel {
             fill(c,x+7,STRIP_TOP+8,STRIP-14,4,color);
             InstrumentIcon.draw(c,d.p,t,x+20,179,color);
             d.text(c,shortName(t.name,12),x+92,179,16,d.fg);
-            String sound=t.pcm()?"PCM · raíz "+t.root:s.sounds.getOrDefault(t.id,"N/D");
+            String sound=t.pcm()?"PCM · raíz "+t.root:s.instrumentName(t.id);
             d.text(c,shortName(sound,20),x+STRIP/2,201,13,d.muted);
             target(x+2,STRIP_TOP,STRIP-4,63,i,Kind.SELECT);
             pan(c,x+82,i,t.pan,active,color);

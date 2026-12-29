@@ -89,10 +89,10 @@ final class MidiScore {
  static Song fromPlan(Plan p){
   List<Lane> lanes=new ArrayList<>();HashSet<Integer> used=new HashSet<>();
   // One GM percussion channel for the complete kit; never silently merge.
-  int reserved=0;for(var t:p.tracks)if(!t.notes.isEmpty()&&!t.pcm()&&t.id>>8==10)reserved++;
+  int reserved=0;for(var t:p.tracks)if(!t.notes.isEmpty()&&!t.pcm()&&Dsp008Catalog.drum(t.id))reserved++;
   req(reserved<=1,"Exporta un solo kit DRUMS por MIDI");if(reserved==1)used.add(9);
   for(var t:p.tracks)if(!t.notes.isEmpty()){
-   int ch;if(!t.pcm()&&t.id>>8==10)ch=9;else{ch=0;while(ch==9||used.contains(ch))ch++;req(ch<16,"No hay canales MIDI melódicos libres");used.add(ch);}
+   int ch;if(!t.pcm()&&Dsp008Catalog.drum(t.id))ch=9;else{ch=0;while(ch==9||used.contains(ch))ch++;req(ch<16,"No hay canales MIDI melódicos libres");used.add(ch);}
    lanes.add(new Lane(t.name,ch,t.notes));
   }return new Song(p.bpm,lanes);
  }

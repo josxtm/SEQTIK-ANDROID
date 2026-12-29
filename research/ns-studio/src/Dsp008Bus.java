@@ -1,0 +1,85 @@
+// SPDX-License-Identifier: GPL-3.0-only
+package org.mwave.seqtik.soundlab;
+import java.nio.*;
+import java.util.*;
+import static org.mwave.seqtik.soundlab.Plan.req;
+
+/** One context per DAW track, one Output.owner, 128 frames, no separate
+ * AudioTrack. Backend is injectable ONLY for control/numeric tests. */
+final class Dsp008Bus implements AutoCloseable {
+    interface Backend {
+        long open(int key); int command(long h,int key,int op,int a,int b);
+        int renderMono(long h,int key,ByteBuffer target,int frames);
+    }
+    static final int SET=1,ON=2,OFF=3,RELEASE=4,CLOSE=5,FRAMES=128,MAX=4;
+    final Thread owner=Thread.currentThread();
+    private final Backend backend;
+    private static final class Lane {
+        long handle; final Dsp008Catalog.Engine engine;
+        final ByteBuffer bytes=ByteBuffer.allocateDirect(FRAMES*4).order(ByteOrder.nativeOrder());
+        final FloatBuffer mono=bytes.asFloatBuffer();
+        int volume=100,pan;boolean mute;
+        float peak;
+        Lane(Dsp008Catalog.Engine engine){this.engine=engine;}
+    }
+    private final Lane[] lanes=new Lane[16];
+    final float[] stereo=new float[FRAMES*2]; // one scratch bus, not audio output
+    private boolean closed,fault;
+    Dsp008Bus(Backend backend){this.backend=Objects.requireNonNull(backend);}
+    static Dsp008Bus production(boolean tablet){
+        Dsp008Catalog.requireAudio(tablet); // no native loading until explicit admission
+        System.loadLibrary("sq_dsp008");
+        return new Dsp008Bus(new Backend(){
+            public long open(int key){return openNative(key);}
+            public int command(long h,int k,int op,int a,int b){return commandNative(h,k,op,a,b);}
+            public int renderMono(long h,int k,ByteBuffer t,int f){return renderNative(h,k,t,f);}
+        });
+    }
+    private static native long openNative(int key);
+    private static native int commandNative(long h,int key,int op,int a,int b);
+    private static native int renderNative(long h,int key,ByteBuffer dest,int frames);
+    private void owned(){req(Thread.currentThread()==owner,"Owner DSP incorrecto");}
+    boolean available(int lane){return lane>=0&&lane<lanes.length&&lanes[lane]!=null&&!closed&&!fault;}
+    int count(){int n=0;for(Lane l:lanes)if(l!=null)n++;return n;}
+    private Lane lane(int i){owned();req(available(i),"Ruta DSP no preparada");return lanes[i];}
+    void prepare(int lane,Plan.Track t){
+        owned();req(!closed&&!fault&&lane>=0&&lane<lanes.length&&lanes[lane]==null&&count()<MAX,"Cuota/contexto DSP");
+        Dsp008Catalog.validateTrack(t.id,t.file,t.params);var e=Dsp008Catalog.get(t.id);req(e!=null,"ID DSP desconocido");
+        Lane l=new Lane(e); // allocate all buffers before native resource acquisition
+        long h=backend.open(e.key());req(h>0,"DSP no admitido o no iniciado");l.handle=h;lanes[lane]=l;
+        try{for(int p=0;p<t.params.length;p++)if(t.params[p]!=Plan.Track.DEFAULT)set(lane,p,t.params[p]);}
+        catch(RuntimeException failure){fault=true;try{close();}catch(RuntimeException cleanup){failure.addSuppressed(cleanup);}throw failure;}
+    }
+    private void command(Lane l,int op,int a,int b){if(backend.command(l.handle,l.engine.key(),op,a,b)!=0){fault=true;throw new IllegalStateException("Control DSP rechazado");}}
+    void set(int i,int p,int v){Lane l=lane(i);req(Dsp008Catalog.valid(l.engine.id(),p,v),"Parámetro DSP no válido");command(l,SET,p,v);}
+    void event(int i,int pitch,int velocity){Lane l=lane(i);req(pitch>=1&&pitch<=127&&velocity>=0&&velocity<=127,"Nota DSP inválida");command(l,velocity==0?OFF:ON,pitch,velocity);}
+    void mix(int i,int volume,int pan,boolean mute){Lane l=lane(i);req(Plan.mixRange(volume,pan),"Mezcla DSP inválida");l.volume=volume;l.pan=pan;l.mute=mute;}
+    float peak(int i){return available(i)?lanes[i].peak:-1;}
+    void block(){
+        owned();req(!closed&&!fault,"Bus DSP cerrado");Arrays.fill(stereo,0);
+        try{
+            for(Lane l:lanes)if(l!=null){
+                l.bytes.clear();l.peak=0;
+                req(backend.renderMono(l.handle,l.engine.key(),l.bytes,FRAMES)==0,"Render DSP rechazado");
+                float g=l.mute?0:l.volume/100f;
+                float left=g*(l.pan>0?1-l.pan/63f:1),right=g*(l.pan<0?1+l.pan/64f:1);
+                for(int f=0;f<FRAMES;f++){
+                    float v=l.mono.get(f);req(Float.isFinite(v)&&Math.abs(v)<=.5f,"Dominio DSP inválido");
+                    l.peak=Math.max(l.peak,Math.abs(v));
+                    stereo[2*f]+=v*left;stereo[2*f+1]+=v*right;
+                }
+            }
+        }catch(RuntimeException e){Arrays.fill(stereo,0);fault=true;throw e;}
+    }
+    void release(){
+        owned();RuntimeException error=null;
+        for(Lane l:lanes)if(l!=null)try{command(l,RELEASE,0,0);}catch(RuntimeException e){if(error==null)error=e;else error.addSuppressed(e);}
+        if(error!=null)throw error;
+    }
+    @Override public void close(){
+        owned();if(closed)return;closed=true;Arrays.fill(stereo,0);RuntimeException error=null;
+        for(int i=0;i<lanes.length;i++){Lane l=lanes[i];lanes[i]=null;if(l==null)continue;
+            for(int op:new int[]{RELEASE,CLOSE})try{command(l,op,0,0);}catch(RuntimeException e){if(error==null)error=e;else error.addSuppressed(e);}
+        }if(error!=null)throw error;
+    }
+}

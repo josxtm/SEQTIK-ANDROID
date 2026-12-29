@@ -46,7 +46,7 @@ final class UniverseUi{
  }
  void review(Plan p)throws Exception{
   s.validateCandidatePlan(p);SeqDialog d=new SeqDialog(s,"SCORE V2 · Proyecto nuevo",true);
-  d.paragraph(p.tracks.size()+" pistas · "+p.bpm+" BPM · "+p.usedBars()+" compases. Solo fuentes Felucca exactas, sin sustitución de instrumentos. Más de 4 pistas con contenido se conservan silenciadas. El proyecto saliente se protege.");
+  d.paragraph(p.tracks.size()+" pistas · "+p.bpm+" BPM · "+p.usedBars()+" compases. Felucca exacta o DSP-LAB-008 INIT identificado; DSP sin admisión sonora, sin sustitución de instrumentos. Más de 4 pistas con contenido se conservan silenciadas. El proyecto saliente se protege.");
   d.footer("Importar",()->s.importSymbolicProject(p,"Score importado"));d.showWindow();
  }
  void live(){

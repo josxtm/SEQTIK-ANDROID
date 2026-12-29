@@ -44,8 +44,9 @@ final class MidiWire {
   }
   Integer value(Message m){
    if(m.bytes.length!=3||m.status()!=(0xb0|channel)||m.data(1)!=cc||m.data(2)>127)return null;
-   int x=m.data(2);return param==Automation.VOL?(x*100+63)/127:param==Automation.PAN?x-64:x;
+   int x=m.data(2);return param==Automation.VOL?(x*100+63)/127:param==Automation.PAN?x-64:Dsp008Catalog.candidate(instrument)?scaled(x,Dsp008Catalog.param(instrument,param)):x;
   }
  }
+ private static int scaled(int x,Dsp008Catalog.Param p){req(p!=null,"Destino DSP no válido");return p.min()+(x*(p.max()-p.min())+63)/127;}
  static long clockTick(long pulses){req(pulses>=0&&pulses<=Long.MAX_VALUE/CoreTransport.TICKS_PER_PULSE,"Reloj desbordado");return pulses*CoreTransport.TICKS_PER_PULSE;}
 }

@@ -1,0 +1,51 @@
+PASS 1 Legacy Felucca project byte-identical round trip
+PASS 2 Closed gate preserves 4 engine IDs, parameters, mix, notes, automation (no remap)
+PASS 3 Stable ID 0
+PASS 4 Stable ID 1
+PASS 5 Stable ID 2
+PASS 6 Stable ID 3
+PASS 7 Existing backup validator accepts candidate without sample or new project format
+PASS 8 Tablet assertion alone cannot load JNI
+PASS 9 Non-tablet cannot load JNI
+PASS 10 No sample masquerading as DSP
+PASS 11 CZ-1 INIT setters remain blocked
+PASS 12 Wave selector range checked
+PASS 13 Signed Prophet coarse bounds checked
+PASS 14 Signed automation range checked
+PASS 15 No unaccredited DSP interpolation
+PASS 16 MIDI CC local scaling maps exact signed range
+PASS 17 Legacy project not mutated by candidate tests
+PASS 18 Score/TIK allocates four distinct DSP lanes, no Felucca slot stolen
+PASS 19 Four real Score note-ons, no extra clocks
+PASS 20 Original block 128/TIK960 cadence
+PASS 21 Mixed project separates four candidate contexts and legacy part
+PASS 22 Masked unavailable DSP cannot reroute or block audible legacy path
+PASS 23 Fifth active candidate context rejected
+PASS 24 Universe Score preserves exact external provider identity
+PASS 25 Score rejects provider hash mismatch
+PASS 26 Same note on independent DSP tracks does not alias
+PASS 27 Score/contact share only same physical route
+PASS 28 Score off cannot cut remaining contact
+PASS 29 Contact release leaves other lane alone
+PASS 30 Stop releases all owners exactly once
+PASS 31 One handle per track
+PASS 32 Context quota fail closed
+PASS 33 Control dispatched exclusively to owning track
+PASS 34 Independent pan/mute/volume on common numeric stereo bus
+PASS 35 Actual common Output sum adds DSP once; legacy arithmetic unchanged
+PASS 36 Nonfinite block rejected
+PASS 37 Fault discards all staged output
+PASS 38 Fault cleanup closes all contexts
+PASS 39 Two same-provider tracks get distinct handles
+PASS 40 Duplicate-provider lifecycle closed
+PASS DSP-LAB-008 grouped real project/Score/ownership + neutral bus checks=40
+PASS guarded host JNI: 4 sealed opens, command refusal, 128 zero sentinels, non-direct and length refusal; no DSP render
+P0-01 shared PCM PASS
+P0-02 generation/stale PASS
+P0-03 queue saturation PASS
+P0-04 unknown off PASS
+PASS score/contact refcount, wrong route, duplicates
+PASS native 8 / PCM 24 cap, atomic contact and score rejection
+PASS backend failure attempts every Off + Panic, fail latch
+PASS actual Output logical adapter FA/FB/FC/F8, STOP priority, 40 TIK, timeout, internal clock
+PASS real TransportCycle group rewind, pause resume, epoch, stop

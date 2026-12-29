@@ -38,9 +38,10 @@ final class ResourcePanel {
             .append(nativeConfigured).append(" nativas, ").append(pcmConfigured).append(" PCM)\n");
         var selected=s.project.tracks.get(Math.min(s.lane,s.project.tracks.size()-1));
         b.append("Instrumento seleccionado: ").append(selected.name).append(" · ")
-            .append(selected.pcm()?"PCM":s.sounds.getOrDefault(selected.id,"N/D")).append("\n");
+            .append(selected.pcm()?"PCM":s.instrumentName(selected.id)).append("\n");
+        if(Dsp008Catalog.candidate(selected.id))b.append("DSP-LAB-008: contexto por pista · admisión cerrada; no medidas reales.\n");
         if(current!=null&&current.meterNow()!=null)
-            b.append("Ruta seleccionada: ").append(current.mixAvailable(s.lane)?selected.pcm()?"PCM preparada":"Parte nativa "+(current.plan.parts[s.lane]+1)+" reservada":"no preparada").append("\n");
+            b.append("Ruta seleccionada: ").append(current.mixAvailable(s.lane)?selected.pcm()?"PCM preparada":current.plan.dspReserved(s.lane)?"Contexto DSP reservado":"Parte Felucca "+(current.plan.parts[s.lane]+1)+" reservada":"no preparada").append("\n");
         b.append("Las pistas configuradas no equivalen a voces. El motor comparte cuatro partes / ocho voces nativas; PCM comparte 24 voces.\n\n");
         if(r==null){
             b.append("MEDICIÓN DE SALIDA: ").append(idleMeasurement(current)).append(" · no hay una ventana real publicada\n")

@@ -76,6 +76,10 @@ public class Studio extends Activity {
     Output audition;
     String slot="Proyecto";
     Track track(){return project.tracks.get(lane);}
+    String instrumentName(int id){return Dsp008Catalog.label(id,sounds.getOrDefault(id,"N/D"));}
+    void chooseDsp(Dsp008Catalog.Engine e)throws Exception{
+        idle();Track t=track();if(t.id==e.id()&&!t.pcm())return;req(project.automation.stream().noneMatch(a->a.lane()==lane),"Elimina automatización antes de cambiar instrumento");remember();quiet();t.id=e.id();t.file="";t.trim=null;Arrays.fill(t.params,Track.DEFAULT);screen.roll.e.clear();screen.roll.open(screen.roll.drum()?Roll.DRUMS:Roll.PIANO);msg("DSP asignado al proyecto · audio pendiente de admisión");
+    }
     interface Action{void run()throws Exception;}
     void safe(Action a){try{a.run();}catch(Exception e){msg(e.getMessage()==null?e.toString():e.getMessage());}screen.invalidate();}
     void msg(String text){SeqDialog.toast(this,text);}
@@ -122,7 +126,7 @@ public class Studio extends Activity {
         ArrayList<SeqDialog.Card> cards=new ArrayList<>();
         for(int i=0;i<project.tracks.size();i++){
             int index=i;Track t=project.tracks.get(i);
-            String sound=t.pcm()?"PCM · "+Edit.name(t.root):sounds.getOrDefault(t.id,"N/D");
+            String sound=t.pcm()?"PCM · "+Edit.name(t.root):instrumentName(t.id);
             cards.add(new SeqDialog.Card(t.name,sound+(t.mute?" · M":"" )+(t.solo?" · S":""),"",t,i,i==lane,()->action.accept(index)));
         }
         d.grid(cards,3);d.showWindow();
@@ -219,7 +223,7 @@ public class Studio extends Activity {
     }
     private SampleImportTarget pendingSampleImport;
     void samplePicker()throws Exception{
-        idle();req(tablet(),"Solo muestra propia local de tablet");pendingSampleImport=SampleImportTarget.capture(project,lane,autosaveSnapshot().sha256());
+        idle();req(!Dsp008Catalog.candidate(track().id),"DSP no admite muestras");req(tablet(),"Solo muestra propia local de tablet");pendingSampleImport=SampleImportTarget.capture(project,lane,autosaveSnapshot().sha256());
         startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("audio/*").addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_LOCAL_ONLY,true),7);
     }
     void instrument(){
@@ -231,9 +235,10 @@ public class Studio extends Activity {
             String name=engines.get(id);long count=sounds.keySet().stream().filter(k->k>>8==id).count();
             cards.add(SeqDialog.caption(name,count+" presets",name,!track().pcm()&&track().id>>8==id,()->presets(id)));
         }
-        d.grid(cards,3);d.label("PISTA");
+        d.grid(cards,3);d.label("DSP-LAB-008 · asignación editable, audio bloqueado");
+        ArrayList<SeqDialog.Card> candidates=new ArrayList<>();for(var e:Dsp008Catalog.ENGINES)candidates.add(SeqDialog.caption(e.name(),"INIT · pendiente ART/tablet","params",track().id==e.id()&&!track().pcm(),()->chooseDsp(e)));d.grid(candidates,3);d.label("PISTA");
         d.grid(List.of(
-            SeqDialog.optional("PCM · importar WAV local","pcm",tablet(),"Solo tablet autorizada",this::samplePicker),
+            SeqDialog.optional("PCM · importar WAV local","pcm",tablet()&&!Dsp008Catalog.candidate(track().id),"Solo tablet autorizada; DSP sin muestras",this::samplePicker),
             SeqDialog.card("Renombrar pista","edit",()->renameTrack(lane)),
             SeqDialog.card("Parámetros","params",()->inspect(-1)),
             SeqDialog.card("Biblioteca / DOCK","tracks",catalogUi::menu)
@@ -293,16 +298,16 @@ public class Studio extends Activity {
         LiveParams.Change c=pendingParams.get(lane*16+param);
         if(c!=null)return c.value();
         Track t=project.tracks.get(lane);
-        return t.params[param]==Track.DEFAULT?Factory.values[t.id][param]:t.params[param];
+        return t.params[param]==Track.DEFAULT?(Dsp008Catalog.candidate(t.id)?Dsp008Catalog.base(t.id,param):Factory.values[t.id][param]):t.params[param];
     }
     boolean canDirect(int lane){
         Output o=output;
-        return o==null||o.readyForKeys&&!o.pause&&!o.stop&&o.plan.parts[lane]>=0
+        return o==null||o.readyForKeys&&!o.pause&&!o.stop&&o.plan.nativeReserved(lane)
             &&o.plan.tracks.get(lane).id==project.tracks.get(lane).id;
     }
     void direct(int lane,int param,int value,boolean snapshot)throws Exception{
         Track t=project.tracks.get(lane);
-        req(!t.pcm()&&LiveParams.supports(t.id>>8,param)&&value>=0&&value<=127,"Parámetro no disponible");
+        req(!t.pcm()&&LiveParams.supports(t.id>>8,param)&&(Dsp008Catalog.candidate(t.id)?Dsp008Catalog.valid(t.id,param,value):value>=0&&value<=127),"Parámetro no disponible");
         if(directValue(lane,param)==value)return;
         if(output==null){
             quiet();if(snapshot)remember();t.params[param]=value;return;
@@ -311,7 +316,7 @@ public class Studio extends Activity {
         req(!Automation.owns(project.automation,lane,param),"Parámetro automatizado; detén PLAY para editar");
         req(canDirect(lane),
             "Pista no activa o transporte en preparación/pausa");
-        LiveParams.Change c=o.changes.offer(lane,param,value);
+        LiveParams.Change c=o.changes.offer(lane,param,value,t.id);
         req(c!=null,"Transporte finalizado");
         pendingParams.put(lane*16+param,c);
     }
@@ -415,9 +420,10 @@ public class Studio extends Activity {
     }
     int preview(List<Integer> keys,int v,boolean held)throws Exception{
         if(!tablet())return 0;
+        if(Dsp008Catalog.candidate(track().id)&&!Dsp008Catalog.AUDIO_ADMITTED){msg("DSP pendiente de admisión · sin preescucha");return 0;}
         if(output!=null){
             req(output.readyForKeys&&!output.pause&&
-                (output.plan.parts[lane]>=0||output.samples[lane]!=null),"Pista sin parte activa");
+                (output.plan.nativeReserved(lane)||output.samples[lane]!=null),"Pista sin parte activa");
             return contact(output,keys,v,held);
         }
         if(audition!=null&&audition.audition==lane){
@@ -458,8 +464,14 @@ public class Studio extends Activity {
     int requested;
     void inspect(int k){
         idle();req(!track().pcm(),"PCM · nota raíz "+track().root);
+        if(Dsp008Catalog.candidate(track().id)){inspectDsp(k);return;}
         req(tablet(),"Consulta en la T60 Pro");quiet();requested=k;
         Output o=new Output(this,project);output=o;Track t=track();Output.owner.execute(()->o.inspect(t));
+    }
+    void inspectDsp(int k){
+        var e=Dsp008Catalog.get(track().id);req(e!=null,"DSP inválido");if(e.params().isEmpty()){notice(e.name(),"INIT sin parámetros acreditados; audio bloqueado.");return;}
+        java.util.function.IntConsumer adjust=i->{var p=Dsp008Catalog.param(track().id,i);req(p!=null,"Parámetro no disponible");slider(p.name(),p.min(),p.max(),directValue(lane,i),v->{quiet();remember();track().params[i]=v;});};
+        if(k<0)choose(e.name()+" · parámetros de proyecto",e.params().stream().map(Dsp008Catalog.Param::name).toArray(String[]::new),adjust);else adjust.accept(k);
     }
     void parameters(Output o,String[] labels){
         if(output!=o)return;
@@ -477,7 +489,7 @@ public class Studio extends Activity {
                 quiet();remember();track().params[i]=n;
             });
         };
-        if(requested<0){if(items.isEmpty())notice("Parámetros","Este instrumento no ofrece parámetros adicionales.");else choose(sounds.get(track().id),items.toArray(new String[0]),i->adjust.accept(indices.get(i)));}else adjust.accept(requested);
+        if(requested<0){if(items.isEmpty())notice("Parámetros","Este instrumento no ofrece parámetros adicionales.");else choose(instrumentName(track().id),items.toArray(new String[0]),i->adjust.accept(indices.get(i)));}else adjust.accept(requested);
     }
     interface SetValue{void set(int value)throws Exception;}
     void slider(String label,int min,int max,int value,SetValue action){
@@ -509,7 +521,7 @@ public class Studio extends Activity {
         }
         req(tick+step<=122880,"Fin del proyecto");
         for(Note n:t.notes)req(n.start()+n.length()<=tick||n.start()>=tick+step,"Paso ocupado");
-        int pitch=t.pcm()?t.root:(t.id>>8)==10?(t.name.equalsIgnoreCase("Snare")?38:36):60;
+        int pitch=t.pcm()?t.root:Dsp008Catalog.drum(t.id)?(t.name.equalsIgnoreCase("Snare")?38:36):60;
         t.notes.add(new Note(tick,step,96,List.of(pitch)));
         lane=i;screen.roll.e.select(t.notes.size()-1,false);
     }

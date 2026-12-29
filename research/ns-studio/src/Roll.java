@@ -212,7 +212,7 @@ final class Roll {
         d.invalidate();
     }
     Roll(Desk desk){d=desk;s=d.s;e=new Edit(s);}
-    boolean drum(){return (s.track().id>>8)==10&&!s.track().pcm();}
+    boolean drum(){return Dsp008Catalog.drum(s.track().id)&&!s.track().pcm();}
     void open(int m){
         if(s.output!=null)req(!s.record,"Detén REC para cambiar de vista");
         req(m!=DRUMS||drum(),"Selecciona DRUM en la pista");
@@ -263,7 +263,7 @@ final class Roll {
         d.key(c,875,y,211,s.track().name+"  ▾",false,()->{
             s.pickTrack(this::lane);
         });
-        d.key(c,1127,y,276,(s.track().pcm()?"PCM":s.sounds.get(s.track().id))+"  ▾",false,s::instrument);
+        d.key(c,1127,y,276,(s.track().pcm()?"PCM":s.instrumentName(s.track().id))+"  ▾",false,s::instrument);
     }
     /** Adaptive visual hierarchy, independent of actual musical snap/steps. */
     static int gridStep(int span,int subdivision,float pixelWidth){

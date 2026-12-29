@@ -13,6 +13,7 @@ final class Edit {
     // Felucca 1.8.4 eng_drum.c DRUM_LANE_NOTE, DK_SWAP and DK_PLAYS.
     static final int[] DRUM={36,38,39,42,46,45,37,56};
     static String drumName(Track t,int i){
+        if(t.id==Dsp008Catalog.DRUM*256)return new String[]{"Kick","Snare","Clap","Hat CL","Hat OP","Tom","Rim","Bell"}[i];
         int kit=t.params[0];
         if(kit==Track.DEFAULT)kit=(t.id&255)==0?0:8+(t.id&255);
         int swaps=switch(kit){case 1,6->1;case 2,5,9->4;case 3,8->6;case 11->3;default->0;};
@@ -178,7 +179,7 @@ final class Edit {
         // R4 permits copying to another lane. Keep this deliberate operation,
         // but require a visible confirmation before changing the association.
         req(originalDestination()||explicitDestination,"Confirma el nuevo destino de la copia");
-        if(!s.track().pcm()&&s.track().id>>8==10)
+        if(!s.track().pcm()&&Dsp008Catalog.drum(s.track().id))
             req(clip.stream().flatMap(v->v.pitches().stream()).allMatch(k->Arrays.stream(DRUM).anyMatch(n->n==k)),
                 "La copia contiene notas sin instrumento DRUM");
         appendAt(clip,at);
