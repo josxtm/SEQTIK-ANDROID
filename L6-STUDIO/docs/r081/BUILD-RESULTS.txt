@@ -1,0 +1,47 @@
+OK: 1548 TX/RX simulados, flujo MIDI y 5 entradas inválidas
+OK R06 · captura pasiva USB 1 y 2 sin TX, cierre y descarte tardío
+OK R07 · Note On y Note Off fragmentados USB 1, sin eco durante sesión USB 2
+OK R02: USB 1 y 2 simultáneos, SysEx fragmentado, cierre aislado y cambio de ID
+OK: motor simulado, puertos duplicados, RX, TX, retirada, ocupado y apertura tardía
+OK: 35 ajustes individuales, ACK ajeno ignorado y relectura simulada
+OK: 117 sin eco, 66 CC, LFO, mapa, límites, captura MIT, sesión y ACK simulados
+OK R07 · P1 timeout, respuesta tardía descartada, P2–P4 completados
+OK R02: 66 CC, 128 valores FX, lectura automática, reintento, RX antes del mapa, historial, reconexión y archivos parciales
+OK HIGH CH MIDI 1 · 6 RX / 6 TX
+OK MID FREQ CH MIDI 1 · 6 RX / 6 TX
+OK MID CH MIDI 1 · 6 RX / 6 TX
+OK LOW CH MIDI 1 · 6 RX / 6 TX
+OK AUX 1 CH MIDI 1 · 6 RX / 6 TX
+OK AUX 2 CH MIDI 1 · 6 RX / 6 TX
+OK EFX CH MIDI 1 · 6 RX / 6 TX
+OK PAN CH MIDI 1 · 6 RX / 6 TX
+OK LEVEL CH MIDI 1 · 6 RX / 6 TX
+OK HIGH CH MIDI 4 · 6 RX / 6 TX
+OK MID FREQ CH MIDI 4 · 6 RX / 6 TX
+OK MID CH MIDI 4 · 6 RX / 6 TX
+OK LOW CH MIDI 4 · 6 RX / 6 TX
+OK AUX 1 CH MIDI 4 · 6 RX / 6 TX
+OK AUX 2 CH MIDI 4 · 6 RX / 6 TX
+OK EFX CH MIDI 4 · 6 RX / 6 TX
+OK PAN CH MIDI 4 · 6 RX / 6 TX
+OK LEVEL CH MIDI 4 · 6 RX / 6 TX
+OK R03 · 108 rutas de ida y vuelta, exclusiones, temporización, mapa temprano y CC ambiguo
+OK R05 · 66 estados RX/solicitud/TX/RX, cancelación, 11 interruptores, 54 nominales, notas y dB de pads
+OK R06.1 · offset 4 Off/On/desconocido, 7 tramas inválidas, FX 14 bits, 54 cambios de mapa y canal tras escena sin TX
+OK 192 pares Note On/Off, 16 canales, 4 pads simultáneos, 3 modos, notas 0 y 127
+OK CC/PC/notas fragmentadas, running status, reloj, Note On cero, nota duplicada, sin WAV, desconexión y conflicto previo sin escritura
+OK TAP local, rebote, pausa y rango Delay/Echo · 10–2000 ms
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+Generating 3,072 bit RSA key pair and self-signed certificate (SHA384withRSA) with a validity of 3,650 days
+	for: CN=L6 Studio Debug
+Verifies
+Verified using v1 scheme (JAR signing): true
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+package: studio.l6.r081
+fb97918349fdcd44a307b9b9fd91bbb2abcf0639171027cd79e77100d5cac78d  build/L6-STUDIO-R08.1.apk
