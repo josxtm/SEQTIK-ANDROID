@@ -48,7 +48,7 @@ final class Surface extends ViewGroup {
     private long lastUp;
     private final Runnable exact=this::openExact;
     private void openExact(){
-        if(active==null||active.id<0||moved||token!=app.session)return;
+        if(active==null||active.id<0||active.fader||drift||moved||token!=app.session)return;
         int id=active.id;
         cancelGesture();
         editor.assignValue(this,id);
@@ -60,7 +60,8 @@ final class Surface extends ViewGroup {
         active=null;
     }
     private int base,token;
-    private boolean moved;
+    private boolean moved,drift;
+    static int holdTime(){return Math.max(650,ViewConfiguration.getLongPressTimeout());}
     Surface(MainActivity a){
         super(a);app=a;m=a.model;
         bank=a.prefs.getInt("bank",8);
@@ -202,10 +203,10 @@ final class Surface extends ViewGroup {
             float angle=132+276*v/127f;
             segment(x,y,r*.76f,angle-4,8,r*.19f,TEXT);
         }
-        if(r>30&&v>=0)text(m.received(i)?"RX":"TX",x,y+24,12,c);
+        if(r>30&&v>=0)text(m.origin(i),x,y+24,12,c);
         if(r>30)text(val(i),x,y,22,v<0?(m.previous(i)<0?DIM:GOLD):TEXT);
-        else if(v>=0)text(m.received(i)?"RX":"TX",x,y,11,m.received(i)?TEXT:GOLD);
-        if(r>30)drag(i,x-53,y-68,106,150,false);
+        else if(v>=0)text(m.origin(i),x,y,11,m.received(i)?TEXT:GOLD);
+        if(r>30)drag(i,x-54,y-80,108,193,false);
     }
     void drag(int i,float x,float y,float w,float h,boolean fader){
         Hit hit=new Hit();hit.box=new RectF(x,y,x+w,y+h);hit.id=i;hit.fader=fader;hits.add(hit);
@@ -213,7 +214,7 @@ final class Surface extends ViewGroup {
     void toggle(int i,String s,float x,float y,float w,float h){
         int v=m.get(i);
         boolean mute=i>=54&&i<60;
-        String state=v<0?val(i):(m.requested(i)?"↑":"")+(v<64?"OFF":"ON");
+        String state=v<0?(m.cc(i)<1?"×":m.previous(i)<0?"?":"? "+val(i)):(v<64?"OFF ":"ON ")+m.origin(i);
         int bg=v>=64?(mute?RED:GREEN):KEY;
         button("",x,y,w,h,bg,()->app.choose(i));
         int ink=v>=64?BG:TEXT;
@@ -224,13 +225,14 @@ final class Surface extends ViewGroup {
     }
     void page(int n){
         cancelGesture();
+        flushFollow();
         page=n;
         for(BankButton key:keys)key.setVisibility(n==0?VISIBLE:GONE);
         app.prefs.edit().putInt("page",n).apply();invalidate();
     }
     void show(int n){section=n;app.prefs.edit().putInt("section",n).apply();page(2);}
     void fx(int i,float x,float y,float w,float h){
-        button((m.requested(64)&&Studio.effect(m.get(64))==i?"↑ ":"")+Studio.FX[i],x,y,w,h,Studio.effect(m.get(64))==i?GREEN:KEY,
+        button(Studio.FX[i]+(Studio.effect(m.get(64))==i?" "+m.origin(64):""),x,y,w,h,Studio.effect(m.get(64))==i?GREEN:KEY,
             ()->{if(app.ready()){if(m.cc(64)>0)m.set(64,Studio.TYPES[i]);else app.notice("FX sin CC único");}});
     }
     void pad(int i,float x,float y,float w,float h){
@@ -239,7 +241,8 @@ final class Surface extends ViewGroup {
         button("P"+(i+1)+(mapped?"":" —"),x,y,w,h,mapped?KEY:BG,mapped?()->app.pad(i):null);
     }
     void scene(int i,float x,float y,float w){
-        button(""+(char)('A'+i),x,y,w,46,app.sceneNumber==i?BLUE:KEY,()->app.recall(i));
+        boolean selected=app.sceneNumber==i;
+        button(""+(char)('A'+i)+(selected?(app.sceneRx?" RX":" TX"):""),x,y,w,46,selected?(app.sceneRx?BLUE:GOLD):KEY,()->app.recall(i));
     }
     protected void onDraw(Canvas canvas){
         g=canvas;hits.clear();g.drawColor(BG);
@@ -259,8 +262,11 @@ final class Surface extends ViewGroup {
         if(page==0)hardware.draw(this);
         if(page==1)mixer.draw(this);
         if(page==2)editor.draw(this);
-        text("CH "+m.channel+"    /    "+(m.snapshot==null?"CC DE FÁBRICA":"MAPA L6"),141,700,15,m.snapshot==null?GOLD:GREEN);
-        text("RX  "+m.rxCount()+"/66    ↑ Solicitado    — Sin dato    ~ Anterior    × Sin CC",582,700,15,DIM);
+        text("CH "+m.channel+"    /    "+(m.mapLabel()),141,700,15,m.snapshot==null?GOLD:GREEN);
+        String detail=app.sceneNumber>=0&&m.rxCount()<66?
+            "Escena "+(char)('A'+app.sceneNumber)+"   ·   — pendiente de CC   ·   ↑ local":
+            "↑ local   ·   … cola   ·   — / ? sin dato   ·   ~ anterior   ·   × sin CC";
+        text("RX "+m.rxCount()+"/66    "+detail,563,700,15,DIM);
         text(app.editor,1030,700,15,app.awaiting()||m.snapshot==null?GOLD:TEXT);
         g.restore();g=null;
     }
@@ -278,13 +284,13 @@ final class Surface extends ViewGroup {
             for(int j=hits.size()-1;j>=0;j--){
                 Hit h=hits.get(j);
                 if(!h.box.contains(x,y))continue;
-                active=h;start=y;startX=x;moved=false;
+                active=h;start=y;startX=x;moved=drift=false;
                 if(page==0&&h.id>=0)h.id=encoder(h.id%6);
                 if(h.id>=0){
                     if(!app.ready()){cancelGesture();break;}
                     if(m.cc(h.id)<0){cancelGesture();app.notice("CC sin asignación única");break;}
                     base=lastValue=m.get(h.id);
-                    if(!h.fader)postDelayed(exact,ViewConfiguration.getLongPressTimeout());
+                    if(!h.fader)postDelayed(exact,holdTime());
                 }
                 break;
             }
@@ -296,17 +302,26 @@ final class Surface extends ViewGroup {
         boolean up=action==MotionEvent.ACTION_UP;
         if(h.id>=0&&(action==MotionEvent.ACTION_MOVE||up)){
             int slop=ViewConfiguration.get(getContext()).getScaledTouchSlop();
-            if(!moved&&!h.fader&&Math.abs(x-startX)*sx>slop&&Math.abs(start-y)*sy<slop){
-                cancelGesture();
-                flushFollow();
-                return true;
+            // Horizontal drift cancels the keypad but keeps the original strip captured.
+            // Include batched samples so a return to the start is not a long press.
+            if(!drift&&!h.fader){
+                for(int j=0;j<=e.getHistorySize();j++){
+                    float dx=(j==e.getHistorySize()?e.getX():e.getHistoricalX(j))-getPaddingLeft()-startX*sx;
+                    float dy=(j==e.getHistorySize()?e.getY():e.getHistoricalY(j))-getPaddingTop()-start*sy;
+                    if(dx*dx+dy*dy>=slop*slop*.25f){
+                        drift=true;
+                        lastId=-1;
+                        removeCallbacks(exact);
+                        break;
+                    }
+                }
             }
             if(!moved&&Math.abs(y-start)*sy>=slop){
                 moved=true;
                 lastId=-1;
                 removeCallbacks(exact);
-                if(!h.fader&&base<0){
-                    base=m.get(h.id);
+                if(!h.fader){
+                    base=lastValue=m.get(h.id);
                     if(base<0)base=Studio.dragStart(h.id);
                 }
             }
@@ -315,7 +330,7 @@ final class Surface extends ViewGroup {
                 int v=Math.max(0,Math.min(127,Math.round(raw)));
                 if(v!=lastValue){m.set(h.id,v);lastValue=v;invalidate();}
                 if(!h.fader&&(raw<0||raw>127)){base=v;start=y;}
-            }else if(up&&h.box.contains(x,y)){
+            }else if(up&&!drift&&h.box.contains(x,y)){
                 if(lastId==h.id){
                     m.set(h.id,Studio.nominal(h.id));
                     lastId=-1;

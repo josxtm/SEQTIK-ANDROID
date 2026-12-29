@@ -15,6 +15,12 @@ public final class MainActivity extends Activity implements MidiEngine.Events,Ed
     SharedPreferences prefs;
     boolean connected,writable,opening,paused,started;
     int session,sceneNumber=-1;
+    boolean sceneRx,stale;
+    private long localSceneAt;
+    int ccEvents;
+    boolean discrepancy(){
+        return !stale&&model.snapshot!=null&&model.snapshot.midiControl()==0&&ccEvents>0;
+    }
     private String serial="",candidateSerial="";
     private final AutoRead auto=new AutoRead();
     boolean awaiting(){return auto.pending()||link.busy()&&!link.readingFiles();}
@@ -84,7 +90,7 @@ public final class MainActivity extends Activity implements MidiEngine.Events,Ed
         saveHistory();
         serial=open?candidateSerial:"";
         auto.arm(now(),open&&write);
-        sceneNumber=-1;
+        sceneNumber=-1;sceneRx=false;ccEvents=0;stale=false;
         session++;
         held.clear();
         connected=open;writable=write;opening=label.equals("Abriendo…");
@@ -94,16 +100,24 @@ public final class MainActivity extends Activity implements MidiEngine.Events,Ed
         log(label);desk.invalidate();
     }
     public void cc(int ch,int id,int v){
+        ccEvents++;
         model.receive(ch,id,v);
         if(desk.following)desk.followSlot(desk.follow.receive(ch,id,v,now(),awaiting()&&!link.writing()));
         log("RX CH"+ch+" CC"+id+" = "+v);desk.invalidate();
     }
     public void scene(int ch,int number){
-        if(ch==model.channel&&number<=2)clearScene(number);
+        if(ch!=model.channel||number<0||number>2)return;
+        // A prompt matching PC after local recall must not discard the first new CC twice.
+        if(number==sceneNumber&&!sceneRx&&now()-localSceneAt<=600){
+            sceneRx=true;log("Eco de escena RX "+(char)(65+number));desk.invalidate();return;
+        }
+        clearScene(number,true);
     }
-    void clearScene(int number){
+    void clearScene(int number,boolean received){
         for(Runnable release:new ArrayList<>(held.values()))release.run();
-        sceneNumber=number;
+        sceneNumber=number;sceneRx=received;ccEvents=0;stale=false;
+        if(!received)localSceneAt=now();
+        log("Escena "+(char)('A'+number)+(received?" RX":" TX"));
         session++;
         prefs.edit().remove("profile").apply();
         model.scene();desk.resetFollow();link.cancel();engine.closeEditor();
@@ -222,7 +236,7 @@ public final class MainActivity extends Activity implements MidiEngine.Events,Ed
     void recall(int n){
         if(ready())confirm("¿Cargar escena "+(char)('A'+n)+"? Se perderán ajustes de mezcla sin guardar.",()->{
             engine.send(new byte[]{(byte)(191+model.channel),(byte)n});
-            if(connected)clearScene(n);
+            if(connected)clearScene(n,false);
         });
     }
     private final Map<Integer,Runnable> held=new HashMap<>();
@@ -250,6 +264,7 @@ public final class MainActivity extends Activity implements MidiEngine.Events,Ed
     void request(int index,int value){
         if(link.busy()){notice("Editor ocupado");return;}
         if(!held.isEmpty()){notice("Espera al final del pad");return;}
+        stale=model.snapshot!=null;
         if(!engine.editor()){finish("USB 2 ocupado");return;}
         desk.cancelGesture();
         desk.closePad();
@@ -272,7 +287,7 @@ public final class MainActivity extends Activity implements MidiEngine.Events,Ed
     void edit(String name,int i,String... choices){
         if(!ready())return;
         Snapshot s=model.snapshot;
-        if(s==null){read();return;}
+        if(s==null||stale){read();return;}
         int key=session,max=Snapshot.limit(i);
         if(choices.length>0){
             new AlertDialog.Builder(this).setTitle(name)
@@ -300,11 +315,17 @@ public final class MainActivity extends Activity implements MidiEngine.Events,Ed
            }).show();
     }
     public void frame(byte[] bytes){link.accept(bytes,now());}
-    public void transmit(byte[] bytes){engine.sysex(bytes);}
+    public void transmit(byte[] bytes){
+        // Preflight data becomes historical on a write until a valid 2A readback.
+        if(link.writing()&&bytes.length>6&&bytes[4]==49&&bytes[5]!=11)stale=true;
+        engine.sysex(bytes);
+    }
     public void loaded(Snapshot s){
         auto.cancel();
         boolean first=model.snapshot==null;
         model.load(s);
+        stale=false;
+        log("SysEx 2A · Control MIDI "+s.midiLabel()+" · offset 4 = "+s.at(4)+" · RX CC "+ccEvents);
         desk.followSlot(desk.follow.resolve());
         if(first)restoreHistory();
         editor="Mapa OK · FW "+link.firmware;

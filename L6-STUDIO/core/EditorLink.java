@@ -80,7 +80,7 @@ public final class EditorLink {
             host.transmit(command(43));
         }else if(phase==5&&matches(f,69)&&f.length>=8&&f[5]==2&&f[6]==pad){
             files[pad]=file(f);
-            if(++pad==4)end("Lectura completa");
+            if(++pad==4)end("USB 2 · Configuración OK");
             else host.transmit(command(70,2,pad));
         }else return;
         deadline=now+1800;

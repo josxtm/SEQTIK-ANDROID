@@ -19,6 +19,7 @@ public final class GuiBench extends Instrumentation {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             windowTest(a);
             longPress(a);
+            mixerHold(a);
             runOnMainSync(()->{
                 try{check(a);result="PASS";}catch(Throwable t){result=t.toString();}
             });
@@ -72,24 +73,21 @@ public final class GuiBench extends Instrumentation {
     }
     void longPress(MainActivity a){
         Surface v=a.desk;
-        android.app.UiAutomation ui=getUiAutomation();
         runOnMainSync(()->{
             a.writable=true;
             touch(v,MotionEvent.ACTION_DOWN,v.getPaddingLeft()+(v.getWidth()-v.getPaddingLeft()-v.getPaddingRight())*74/1200,
                 v.getPaddingTop()+(v.getHeight()-v.getPaddingTop()-v.getPaddingBottom())*551/720);
         });
-        boolean found=false;
         try{
-            SystemClock.sleep(ViewConfiguration.getLongPressTimeout()+200);
-            for(int i=0;i<30&&!found;i++){
-                android.view.accessibility.AccessibilityNodeInfo root=ui.getRootInActiveWindow();
-                found=root!=null&&!root.findAccessibilityNodeInfosByText("CC83").isEmpty();
-                if(!found)SystemClock.sleep(300);
-            }
-            if(!found)throw new AssertionError("valor exacto CC83");
+            SystemClock.sleep(Surface.holdTime()+200);
+            waitForIdleSync();
             runOnMainSync(()->{
                 try{
-                    if(v.pad==null)throw new AssertionError("teclado integrado");
+                    if(v.pad==null||!v.pad.isShown()||v.pad.getWidth()==0)throw new AssertionError("teclado integrado");
+                    ViewGroup row=(ViewGroup)v.pad.getChildAt(0);
+                    android.widget.TextView title=(android.widget.TextView)row.getChildAt(0);
+                    if(!title.isShown()||!title.getText().toString().contains("CC83"))
+                        throw new AssertionError("valor exacto CC83");
                     press(v.pad,"1");press(v.pad,"2");press(v.pad,"7");
                     if(a.model.get(48)!=-1)throw new AssertionError("TX previo a Enviar");
                     Bitmap shot=Bitmap.createBitmap(v.pad.getWidth(),v.pad.getHeight(),Bitmap.Config.ARGB_8888);
@@ -121,6 +119,78 @@ public final class GuiBench extends Instrumentation {
         }
         throw new AssertionError("tecla "+name);
     }
+    // Exercise the held gesture on an attached View. No MIDI device is attached.
+    void mixerHold(MainActivity a){
+        Surface v=a.desk;
+        runOnMainSync(()->{v.page(1);a.writable=true;});
+        waitForIdleSync();
+        int x=v.getPaddingLeft()+(v.getWidth()-v.getPaddingLeft()-v.getPaddingRight())*122/1200;
+        int y=v.getPaddingTop()+(v.getHeight()-v.getPaddingTop()-v.getPaddingBottom())*180/720;
+        int slop=ViewConfiguration.get(a).getScaledTouchSlop();
+        runOnMainSync(()->{touch(v,0,x,y);touch(v,2,x+slop,y);});
+        SystemClock.sleep(Surface.holdTime()+150);
+        runOnMainSync(()->{
+            if(v.pad!=null)result="drift opened keypad";
+            touch(v,1,x+slop,y-30);
+            if(a.model.get(6)<=64)result="diagonal";
+            a.model.abandon();
+            touch(v,0,x,y);
+        });
+        SystemClock.sleep(Surface.holdTime()+150);
+        runOnMainSync(()->{
+            if(v.pad==null)result="no mixer keypad";
+            a.writable=false;
+            a.scene(1,2);
+            if(v.pad!=null||v.bank!=8||a.model.get(6)!=-1)result="scene keypad";
+            a.state("Sin L6",false,false);
+        });
+        if(result!=null)throw new AssertionError(result);
+        Bundle event=new Bundle();event.putString("mixer","diagonal, hold CC11, cierre por escena OK");sendStatus(1,event);
+    }
+    void sceneCheck(MainActivity a,Bitmap b)throws Exception{
+        Surface v=a.desk;
+        Studio m=a.model;
+        a.state("Dúplex",true,true);
+        byte[] frame=new byte[139];
+        frame[0]=-16;frame[1]=82;frame[4]=42;frame[5]=3;frame[138]=-9;
+        for(int i=0;i<66;i++)frame[26+i]=(byte)m.cc(i);
+        a.link.firmware="1.20";
+        a.loaded(new Snapshot(frame));
+        a.cc(1,83,117);
+        v.page(0);v.select(8);render(v,b,null);
+        touch(v,0,74,650);
+        a.scene(2,2);
+        if(m.get(48)!=117)throw new AssertionError("canal ajeno");
+        a.scene(1,0);
+        a.cc(1,83,60);
+        a.scene(1,1);
+        a.cc(1,11,62);
+        a.scene(1,2);
+        if(m.get(6)!=-1||m.rxCount()!=0)throw new AssertionError("valores anteriores A/B");
+        touch(v,1,74,550);
+        if(!a.awaiting()||m.get(48)!=-1||a.ccEvents!=0||m.snapshot!=null||!a.sceneRx)
+            throw new AssertionError("escena C");
+        a.cc(1,1,33);a.cc(1,73,65);
+        if(v.bank!=8)throw new AssertionError("pendiente de mapa");
+        a.loaded(new Snapshot(frame));
+        if(v.bank!=7||m.get(42)!=65||m.get(48)!=-1||!a.discrepancy())throw new AssertionError("CC iniciales");
+        for(int bank=0;bank<9;bank++){
+            v.page(bank%3);render(v,b,null);
+            a.cc(1,m.cc(bank*6+5),70+bank);
+            if(v.bank!=bank||m.get(v.encoder(5))!=70+bank)throw new AssertionError("banco multivista "+bank);
+        }
+        v.show(5);render(v,b,"sistema");
+        frame[9]=1;a.loaded(new Snapshot(frame));
+        if(a.discrepancy()||v.bank!=8)throw new AssertionError("relectura On");
+        a.clearScene(0,false);a.cc(1,83,55);a.scene(1,0);
+        if(!a.sceneRx||m.get(48)!=55)throw new AssertionError("eco de escena");
+        a.loaded(new Snapshot(frame));
+        v.page(0);render(v,b,"escena");
+        a.state("Sin L6",false,false);
+        Bundle event=new Bundle();
+        event.putString("scene","A/B/C, RX temprano, 9 bancos en 3 vistas, Off + CC, relectura On y eco OK");
+        sendStatus(1,event);
+    }
     void unknown(MainActivity a,Bitmap b)throws Exception{
         Surface v=a.desk;
         a.writable=true;
@@ -143,8 +213,13 @@ public final class GuiBench extends Instrumentation {
             v.page(1);render(v,b,null);
             for(int k=0;k<8;k++){
                 int y=134+k*46;
-                touch(v,0,120,y);touch(v,1,120,y-40);
-                if(a.model.get(6*k)!=Studio.dragStart(6*k)+26)throw new AssertionError("MIXER "+k);
+                for(int ch=0;ch<6;ch++){
+                    int x=9+158*ch,id=6*k+ch;
+                    tap(v,x,y);
+                    if(v.pad!=null||a.model.get(id)!=-1)throw new AssertionError("tap MIXER "+id);
+                    touch(v,0,x,y);touch(v,2,x+23,y);touch(v,1,x+23,y-40);
+                    if(a.model.get(id)!=Studio.dragStart(id)+26)throw new AssertionError("MIXER "+id);
+                }
             }
             a.model.abandon();
             v.page(0);v.select(8);render(v,b,null);
@@ -154,7 +229,7 @@ public final class GuiBench extends Instrumentation {
             touch(v,1,74,511);
             if(v.bank!=7||a.model.get(48)!=26||a.model.get(42)!=71)throw new AssertionError("RX diferido");
             Bundle event=new Bundle();
-            event.putString("R06","54 mandos sin RX, 8 filas MIXER, destino estable y último banco RX OK");
+            event.putString("R06","54 mandos sin RX, 48 knobs MIXER, destino estable y último banco RX OK");
             sendStatus(1,event);
         }finally{a.writable=false;a.model.reset();v.resetFollow();}
     }
@@ -189,6 +264,7 @@ public final class GuiBench extends Instrumentation {
         v.layout(0,0,1200,720);
         if(!v.following)v.switchFollow();
         Bitmap b=Bitmap.createBitmap(1200,720,Bitmap.Config.ARGB_8888);
+        sceneCheck(a,b);
         unknown(a,b);
         v.select(8);v.section=0;v.page(1);render(v,b,null);
         if(a.model.get(48)!=-1||b.getPixel(54,489)==Surface.TEXT)throw new AssertionError("estado inicial");
@@ -205,7 +281,7 @@ public final class GuiBench extends Instrumentation {
         for(int k=0;k<9;k++){
             a.cc(1,a.model.cc(6*k+5),32+k);
             render(v,b,k==4?"aux1":null);
-            if(b.getPixel(693,110+65*k)!=Surface.GREEN)throw new AssertionError("led "+k);
+            if(b.getPixel(687,96+65*k)!=Surface.GREEN)throw new AssertionError("led "+k);
             for(int j=0;j<9;j++)if(v.keys[j].isChecked()!=(j==k))throw new AssertionError("rx key "+k);
             if(v.bank!=k||a.model.get(48)!=117)throw new AssertionError("selector "+k);
         }

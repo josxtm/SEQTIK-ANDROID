@@ -19,7 +19,7 @@ final class Advanced {
             final int n=i;
             u.button(tabs[i],12+151*i,72,144,50,u.section==i?BLUE:KEY,()->u.show(n));
         }
-        u.button(u.app.link.busy()?"USB 2  ·  Leyendo…":"↻   LEER L6   /   USB 2",925,72,260,50,KEY,u.app::read);
+        u.button(u.app.link.busy()?"USB 2  ·  Leyendo…":u.app.stale?"↻  Datos anteriores · Leer":"↻   LEER L6   /   USB 2",925,72,260,50,u.app.stale?GOLD:KEY,u.app::read);
         u.panel(12,134,1174,543,PANEL);
         switch(u.section){
         case 0:
@@ -53,15 +53,23 @@ final class Advanced {
         case 4: grid(u,true);break;
         case 5:
             field(u,"Grabación",5,40,170,526,"Multi Track","Master Only");
-            String[] labels={"Pila","Auto off","Control MIDI","MIDI OUT"};
+            String[] labels={"Pila","Auto off","Control MIDI · SysEx","MIDI OUT"};
             String[][] opts={{"Alcalina","Ni-MH","Litio"},{"10 h","Nunca"},{"Off","On"},{"Out","Thru"}};
             for(int j=0;j<4;j++){
                 int i=j==3?19:j+2;
                 int v=u.m.snapshot==null?-1:u.m.snapshot.at(i);
-                u.button(labels[j]+"     "+(v<0||v>=opts[j].length?"—":opts[j][v]),40,252+86*j,526,64,BG,null);
+                String value=j==2&&u.m.snapshot!=null?u.m.snapshot.midiLabel():
+                    v<0||v>=opts[j].length?"—":opts[j][v];
+                u.button(labels[j]+"     "+value,40,252+86*j,526,64,BG,null);
             }
             for(int j=0;j<4;j++)u.button(new String[]{"microSD","Transferencia USB","Transporte REC","Clock de pads"}[j]+"   ·   Inactivo",614,170+86*j,530,64,BG,null);
-            u.text("0 Multi Track    /    1 Master Only",306,619,16,DIM);
+            u.text("USB 1   ·   RX CC "+u.app.ccEvents+"   /   "+(u.app.writable?"TX abierto":u.app.connected?"Solo RX":"Sin enlace"),
+                877,534,18,u.app.ccEvents>0?GREEN:DIM);
+            u.text(u.app.discrepancy()?"Off con CC recibidos · Releer USB 2":"CC desde conexión o escena",
+                877,571,17,u.app.discrepancy()?GOLD:DIM);
+            u.text(u.m.snapshot==null?"Sin configuración":u.app.stale?"Última lectura · Releer USB 2":
+                "USB 2   ·   FW "+u.app.link.firmware+"   /   Control MIDI [4] = "+u.m.snapshot.at(4),
+                306,619,16,u.app.stale?GOLD:DIM);
             u.text("USB 0   DIN     •     1   MIX     •     2   SYSEX",875,618,17,BLUE);
         }
     }

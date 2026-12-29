@@ -13,6 +13,8 @@ public class Captures {
             model.load(s);
             for(int i=0;i<66;i++)assert original[i]==model.cc(i):row+" slot "+i;
             for(int i=95;i<115;i+=2)assert s.at(i)<=Snapshot.limit(i);
+            if(row==2)assert s.midiControl()==0; // 03-mixer-control-via-midi
+            if(row==3)assert s.midiControl()==1; // 04-midi-channel
             if(row==0){assert s.at(107)==317&&s.at(111)==755;}
             if(row==5){assert s.at(107)==2000&&s.at(111)==2000;}
             int probe=row-9;
@@ -24,6 +26,6 @@ public class Captures {
             if(probe==28)assert s.at(91)==0&&s.at(87)==60;
             model.tick(row*100);
         }
-        System.out.println("OK Companion d97fb14: 9 tramas L6 + 29 capturas de sonda. 66 CC por lectura, canal, FX, AUX, REC y pads sin TX");
+        System.out.println("OK Companion d97fb14: 9 tramas L6 + 29 capturas de sonda. 66 CC por lectura, Control MIDI 03/04 Off/On, canal, FX, AUX, REC y pads sin TX");
     }
 }

@@ -1,0 +1,39 @@
+OK: 1548 TX/RX simulados, flujo MIDI y 5 entradas inválidas
+OK R06 · captura pasiva USB 1 y 2 sin TX, cierre y descarte tardío
+OK R02: USB 1 y 2 simultáneos, SysEx fragmentado, cierre aislado y cambio de ID
+OK: motor simulado, puertos duplicados, RX, TX, retirada, ocupado y apertura tardía
+OK: 35 ajustes individuales, ACK ajeno ignorado y relectura simulada
+OK: 117 sin eco, 66 CC, LFO, mapa, límites, captura MIT, sesión y ACK simulados
+OK R02: 66 CC, 128 valores FX, lectura automática, reintento, RX antes del mapa, historial, reconexión y archivos parciales
+OK HIGH CH MIDI 1 · 6 RX / 6 TX
+OK MID FREQ CH MIDI 1 · 6 RX / 6 TX
+OK MID CH MIDI 1 · 6 RX / 6 TX
+OK LOW CH MIDI 1 · 6 RX / 6 TX
+OK AUX 1 CH MIDI 1 · 6 RX / 6 TX
+OK AUX 2 CH MIDI 1 · 6 RX / 6 TX
+OK EFX CH MIDI 1 · 6 RX / 6 TX
+OK PAN CH MIDI 1 · 6 RX / 6 TX
+OK LEVEL CH MIDI 1 · 6 RX / 6 TX
+OK HIGH CH MIDI 4 · 6 RX / 6 TX
+OK MID FREQ CH MIDI 4 · 6 RX / 6 TX
+OK MID CH MIDI 4 · 6 RX / 6 TX
+OK LOW CH MIDI 4 · 6 RX / 6 TX
+OK AUX 1 CH MIDI 4 · 6 RX / 6 TX
+OK AUX 2 CH MIDI 4 · 6 RX / 6 TX
+OK EFX CH MIDI 4 · 6 RX / 6 TX
+OK PAN CH MIDI 4 · 6 RX / 6 TX
+OK LEVEL CH MIDI 4 · 6 RX / 6 TX
+OK R03 · 108 rutas de ida y vuelta, exclusiones, temporización, mapa temprano y CC ambiguo
+OK R05 · 66 estados RX/solicitud/TX/RX, cancelación, 11 interruptores, 54 nominales, notas y dB de pads
+OK R06.1 · offset 4 Off/On/desconocido, 7 tramas inválidas, FX 14 bits, 54 cambios de mapa y canal tras escena sin TX
+Verifies
+Verified using v1 scheme (JAR signing): true
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+package: studio.l6.r06
+64055b83959afdb4834b666c579b5159013615a6d323c60b71c7ef9c12bb5961  build/L6-STUDIO-R06.1.apk
+OK Companion d97fb14: 9 tramas L6 + 29 capturas de sonda. 66 CC por lectura, Control MIDI 03/04 Off/On, canal, FX, AUX, REC y pads sin TX

@@ -40,7 +40,12 @@ public final class Studio {
         stop();
         Arrays.fill(pending,-1);
     }
+    private boolean retainedMap;
+    public String mapLabel(){
+        return snapshot!=null?"MAPA L6":retainedMap?"MAPA ANTERIOR":"CC DE FÁBRICA";
+    }
     public void scene(){
+        retainedMap|=snapshot!=null;
         forget();
         snapshot=null;
     }
@@ -51,6 +56,7 @@ public final class Studio {
         reset();
     }
     public void reset(){
+        retainedMap=false;
         snapshot=null;
         channel=1;
         int[] first={1,11,21,33,43,53,63};
@@ -97,6 +103,9 @@ public final class Studio {
     // Preview the coalesced request immediately. Abandon restores the last wire state.
     public int get(int slot){return pending[slot]>=0?pending[slot]:value[slot];}
     public boolean received(int slot){return pending[slot]<0&&rx[slot];}
+    public String origin(int i){
+        return pending[i]>=0?"…":value[i]<0?"":rx[i]?"RX":"TX";
+    }
     public boolean requested(int slot){return get(slot)>=0&&!received(slot);}
     public int confirmed(int slot){return rx[slot]?value[slot]:history[slot];}
     // Reference defaults from Companion d97fb14 (raw MIDI, not a dB calibration).

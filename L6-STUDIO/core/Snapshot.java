@@ -13,8 +13,13 @@ public final class Snapshot {
         data=Arrays.copyOfRange(frame,5,138);
         for(byte b:data)if(b<0)throw new IllegalArgumentException("Datos de 8 bits");
     }
+    // Companion layout 03: payload offset 4 (full frame byte 9). Not USB link status.
+    public int midiControl(){return data[4]<=1?data[4]:-1;}
+    public String midiLabel(){
+        return midiControl()<0?"Desconocido ("+data[4]+")":midiControl()==1?"On":"Off";
+    }
     public int at(int index){
-        return index>=95&&index<115?data[index]+128*data[index+1]:data[index];
+        return index>=95&&index<115&&(index&1)==1?data[index]+128*data[index+1]:data[index];
     }
     public static boolean matches(byte[] f,int cmd){
         return f.length>=6&&f[0]==-16&&f[1]==82&&f[2]==0&&f[3]==0&&f[4]==cmd&&f[f.length-1]==-9;

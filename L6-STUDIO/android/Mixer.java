@@ -17,7 +17,7 @@ final class Mixer {
                 u.text(Studio.BANK[b],x+46,y-9,14,u.color(id));
                 u.text(u.val(id),x+46,y+9,16,u.m.requested(id)?GOLD:TEXT);
                 u.knob(x+112,y,19,6*b+i);
-                u.drag(6*b+i,x+1,y-23,149,46,false);
+                u.drag(6*b+i,x-3,y-23,157,46,false);
             }
             int v=u.m.get(48+i);
             u.panel(x+38,483,9,129,BG);
@@ -28,7 +28,7 @@ final class Mixer {
                 u.panel(x+19,top-9,48,18,TEXT);
                 u.panel(x+22,top-1,42,2,BG);
             }
-            u.text(v<0?"LEVEL":u.m.received(48+i)?"LEVEL RX":"LEVEL TX",x+109,506,14,DIM);
+            u.text("LEVEL "+u.m.origin(48+i),x+109,506,14,DIM);
             u.text(u.val(48+i),x+109,534,21,u.m.requested(48+i)?GOLD:GREEN);
             u.drag(48+i,x+1,483,68,129,true);
             if(i>=2){
