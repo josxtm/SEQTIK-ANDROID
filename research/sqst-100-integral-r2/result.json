@@ -1,0 +1,47 @@
+{
+  "mission": "SQST-100-INTEGRAL-R2",
+  "base": "2c4b0be41c0a9d157afe701e6e7a816e520267a1",
+  "branch": "research/sqst-100-integral-r2",
+  "checkpoints": {
+    "A": "04c72c5ee48d059089e07938bd06b41b893fb274",
+    "B": "f68d2c7db7e20a375241e7e6682d3785c553897b",
+    "C": "31e8416f652add3f55df1021843f4ce84f3bdf27",
+    "D": "4050e10eeec0845aa7bdf080c50503c8ba922a3b",
+    "E": "dfddcba2efe9d986086a2412ccd3487bf1292aa3"
+  },
+  "tests": {
+    "new_neutral_java": 47,
+    "new_control_c_host": 2,
+    "new_android_virtual": 4,
+    "total_unique_new": 53,
+    "focused_regressions": 12,
+    "final_neutral_recheck": 47,
+    "final_android_recheck": 4,
+    "failures_final": 0
+  },
+  "states": {
+    "V": 15,
+    "P": 11,
+    "B": 3,
+    "I": 1
+  },
+  "source_gate": "GO",
+  "functional_integral": "PARTIAL",
+  "apk": "NOT_GENERATED",
+  "audio": "NOT_EXECUTED",
+  "hardware": "NOT_EXECUTED",
+  "cost_additional_eur": 0,
+  "r13_apk_sha256": "de8f98ca0605c32ad9cb75f82445a9e00f176cf4db4a9cee4fda99eb807c6dbe",
+  "original_libns_sha256": "09dbf845e6fb1992d6916d14c78383d036479c5350d38998dbde9aebf6fac469",
+  "gates_closed": [
+    "FX acoustic",
+    "native candidate selection",
+    "WAV actual tablet",
+    "STEMS/FREEZE",
+    "MIDI physical",
+    "RP05 real",
+    "H06/F09",
+    "DOCK F06",
+    "APK until authorization"
+  ]
+}

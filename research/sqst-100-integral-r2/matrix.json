@@ -1,0 +1,310 @@
+{
+  "counts": {
+    "V": 15,
+    "P": 11,
+    "B": 3,
+    "I": 1
+  },
+  "rows": [
+    {
+      "original": "M01",
+      "r1": "M01",
+      "r2": "M01",
+      "phase": "00",
+      "scope": "Auditar R7, G01–54, APK y dependencias; aceptar físicamente placa/tablet exactas",
+      "before": "V",
+      "status": "V",
+      "evidence": "R7 comprobación física rápida Jose; R13 GO virtual, no nueva aceptación física. (heredado R1; no nueva auditoría)."
+    },
+    {
+      "original": "M02",
+      "r1": "M02",
+      "r2": "M02",
+      "phase": "00",
+      "scope": "Identidad, certificado QA persistente, prueba de actualización real",
+      "before": "P",
+      "status": "P",
+      "evidence": "Firmante definitivo custodiado; Jose decidió QA independiente R7/R8/etc. No actualización firmada ni APK nueva; decisión definitiva pendiente. (heredado R1; no nueva auditoría)."
+    },
+    {
+      "original": "M03",
+      "r1": "M03",
+      "r2": "M03",
+      "phase": "00",
+      "scope": "Proteger .seq, muestras locales, import/export/migración/recuperación",
+      "before": "V",
+      "status": "V",
+      "evidence": "R10 copias, SAF y recuperación, R12.1 recuperación repetida confirmada físicamente; nuevos formatos locales con pruebas de proveedor simulado. (heredado R1; no nueva auditoría)."
+    },
+    {
+      "original": "M04",
+      "r1": "M04",
+      "r2": "M04",
+      "phase": "00",
+      "scope": "Inventario de arquitectura y contratos preservados",
+      "before": "V",
+      "status": "V",
+      "evidence": "Arquitectura, Score v2, TIK960, Runtime y pins preservados. (heredado R1; no nueva auditoría)."
+    },
+    {
+      "original": "M05",
+      "r1": "M05",
+      "r2": "M05",
+      "phase": "01",
+      "scope": "Note Ownership, colisiones y liberación segura",
+      "before": "V",
+      "status": "V",
+      "evidence": "Note Ownership R11, cuatro P0 4/4 revalidados. (heredado R1; no nueva auditoría)."
+    },
+    {
+      "original": "M06",
+      "r1": "M06",
+      "r2": "M06",
+      "phase": "01",
+      "scope": "Transporte unificado, Clock START/STOP/CONTINUE/Panic",
+      "before": "P",
+      "status": "P",
+      "evidence": "Transporte, Panic y reloj lógico 24PPQN; reloj MIDI físico y audio externo pendientes. (heredado R1; no nueva auditoría)."
+    },
+    {
+      "original": "M07",
+      "r1": "M07",
+      "r2": "M07",
+      "phase": "01",
+      "scope": "Project Manager, IDs/revisiones y gestión local",
+      "before": "V",
+      "status": "V",
+      "evidence": "Project Manager R12, recientes y guardado local; sin migración del propietario. (heredado R1; no nueva auditoría)."
+    },
+    {
+      "original": "M08",
+      "r1": "M08",
+      "r2": "M08",
+      "phase": "01",
+      "scope": "Autosave, recuperación de cierre inesperado",
+      "before": "V",
+      "status": "V",
+      "evidence": "Autosave R12.1, recuperación repetida confirmada y regresión virtual. (heredado R1; no nueva auditoría)."
+    },
+    {
+      "original": "M09",
+      "r1": "M09",
+      "r2": "M09",
+      "phase": "02",
+      "scope": "XCHORD, escalas/acordes y reutilización FM1 CHORDS",
+      "before": "V",
+      "status": "V",
+      "evidence": "XCHORD R13, escalas y acordes. Regresión de cinco pruebas R13. (heredado R1; no nueva auditoría)."
+    },
+    {
+      "original": "M10",
+      "r1": "M10",
+      "r2": "M10",
+      "phase": "02",
+      "scope": "Progresión con inicial/final y 0–8 intermedios; Music Assistant / FM1 MUSIC THEORY",
+      "before": "V",
+      "status": "V",
+      "evidence": "Progresión extremos/intermedios/AUTO y Music Theory parcial de referencia, no certificación subjetiva. (heredado R1; no nueva auditoría)."
+    },
+    {
+      "original": "M11",
+      "r1": "M11",
+      "r2": "M11",
+      "phase": "02",
+      "scope": "PLAY Arpeggiator UP/DOWN/UP-DOWN/ORDER/RANDOM, octavas, Rate y Gate",
+      "before": "V",
+      "status": "V",
+      "evidence": "PLAY cinco modos, rate/gate/octavas, patrón editable, no arp live MIDI reactivo. (heredado R1; no nueva auditoría)."
+    },
+    {
+      "original": "M12",
+      "r1": "M12",
+      "r2": "M12",
+      "phase": "02",
+      "scope": "Swing en rejilla musical sin destruir eventos",
+      "before": "V",
+      "status": "V",
+      "evidence": "Swing exacto, rechazo de colisiones/orden y Undo. (heredado R1; no nueva auditoría)."
+    },
+    {
+      "original": "M13",
+      "r1": "M13",
+      "r2": "M13",
+      "phase": "02",
+      "scope": "Humanizer y generación determinista; semillas y Undo",
+      "before": "V",
+      "status": "V",
+      "evidence": "Humanizer determinista, Generative diatónico original, límites y propuesta editable. (heredado R1; no nueva auditoría)."
+    },
+    {
+      "original": "M14",
+      "r1": "M14",
+      "r2": "M14",
+      "phase": "03",
+      "scope": "Patrones reutilizables; conserva Piano Roll/Drum Grid",
+      "before": "V",
+      "status": "V",
+      "evidence": "A: clips/patrones persistentes opcionales .seq, proyección no destructiva, guardado/Undo, bancos R1. Edición base preservada."
+    },
+    {
+      "original": "M15",
+      "r1": "M15",
+      "r2": "M15",
+      "phase": "03",
+      "scope": "Escenas, repeticiones e intro/desarrollo/break/clímax/final",
+      "before": "P",
+      "status": "V",
+      "evidence": "A: escenas/repeticiones persistentes, silencios finales en duración. Cambios en vivo quedan para M29."
+    },
+    {
+      "original": "M16",
+      "r1": "M16",
+      "r2": "M16",
+      "phase": "03",
+      "scope": "Automatización de parámetros, volumen, PAN y FX",
+      "before": "P",
+      "status": "V",
+      "evidence": "A: curvas lineales opcionales, owner por bloque, límites; solo parámetros admitidos. Escucha física pendiente."
+    },
+    {
+      "original": "M17",
+      "r1": "M17",
+      "r2": "M17",
+      "phase": "04",
+      "scope": "CRUSH/PHASER/TREMOLO/FLANGER: uno a uno, pruebas numéricas y de coste",
+      "before": "P",
+      "status": "P",
+      "evidence": "B: cuatro FX candidatos JNI ARM64 aislados, 9/9 controles fake; no selección ni render acústico."
+    },
+    {
+      "original": "M18",
+      "r1": "M18",
+      "r2": "M18",
+      "phase": "04",
+      "scope": "CHORUS/DELAY/DRIVE/FREEVERB/TRIO: contrastar y no duplicar",
+      "before": "P",
+      "status": "P",
+      "evidence": "B: comparación R1/F08; conservar FX originales y evitar duplicar CHORUS, DELAY, DRIVE, FREEVERB y TRIO."
+    },
+    {
+      "original": "M19",
+      "r1": "M19",
+      "r2": "M19",
+      "phase": "05",
+      "scope": "Evaluar 39 candidatos: SCINTILLA, CS-1, KEYS, OBERVAVE, FM-106 primero",
+      "before": "P",
+      "status": "P",
+      "evidence": "C: SCINTILLA/KEYS ARM64 enlazados con estados separados, 2/2 control-only; CS-1 global; OBERVAVE/FM106 JieLi. No nuevos motores admitidos."
+    },
+    {
+      "original": "M20",
+      "r1": "M20",
+      "r2": "M20",
+      "phase": "05",
+      "scope": "Biblioteca unificada de motores/presets, derechos y metadatos",
+      "before": "P",
+      "status": "P",
+      "evidence": "C/E: catálogo 39 documentado, estados de candidatos actualizados; 10/62 originales y no seleccionables."
+    },
+    {
+      "original": "M21",
+      "r1": "M21",
+      "r2": "M21",
+      "phase": "05",
+      "scope": "Partes/voces progresivas, sin cifras prometidas, benchmarks tablet",
+      "before": "B",
+      "status": "B",
+      "evidence": "Ampliación partes/voces no acreditada; presupuesto y benchmarks exclusivamente tablet. Límites 4/8/24 intactos. (heredado R1; no nueva auditoría)."
+    },
+    {
+      "original": "M22",
+      "r1": "M22",
+      "r2": "M22",
+      "phase": "06",
+      "scope": "Exportar WAV exclusivamente local, derivaciones conservadas en tablet",
+      "before": "B",
+      "status": "I",
+      "evidence": "D: ruta local offline PCM16 transaccional, controles neutrales y gate tablet; nunca render ejecutado, validar SAF real."
+    },
+    {
+      "original": "M23",
+      "r1": "M23",
+      "r2": "M23",
+      "phase": "06",
+      "scope": "MIDI import/export exacto TIK960, datos originales aportados",
+      "before": "V",
+      "status": "V",
+      "evidence": "MIDI SMF0/1 subset exacto TIK960; previsualización, importación protegida, export local verificado en provider de QA; no CC/tempo variable/pitchbend. (heredado R1; no nueva auditoría)."
+    },
+    {
+      "original": "M24",
+      "r1": "M24",
+      "r2": "M24",
+      "phase": "06",
+      "scope": "Stem Export y Freeze Track con límites reales de bus/FX",
+      "before": "B",
+      "status": "B",
+      "evidence": "D: STEMS/FREEZE pendientes de buses aislados, equivalencia y restauración real; no activar."
+    },
+    {
+      "original": "M25",
+      "r1": "M25",
+      "r2": "M25",
+      "phase": "06",
+      "scope": "Editores de muestras propias/presets, bancos y plantillas",
+      "before": "P",
+      "status": "P",
+      "evidence": "D: trim por frames no destructivo y SHA original, metadata/rollback; editor/bancos avanzados pendientes."
+    },
+    {
+      "original": "M26",
+      "r1": "M26",
+      "r2": "M26",
+      "phase": "07",
+      "scope": "USB MIDI IN/OUT, control externo, admisión y cero TX hasta autorización",
+      "before": "P",
+      "status": "P",
+      "evidence": "E: sesión lógica injectable y RX parser; USB físico y servicio real no disponibles. No puertos abiertos."
+    },
+    {
+      "original": "M27",
+      "r1": "M27",
+      "r2": "M27",
+      "phase": "07",
+      "scope": "Clock/MIDI Learn; matriz de entrada/salida sin bucles",
+      "before": "P",
+      "status": "P",
+      "evidence": "E: Learn activo local, CC y clock lógico bidireccional separado; 24 pulsos/negra; sin sincronización física."
+    },
+    {
+      "original": "M28",
+      "r1": "M28",
+      "r2": "M28",
+      "phase": "07",
+      "scope": "DOCK/BIG SCREEN Connect y presets/bancos compatibles; Bluetooth separado",
+      "before": "P",
+      "status": "P",
+      "evidence": "E: HELLO full, heartbeat, INFO, RECT/SYNC, timeout y reconexión lógica; sin USB/Bluetooth y bancos bloqueados."
+    },
+    {
+      "original": "M29",
+      "r1": "M29",
+      "r2": "M29",
+      "phase": "08",
+      "scope": "Universe Connect (Analyzer, Track, Chords, Theory, Studio, Optimization, Synoptik, Emulator) y Live Performance",
+      "before": "P",
+      "status": "P",
+      "evidence": "E: contratos R1 y adaptador lógico, Live Performance sin dispositivo; RP05 real y servicios externos siguen bloqueados."
+    },
+    {
+      "original": "M30",
+      "r1": "M30",
+      "r2": "M30",
+      "phase": "09",
+      "scope": "Firmware Sound Lab experimental; sonidos locales, H06",
+      "before": "B",
+      "status": "B",
+      "evidence": "Fuera de alcance; H06 y DOCK F06 aparcada. No abrir. (heredado R1; no nueva auditoría)."
+    }
+  ]
+}

@@ -1,0 +1,57 @@
+base/research/ns-studio/music/ScoreInput.kt:3:8: error: unresolved reference 'android'.
+import android.util.JsonReader
+       ^^^^^^^
+base/research/ns-studio/music/ScoreInput.kt:4:8: error: unresolved reference 'android'.
+import android.util.JsonToken
+       ^^^^^^^
+base/research/ns-studio/music/ScoreInput.kt:9:13: error: unresolved reference 'JsonReader'.
+private fun JsonReader.value(depth:Int):Any {
+            ^^^^^^^^^^
+base/research/ns-studio/music/ScoreInput.kt:11:17: error: unresolved reference 'peek'.
+    return when(peek()){
+                ^^^^
+base/research/ns-studio/music/ScoreInput.kt:12:9: error: unresolved reference 'JsonToken'.
+        JsonToken.BEGIN_OBJECT -> {
+        ^^^^^^^^^
+base/research/ns-studio/music/ScoreInput.kt:13:13: error: unresolved reference 'beginObject'.
+            beginObject()
+            ^^^^^^^^^^^
+base/research/ns-studio/music/ScoreInput.kt:15:19: error: unresolved reference 'hasNext'.
+            while(hasNext()){
+                  ^^^^^^^
+base/research/ns-studio/music/ScoreInput.kt:16:25: error: unresolved reference 'nextName'.
+                val key=nextName()
+                        ^^^^^^^^
+base/research/ns-studio/music/ScoreInput.kt:20:13: error: unresolved reference 'endObject'.
+            endObject()
+            ^^^^^^^^^
+base/research/ns-studio/music/ScoreInput.kt:23:9: error: unresolved reference 'JsonToken'.
+        JsonToken.BEGIN_ARRAY -> {
+        ^^^^^^^^^
+base/research/ns-studio/music/ScoreInput.kt:24:13: error: unresolved reference 'beginArray'.
+            beginArray()
+            ^^^^^^^^^^
+base/research/ns-studio/music/ScoreInput.kt:26:19: error: unresolved reference 'hasNext'.
+            while(hasNext()){require(a.size<8192);a.add(value(depth+1))}
+                  ^^^^^^^
+base/research/ns-studio/music/ScoreInput.kt:27:13: error: unresolved reference 'endArray'.
+            endArray()
+            ^^^^^^^^
+base/research/ns-studio/music/ScoreInput.kt:30:9: error: unresolved reference 'JsonToken'.
+        JsonToken.STRING -> nextString()
+        ^^^^^^^^^
+base/research/ns-studio/music/ScoreInput.kt:30:29: error: unresolved reference 'nextString'.
+        JsonToken.STRING -> nextString()
+                            ^^^^^^^^^^
+base/research/ns-studio/music/ScoreInput.kt:31:9: error: unresolved reference 'JsonToken'.
+        JsonToken.NUMBER -> nextString().toLong()
+        ^^^^^^^^^
+base/research/ns-studio/music/ScoreInput.kt:31:29: error: unresolved reference 'nextString'.
+        JsonToken.NUMBER -> nextString().toLong()
+                            ^^^^^^^^^^
+base/research/ns-studio/music/ScoreInput.kt:48:15: error: unresolved reference 'JsonReader'.
+        val r=JsonReader(StringReader(data.decodeToString(throwOnInvalidSequence=true)))
+              ^^^^^^^^^^
+base/research/ns-studio/music/ScoreInput.kt:50:27: error: unresolved reference 'JsonToken'.
+        require(r.peek()==JsonToken.END_DOCUMENT)
+                          ^^^^^^^^^
