@@ -85,6 +85,70 @@ public final class GuiBench extends Instrumentation {
             }
         }
     }
+    // Synchronous dispatch on the UI thread with an isolated, memory-only MIDI sink.
+    void interactions(MainActivity a,Bitmap b)throws Exception{
+        Studio original=a.model;
+        java.util.List<byte[]> out=new java.util.ArrayList<>();
+        Studio m=new Studio(out::add);
+        a.model=m;
+        a.writable=true;
+        try{
+            Surface v=new Surface(a);
+            v.measure(View.MeasureSpec.makeMeasureSpec(1200,View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(720,View.MeasureSpec.EXACTLY));
+            v.layout(0,0,1200,720);
+            long time=0;
+            for(int page=0;page<2;page++){
+                v.page(page);
+                for(int id=54;id<=65;id++){
+                    if(id==64)continue;
+                    int strip=id<60?id-54:id-58;
+                    int x=page==0?74+108*strip:10+158*strip+(id<60?75:108);
+                    int y=page==0?(id<60?441:374):(id<60?649:580);
+                    if(id==65){x=page==0?1036:1074;y=page==0?484:386;}
+                    m.receive(1,m.cc(id),0);
+                    render(v,b,null);
+                    for(int expected:new int[]{127,0}){
+                        tap(v,x,y);
+                        m.tick(time+=30);
+                        if(out.size()!=1||out.remove(0)[1]!=m.cc(id)||m.get(id)!=expected||m.received(id))
+                            throw new AssertionError("switch "+page+"/"+id);
+                        render(v,b,null);
+                        if(expected==127&&b.getPixel(x-31,y)!=(id<60?Surface.RED:Surface.GREEN))
+                            throw new AssertionError("LED "+page+"/"+id);
+                    }
+                    m.receive(1,m.cc(id),127);
+                }
+                m.set(54,0);m.tick(time+=30);out.clear();
+                render(v,b,page==0?"hardware04":"mixer04");
+                for(int bank=0;bank<9;bank++){
+                    if(page==0)v.select(bank);
+                    for(int i=0;i<6;i++)m.receive(1,m.cc(bank*6+i),64);
+                    render(v,b,null);
+                    for(int i=0;i<6;i++){
+                        int x=page==0?74+108*i:10+158*i+(bank==8?42:112);
+                        int y=page==0?551:bank==8?550:134+46*bank;
+                        for(int action:new int[]{0,2,1}){
+                            MotionEvent e=MotionEvent.obtain(0,0,action,x,action==0?y:y-14,0);
+                            v.dispatchTouchEvent(e);e.recycle();
+                        }
+                        m.tick(time+=30);
+                        if(out.size()!=1||out.remove(0)[1]!=m.cc(bank*6+i)||m.get(bank*6+i)<=64)
+                            throw new AssertionError("drag "+page+"/"+bank+"/"+i);
+                    }
+                }
+                for(int fx=0;fx<5;fx++){
+                    tap(v,page==0?935:1074,(page==0?323:146)+46*fx);
+                    m.tick(time+=30);
+                    if(out.size()!=1||out.remove(0)[1]!=117||m.get(64)!=Studio.TYPES[fx])
+                        throw new AssertionError("FX "+page+"/"+fx);
+                }
+                Bundle status=new Bundle();
+                status.putString("interaction",(page==0?"HARDWARE":"MIXER")+" 11 ON/OFF + LEDs, 54 drags, 5 FX OK");
+                sendStatus(1,status);
+            }
+        }finally{a.writable=false;a.model=original;}
+    }
     void check(MainActivity a)throws Exception{
         if(a.connected||a.opening)throw new AssertionError("USB conectado");
         Surface v=a.desk;
@@ -138,6 +202,7 @@ public final class GuiBench extends Instrumentation {
         a.state("Dúplex",true,true);
         if(!a.awaiting())throw new AssertionError("auto read");
         a.state("Sin L6",false,false);
+        interactions(a,b);
         v.section=0;
         a.prefs.edit().putInt("section",0).apply();
     }

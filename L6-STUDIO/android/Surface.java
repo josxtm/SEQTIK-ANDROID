@@ -166,20 +166,20 @@ final class Surface extends ViewGroup {
         }
         if(r>30&&v>=0)text(m.received(i)?"RX":"TX",x,y+24,12,c);
         text(val(i),x,y,r>30?24:13,v<0?(m.previous(i)<0?DIM:GOLD):TEXT);
-        drag(i,x-r-18,y-r-4,2*r+36,2*r+8,false);
+        if(r>30)drag(i,x-53,y-r-4,106,2*r+8,false);
     }
     void drag(int i,float x,float y,float w,float h,boolean fader){
         Hit hit=new Hit();hit.box=new RectF(x,y,x+w,y+h);hit.id=i;hit.fader=fader;hits.add(hit);
     }
     void toggle(int i,String s,float x,float y,float w,float h){
-        int v=m.get(i);
-        boolean mute=i>=54&&i<60;
-        button(s+(v<0?"  "+val(i):v<64?"  OFF":"  ON"),x,y,w,h,v>=64?(mute?RED:GREEN):KEY,()->{
-            if(!app.ready())return;
-            if(m.cc(i)<0){app.notice("CC sin asignación única");return;}
-            if(m.get(i)<0)app.choose(i);
-            else m.set(i,m.get(i)>=64?0:127);
-        });
+        int v=m.target(i);
+        boolean mute=i>=54&&i<60,lit=v>=64;
+        int fill=lit?(mute?RED:GREEN):KEY;
+        button("",x,y,w,h,fill,m.cc(i)<1?null:()->app.choose(i));
+        String state=v<0?(m.cc(i)<1?"× SIN CC":m.previous(i)<0?"?":"?  ~"+m.previous(i))
+            :(lit?"ON  ":"OFF  ")+m.origin(i);
+        text(s,x+w/2,y+h*.29f,w<90?14:16,lit?BG:TEXT);
+        text(state,x+w/2,y+h*.73f,14,lit?BG:v<0||!m.received(i)?GOLD:DIM);
     }
     void page(int n){
         page=n;
@@ -188,7 +188,7 @@ final class Surface extends ViewGroup {
     }
     void show(int n){section=n;app.prefs.edit().putInt("section",n).apply();page(2);}
     void fx(int i,float x,float y,float w,float h){
-        button(Studio.FX[i],x,y,w,h,Studio.effect(m.get(64))==i?GREEN:KEY,
+        button(Studio.FX[i]+(Studio.effect(m.get(64))==i?" "+m.origin(64):""),x,y,w,h,Studio.effect(m.get(64))==i?GREEN:KEY,
             ()->{if(app.ready()){if(m.cc(64)>0)m.set(64,Studio.TYPES[i]);else app.notice("FX sin CC único");}});
     }
     void pad(int i,float x,float y,float w,float h){
@@ -218,7 +218,7 @@ final class Surface extends ViewGroup {
         if(page==1)mixer.draw(this);
         if(page==2)editor.draw(this);
         text("CH "+m.channel+"    /    "+(m.snapshot==null?"CC DE FÁBRICA":"MAPA L6"),141,700,15,m.snapshot==null?GOLD:GREEN);
-        text("RX  "+m.rxCount()+"/66     ·     —  Sin dato     ·     ~  Anterior     ·     ×  Sin CC",582,700,15,DIM);
+        text("RX "+m.rxCount()+"/66   ·   TX enviado   ·   … cola   ·   ? / — sin dato   ·   ~ anterior   ·   × sin CC",582,700,15,DIM);
         text(app.editor,1030,700,15,app.awaiting()||m.snapshot==null?GOLD:TEXT);
         g.restore();g=null;
     }

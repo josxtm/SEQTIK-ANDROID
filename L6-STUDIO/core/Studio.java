@@ -95,6 +95,19 @@ public final class Studio {
     }
     public int cc(int slot){return map[slot];}
     public int get(int slot){return value[slot];}
+    public static boolean binary(int i){return (i>=54&&i<=63)||i==65;}
+    public int target(int i){return pending[i]>=0?pending[i]:value[i];}
+    public String origin(int i){
+        if(pending[i]>=0)return "…";
+        return value[i]<0?"":rx[i]?"RX":"TX";
+    }
+    // A second tap before the next tick reverses the queued intent.
+    public boolean flip(int i){
+        if(!binary(i)||map[i]<1||target(i)<0)return false;
+        int nextValue=target(i)>=64?0:127;
+        pending[i]=value[i]>=0&&(value[i]>=64)==(nextValue>=64)?-1:nextValue;
+        return true;
+    }
     public boolean received(int slot){return rx[slot];}
     public void receive(int ch,int cc,int v){
         if(ch<1||ch>16||cc<1||cc>119||v<0||v>127)return;

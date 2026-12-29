@@ -27,7 +27,7 @@ final class Hardware {
                 final int b=8-j,id=b*6+strip;
                 int y=201+70*j;
                 u.button("",x-50,y,100,62,b==u.bank?0xff304655:BG,()->u.select(b));
-                u.text(Studio.BANK[b],x,y+16,13,u.color(id));
+                u.text(Studio.BANK[b]+" "+u.m.origin(id),x,y+16,13,u.color(id));
                 u.text(u.val(id),x,y+41,20,u.m.get(id)<0?DIM:TEXT);
             }
             u.toggle(54+i,"MUTE",x-50,414,100,54);

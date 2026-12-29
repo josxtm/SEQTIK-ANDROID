@@ -206,10 +206,15 @@ public final class MainActivity extends Activity implements MidiEngine.Events,Ed
         if(!ready())return;
         if(model.cc(id)<1){notice("CC sin asignación única");return;}
         int key=session;
+        if(model.flip(id)){desk.invalidate();return;}
+        int address=model.cc(id),channel=model.channel;
         String[] options=id==64?Studio.FX:new String[]{"OFF  ·  0","ON  ·  127"};
-        new AlertDialog.Builder(this).setTitle(Studio.name(id)+"   /   CC "+model.cc(id))
+        new AlertDialog.Builder(this).setTitle(Studio.name(id)+"   /   CC "+address+(id==64?"":" · Estado desconocido"))
             .setItems(options,(d,n)->{
-                if(key==session&&ready())model.set(id,id==64?Studio.TYPES[n]:n*127);
+                if(key!=session||!started||!ready()||address!=model.cc(id)||channel!=model.channel)return;
+                if(id!=64&&model.target(id)>=0){notice("Estado actualizado. Revisa el control");return;}
+                model.set(id,id==64?Studio.TYPES[n]:n*127);
+                desk.invalidate();
             }).setNegativeButton("Cancelar",null).show();
     }
     void edit(String name,int i,String... choices){
