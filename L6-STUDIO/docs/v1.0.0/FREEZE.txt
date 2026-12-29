@@ -1,0 +1,2 @@
+R08 AND R08.1 functional trees (core, android, assets) identical:
+Current functional source, assets, res and branding diff against R08.1: EMPTY

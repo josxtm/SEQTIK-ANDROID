@@ -8,9 +8,11 @@ java -m jdk.compiler/com.sun.tools.javac.Main -source 8 -target 8 -Xlint:-option
 "$bt/d8" --min-api 23 --lib "$api" --classpath build/classes --output build/gui/dex build/gui/classes/studio/l6/*.class
 "$bt/aapt" package -f -M gui/AndroidManifest.xml -I "$api" -F build/gui/raw.apk
 (cd build/gui/dex && zip -q ../raw.apk classes.dex)
-"$bt/apksigner" sign --ks build/debug.p12 --ks-pass pass:android --out build/gui/test.apk build/gui/raw.apk
 if [[ ${1:-} == compile ]]; then exit; fi
-adb install -r build/L6-STUDIO-R08.1.apk
+: "${L6_KEYSTORE:?Recovered production signer required for local instrumentation}"
+: "${L6_PASSWORD_FILE:?Private password file required}"
+"$bt/apksigner" sign --ks "$L6_KEYSTORE" --ks-key-alias l6-studio-release --ks-pass "file:$L6_PASSWORD_FILE" --out build/gui/test.apk build/gui/raw.apk
+adb install -r build/L6-STUDIO-1.0.0.apk
 adb install -r build/gui/test.apk
-adb shell am instrument -w studio.l6.r081.check/studio.l6.GuiBench | tee build/gui/result
+adb shell am instrument -w org.mwave.l6studio.check/studio.l6.GuiBench | tee build/gui/result
 grep -q 'result=PASS' build/gui/result

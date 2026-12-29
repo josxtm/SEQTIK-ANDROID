@@ -1,0 +1,1 @@
+PASS: package org.mwave.l6studio preserved, versionCode 10000 -> 10001, same production certificate 1727bdd68beb40e1294829fd2e556c7bbb15878055168fa0e8a4cf6ae433f1be. Temporary package only, not delivered; actual Android installation/update NOT_EXECUTED (ADB/KVM unavailable).

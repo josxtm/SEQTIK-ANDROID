@@ -1,0 +1,5 @@
+package: name='org.mwave.l6studio' versionCode='10000' versionName='1.0.0' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'
+sdkVersion:'23'
+targetSdkVersion:'35'
+application: label='L6 STUDIO' icon='res/mipmap-anydpi-v33/ic_launcher.xml'
+launchable-activity: name='studio.l6.MainActivity'  label='' icon=''
