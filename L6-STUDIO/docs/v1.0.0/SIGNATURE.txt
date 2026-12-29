@@ -1,0 +1,19 @@
+Verifies
+Verified using v1 scheme (JAR signing): true
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+Signer #1 certificate DN: CN=L6 STUDIO Release, O=MWAVE-FM1
+Signer #1 certificate SHA-256 digest: 1727bdd68beb40e1294829fd2e556c7bbb15878055168fa0e8a4cf6ae433f1be
+Signer #1 certificate SHA-1 digest: 65294cd292adec5114c4323f06ce7b86703ca109
+Signer #1 certificate MD5 digest: 9d9598b74cf4941ee7ae1b0d20ca1a5e
+Signer #1 key algorithm: RSA
+Signer #1 key size (bits): 3072
+Signer #1 public key SHA-256 digest: 6ba1e98556ea48265afcc83098369f96b820e158bc5d822645dc8f4d006c842d
+Signer #1 public key SHA-1 digest: bfc73997a30eb7a204f1dd0360188cf8a4612c99
+Signer #1 public key MD5 digest: 8a8b21880621ebe6a4704d6b5b193152
+package: org.mwave.l6studio
+7ad6c88f0762b0c020dba5da82352c83741ee804b7eeab89baef4fd9e3d42a48  build/L6-STUDIO-1.0.0.apk

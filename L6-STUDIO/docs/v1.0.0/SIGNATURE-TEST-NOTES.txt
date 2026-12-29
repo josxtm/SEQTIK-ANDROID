@@ -1,0 +1,1 @@
+Primer intento: apksigner agotó el archivo de contraseña al intentar leerlo dos veces (EOF). Se eliminó --key-pass; el PKCS12 utiliza una sola contraseña y apksigner reutiliza la contraseña del almacén. No se regeneró ni modificó la clave.

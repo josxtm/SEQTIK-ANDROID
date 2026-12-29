@@ -22,12 +22,9 @@ java -m jdk.compiler/com.sun.tools.javac.Main -source 8 -target 8 -Xlint:-option
 "$bt/aapt" package -f -M AndroidManifest.xml -I "$api" -A assets -S res -F build/raw.apk
 (cd build/dex && zip -q ../raw.apk classes.dex)
 "$bt/zipalign" -f 4 build/raw.apk build/aligned.apk
-key=build/debug.p12
-if [[ ! -f $key ]]; then
-    keytool -genkeypair -keystore "$key" -storepass android -alias debug -dname "CN=L6 Studio Debug" -keyalg RSA -validity 3650
+# Production signing is a separate, explicitly authorized operation; never generate a key here.
+if [[ ${1:-} == unsigned ]]; then
+    echo "Unsigned aligned APK: build/aligned.apk"
+    exit 0
 fi
-apk=build/L6-STUDIO-R08.1.apk
-"$bt/apksigner" sign --ks "$key" --ks-pass pass:android --out "$apk" build/aligned.apk
-"$bt/apksigner" verify --verbose "$apk"
-"$bt/aapt" dump permissions "$apk"
-sha256sum "$apk"
+exec bash release/sign-release.sh

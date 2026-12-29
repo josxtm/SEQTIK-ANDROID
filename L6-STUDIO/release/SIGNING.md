@@ -1,0 +1,13 @@
+# L6 STUDIO — firma permanente y recuperación
+Identidad de aplicación: `org.mwave.l6studio`. Primera edición 1.0.0, versionCode 10000. Las siguientes versiones deben elevar versionCode y conservar ApplicationId y huella SHA-256 de certificado fijada en identity.json. La clave RSA3072 (30 años) no es una clave debug. No se reutiliza ninguna clave de SEQTIK u otro producto. La transición desde R08/R08.1 es una nueva instalación, porque eran paquetes y firmantes experimentales distintos; no desinstalar versiones históricas.
+
+Custodia privada separada: PKCS12 cifrado con PBES2 / PBKDF2 / AES-256-CBC, contraseña de 256 bits generada aleatoriamente y codificada base64url. Dos depósitos privados independientes conservan una copia idéntica del PKCS12 y exactamente una de dos partes aleatorias de 32 bytes; solo XOR de ambas partes recupera la contraseña. Ningún depósito por sí solo permite firmar. Los dos originales se recuperaron y compararon byte a byte; se reconstruyó el firmante a partir de las copias recuperadas y comprobó el certificado antes de firmar 1.0.0. Los localizadores/recibos de custodia están exclusivamente en el canal privado de almacenamiento, no en GitHub. No subir los ZIP de firma al almacén de entregables general ni enviar contraseñas a chats. Conservación de ambos depósitos es imprescindible.
+
+## Actualización futura en entorno autorizado
+1. Recuperar los dos ZIP en directorio temporal privado fuera del checkout, verificar sus hashes contra recibo privado, sin mostrar contenido.
+2. `python release/restore_signer.py DRIVE.zip LIBRARY.zip /ruta/privada/nueva`. Rechaza divergencia de las copias de PKCS12 y certificado incorrecto. Genera archivo de contraseña temporal sin imprimirlo.
+3. Actualizar conjuntamente versionName/versionCode, identity.json (mantener pin y ApplicationId); versionCode estrictamente mayor que última publicación. Ejecutar `bash build.sh unsigned` y pruebas.
+4. Establecer `L6_KEYSTORE`, `L6_PASSWORD_FILE`, `L6_CUSTODY_VERIFIED=YES` únicamente tras relectura y restaure; ejecutar `bash release/sign-release.sh`. Verificar firma y SHA, guardar solo APK y expediente técnico. Nunca usar otra clave para el mismo paquete.
+5. Eliminar material de trabajo temporal una vez finalizada la recuperación. Mantener los originales privados. Un fallo de recuperación bloquea publicación, no autoriza regenerar firmante. En 1.0.0, la continuidad se comprueba mediante identidad, APK de mayor versionCode temporal y certificado; la instalación física se valida por separado.
+
+Certificado público: certificate.der / certificate.sha256. Puede publicarse; no contiene clave privada.
