@@ -1,0 +1,20 @@
+ADDED research/ns-studio/src/MidiOpenCoordinator.java
+MODIFIED research/ns-studio/src/Studio.java
+MODIFIED research/ns-studio/src/ProjectBackupUi.java
+MODIFIED research/ns-studio/src/ProductionUi.java
+ADDED research/ns-studio/src/AndroidMidiTransport.java
+MODIFIED research/ns-studio/src/NoteOwnership.java
+MODIFIED research/ns-studio/src/CandidateCatalog.java
+ADDED research/ns-studio/src/SampleEdit.java
+ADDED research/ns-studio/src/StemFreeze.java
+ADDED research/ns-studio/src/NativeCandidate.java
+ADDED research/ns-studio/src/VerifiedPublish.java
+ADDED research/ns-studio/src/MidiLink.java
+MODIFIED research/ns-studio/src/Output.java
+ADDED research/ns-studio/src/SampleImportTarget.java
+MODIFIED research/ns-studio/src/Live.java
+UNCHANGED research/ns-studio/music/Multi.kt
+UNCHANGED research/ns-studio/music/ScoreInput.kt
+UNCHANGED research/ns-studio/music/Rational.kt
+UNCHANGED research/ns-studio/music/Runtime.kt
+NO APK created; R13 downloaded baseline only.

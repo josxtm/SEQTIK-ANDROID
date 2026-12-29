@@ -1,0 +1,70 @@
+=== TestMidiLinkR3 ===
+PASS 1 RX admitted
+PASS 2 MIDI without clock and SCORE same token/pitch share physical gate
+PASS 3 MIDI off does not release score
+PASS 4 wire order same chunk
+PASS 5 explicit TX reference count, no RX echo
+PASS 6 TX off preserves second owner
+PASS 7 fragmented running-status input
+PASS 8 disconnect releases MIDI only and explicit TX notes
+PASS 9 late callback retired
+PASS 10 new link invalidates old generation
+PASS 11 bounded RX overflow fails closed
+PASS 12 overflow discards batch, preserves unrelated score
+PASS 13 score releases remaining owner
+PASS 14 production admission required
+=== TestPublishR3 ===
+PASS 1 publish verified generic bytes
+PASS 2 existing target preserved
+PASS 3 failed write cleans owned staging
+PASS 4 corruption before rename rejected
+PASS 5 race preserves competing target
+PASS 6 unknown rename never delete final
+PASS 7 unverified final not deleted
+PASS 8 cancel before reserve
+PASS 9 cancel during writing leaves no stage
+=== TestSampleEditR3 ===
+PASS 1 validate range without mutation
+PASS 2 different selected lane even same revision
+PASS 3 changed source hash
+PASS 4 changed source geometry
+PASS 5 stale revision
+PASS 6 range exceeds source
+PASS 7 restore original range metadata only
+PASS 8 replacement track identity denied
+=== TestStemFreezeR3 ===
+PASS 1 one PCM lane logical independence
+PASS 2 native/PCM mixing shares master
+PASS 3 native FX/voices unsupported
+PASS 4 two PCM lanes coupled by voice pool and limiter
+PASS 5 muted reserve still conservatively counted
+PASS 6 original single-lane case retained
+PASS 7 finite fake sink exact coverage
+PASS 8 reject missing initial block, rollback
+PASS 9 foreign lane cannot publish
+PASS 10 incomplete capture cannot seal
+PASS 11 cancel idempotent
+PASS 12 production gate remains closed
+PASS 13 restore sealed exact immutable original
+PASS 14 later project edit or changed asset rejects full restore
+=== TestNativeCandidateR3 ===
+PASS 1 production gate denies before native load
+PASS 2 SCINTILLA unapproved patch denied
+PASS 3 KEYS preset bounds
+PASS 4 KEYS control and host geometry
+PASS 5 owner rejects cross-thread
+PASS 6 close idempotent and stale handle denied
+PASS 7 CS1 native 256 frame boundary not hidden as 128
+=== TestSampleImportR3 ===
+PASS 1 captured correct track
+PASS 2 different lane same revision
+PASS 3 changed revision
+PASS 4 different project object
+PASS 5 replacement track denied
+=== TestMidiOpenR3 ===
+PASS 1 late device callback closes unclaimed handle
+PASS 2 owner takes exact current request
+PASS 3 unrelated device removal ignored
+PASS 4 removal signals bound link
+PASS 5 duplicate callback rejected
+PASS 6 pending resource closed on session shutdown

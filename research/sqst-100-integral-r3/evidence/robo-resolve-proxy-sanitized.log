@@ -1,0 +1,44 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.11.1/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :resolve FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':resolve'.
+> Could not resolve all files for configuration ':robo'.
+   > Could not resolve org.robolectric:robolectric:4.16.1.
+     Required by:
+         root project :
+      > Could not resolve org.robolectric:robolectric:4.16.1.
+         > Could not get resource 'https://repo.maven.apache.org/maven2/org/robolectric/robolectric/4.16.1/robolectric-4.16.1.pom'.
+            > Could not GET 'https://repo.maven.apache.org/maven2/org/robolectric/robolectric/4.16.1/robolectric-4.16.1.pom'.
+               > Got socket exception during request. It might be caused by SSL misconfiguration
+                  > Connect to [LOCAL_PROXY] [/[LOCAL_PROXY]] failed: Connection refused (connect failed)
+      > Could not resolve org.robolectric:robolectric:4.16.1.
+         > Could not get resource 'https://dl.google.com/dl/android/maven2/org/robolectric/robolectric/4.16.1/robolectric-4.16.1.pom'.
+            > Could not GET 'https://dl.google.com/dl/android/maven2/org/robolectric/robolectric/4.16.1/robolectric-4.16.1.pom'.
+               > Got socket exception during request. It might be caused by SSL misconfiguration
+                  > Connect to [LOCAL_PROXY] [/[LOCAL_PROXY]] failed: Connection refused (connect failed)
+   > Could not resolve junit:junit:4.13.2.
+     Required by:
+         root project :
+      > Could not resolve junit:junit:4.13.2.
+         > Could not get resource 'https://repo.maven.apache.org/maven2/junit/junit/4.13.2/junit-4.13.2.pom'.
+            > Could not GET 'https://repo.maven.apache.org/maven2/junit/junit/4.13.2/junit-4.13.2.pom'.
+               > Got socket exception during request. It might be caused by SSL misconfiguration
+                  > Connect to [LOCAL_PROXY] [/[LOCAL_PROXY]] failed: Connection refused (connect failed)
+      > Could not resolve junit:junit:4.13.2.
+         > Could not get resource 'https://dl.google.com/dl/android/maven2/junit/junit/4.13.2/junit-4.13.2.pom'.
+            > Could not GET 'https://dl.google.com/dl/android/maven2/junit/junit/4.13.2/junit-4.13.2.pom'.
+               > Got socket exception during request. It might be caused by SSL misconfiguration
+                  > Connect to [LOCAL_PROXY] [/[LOCAL_PROXY]] failed: Connection refused (connect failed)
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights.
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 20s
+1 actionable task: 1 executed

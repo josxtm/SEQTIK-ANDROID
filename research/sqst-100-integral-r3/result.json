@@ -1,0 +1,38 @@
+{
+  "mission": "SQST-100-INTEGRAL-R3",
+  "base": "14b8c767e20d1fd36253ee1f3f4e2e4217e853a4",
+  "branch": "research/sqst-100-integral-r3",
+  "checkpoints": {
+    "connect_storage": "1af3d2deb34c9a7b8f79d656db17c8bd3dc0d39f",
+    "native_stems": "0eecd44d4bf8026fab35bcb25f157a49f94a80b1"
+  },
+  "counts": {
+    "V": 10,
+    "P": 14,
+    "I": 1,
+    "B": 5
+  },
+  "tests": {
+    "java_neutral": 63,
+    "c_control_only": 5,
+    "new_android": 2,
+    "new_total": 70,
+    "regressions_p0": 4,
+    "regressions_android": 4,
+    "failed_final": 0
+  },
+  "verdict": "GO_VIRTUAL_PARTIAL_PRODUCT",
+  "apk": "NOT_GENERATED",
+  "dex": "NOT_GENERATED",
+  "signature": "PENDING_AUTHORIZATION",
+  "audio": "NOT_EXECUTED",
+  "hardware": "NOT_EXECUTED",
+  "cost_additional_eur": 0,
+  "r13_apk_sha256": "de8f98ca0605c32ad9cb75f82445a9e00f176cf4db4a9cee4fda99eb807c6dbe",
+  "original_libns_sha256": "09dbf845e6fb1992d6916d14c78383d036479c5350d38998dbde9aebf6fac469",
+  "scintilla_source_pin": "276f501e31ab75e89956e9fe667ffc5728eb6662",
+  "firmware_sound_lab": "H06_BLOCKED",
+  "native_candidate_selection": false,
+  "midi_physical": false,
+  "stem_freeze": false
+}

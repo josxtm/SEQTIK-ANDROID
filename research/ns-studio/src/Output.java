@@ -227,7 +227,8 @@ final class Output {
         if(!t.pcm()||samples[i]!=null)return;
         File file=new File(ui.getFilesDir(),t.file);
         req(file.length()+pcm.pcmBytes<=Sampler.PCM_LIMIT,"PCM supera 32 MiB");
-        byte[] b=read(new FileInputStream(file),8<<20);
+        req(t.file.matches("[a-f0-9]{64}")&&!java.nio.file.Files.isSymbolicLink(file.toPath()),"Referencia WAV inválida");
+        byte[] b=read(java.nio.file.Files.newInputStream(file.toPath(),java.nio.file.LinkOption.NOFOLLOW_LINKS),8<<20);
         wav(b);req(sha(b).equals(t.file),"Ha cambiado la muestra");
         pcm.pcmBytes+=b.length;samples[i]=new Sampler.Sample(t.root,b,t.trim);
     }

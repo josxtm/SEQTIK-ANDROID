@@ -1,0 +1,300 @@
+{
+  "source": "8168708370",
+  "counts": {
+    "V": 10,
+    "P": 14,
+    "I": 1,
+    "B": 5
+  },
+  "rows": [
+    {
+      "id": "M01",
+      "feature": "Arranger",
+      "technical_r2_refs": [
+        "M14",
+        "M15"
+      ],
+      "status": "V",
+      "limit": "Clips persistentes/repeticiones/silencio; escenas live pendientes."
+    },
+    {
+      "id": "M02",
+      "feature": "Automation",
+      "technical_r2_refs": [
+        "M16"
+      ],
+      "status": "V",
+      "limit": "Curvas acotadas owner, Undo y compatibilidad; física pendiente."
+    },
+    {
+      "id": "M03",
+      "feature": "Arpeggiator",
+      "technical_r2_refs": [
+        "M11",
+        "M06"
+      ],
+      "status": "P",
+      "limit": "PLAY patrón editable validado virtual; arpegiador live reactivo no admitido."
+    },
+    {
+      "id": "M04",
+      "feature": "Music Assistant",
+      "technical_r2_refs": [
+        "M09",
+        "M10"
+      ],
+      "status": "V",
+      "limit": "XCHORD escalas/acordes/progresiones, método heurístico; no garantía musical subjetiva."
+    },
+    {
+      "id": "M05",
+      "feature": "Humanizer",
+      "technical_r2_refs": [
+        "M13"
+      ],
+      "status": "V",
+      "limit": "Transformación determinista y Undo virtual R1."
+    },
+    {
+      "id": "M06",
+      "feature": "Swing",
+      "technical_r2_refs": [
+        "M12"
+      ],
+      "status": "V",
+      "limit": "Desplazamiento exacto controlado/colisiones R1."
+    },
+    {
+      "id": "M07",
+      "feature": "Generative",
+      "technical_r2_refs": [
+        "M13"
+      ],
+      "status": "V",
+      "limit": "Generación determinista editable R1; no nuevos repertorios R3."
+    },
+    {
+      "id": "M08",
+      "feature": "Preset Editor",
+      "technical_r2_refs": [
+        "M25",
+        "M20"
+      ],
+      "status": "P",
+      "limit": "Parámetros/presets Felucca y plantilla; editor de banco avanzado pendiente."
+    },
+    {
+      "id": "M09",
+      "feature": "Project Manager",
+      "technical_r2_refs": [
+        "M03",
+        "M07"
+      ],
+      "status": "V",
+      "limit": "Guardado/recientes/copias y transacción mejorada R3."
+    },
+    {
+      "id": "M10",
+      "feature": "Autosave",
+      "technical_r2_refs": [
+        "M08"
+      ],
+      "status": "V",
+      "limit": "R12.1 recuperación repetida física reportada; regresiones focalizadas."
+    },
+    {
+      "id": "M11",
+      "feature": "Audio Export",
+      "technical_r2_refs": [
+        "M22"
+      ],
+      "status": "I",
+      "limit": "Offline WAV solo tablet; VerifiedPublish y fake bytes; audio no ejecutado."
+    },
+    {
+      "id": "M12",
+      "feature": "MIDI Import/Export",
+      "technical_r2_refs": [
+        "M23"
+      ],
+      "status": "V",
+      "limit": "SMF subset TIK960, notas/tempo fijo, SAF; no CC/tempo variable/FX."
+    },
+    {
+      "id": "M13",
+      "feature": "Sample Editor",
+      "technical_r2_refs": [
+        "M25",
+        "M03"
+      ],
+      "status": "P",
+      "limit": "Trim no destructivo, identidad de pista y SHA releídos; no edición avanzada ni sonido probado."
+    },
+    {
+      "id": "M14",
+      "feature": "MIDI Learn",
+      "technical_r2_refs": [
+        "M27"
+      ],
+      "status": "P",
+      "limit": "Learn local activo R2, MIDI Link R3 conserva origen; hardware no admitido."
+    },
+    {
+      "id": "M15",
+      "feature": "FM1 Connect",
+      "technical_r2_refs": [
+        "M26",
+        "M27",
+        "M28"
+      ],
+      "status": "P",
+      "limit": "MIDI IN/OUT adaptador Android fake, discovery real pendiente."
+    },
+    {
+      "id": "M16",
+      "feature": "Native Synth Expansion",
+      "technical_r2_refs": [
+        "M19",
+        "M20"
+      ],
+      "status": "P",
+      "limit": "KEYS/CS1 aislados ARM64, SCINTILLA provenance gate; no selección."
+    },
+    {
+      "id": "M17",
+      "feature": "Polyphony Expansion",
+      "technical_r2_refs": [
+        "M21"
+      ],
+      "status": "B",
+      "limit": "Límites 4/8/24 intactos; falta benchmark real."
+    },
+    {
+      "id": "M18",
+      "feature": "Freeze Track",
+      "technical_r2_refs": [
+        "M24"
+      ],
+      "status": "B",
+      "limit": "Contrato de receipt/restore fake, gate cerrado por buses y timing."
+    },
+    {
+      "id": "M19",
+      "feature": "Stem Export",
+      "technical_r2_refs": [
+        "M24"
+      ],
+      "status": "B",
+      "limit": "Topology dry/coverage fake; aislamiento shared bus no demostrado."
+    },
+    {
+      "id": "M20",
+      "feature": "Live Performance",
+      "technical_r2_refs": [
+        "M29",
+        "M06"
+      ],
+      "status": "P",
+      "limit": "Controles internos transporte/mute/solo/panic; MIDI físico/live externo pendiente."
+    },
+    {
+      "id": "M21",
+      "feature": "Firmware Sound Lab",
+      "technical_r2_refs": [
+        "M30"
+      ],
+      "status": "B",
+      "limit": "H06/F09 aparcados; no extracción ni emulador."
+    },
+    {
+      "id": "M22",
+      "feature": "DOCK Native Lab",
+      "technical_r2_refs": [
+        "M19"
+      ],
+      "status": "P",
+      "limit": "CS1/KEYS código y JNI control aislados; no ejecución acústica, fuentes SCINTILLA no admitidas."
+    },
+    {
+      "id": "M23",
+      "feature": "DOCK FX Library",
+      "technical_r2_refs": [
+        "M17",
+        "M18"
+      ],
+      "status": "P",
+      "limit": "Cuatro FX candidatos, gate acústico cerrado, comparativa deduplicada."
+    },
+    {
+      "id": "M24",
+      "feature": "Instrument Library",
+      "technical_r2_refs": [
+        "M20",
+        "M25"
+      ],
+      "status": "P",
+      "limit": "10/62 existentes, 39 candidatos documentales; nuevos candidatos no seleccionables."
+    },
+    {
+      "id": "M25",
+      "feature": "DOCK Connect",
+      "technical_r2_refs": [
+        "M28",
+        "M26"
+      ],
+      "status": "P",
+      "limit": "Adaptadores/protocolos candidatos, sin transferencia hardware ni bancos compatibles."
+    },
+    {
+      "id": "M26",
+      "feature": "Sound Bank Manager",
+      "technical_r2_refs": [
+        "M20",
+        "M25",
+        "M03"
+      ],
+      "status": "P",
+      "limit": "Plantillas propias y referencias locales; no importación masiva ni bancos de firmware."
+    },
+    {
+      "id": "M27",
+      "feature": "Music Analyzer Connect",
+      "technical_r2_refs": [
+        "M29"
+      ],
+      "status": "B",
+      "limit": "RP05 real y contrato de admisión pendientes; no conectar."
+    },
+    {
+      "id": "M28",
+      "feature": "QA & Compatibility",
+      "technical_r2_refs": [
+        "M01",
+        "M02",
+        "M03",
+        "M04"
+      ],
+      "status": "P",
+      "limit": "Pruebas virtuales R3, R7/R12.1 histórico; firma y matriz física pendientes."
+    },
+    {
+      "id": "M29",
+      "feature": "Note Ownership",
+      "technical_r2_refs": [
+        "M05",
+        "M06"
+      ],
+      "status": "V",
+      "limit": "P0 histórico; origen MIDI separado, lease y desconexión probados fake."
+    },
+    {
+      "id": "M30",
+      "feature": "BIG SCREEN Connect",
+      "technical_r2_refs": [
+        "M28"
+      ],
+      "status": "P",
+      "limit": "HELLO/INFO/RECT/SYNC/timeout fake R2; USB RX/TX real pendiente."
+    }
+  ]
+}

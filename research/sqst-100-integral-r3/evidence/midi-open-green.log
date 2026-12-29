@@ -1,0 +1,6 @@
+PASS 1 late device callback closes unclaimed handle
+PASS 2 owner takes exact current request
+PASS 3 unrelated device removal ignored
+PASS 4 removal signals bound link
+PASS 5 duplicate callback rejected
+PASS 6 pending resource closed on session shutdown

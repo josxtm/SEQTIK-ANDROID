@@ -217,6 +217,11 @@ public class Studio extends Activity {
         });
         projectBackupUi.forgetDestination();slot=name;projectLocation="Aplicación / "+name+".seq";projects.manualSaved(data,recent(name+".seq",null));msg("Guardado · "+slot);
     }
+    private SampleImportTarget pendingSampleImport;
+    void samplePicker()throws Exception{
+        idle();req(tablet(),"Solo muestra propia local de tablet");pendingSampleImport=SampleImportTarget.capture(project,lane,autosaveSnapshot().sha256());
+        startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("audio/*").addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_LOCAL_ONLY,true),7);
+    }
     void instrument(){
         idle();
         SeqDialog d=new SeqDialog(this,track().name+" · Instrumento");
@@ -228,8 +233,7 @@ public class Studio extends Activity {
         }
         d.grid(cards,3);d.label("PISTA");
         d.grid(List.of(
-            SeqDialog.card("PCM · importar WAV local","pcm",()->startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("audio/*")
-                .addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_LOCAL_ONLY,true),7)),
+            SeqDialog.optional("PCM · importar WAV local","pcm",tablet(),"Solo tablet autorizada",this::samplePicker),
             SeqDialog.card("Renombrar pista","edit",()->renameTrack(lane)),
             SeqDialog.card("Parámetros","params",()->inspect(-1)),
             SeqDialog.card("Biblioteca / DOCK","tracks",catalogUi::menu)
@@ -257,15 +261,17 @@ public class Studio extends Activity {
         if(projectBackupUi.handle(request,result,data))return;
         if(production.handle(request,result,data))return;
         if(universe.handle(request,result,data))return;
-        if(request==7&&result==RESULT_OK&&data!=null)safe(()->{
+        if(request!=7)return;SampleImportTarget target=pendingSampleImport;pendingSampleImport=null;
+        if(result==RESULT_OK&&data!=null)safe(()->{
+            idle();req(tablet()&&target!=null,"Importación fuera de contexto autorizado");target.check(project,lane,autosaveSnapshot().sha256());
             req(!projectBackupUi.busy(),"Espera a que termine la copia local");
             req(project.automation.stream().noneMatch(a->a.lane()==lane),"Elimina automatización antes de cambiar instrumento");
             var uri=data.getData();
             req("content".equals(uri.getScheme())&&"com.android.externalstorage.documents".equals(uri.getAuthority())
-                &&DocumentsContract.getDocumentId(uri).startsWith("primary:"),"Usa almacenamiento interno");
+                &&DocumentsContract.getDocumentId(uri).startsWith("primary:")&&BackupTransfer.localTreeId(DocumentsContract.getDocumentId(uri)),"Usa almacenamiento interno");
             byte[] b=read(getContentResolver().openInputStream(uri),8<<20);wav(b);String hash=sha(b);
             slider("Nota raíz",1,127,60,key->{
-                req(key>0&&key<128,"Nota inválida");
+                idle();req(tablet()&&key>0&&key<128,"Nota inválida");Track selected=target.check(project,lane,autosaveSnapshot().sha256());
                 req(!projectBackupUi.busy(),"Espera a que termine la copia local");
                 File f=new File(getFilesDir(),hash);
                 ProjectBackup.locked(getFilesDir().toPath(),()->{
@@ -279,7 +285,7 @@ public class Studio extends Activity {
                     }
                     return null;
                 });
-                req(project.automation.stream().noneMatch(a->a.lane()==lane),"Elimina automatización antes de cambiar instrumento");remember();track().file=hash;track().trim=null;track().root=key;screen.roll.open(Roll.PIANO);
+                req(project.automation.stream().noneMatch(a->a.lane()==lane),"Elimina automatización antes de cambiar instrumento");remember();selected.file=hash;selected.trim=null;selected.root=key;screen.roll.open(Roll.PIANO);
             });
         });
     }

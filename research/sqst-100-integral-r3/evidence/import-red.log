@@ -1,0 +1,6 @@
+tests/TestSampleImportR3.java:6: error: cannot find symbol
+  Plan p=Plan.initial();String rev="a".repeat(64);var target=SampleImportTarget.capture(p,1,rev);
+                                                             ^
+  symbol:   variable SampleImportTarget
+  location: class TestSampleImportR3
+1 error

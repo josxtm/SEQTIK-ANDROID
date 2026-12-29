@@ -11,12 +11,27 @@ import static org.mwave.seqtik.soundlab.Plan.req;
 final class AndroidMidiTransport implements MidiLink.Port{
  private final MidiDevice device;private MidiInputPort out;private MidiOutputPort in;private MidiReceiver receiver;private MidiLink link;
  private AndroidMidiTransport(MidiDevice d){device=d;}
+ /** Invoke only from a separately authorized coordinator, never automatically
+  * on UI enumeration. Callback transfers an unopened-port handle to lease.
+  * Android device removal routes to coordinator.remove(info.getId()). */
+ static long request(MidiManager manager,MidiDeviceInfo info,android.os.Handler handler,MidiOpenCoordinator<MidiDevice> coordinator){
+  req(MidiLink.PORTS_ADMITTED,"Puertos Android no admitidos");
+  req(manager!=null&&info!=null&&handler!=null&&coordinator!=null,"Solicitud inválida");
+  int type=info.getType();req(type==MidiDeviceInfo.TYPE_USB||type==MidiDeviceInfo.TYPE_VIRTUAL,"Tipo de dispositivo no admitido");
+  long lease=coordinator.request(info.getId());
+  try{manager.openDevice(info,d->coordinator.deliver(lease,d),handler);return lease;}catch(RuntimeException e){coordinator.remove(info.getId());throw e;}
+ }
+ static MidiLink claim(MidiOpenCoordinator<MidiDevice> coordinator,long lease,int rx,int tx,Live live,Live.Sink sink,List<MidiLink.Route> routes){
+  req(MidiLink.PORTS_ADMITTED,"Puertos Android no admitidos");MidiDevice d=coordinator.take(lease);req(d!=null,"Dispositivo pendiente o retirado");
+  try{MidiLink link=bind(d,rx,tx,live,sink,routes);long id=link.lease();coordinator.bound(lease,()->link.disconnect(id));return link;}catch(RuntimeException e){coordinator.close();throw e;}
+ }
+
  static MidiLink bind(MidiDevice d,int input,int output,Live live,Live.Sink sink,List<MidiLink.Route> routes){
   req(MidiLink.PORTS_ADMITTED,"Puertos Android no admitidos");
-  req(d!=null&&input>=0&&output>=0,"Dispositivo/puerto inválido");
-  int type=d.getInfo().getType();req(type==MidiDeviceInfo.TYPE_USB||type==MidiDeviceInfo.TYPE_VIRTUAL,"Tipo de dispositivo no admitido");
+  req(d!=null,"Dispositivo inválido");
   AndroidMidiTransport a=new AndroidMidiTransport(d);
   try{
+   req(input>=0&&output>=0,"Puerto inválido");int type=d.getInfo().getType();req(type==MidiDeviceInfo.TYPE_USB||type==MidiDeviceInfo.TYPE_VIRTUAL,"Tipo de dispositivo no admitido");
    a.out=d.openInputPort(output);a.in=d.openOutputPort(input);req(a.out!=null&&a.in!=null,"Puerto MIDI ocupado");
    a.link=new MidiLink(true,a,live,sink,routes);long lease=a.link.lease();
    a.receiver=new MidiReceiver(4096){@Override public void onSend(byte[] bytes,int off,int len,long timestamp){a.link.offer(lease,bytes,off,len);}@Override public void onFlush(){a.link.disconnect(lease);}};

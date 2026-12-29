@@ -1,0 +1,9 @@
+libkeys-r3.so d7f758397511be7dbf410d3e82a5ce8373f8ec6a746d3dc312abc6231c3a4b05 mutable objects excl RELRO/loader 0 []
+LOAD align ['0x4000', '0x4000', '0x4000']
+libcs1-r3.so 99f5ae10128ba9d1d362e0369d1f79e9606971424b87333fb488dc07d7c6be01 mutable objects excl RELRO/loader 0 []
+LOAD align ['0x4000', '0x4000', '0x4000']
+libscintilla-r3.so fd3bb2e682054428c8f2407d5f2cfc39377be229e06c76865ecb2e900f0a7bdb mutable objects excl RELRO/loader 0 []
+LOAD align ['0x4000', '0x4000', '0x4000']
+libnative_candidates_r3.so 4018642242ea2385ebe2161ec921e1bedcd33d5fb3bbe2ff408216febcba1adb mutable objects excl RELRO/loader 1 [('.bss', 'lock', '40')]
+LOAD align ['0x4000', '0x4000', '0x4000', '0x4000']
+FLAGS candidate bridge intentionally retains only owner slot and mutex; standalone DSP has no mutable globals

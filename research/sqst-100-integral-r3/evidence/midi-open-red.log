@@ -1,0 +1,6 @@
+tests/TestMidiOpenR3.java:6: error: cannot find symbol
+  var c=new MidiOpenCoordinator<Device>();long first=c.request(3);
+            ^
+  symbol:   class MidiOpenCoordinator
+  location: class TestMidiOpenR3
+1 error
