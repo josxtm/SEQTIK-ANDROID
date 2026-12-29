@@ -1,0 +1,16 @@
+c7cc31260000b1f2d22176bae0b61c01c22eff127c8d6e1a3cd9cab1b465d786  ../dsp-lab-002/evidence/libns_bass303.so
+e6d73bea9ea39a9eaf0bd4bf36bde742ec59247118ff91e55db86ee290db532c  ../dsp-lab-002/evidence/verification.txt
+3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986  ../dsp-lab-002/licenses/GPL-3.0.txt
+3e00b890ddf22b209a8bd3aa5916d5a442baf2c02c7a5766465a9232431ecc37  ../dsp-lab-002/licenses/Open303-MIT.txt
+4c5b56e2ec9210d3b9b9e69799331c45ff8f8383e1d9139bbc5b18a6911924b2  ../dsp-lab-002/licenses/schwung-303-NOTICE.txt
+1208ab1772502a4d14779911a423fe0f1b1ef1df00b9a26d144f5a1638e8ac2c  ../dsp-lab-002/sources.sha256
+7f48190d5c226669df9b01674671fe534fa5f71f70a41f6c238653bd01eede5b  ../dsp-lab-003/providers.json
+4cb69532b48afcacfaef77e4c0ab30c9a69a4ae368af2854c6e361ab3f347248  ../dsp-lab-004/arm64-v8a/libsq_cz.so
+cbcce251ac25703b38307da4c698c5af2de9ae315064f5ef756bbfcdebd03cc5  ../dsp-lab-004/arm64-v8a/libsq_prophet.so
+aa156b52357a847ebae19ebe9844beaa96e907d1b4f64bb4216aacd9a2a341c0  ../dsp-lab-004/arm64-v8a/libsq_sloop.so
+27dd23b62bc11d0806562397a1e782f86fc7dcacd1ba7a1b58d3c78a54795e62  ../dsp-lab-004/licenses/Apache-2.0-msfa.txt
+57747baee9c753ad902ebfcd95a50b131b6d3cc967045d87b69169c807bcde4a  ../dsp-lab-004/licenses/BSD-3-Clause-uPD933.txt
+3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986  ../dsp-lab-004/licenses/GPL-3.0.txt
+9aedd960c933899c3e832f3f09bb1f7683dd4aecb0d6ce940243ff2ee5c1c96d  ../dsp-lab-004/SHA256SUMS
+ef650b30ff639f86da3fae0bb70d70aeea8429448e580095eaebd7d02369df07  ../dsp-lab-005/SHA256SUMS
+f023ba8c493dfc06cfe59eb63b5c7fe6796b758111687afe3ee1e5ae28c4f05e  ../dsp-lab-005/arm64-v8a/libsq_lab005.so
