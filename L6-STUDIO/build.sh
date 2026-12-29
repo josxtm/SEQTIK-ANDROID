@@ -26,7 +26,7 @@ key=build/debug.p12
 if [[ ! -f $key ]]; then
     keytool -genkeypair -keystore "$key" -storepass android -alias debug -dname "CN=L6 Studio Debug" -keyalg RSA -validity 3650
 fi
-apk=build/L6-STUDIO-R07.apk
+apk=build/L6-STUDIO-R08.apk
 "$bt/apksigner" sign --ks "$key" --ks-pass pass:android --out "$apk" build/aligned.apk
 "$bt/apksigner" verify --verbose "$apk"
 "$bt/aapt" dump permissions "$apk"

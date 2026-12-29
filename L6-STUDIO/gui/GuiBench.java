@@ -76,7 +76,7 @@ public final class GuiBench extends Instrumentation {
         runOnMainSync(()->{
             a.writable=true;
             touch(v,MotionEvent.ACTION_DOWN,v.getPaddingLeft()+(v.getWidth()-v.getPaddingLeft()-v.getPaddingRight())*74/1200,
-                v.getPaddingTop()+(v.getHeight()-v.getPaddingTop()-v.getPaddingBottom())*551/720);
+                v.getPaddingTop()+(v.getHeight()-v.getPaddingTop()-v.getPaddingBottom())*Hardware.KNOB_Y/720);
         });
         try{
             SystemClock.sleep(Surface.holdTime()+200);
@@ -158,7 +158,7 @@ public final class GuiBench extends Instrumentation {
         a.loaded(new Snapshot(frame));
         a.cc(1,83,117);
         v.page(0);v.select(8);render(v,b,null);
-        touch(v,0,74,650);
+        touch(v,0,74,Hardware.KNOB_Y);
         a.scene(2,2);
         if(m.get(48)!=117)throw new AssertionError("canal ajeno");
         a.scene(1,0);
@@ -167,7 +167,7 @@ public final class GuiBench extends Instrumentation {
         a.cc(1,11,62);
         a.scene(1,2);
         if(m.get(6)!=-1||m.rxCount()!=0)throw new AssertionError("valores anteriores A/B");
-        touch(v,1,74,550);
+        touch(v,1,74,Hardware.KNOB_Y-1);
         if(!a.awaiting()||m.get(48)!=-1||a.ccEvents!=0||m.snapshot!=null||!a.sceneRx)
             throw new AssertionError("escena C");
         a.cc(1,1,33);a.cc(1,73,65);
@@ -200,12 +200,12 @@ public final class GuiBench extends Instrumentation {
                 v.select(k);render(v,b,null);
                 for(int ch=0;ch<6;ch++){
                     int x=74+108*ch,id=k*6+ch;
-                    tap(v,x,551);
+                    tap(v,x,Hardware.KNOB_Y);
                     if(a.model.get(id)!=-1||v.pad!=null)throw new AssertionError("toque "+id);
-                    touch(v,0,x,551);touch(v,2,x,511);
+                    touch(v,0,x,Hardware.KNOB_Y);touch(v,2,x,Hardware.KNOB_Y-40);
                     int start=k<4||k==7?64:0;
                     if(a.model.get(id)!=start+26||!a.model.requested(id))throw new AssertionError("arrastre "+id);
-                    touch(v,1,x,531);
+                    touch(v,1,x,Hardware.KNOB_Y-20);
                     if(a.model.get(id)!=start+13)throw new AssertionError("retorno "+id);
                 }
             }
@@ -223,10 +223,10 @@ public final class GuiBench extends Instrumentation {
             }
             a.model.abandon();
             v.page(0);v.select(8);render(v,b,null);
-            touch(v,0,74,551);
+            touch(v,0,74,Hardware.KNOB_Y);
             a.cc(1,1,32);a.cc(1,73,71);
             if(v.bank!=8)throw new AssertionError("destino en curso");
-            touch(v,1,74,511);
+            touch(v,1,74,Hardware.KNOB_Y-40);
             if(v.bank!=7||a.model.get(48)!=26||a.model.get(42)!=71)throw new AssertionError("RX diferido");
             Bundle event=new Bundle();
             event.putString("R06","54 mandos sin RX, 48 knobs MIXER, destino estable y último banco RX OK");
@@ -279,8 +279,8 @@ public final class GuiBench extends Instrumentation {
                 if(page==2)v.show(1);else v.page(page);
                 render(v,b,null);
                 for(int i=0;i<4;i++){
-                    int x=page==0?836:page==1?993+53*i:154+289*i;
-                    int y=page==0?282+70*i:page==1?592:186;
+                    int x=page==0?Hardware.PAD_X+Hardware.PAD_W/2:page==1?993+53*i:154+289*i;
+                    int y=page==0?Hardware.PAD_Y+Hardware.PAD_H/2+Hardware.PAD_STEP*i:page==1?592:186;
                     touch(v,0,x,y);
                     if(!a.pads.down(i)||out.size()!=1||!java.util.Arrays.equals(out.get(0),
                         new byte[]{(byte)0x92,(byte)(60+i),100}))throw new AssertionError("on "+page+"/"+i);
@@ -302,8 +302,8 @@ public final class GuiBench extends Instrumentation {
             out.clear();
             a.loaded(new Snapshot(frame));
             v.page(0);render(v,b,"panel07");
-            tap(v,930,271);tap(v,1134,442);tap(v,1134,472);
-            for(int i=0;i<4;i++)tap(v,837+i*99,581);
+            tap(v,935,340);tap(v,1134,497);tap(v,1134,525);
+            for(int i=0;i<4;i++)tap(v,837+i*99,Hardware.KNOB_Y);
             if(!out.isEmpty()||a.link.busy()||a.model.rxCount()!=0)throw new AssertionError("TX físico");
             a.tapTime.tap(1000);a.tapTime.tap(1500);
             v.show(0);render(v,b,"tap07");
@@ -342,19 +342,19 @@ public final class GuiBench extends Instrumentation {
         for(int k=0;k<9;k++){
             a.cc(1,a.model.cc(6*k+5),32+k);
             render(v,b,k==4?"aux1":null);
-            if(b.getPixel(687,96+65*k)!=Surface.GREEN)throw new AssertionError("led "+k);
+            if(b.getPixel(Hardware.BANK_X+8,Hardware.BANK_Y+Hardware.BANK_STEP*k+8)!=Hardware.ACTIVE)throw new AssertionError("led "+k);
             for(int j=0;j<9;j++)if(v.keys[j].isChecked()!=(j==k))throw new AssertionError("rx key "+k);
             if(v.bank!=k||a.model.get(48)!=117)throw new AssertionError("selector "+k);
         }
-        tap(v,90,385);render(v,b,null);
+        tap(v,Hardware.FOLLOW_X+50,Hardware.FOLLOW_Y+15);render(v,b,null);
         a.cc(1,1,80);
         if(v.following||v.bank!=8||a.model.get(0)!=80)throw new AssertionError("follow off");
-        tap(v,90,385);render(v,b,null);
+        tap(v,Hardware.FOLLOW_X+50,Hardware.FOLLOW_Y+15);render(v,b,null);
         a.cc(2,1,55);a.cc(1,119,127);
         if(v.bank!=8)throw new AssertionError("false selector");
-        tap(v,80,300);render(v,b,null);
+        tap(v,80,454);render(v,b,null);
         if(v.bank!=7)throw new AssertionError("pan");
-        tap(v,80,224);render(v,b,null);
+        tap(v,80,424);render(v,b,null);
         if(v.bank!=8)throw new AssertionError("level");
         tap(v,550,30);render(v,b,"editor");
         if(v.page!=2)throw new AssertionError("editor");
@@ -383,9 +383,9 @@ public final class GuiBench extends Instrumentation {
             if(a.model.get(48)!=127)throw new AssertionError("fader");
             render(v,b,"solicitud");
             v.page(0);v.select(4);render(v,b,null);
-            tap(v,74,610);tap(v,74,610);
+            tap(v,74,Hardware.KNOB_Y);tap(v,74,Hardware.KNOB_Y);
             if(a.model.get(24)!=0)throw new AssertionError("aux nominal");
-            touch(v,0,74,550);touch(v,3,74,550);touch(v,1,74,480);
+            touch(v,0,74,Hardware.KNOB_Y);touch(v,3,74,Hardware.KNOB_Y);touch(v,1,74,Hardware.KNOB_Y-60);
             if(a.model.get(24)!=0)throw new AssertionError("cancelar");
             v.show(3);render(v,b,null);
             tap(v,206,570);tap(v,115,633);
