@@ -10,6 +10,8 @@ import java.util.*;
 public final class MainActivity extends Activity implements MidiEngine.Events,EditorLink.Host {
     private MidiEngine engine;
     Studio model;
+    PadGate pads;
+    final TapTime tapTime=new TapTime();
     EditorLink link;
     Surface desk;
     SharedPreferences prefs;
@@ -56,6 +58,7 @@ public final class MainActivity extends Activity implements MidiEngine.Events,Ed
         prefs=getSharedPreferences("studio",MODE_PRIVATE);
         engine=new MidiEngine(this,this);
         model=new Studio(bytes->{desk.follow.outgoing(bytes,now());engine.send(bytes);desk.invalidate();});
+        pads=new PadGate(engine::send);
         link=new EditorLink(this);
         desk=new Surface(this);
         setContentView(desk);
@@ -78,7 +81,7 @@ public final class MainActivity extends Activity implements MidiEngine.Events,Ed
         desk.closePad();
         desk.flushFollow();
         model.abandon();
-        for(Runnable release:new ArrayList<>(held.values()))release.run();
+        pads.releaseAll(now());
         super.onPause();
     }
     public void log(String line){
@@ -92,7 +95,7 @@ public final class MainActivity extends Activity implements MidiEngine.Events,Ed
         auto.arm(now(),open&&write);
         sceneNumber=-1;sceneRx=false;ccEvents=0;stale=false;
         session++;
-        held.clear();
+        pads.reset();
         connected=open;writable=write;opening=label.equals("Abriendo…");
         model.reset();desk.resetFollow();link.cancel();Arrays.fill(link.files,null);
         editor=auto.pending()?"USB 2 · iniciando":open?"RX · sin consulta":"Sin lectura";
@@ -114,13 +117,13 @@ public final class MainActivity extends Activity implements MidiEngine.Events,Ed
         clearScene(number,true);
     }
     void clearScene(int number,boolean received){
-        for(Runnable release:new ArrayList<>(held.values()))release.run();
+        pads.releaseAll(now());
         sceneNumber=number;sceneRx=received;ccEvents=0;stale=false;
         if(!received)localSceneAt=now();
         log("Escena "+(char)('A'+number)+(received?" RX":" TX"));
         session++;
         prefs.edit().remove("profile").apply();
-        model.scene();desk.resetFollow();link.cancel();engine.closeEditor();
+        pads.reset();model.scene();desk.resetFollow();link.cancel();engine.closeEditor();
         Arrays.fill(link.files,null);
         auto.arm(now(),writable);
         editor=writable?"Escena · leyendo":"Escena · solo RX";desk.invalidate();
@@ -155,7 +158,7 @@ public final class MainActivity extends Activity implements MidiEngine.Events,Ed
         labels.add("Desconectar");
         new AlertDialog.Builder(this).setTitle("USB MIDI   ·   0 DIN   /   1 Mezcla   /   2 Editor")
             .setItems(labels.toArray(new String[0]),(d,n)->{
-                for(Runnable release:new ArrayList<>(held.values()))release.run();
+                pads.releaseAll(now());
                 paused=true;engine.close("Desconectado");
                 if(n<options.size()*2){
                     prefs.edit().putBoolean("tx",n%2==0).apply();
@@ -180,6 +183,8 @@ public final class MainActivity extends Activity implements MidiEngine.Events,Ed
         Deque<String> packets=new ArrayDeque<>();
         int[] counts=new int[3];
         long start=now();
+        L6.Decoder decoded=new L6.Decoder();
+        int[] seen=new int[9];
         boolean both=engine.monitor((port,data)->{
             if(key!=session)return;
             counts[port]++;
@@ -187,12 +192,22 @@ public final class MainActivity extends Activity implements MidiEngine.Events,Ed
             packets.addFirst(line);
             if(packets.size()>64)packets.removeLast();
             if(port==2)log(line);
+            if(port==1)decoded.feed(data,0,data.length,(ch,cc,v)->{
+                if(ch!=model.channel)return;
+                for(int i=0;i<54;i++)if(model.cc(i)==cc){
+                    seen[i/6]++;
+                    packets.addFirst("CC"+cc+" · "+Studio.name(i)+" = "+v);
+                    if(packets.size()>64)packets.removeLast();
+                }
+            });
         });
         Runnable refresh=new Runnable(){
             public void run(){
                 if(!window.isShowing())return;
                 if(key!=session){window.dismiss();return;}
-                trace.setText("Pulsa un banco sin girar. Espera 2 s y gira un paso.\n"+
+                StringBuilder banks=new StringBuilder();
+                for(int i=0;i<9;i++)banks.append(Studio.BANK[i]).append(" ").append(seen[i]).append(i==3?"\n":"  ");
+                trace.setText(banks+"\nPulsa un banco sin girar. Espera 2 s y gira un paso.\n"+
                     "USB 1: "+counts[1]+"   USB 2: "+(both?""+counts[2]:"no disponible")+
                     "   ·   Últimos paquetes RX\n"+android.text.TextUtils.join("\n",packets));
                 timer.postDelayed(this,200);
@@ -239,31 +254,36 @@ public final class MainActivity extends Activity implements MidiEngine.Events,Ed
             if(connected)clearScene(n,false);
         });
     }
-    private final Map<Integer,Runnable> held=new HashMap<>();
-    void pad(int n){
-        if(!ready())return;
+    String padBlock(int i){
+        if(stale||awaiting())return "Leer USB 2";
+        String block=PadGate.blocked(model.snapshot,i,link.files[i]);
+        return block.isEmpty()&&!writable?"Sin TX":block;
+    }
+    void pressPad(int i,int pointer){
+        String reason=padBlock(i);
+        if(!reason.isEmpty()){notice("P"+(i+1)+" · "+reason);return;}
+        if(pads.press(model.snapshot,i,pointer,link.files[i],now()))desk.invalidate();
+    }
+    public void note(int ch,int n,int velocity){
+        int i=pads.receive(model.snapshot,ch,n,velocity,now());
+        log("RX NOTE CH"+ch+" N"+n+" V"+velocity+(i<0?"":" P"+(i+1)));
+        if(i>=0)desk.invalidate();
+    }
+    void applyTap(int index){
         Snapshot s=model.snapshot;
-        if(s==null||s.at(91+n)!=0){notice("Lee el editor y verifica la nota asignada");return;}
-        int key=session,ch=model.channel,note=s.at(87+n);
-        if(held.containsKey(note))return;
-        Runnable release=new Runnable(){
-            public void run(){
-                if(key==session&&held.get(note)==this){
-                    held.remove(note);
-                    engine.send(new byte[]{(byte)(127+ch),(byte)note,0});
-                }
-            }
-        };
-        held.put(note,release);
-        engine.send(new byte[]{(byte)(143+ch),(byte)note,100});
-        timer.postDelayed(release,180);
+        int ms=tapTime.ms();
+        if(ms<10||s==null||stale||!ready())return;
+        if(ms==s.at(index)){notice("Tiempo sin cambios");return;}
+        confirm((index==107?"Delay":"Echo")+" · "+s.at(index)+" → "+ms+" ms. ¿Aplicar a la L6?",()->{
+            if(s==model.snapshot&&!stale)request(index,ms);
+        });
     }
     void read(){
         if(ready()){auto.cancel();request(-1,0);}
     }
     void request(int index,int value){
         if(link.busy()){notice("Editor ocupado");return;}
-        if(!held.isEmpty()){notice("Espera al final del pad");return;}
+        if(pads.busy()){notice("Espera al final del pad");return;}
         stale=model.snapshot!=null;
         if(!engine.editor()){finish("USB 2 ocupado");return;}
         desk.cancelGesture();
@@ -302,14 +322,18 @@ public final class MainActivity extends Activity implements MidiEngine.Events,Ed
         }
         EditText input=new EditText(this);
         input.setInputType(InputType.TYPE_CLASS_NUMBER);
-        input.setText(""+s.at(i));input.selectAll();
-        new AlertDialog.Builder(this).setTitle(name+"   ·   0–"+max).setView(input)
+        boolean note=i>=87&&i<=90,unmapped=note&&s.at(i+4)!=0;
+        int min=i==107||i==111?10:0;
+        if(!unmapped){input.setText(""+s.at(i));input.selectAll();}
+        else input.setHint("Sin nota");
+        new AlertDialog.Builder(this).setTitle(name+"   ·   "+min+"–"+max).setView(input)
            .setNegativeButton("Cancelar",null).setPositiveButton("Revisar",(d,n)->{
                try{
                    int v=Integer.parseInt(input.getText().toString());
-                   if(v>max||v<0)throw new NumberFormatException();
+                   if(v>max||v<min)throw new NumberFormatException();
+                   if(note&&s.conflict(i-87,v)){notice("Nota ocupada por otro pad");return;}
                    if(key!=session||model.snapshot!=s)return;
-                   confirm(name+"   "+s.at(i)+" → "+v+"\n¿Escribir únicamente este ajuste en L6 1.20?",
+                   confirm(name+"   "+(unmapped?"Sin nota":s.at(i))+" → "+v+"\n¿Escribir únicamente este ajuste en L6 1.20?",
                        ()->{if(s==model.snapshot)request(i,v);});
                }catch(NumberFormatException e){notice("Valor fuera de rango");}
            }).show();
@@ -323,6 +347,7 @@ public final class MainActivity extends Activity implements MidiEngine.Events,Ed
     public void loaded(Snapshot s){
         auto.cancel();
         boolean first=model.snapshot==null;
+        pads.reset();
         model.load(s);
         stale=false;
         log("SysEx 2A · Control MIDI "+s.midiLabel()+" · offset 4 = "+s.at(4)+" · RX CC "+ccEvents);

@@ -21,6 +21,10 @@ public final class Snapshot {
     public int at(int index){
         return index>=95&&index<115&&(index&1)==1?data[index]+128*data[index+1]:data[index];
     }
+    public boolean conflict(int pad,int note){
+        for(int j=0;j<4;j++)if(j!=pad&&at(91+j)==0&&at(87+j)==note)return true;
+        return false;
+    }
     public static boolean matches(byte[] f,int cmd){
         return f.length>=6&&f[0]==-16&&f[1]==82&&f[2]==0&&f[3]==0&&f[4]==cmd&&f[f.length-1]==-9;
     }
@@ -42,7 +46,7 @@ public final class Snapshot {
         return -1;
     }
     public static byte[] edit(int i,int v){
-        if(v<0||v>limit(i))throw new IllegalArgumentException();
+        if(v<0||v>limit(i)||((i==107||i==111)&&v<10))throw new IllegalArgumentException();
         if(i==5)return command(49,4,v);
         if(i<10)return command(49,6,i-6,v);
         if(i<14)return command(49,7,i-10,v);

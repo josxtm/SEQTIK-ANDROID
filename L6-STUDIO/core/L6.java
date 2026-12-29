@@ -31,25 +31,32 @@ public final class L6 {
 
     // One decoder per byte stream. Real-time bytes can interrupt any message.
     public interface Program {void scene(int channel,int program);}
+    public interface Note {void note(int channel,int number,int velocity);}
     public static final class Decoder {
+        private int kind;
         private int pc;
         private int channel, number = -1;
         public void feed(byte[] bytes, int offset, int length, Listener listener) {
             feed(bytes,offset,length,listener,(c,p)->{});
         }
         public void feed(byte[] bytes,int offset,int length,Listener listener,Program program){
+            feed(bytes,offset,length,listener,program,(ch,n,v)->{});
+        }
+        public void feed(byte[] bytes,int offset,int length,Listener listener,Program program,Note note){
             for (int i=offset; i<offset+length; i++) {
                 int b = bytes[i]&255;
                 if (b >= 0xf8) continue;
                 if (b >= 0x80) {
                     pc=(b&240)==192?(b&15)+1:0;
-                    channel = (b & 0xf0)==0xb0 ? (b&15)+1 : 0;
+                    kind=b&240;
+                    channel = kind==0xb0||kind==0x90||kind==0x80?(b&15)+1:0;
                     number = -1;
                 } else if(pc!=0){program.scene(pc,b);}
                 else if (channel != 0) {
                     if (number < 0) number = b;
                     else {
-                        listener.cc(channel,number,b);
+                        if(kind==0xb0)listener.cc(channel,number,b);
+                        else note.note(channel,number,kind==0x80?0:b);
                         number = -1;
                     }
                 }

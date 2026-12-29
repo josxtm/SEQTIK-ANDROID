@@ -66,6 +66,14 @@ public final class ReconnectBench {
         link.accept(raw,400);
         assert link.readingFiles()&&!link.writing();
         link.tick(500);link.tick(2300);
+        assert link.readingFiles()&&link.files[0]==null;
+        link.accept(Snapshot.command(69,2,0,127,127,0,0),2310); // too late, still waiting for P2
+        assert link.files[0]==null&&link.files[1]==null;
+        for(int pad=1;pad<4;pad++){
+            link.accept(Snapshot.command(69,2,pad,127,127,0,0),2320+pad);
+            assert "—".equals(link.files[pad]);
+        }
+        System.out.println("OK R07 · P1 timeout, respuesta tardía descartada, P2–P4 completados");
         assert !link.busy()&&model.snapshot!=null&&done.get(0).contains("parciales");
         for(byte[] b:tx)assert b[1]==126||b[4]==43||b[4]==70||Arrays.equals(b,Snapshot.command(49,11));
         System.out.println("OK R02: 66 CC, 128 valores FX, lectura automática, reintento, RX antes del mapa, historial, reconexión y archivos parciales");

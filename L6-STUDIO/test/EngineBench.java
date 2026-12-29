@@ -6,7 +6,10 @@ import java.util.*;
 public class EngineBench extends Context implements MidiEngine.Events {
     private final MidiManager manager=new MidiManager();
     private boolean open,tx;
-    private int received,frames;
+    private int received,frames,notes;
+    public void note(int ch,int n,int v){
+        assert ch==3&&n==60&&v==(notes==0?100:0);notes++;
+    }
     public void frame(byte[] data){
         assert Snapshot.matches(data,42);
         frames++;
@@ -87,6 +90,10 @@ public class EngineBench extends Context implements MidiEngine.Events {
         pair.out.listener.onSend(mute,0,3,0);
         pair.sxOut.listener.onSend(reply,3,reply.length-3,0);
         assert received==2&&frames==1;
+        pair.out.listener.onSend(new byte[]{-110,60},0,2,0);
+        pair.out.listener.onSend(new byte[]{100,60,0},0,3,0);
+        assert notes==2&&pair.in.sent==null;
+        System.out.println("OK R07 · Note On y Note Off fragmentados USB 1, sin eco durante sesión USB 2");
         e.closeEditor();
         pair.sxOut.listener.onSend(reply,0,reply.length,0);
         assert frames==1&&pair.sxIn.closed&&pair.sxOut.closed&&!pair.out.closed;

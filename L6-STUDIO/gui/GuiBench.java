@@ -255,6 +255,66 @@ public final class GuiBench extends Instrumentation {
             }
         }
     }
+    void pads07(MainActivity a,Bitmap b)throws Exception{
+        Surface v=a.desk;
+        PadGate real=a.pads;
+        java.util.List<byte[]> out=new java.util.ArrayList<>();
+        a.state("Dúplex",true,true);
+        a.pads=new PadGate(out::add);
+        try{
+            byte[] frame=new byte[139];
+            frame[0]=-16;frame[1]=82;frame[4]=42;frame[5]=3;frame[138]=-9;
+            frame[25]=2;
+            frame[112]=61;frame[113]=2;frame[116]=115;frame[117]=5;
+            for(int i=0;i<66;i++)frame[26+i]=(byte)a.model.cc(i);
+            for(int i=0;i<4;i++){
+                frame[11+i]=(byte)(i%3);
+                frame[15+i]=49;
+                frame[92+i]=(byte)(60+i);
+                a.link.files[i]="TEST"+i+".WAV";
+            }
+            a.link.firmware="1.20";
+            a.loaded(new Snapshot(frame));
+            for(int page=0;page<3;page++){
+                if(page==2)v.show(1);else v.page(page);
+                render(v,b,null);
+                for(int i=0;i<4;i++){
+                    int x=page==0?836:page==1?993+53*i:154+289*i;
+                    int y=page==0?282+70*i:page==1?592:186;
+                    touch(v,0,x,y);
+                    if(!a.pads.down(i)||out.size()!=1||!java.util.Arrays.equals(out.get(0),
+                        new byte[]{(byte)0x92,(byte)(60+i),100}))throw new AssertionError("on "+page+"/"+i);
+                    touch(v,2,100,551);
+                    if(out.size()!=1||!a.pads.down(i))throw new AssertionError("move");
+                    touch(v,i==3?3:1,100,551);
+                    if(a.pads.busy()||out.size()!=2||!java.util.Arrays.equals(out.get(1),
+                        new byte[]{(byte)0x82,(byte)(60+i),0}))throw new AssertionError("off "+page+"/"+i);
+                    out.clear();
+                }
+            }
+            a.note(3,60,90);
+            a.note(3,61,0);
+            touch(v,0,735,191);render(v,b,"pads07");
+            if(!a.pads.last(0).equals("RX ON")||!a.pads.last(1).equals("RX OFF")||!a.pads.down(2))
+                throw new AssertionError("feedback");
+            a.scene(3,1);touch(v,1,735,191);
+            if(a.pads.busy()||out.size()!=2||out.get(1)[0]!=(byte)0x82)throw new AssertionError("scene off");
+            out.clear();
+            a.loaded(new Snapshot(frame));
+            v.page(0);render(v,b,"panel07");
+            tap(v,930,271);tap(v,1134,442);tap(v,1134,472);
+            for(int i=0;i<4;i++)tap(v,837+i*99,581);
+            if(!out.isEmpty()||a.link.busy()||a.model.rxCount()!=0)throw new AssertionError("TX físico");
+            a.tapTime.tap(1000);a.tapTime.tap(1500);
+            v.show(0);render(v,b,"tap07");
+            Bundle result=new Bundle();
+            result.putString("R07","P1–P4 · 3 vistas · ON al tocar, OFF al soltar/cancelar, RX sin eco, escena, TAP y físicos OK");
+            sendStatus(1,result);
+        }finally{
+            a.pads=real;
+            a.state("Sin L6",false,false);
+        }
+    }
     void check(MainActivity a)throws Exception{
         if(a.connected||a.opening)throw new AssertionError("USB conectado");
         Surface v=a.desk;
@@ -264,6 +324,7 @@ public final class GuiBench extends Instrumentation {
         v.layout(0,0,1200,720);
         if(!v.following)v.switchFollow();
         Bitmap b=Bitmap.createBitmap(1200,720,Bitmap.Config.ARGB_8888);
+        pads07(a,b);
         sceneCheck(a,b);
         unknown(a,b);
         v.select(8);v.section=0;v.page(1);render(v,b,null);

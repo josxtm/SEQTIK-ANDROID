@@ -49,7 +49,7 @@ final class Hardware {
             u.text("FÍSICO",x,581,12,DIM);u.text(bottom[j],x,649,14,DIM);
         }
         for(int i=0;i<4;i++)u.pad(i,796,253+70*i,83,60);
-        u.button("TAP",890,253,90,42,BG,null);
+        u.localTap(890,253,90,42);
         for(int i=0;i<5;i++)u.fx(i,890,302+i*46,90,42);
         u.text("FX",1036,280,14,DIM);
         int fx=Studio.effect(u.m.get(64));
@@ -59,7 +59,8 @@ final class Hardware {
         u.toggle(65,"COMP",990,457,92,54);
         u.text("SCENE",1134,217,15,DIM);
         for(int i=0;i<3;i++)u.scene(i,1090,245+57*i,87);
-        u.button("REC",1090,430,87,38,BG,null);
-        u.button("▶  /  ■",1090,475,87,38,BG,null);
+        u.text("REC",1134,442,16,DIM);
+        u.text("▶  /  ■",1134,472,16,DIM);
+        u.text("FÍSICO",1134,498,12,DIM);
     }
 }

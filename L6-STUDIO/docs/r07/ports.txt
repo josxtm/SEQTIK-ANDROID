@@ -1,0 +1,4 @@
+OK R06 · captura pasiva USB 1 y 2 sin TX, cierre y descarte tardío
+OK R07 · Note On y Note Off fragmentados USB 1, sin eco durante sesión USB 2
+OK R02: USB 1 y 2 simultáneos, SysEx fragmentado, cierre aislado y cambio de ID
+OK: motor simulado, puertos duplicados, RX, TX, retirada, ocupado y apertura tardía

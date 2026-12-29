@@ -38,7 +38,7 @@ final class Surface extends ViewGroup {
     private static class Hit {
         RectF box;
         Runnable tap;
-        int id=-1;
+        int id=-1,padIndex=-1;
         boolean fader;
     }
     private final List<Hit> hits=new ArrayList<>();
@@ -224,6 +224,7 @@ final class Surface extends ViewGroup {
         }else text(s+"  "+state,x+w/2,y+h/2,17,ink);
     }
     void page(int n){
+        app.pads.releaseAll(MainActivity.now());
         cancelGesture();
         flushFollow();
         page=n;
@@ -237,8 +238,60 @@ final class Surface extends ViewGroup {
     }
     void pad(int i,float x,float y,float w,float h){
         Snapshot s=m.snapshot;
-        boolean mapped=s!=null&&s.at(91+i)==0;
-        button("P"+(i+1)+(mapped?"":" —"),x,y,w,h,mapped?KEY:BG,mapped?()->app.pad(i):null);
+        String blocked=app.padBlock(i);
+        boolean mapped=blocked.isEmpty(),held=app.pads.down(i);
+        boolean flash=app.pads.recent(i,MainActivity.now());
+        if(flash)postInvalidateDelayed(410);
+        String event=app.pads.last(i);
+        int fill=held?GOLD:flash?(event.startsWith("RX")?GREEN:BLUE):mapped?KEY:BG;
+        int ink=held||flash?BG:mapped?TEXT:DIM;
+        panel(x,y,w,h,fill);
+        String label="P"+(i+1);
+        String info=mapped?""+s.at(87+i):w>=150||w>=75&&blocked.length()<=9?blocked:"—";
+        if(mapped&&w>75)label+=" · "+s.at(87+i);
+        if(mapped&&w>75)info=PadGate.MODES[s.at(6+i)];
+        if(held||flash)info=held?"TX ON":event;
+        text(label,x+w/2,y+.30f*h,w>=150?21:15,ink);
+        text(info,x+w/2,y+.73f*h,w<60?11:14,ink);
+        Hit hit=new Hit();
+        hit.padIndex=i;hit.box=new RectF(x,y,x+w,y+h);
+        hits.add(hit);
+    }
+    void localTap(float x,float y,float w,float h){
+        int ms=app.tapTime.ms();
+        button("",x,y,w,h,KEY,()->app.tapTime.tap(MainActivity.now()));
+        text("TAP LOCAL",x+w/2,y+h*.29f,13,BLUE);
+        text(ms<0?"— ms":ms+" ms",x+w/2,y+h*.72f,14,TEXT);
+    }
+    private boolean padGesture;
+    private int padSession;
+    private int padAt(MotionEvent e,int index){
+        float x=(e.getX(index)-getPaddingLeft())/sx,y=(e.getY(index)-getPaddingTop())/sy;
+        for(Hit h:hits)if(h.padIndex>=0&&h.box.contains(x,y))return h.padIndex;
+        return -1;
+    }
+    // Own the entire pointer stream when the first contact is a pad. No crossing
+    // into faders, navigation or native bank buttons while playing a chord.
+    public boolean dispatchTouchEvent(MotionEvent e){
+        int action=e.getActionMasked(),k=e.getActionIndex();
+        if(action==MotionEvent.ACTION_DOWN){
+            if(padGesture)app.pads.releaseAll(MainActivity.now());
+            padGesture=padAt(e,k)>=0;
+            if(padGesture){cancelGesture();padSession=app.session;}
+        }
+        if(!padGesture)return super.dispatchTouchEvent(e);
+        if(padSession==app.session&&(action==MotionEvent.ACTION_DOWN||action==MotionEvent.ACTION_POINTER_DOWN)){
+            int i=padAt(e,k);
+            if(i>=0)app.pressPad(i,e.getPointerId(k));
+        }
+        if(action==MotionEvent.ACTION_POINTER_UP||action==MotionEvent.ACTION_UP)
+            app.pads.release(e.getPointerId(k),MainActivity.now());
+        if(action==MotionEvent.ACTION_CANCEL||action==MotionEvent.ACTION_UP){
+            padGesture=false;
+            app.pads.releaseAll(MainActivity.now());
+        }
+        if(action!=MotionEvent.ACTION_MOVE)invalidate();
+        return true;
     }
     void scene(int i,float x,float y,float w){
         boolean selected=app.sceneNumber==i;

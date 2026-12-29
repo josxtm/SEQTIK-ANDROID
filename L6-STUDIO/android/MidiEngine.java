@@ -13,6 +13,7 @@ final class MidiEngine {
         void cc(int channel,int number,int value);
         void refresh();
         default void frame(byte[] bytes){}
+        default void note(int ch,int note,int velocity){}
         default void scene(int ch,int program){}
     }
     static final class Endpoint {
@@ -194,7 +195,7 @@ final class MidiEngine {
                                     if(token!=generation) return;
                                     if(monitor!=null)monitor.packet(rx.index,copy);
                                     events.log("RX "+L6.hex(copy,0,len));
-                                    decoder.feed(copy,0,len,events::cc,events::scene);
+                                    decoder.feed(copy,0,len,events::cc,events::scene,events::note);
                                 });
                             }
                         });

@@ -24,23 +24,34 @@ final class Advanced {
         switch(u.section){
         case 0:
             for(int i=0;i<5;i++){
-                int y=167+i*96;
+                int y=162+i*89;
                 u.fx(i,39,y,230,61);
                 for(int j=0;j<2;j++)field(u,params[i*2+j],95+4*i+2*j,295+438*j,y,416);
+            }
+            u.localTap(39,601,230,57);
+            boolean can=u.app.tapTime.ms()>=10&&u.m.snapshot!=null&&u.app.writable&&!u.app.stale&&!u.app.awaiting();
+            for(int j=0;j<2;j++){
+                final int index=j==0?107:111;
+                u.button("Aplicar intervalo a "+(j==0?"Delay":"Echo"),295+j*438,601,416,57,
+                    can?BLUE:BG,can?()->u.app.applyTap(index):null);
             }
             break;
         case 1:
             for(int i=0;i<4;i++){
-                final int n=i;
                 int x=32+289*i;
-                u.button("▶    PAD "+(i+1),x,165,268,75,KEY,()->u.app.pad(n));
+                u.pad(i,x,165,268,75);
                 field(u,"Nota",87+i,x,262,268);
                 field(u,"Nivel",10+i,x,343,268);
                 field(u,"Modo",6+i,x,424,268,"One-shot","Loop","Hold");
                 String name=u.app.link.files[i];
-                u.text(name==null?"—":name.substring(0,Math.min(23,name.length())),x+134,531,16,TEXT);
+                if(name==null||name.equals("?"))name="WAV sin verificar";
+                else if(name.equals("—"))name="Sin WAV";
+                u.text(name.substring(0,Math.min(23,name.length())),x+134,531,16,TEXT);
+                String last=u.app.pads.last(i);
+                u.text(last.isEmpty()?"Sin eventos":last+" · CH "+u.m.channel,x+134,564,16,last.startsWith("RX")?GREEN:last.isEmpty()?DIM:GOLD);
             }
-            u.text("Nivel 0 = −∞    /    49 = 0 dB    /    59 = +10 dB     ·     0 One-shot    1 Loop    2 Hold",600,614,17,DIM);
+            u.text("One Shot · una vez      Loop · pulsa de nuevo      Hold · mantén pulsado",600,607,17,TEXT);
+            u.text("TX / RX indica notas MIDI. Para oír el pad asigna un WAV en la mesa y comprueba su nivel.",600,644,16,DIM);
             break;
         case 2:
             for(int i=0;i<6;i++){

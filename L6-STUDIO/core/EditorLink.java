@@ -35,10 +35,22 @@ public final class EditorLink {
     }
     public void cancel(){phase=0;before=null;change=null;}
     private void end(String s){cancel();host.finish(s);}
+    private void nextFile(long now){
+        if(++pad==4){
+            for(String file:files)if(file==null||file.equals("?")){
+                end("Mapa OK · archivos parciales");return;
+            }
+            end("USB 2 · Configuración OK");
+        }else{
+            deadline=now+1800;
+            host.transmit(command(70,2,pad));
+        }
+    }
     public void tick(long now){
         if(!busy())return;
         if(now>=deadline){
-            end(phase==5?"Mapa OK · archivos parciales":phase==1?"USB 2 · sin identidad":
+            if(phase==5){nextFile(now);return;}
+            end(phase==1?"USB 2 · sin identidad":
                 phase==2?"USB 2 · sin mapa":"Sin verificar · releer");
             return;
         }
@@ -67,6 +79,9 @@ public final class EditorLink {
                     index>=87&&index<=90&&before.at(index+4)!=s.at(index+4)){
                     end("Ajuste cambiado · revisar");return;
                 }
+                if(index>=87&&index<=90&&s.conflict(index-87,desired)){
+                    end("Nota ocupada · elige otra");return;
+                }
                 phase=3;
                 host.transmit(change);
             }else{
@@ -80,8 +95,8 @@ public final class EditorLink {
             host.transmit(command(43));
         }else if(phase==5&&matches(f,69)&&f.length>=8&&f[5]==2&&f[6]==pad){
             files[pad]=file(f);
-            if(++pad==4)end("USB 2 · Configuración OK");
-            else host.transmit(command(70,2,pad));
+            nextFile(now);
+            return;
         }else return;
         deadline=now+1800;
     }
