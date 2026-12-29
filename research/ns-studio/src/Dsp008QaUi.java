@@ -17,7 +17,7 @@ final class Dsp008QaUi {
     static void start(Studio s){
         req(s.tablet()&&idle(s),"Solo tablet autorizada en reposo.");
         SeqDialog c=new SeqDialog(s,"DSP 008 · escucha individual QA");
-        c.paragraph("Verifica primero ABI, SHA, ELF y carga ART. Los cuatro motores siguen cerrados para proyectos normales. Baja el volumen físico de la tablet. La prueba posterior escucha una sola nota con ganancia limitada, sin escribir ni modificar tu proyecto.");
+        c.paragraph("Verifica primero ABI, SHA, ELF y carga ART. La apertura nativa sin permiso permanece cerrada; la ruta musical usa un permiso verificado independiente. Baja el volumen físico de la tablet. La prueba posterior escucha una sola nota con ganancia limitada, sin escribir ni modificar tu proyecto.");
         c.footer("Verificar",()->{
             req(s.tablet()&&idle(s),"QA no disponible");
             var r=diagnostic(s);

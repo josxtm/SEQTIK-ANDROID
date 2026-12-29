@@ -11,15 +11,15 @@ import java.util.*;
  * project changes or admission capability can be issued by this class. */
 final class Dsp008Admission {
     private static final String ORIGINAL="09dbf845e6fb1992d6916d14c78383d036479c5350d38998dbde9aebf6fac469";
-    private static final String SEALED="098f67bfb2e014c4bf5d97a0cec2287781e77fd5ccddf209111a4d01fd11e48a";
+    private static final String SEALED="a7d64ff42467dcc22f4f809122798aec85a49bbd7696184a76e5711963163264";
     private static final long MAX_BYTES=16L*1024*1024;
     interface Loader { int[] load(Path exactLibrary); }
     record Report(String status,String detail,List<Integer> codes) {
         boolean audioAuthorized(){return false;}
         String describe(){StringBuilder b=new StringBuilder(status+"\n"+detail+"\n");
             String[] names={"BASS303","SLOOP DRUM SYNTH","PROPHET INIT","CZ-1 INIT"};
-            for(int i=0;i<names.length;i++)b.append(names[i]).append(": ").append(i<codes.size()?codes.get(i)==-7?"SEALED (correcto)":"rechazo/valor inesperado "+codes.get(i):"N/D").append(" · AUDIO NO AUTORIZADO\n");
-            return b.append("\nNo se ha solicitado render de audio. Este diagnóstico no cualifica acústica ni habilita producción. La escucha QA requiere una confirmación posterior separada por motor.").toString();}
+            for(int i=0;i<names.length;i++)b.append(names[i]).append(": ").append(i<codes.size()?codes.get(i)==-7?"SEALED (correcto)":"rechazo/valor inesperado "+codes.get(i):"N/D").append(" · apertura sin permiso bloqueada\n");
+            return b.append("\nNo se ha solicitado render de audio. Este diagnóstico no cualifica acústica ni concede un permiso musical. La ruta musical requiere un permiso independiente ligado al propietario del render.").toString();}
     }
     private static Report block(String s,String why){return new Report(s,why,List.of());}
     /** The installed diagnostic has exactly one fixed pin authority.

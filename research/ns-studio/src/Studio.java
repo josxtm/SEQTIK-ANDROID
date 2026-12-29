@@ -80,7 +80,7 @@ public class Studio extends Activity {
     Track track(){return project.tracks.get(lane);}
     String instrumentName(int id){return Dsp008Catalog.label(id,sounds.getOrDefault(id,"N/D"));}
     void chooseDsp(Dsp008Catalog.Engine e)throws Exception{
-        idle();Track t=track();if(t.id==e.id()&&!t.pcm())return;req(project.automation.stream().noneMatch(a->a.lane()==lane),"Elimina automatización antes de cambiar instrumento");remember();quiet();t.id=e.id();t.file="";t.trim=null;Arrays.fill(t.params,Track.DEFAULT);screen.roll.e.clear();screen.roll.open(screen.roll.drum()?Roll.DRUMS:Roll.PIANO);msg("DSP asignado al proyecto · audio pendiente de admisión");
+        idle();Track t=track();if(t.id==e.id()&&!t.pcm())return;req(project.automation.stream().noneMatch(a->a.lane()==lane),"Elimina automatización antes de cambiar instrumento");remember();quiet();t.id=e.id();t.file="";t.trim=null;Arrays.fill(t.params,Track.DEFAULT);screen.roll.e.clear();screen.roll.open(screen.roll.drum()?Roll.DRUMS:Roll.PIANO);msg("Instrumento DSP008 asignado · experimental");if(screen.roll.listen&&tablet())preview(List.of(e.engine()==Dsp008Catalog.DRUM?36:60),screen.roll.vel,false);
     }
     interface Action{void run()throws Exception;}
     void safe(Action a){try{a.run();}catch(Exception e){msg(e.getMessage()==null?e.toString():e.getMessage());}screen.invalidate();}
@@ -231,14 +231,14 @@ public class Studio extends Activity {
     void instrument(){
         idle();
         SeqDialog d=new SeqDialog(this,track().name+" · Instrumento");
-        d.label("MOTORES NATIVOS · 10 motores / 62 presets");
+        d.label("MOTORES NATIVOS · 14 motores / 66 presets INIT incluidos");
         ArrayList<SeqDialog.Card> cards=new ArrayList<>();
         for(int id:engines.keySet()){
             String name=engines.get(id);long count=sounds.keySet().stream().filter(k->k>>8==id).count();
             cards.add(SeqDialog.caption(name,count+" presets",name,!track().pcm()&&track().id>>8==id,()->presets(id)));
         }
-        d.grid(cards,3);d.label("DSP-LAB-008 · asignación editable, audio bloqueado");
-        ArrayList<SeqDialog.Card> candidates=new ArrayList<>();for(var e:Dsp008Catalog.ENGINES)candidates.add(SeqDialog.caption(e.name(),"INIT · pendiente ART/tablet","params",track().id==e.id()&&!track().pcm(),()->chooseDsp(e)));d.grid(candidates,3);d.label("PISTA");
+        d.grid(cards,3);d.label("DSP008 · instrumentos musicales experimentales");
+        ArrayList<SeqDialog.Card> candidates=new ArrayList<>();for(var e:Dsp008Catalog.ENGINES)candidates.add(SeqDialog.caption(e.name(),"INIT · "+e.voices()+" voces máximas","params",track().id==e.id()&&!track().pcm(),()->chooseDsp(e)));d.grid(candidates,3);d.label("PISTA");
         d.grid(List.of(
             SeqDialog.optional("PCM · importar WAV local","pcm",tablet()&&!Dsp008Catalog.candidate(track().id),"Solo tablet autorizada; DSP sin muestras",this::samplePicker),
             SeqDialog.card("Renombrar pista","edit",()->renameTrack(lane)),
@@ -472,14 +472,15 @@ public class Studio extends Activity {
     }
     int requested;
     void inspect(int k){
-        idle();req(!track().pcm(),"PCM · nota raíz "+track().root);
+        req(!track().pcm(),"PCM · nota raíz "+track().root);
         if(Dsp008Catalog.candidate(track().id)){inspectDsp(k);return;}
+        idle();
         req(tablet(),"Consulta en la T60 Pro");quiet();requested=k;
         Output o=new Output(this,project);output=o;Track t=track();Output.owner.execute(()->o.inspect(t));
     }
     void inspectDsp(int k){
-        var e=Dsp008Catalog.get(track().id);req(e!=null,"DSP inválido");if(e.params().isEmpty()){notice(e.name(),"INIT sin parámetros acreditados; audio bloqueado.");return;}
-        java.util.function.IntConsumer adjust=i->{var p=Dsp008Catalog.param(track().id,i);req(p!=null,"Parámetro no disponible");slider(p.name(),p.min(),p.max(),directValue(lane,i),v->{quiet();remember();track().params[i]=v;});};
+        var e=Dsp008Catalog.get(track().id);req(e!=null,"DSP inválido");if(e.params().isEmpty()){notice(e.name(),"INIT sin parámetros originales expuestos.");return;}
+        java.util.function.IntConsumer adjust=i->{var p=Dsp008Catalog.param(track().id,i);req(p!=null,"Parámetro no disponible");slider(p.name(),p.min(),p.max(),directValue(lane,i),v->{direct(lane,i,v,true);});};
         if(k<0)choose(e.name()+" · parámetros de proyecto",e.params().stream().map(Dsp008Catalog.Param::name).toArray(String[]::new),adjust);else adjust.accept(k);
     }
     void parameters(Output o,String[] labels){

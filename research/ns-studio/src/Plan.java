@@ -173,7 +173,7 @@ final class Plan {
         req(held.isEmpty(),"Notas sin cierre");
         Map<Integer,Integer> candidateHeld=new HashMap<>();int[] usage=new int[16];
         for(Edge7 e:edges)if(e.getOwner()>0&&dspReserved(e.getLane())){int lane=e.getLane(),k=lane*128+e.getNote();
-            if(e.getVelocity()>0){req(candidateHeld.put(k,e.getOwner())==null&&++usage[lane]<=8,"Cuota de notas DSP por pista");}
+            if(e.getVelocity()>0){req(candidateHeld.put(k,e.getOwner())==null&&++usage[lane]<=Dsp008Catalog.get(tracks.get(lane).id).voices(),"Cuota de notas DSP por pista");}
             else{req(Objects.equals(candidateHeld.remove(k),e.getOwner()),"Note Off DSP sin propietario");usage[lane]--;}
         }req(candidateHeld.isEmpty(),"Notas DSP sin cierre");
         return edges;

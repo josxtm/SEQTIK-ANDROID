@@ -23,6 +23,7 @@ final class Live {
     final AtomicLong rejected=new AtomicLong();
     Live(){this(i->NoteOwnership.Kind.PCM);}
     Live(IntFunction<NoteOwnership.Kind> classifier){ledger=new NoteOwnership(classifier);}
+    Live(IntFunction<NoteOwnership.Kind> classifier,java.util.function.IntUnaryOperator capacity){ledger=new NoteOwnership(classifier,capacity);}
     synchronized int press(int lane,List<Integer> notes,int v,int blocks){
         if(closed||panic||lane<0||lane>=16||notes==null||notes.isEmpty()||notes.size()>16||v<1||v>127||blocks<1||blocks>5200||
             notes.stream().anyMatch(k->k==null||k<1||k>127)||new HashSet<>(notes).size()!=notes.size()||reserved.size()>=active.length){

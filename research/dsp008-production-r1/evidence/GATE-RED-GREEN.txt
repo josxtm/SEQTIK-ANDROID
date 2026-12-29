@@ -1,0 +1,1 @@
+RED: mandatory verifier rejected DEX route because D8 emitted a synthetic Nest bridge. Inspected both real instructions, then required both bridge and native call. GREEN: same unsigned DEX, 15/15; final signed APK 15/15. No second user APK.

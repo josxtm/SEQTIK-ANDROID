@@ -153,6 +153,7 @@ final class Output {
     final Sampler.Sample[] samples=new Sampler.Sample[16];
     boolean nativeOn;
     private volatile Dsp008Bus dsp;
+    private final Dsp008Budget dspBudget=new Dsp008Budget();
     private Dsp008Qa.Permit qa;
     private long qaSamples,qaBlocks;private int qaPeak,qaOn,qaOff,qaPreparedPeak;
     private float qaRawPeak,qaNormalizedPeak,qaBusPeak;
@@ -173,12 +174,33 @@ final class Output {
         return o;
     }
     private boolean dspReady(int lane){Dsp008Bus b=dsp;return b!=null&&b.available(lane);}
-    private void prepareDsp(int lane,Track t){if(dsp==null)dsp=qa!=null?Dsp008Bus.qa(qa):Dsp008Bus.production(ui.tablet());dsp.prepare(lane,t);}
+    private void prepareDsp(int lane,Track t){if(dsp==null)dsp=qa!=null?Dsp008Bus.qa(qa):Dsp008Bus.production(ui,plan);dsp.prepare(lane,t);}
     private int setDsp(int lane,int param,int value){req(dspReady(lane),"Ruta DSP no admitida");dsp.set(lane,param,value);return value;}
     private int defaultParam(Track t,int param){return Dsp008Catalog.candidate(t.id)?Dsp008Catalog.base(t.id,param):Factory.values[t.id][param];}
     private void soundBlocks(){if(nativeOn)block();if(dsp!=null)dsp.block();}
     private float dspSample(int i){return dsp==null?0:dsp.stereo[i];}
     static double combinedSample(short pcm,float felucca,float candidate){return pcm+felucca*16384+candidate*16384.0;}
+    // Uniform per-block headroom for the added bus only. Original Felucca/PCM
+    // contributions and their legacy limiter are not changed. No auto-boost.
+    static double candidateHeadroom(double base,double candidate,double limit,double prior){
+        req(Double.isFinite(base)&&Double.isFinite(candidate)&&Double.isFinite(limit)&&limit>0,"Mezcla inválida");
+        if(base>limit||base< -limit)return 0;
+        if(candidate>0)return Math.max(0,Math.min(prior,(limit-base)/candidate));
+        if(candidate<0)return Math.max(0,Math.min(prior,(-limit-base)/candidate));
+        return prior;
+    }
+    volatile long dspLimitedBlocks;
+    volatile double dspHeadroom=1;
+    private double blockDspHeadroom(short[] out,double master,boolean insert){
+        if(dsp==null||master==0&&!insert)return 1;
+        double limit=insert?32766:32766/Math.max(master,1e-12),gain=1;
+        for(int i=0;i<256;i++){
+            double base=combinedSample(out[i],nativeOn?floats.get(i):0,0);
+            gain=candidateHeadroom(base,dspSample(i)*16384.0,limit,gain);
+        }
+        if(gain<1)dspLimitedBlocks++;
+        dspHeadroom=gain;return gain;
+    }
     private FxRack inserts;
     private final int[] effectScratch=new int[256];
     void prepareInsert(int kind,List<Integer> values){req(ui.tablet()&&FxRack.PRODUCTION_ADMITTED,"Efecto no admitido");if(inserts==null)inserts=FxRack.production(true);inserts.select(kind,values);}
@@ -199,7 +221,7 @@ final class Output {
     Output(Studio ui,Plan p){this(ui,p,CoreTransport.Mode.INTERNAL);}
     Output(Studio ui,Plan p,CoreTransport.Mode mode){this.ui=ui;plan=p;
         live=new Live(lane->lane<0||lane>=plan.tracks.size()?NoteOwnership.Kind.UNAVAILABLE:
-            plan.parts[lane]>=0?NoteOwnership.Kind.NATIVE:dspReady(lane)?NoteOwnership.Kind.DSP008:samples[lane]!=null?NoteOwnership.Kind.PCM:NoteOwnership.Kind.UNAVAILABLE);
+            plan.parts[lane]>=0?NoteOwnership.Kind.NATIVE:dspReady(lane)?NoteOwnership.Kind.DSP008:samples[lane]!=null?NoteOwnership.Kind.PCM:NoteOwnership.Kind.UNAVAILABLE,lane->qa!=null?1:Dsp008Catalog.get(plan.tracks.get(lane).id).voices());
         core=new CoreTransport(mode,live);
     }
     static void check(int rc){if(rc!=0)throw new IllegalStateException("Felucca · código "+rc);}
@@ -367,9 +389,10 @@ final class Output {
         }
         boolean clip=false;double masterGain=plan.master/100.0;
         boolean useInsert=inserts!=null&&inserts.active();
-        if(useInsert){for(int i=0;i<256;i++){double sum=combinedSample(out[i],nativeOn?floats.get(i):0,dspSample(i));req(Double.isFinite(sum)&&sum>=-32767&&sum<=32767,"Dominio de inserto excedido");effectScratch[i]=(int)Math.round(sum);}inserts.process(effectScratch,128);}
+        double candidateGain=blockDspHeadroom(out,masterGain,useInsert);
+        if(useInsert){for(int i=0;i<256;i++){double sum=combinedSample(out[i],nativeOn?floats.get(i):0,(float)(dspSample(i)*candidateGain));req(Double.isFinite(sum)&&sum>=-32767&&sum<=32767,"Dominio de inserto excedido");effectScratch[i]=(int)Math.round(sum);}inserts.process(effectScratch,128);}
         for(int i=0;i<256;i++){
-            double v=useInsert?effectScratch[i]*masterGain:(combinedSample(out[i],nativeOn?floats.get(i):0,dspSample(i)))*masterGain;
+            double v=useInsert?effectScratch[i]*masterGain:(combinedSample(out[i],nativeOn?floats.get(i):0,(float)(dspSample(i)*candidateGain)))*masterGain;
             req(Double.isFinite(v),"Nivel inválido");
             if(v>32767||v<-32768)clip=true;
             out[i]=(short)Sampler.limit(v);
@@ -420,7 +443,7 @@ final class Output {
                 if(pause){
                     core.internalPause(sink);track.pause();
                     left=right=0;clipped=false;levels=absentLevels();meterFrame=null;
-                    measured.clear();Arrays.fill(peaks,-1);l=r=0;clip=false;
+                    measured.clear();dspBudget.reset();Arrays.fill(peaks,-1);l=r=0;clip=false;
                     ui.screen.postInvalidate();while(pause&&!stop)Thread.sleep(20);
                     if(stop)return;
                     track.play();core.internalContinue();
@@ -455,7 +478,9 @@ final class Output {
                 clip|=mixMaster(out);
                 for(int i=0;i<256;i++){double actual=Math.abs((int)out[i]);if(i%2==0)l=Math.max(l,actual);else r=Math.max(r,actual);}
                 meter.feed(out,count%32==31);
-                times[count++%256]=System.nanoTime()-time;
+                long blockNs=System.nanoTime()-time;
+                if(dsp!=null&&qa==null)req(dspBudget.block(blockNs),"DSP008 · presupuesto de tiempo agotado; sesión detenida");
+                times[count++%256]=blockNs;
                 for(int i=0;i<256&&!stop;){
                     if(qa!=null)req(qa.active(),"Tiempo QA agotado");
                     int n=track.write(out,i,256-i,qa==null?AudioTrack.WRITE_BLOCKING:AudioTrack.WRITE_NON_BLOCKING);

@@ -39,10 +39,11 @@ final class ResourcePanel {
         var selected=s.project.tracks.get(Math.min(s.lane,s.project.tracks.size()-1));
         b.append("Instrumento seleccionado: ").append(selected.name).append(" · ")
             .append(selected.pcm()?"PCM":s.instrumentName(selected.id)).append("\n");
-        if(Dsp008Catalog.candidate(selected.id))b.append("DSP-LAB-008: contexto por pista · admisión cerrada; no medidas reales.\n");
+        if(Dsp008Catalog.candidate(selected.id))b.append("DSP-LAB-008: contexto musical experimental por pista · SHA/ELF y permiso por sesión.\n");
+        if(current!=null){b.append("Contextos DSP008 reservados: ").append(current.plan.dspCount()).append("/4\n");b.append("Bloques con atenuación DSP por margen: ").append(current.dspLimitedBlocks).append("\n");}
         if(current!=null&&current.meterNow()!=null)
             b.append("Ruta seleccionada: ").append(current.mixAvailable(s.lane)?selected.pcm()?"PCM preparada":current.plan.dspReserved(s.lane)?"Contexto DSP reservado":"Parte Felucca "+(current.plan.parts[s.lane]+1)+" reservada":"no preparada").append("\n");
-        b.append("Las pistas configuradas no equivalen a voces. El motor comparte cuatro partes / ocho voces nativas; PCM comparte 24 voces.\n\n");
+        b.append("Las pistas configuradas no equivalen a voces. Felucca: cuatro partes / ocho voces compartidas; PCM: 24 voces. DSP008: hasta cuatro contextos aparte, límites por motor 1/6/5/8; no contador de voces físicas DSP008.\n\n");
         if(r==null){
             b.append("MEDICIÓN DE SALIDA: ").append(idleMeasurement(current)).append(" · no hay una ventana real publicada\n")
              .append("Partes nativas reservadas/4: N/D\nVoces nativas activas/8: N/D\nVoces PCM activas/24: N/D\n")
@@ -85,7 +86,7 @@ final class ResourcePanel {
             if(s.output!=null||s.audition!=null||s.record){s.msg("Detén el transporte y preescucha.");return;}
             d.dismiss();
             SeqDialog confirm=new SeqDialog(s,"DSP 008 · diagnóstico sellado");
-            confirm.paragraph("Solo verifica ABI, tamaño de página, SHA/ELF y carga JNI. Comprueba que los cuatro motores siguen cerrados. No genera sonido, no cambia proyectos y no admite motores. Ejecutar únicamente en la tablet autorizada.");
+            confirm.paragraph("Solo verifica ABI, tamaño de página, SHA/ELF y carga JNI. Comprueba que la apertura sin permiso sigue cerrada. No genera sonido, no cambia proyectos y no admite motores. Ejecutar únicamente en la tablet autorizada.");
             confirm.footer("Verificar",()->{
                 if(s.output!=null||s.audition!=null||s.record){s.msg("Detén el transporte.");return;}
                 var r=Dsp008QaUi.diagnostic(s);

@@ -406,7 +406,8 @@ final class Desk extends View {
         timelineMarkers(c,248,1268,laneTop(),bottom,x,limit,s.project.usedBars()>0);
     }
     int fx(int i){
-        if(s.track().pcm()||Dsp008Catalog.candidate(s.track().id))return -1;
+        if(s.track().pcm())return -1;
+        if(Dsp008Catalog.candidate(s.track().id))return i<4&&Dsp008Catalog.param(s.track().id,i)!=null?i:-1;
         return switch(i){
             case 0,1 -> switch(s.track().id>>8){case 0->4+i;case 6->5+i;case 11->2+i;default->-1;};
             case 2 -> 12;
@@ -426,7 +427,8 @@ final class Desk extends View {
     }
     void change(float x,float y){
         if(dragging==null)return;
-        int n=dragging.bar?Edit.clamp(Math.round((x-966)*127/160),0,127):
+        var cp=Dsp008Catalog.param(s.project.tracks.get(dragLane).id,dragging.index);
+        int n=cp!=null?Edit.clamp(dragStart+Math.round((dragY-y)*(cp.max()-cp.min())/180f),cp.min(),cp.max()):dragging.bar?Edit.clamp(Math.round((x-966)*127/160),0,127):
             Edit.clamp(dragStart+Math.round((dragY-y)*.7f),0,127);
         if(n==s.directValue(dragLane,dragging.index))return;
         if(!s.canDirect(dragLane)){dragging=null;return;}
@@ -461,9 +463,9 @@ final class Desk extends View {
         for(int i=0;i<4;i++){
             int x=62+i*85;stroke(c,line,x,y0+16,x,y0+16);p.setStrokeWidth(5);c.drawArc(x-24,y0+17,x+24,y0+65,145,250,false,p);
             int param=fx(i),v=value(param);
-            if(v!=Track.DEFAULT){p.setColor(accent);float sweep=Math.max(0,Math.min(250,v*250f/127));c.drawArc(x-24,y0+17,x+24,y0+65,145,sweep,false,p);
+            if(v!=Track.DEFAULT){p.setColor(accent);var cp=Dsp008Catalog.param(s.track().id,param);float fraction=cp==null?v/127f:(v-cp.min())/(float)(cp.max()-cp.min());float sweep=Math.max(0,Math.min(250,fraction*250));c.drawArc(x-24,y0+17,x+24,y0+65,145,sweep,false,p);
                 double a=Math.toRadians(145+sweep);p.setStyle(Paint.Style.FILL);c.drawCircle(x+24*(float)Math.cos(a),y0+41+24*(float)Math.sin(a),4,p);}
-            text(c,new String[]{"Filtro","Reson.","Drive","Decay"}[i]+(param<0?" N/D":" "+v+pending(param)),x,y0+100,14,param<0?muted:fg);
+            var cp=Dsp008Catalog.param(s.track().id,param);if(!Dsp008Catalog.candidate(s.track().id)||cp!=null)text(c,(cp!=null?cp.name():new String[]{"Filtro","Reson.","Drive","Decay"}[i])+(param<0?" N/D":" "+v+pending(param)),x,y0+100,14,param<0?muted:fg);
             directZone(x-40,y0,80,134,param,false);
         }
         Output o=s.output;
@@ -477,7 +479,8 @@ final class Desk extends View {
         else if(measured.channel(MeterTelemetry.LEFT).state()==MeterTelemetry.State.SILENT&&measured.channel(MeterTelemetry.RIGHT).state()==MeterTelemetry.State.SILENT)text(c,"Silencio medido",635,y0+51,15,muted);
         else text(c,"Salida común L/R",635,y0+109,12,muted);
         for(int k=0;k<4;k++)text(c,new String[]{"20 Hz","200 Hz","2 kHz","20 kHz"}[k],420+140*k,y0+91,13,muted);
-        for(int i=0;i<3;i++){
+        if(Dsp008Catalog.candidate(s.track().id)){text(c,"Parámetros originales",1045,y0+45,15,fg);text(c,"Toca para ver todos",1045,y0+74,13,muted);zone(900,y0+12,270,115,()->s.inspect(-1));}
+        else for(int i=0;i<3;i++){
             int y=y0+22+i*44,k=i+4,param=fx(k),v=value(param);
             text(c,new String[]{"Delay","Reverb","Chorus"}[i]+(param<0?" N/D":" "+v+pending(param)),910,y,14,fg);
             stroke(c,line,966,y,1126,y);

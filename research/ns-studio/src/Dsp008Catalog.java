@@ -4,15 +4,16 @@ import java.util.*;
 import static org.mwave.seqtik.soundlab.Plan.req;
 
 /** Persistent project IDs disjoint from Felucca engine slots. No sample or
- * preset bank. Assignment is editable offline; admission is not a user toggle. */
+ * preset bank. Assignment is editable offline; runtime admission is via verified owner-bound permit. */
 final class Dsp008Catalog {
-    static final boolean AUDIO_ADMITTED=false;
+    static final boolean AUDIO_ADMITTED=true;
     static final int BASS=20, DRUM=21, PROPHET=22, CZ=23;
     record Param(String name,int min,int max,int def) {
         boolean valid(int value){return value>=min&&value<=max;}
     }
     record Engine(int engine,int key,String name,String firmware,String sha,List<Param> params) {
-        int id(){return engine*256;} // exactly INIT, preset 0
+        int id(){return engine*256;}
+        int voices(){return switch(key){case 2->1;case 5->6;case 3->5;case 4->8;default->throw new IllegalStateException();};} // exactly INIT, preset 0
     }
     private static Param p(String n,int lo,int hi,int def){return new Param(n,lo,hi,def);}
     static final List<Engine> ENGINES=List.of(
@@ -37,5 +38,5 @@ final class Dsp008Catalog {
         req(candidate(id)&&file.isEmpty(),"DSP requiere INIT sin muestras");
         for(int i=0;i<values.length;i++)req(values[i]==Plan.Track.DEFAULT||valid(id,i,values[i]),"Parámetro DSP fuera de rango");
     }
-    static void requireAudio(boolean tablet){req(AUDIO_ADMITTED&&tablet,"DSP-LAB-008 pendiente de admisión ART/tablet; proyecto conservado");}
+    static void requireAudio(boolean tablet){req(AUDIO_ADMITTED&&tablet,"DSP008 requiere tablet autorizada");}
 }

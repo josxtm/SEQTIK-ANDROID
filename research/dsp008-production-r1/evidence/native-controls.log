@@ -1,0 +1,5 @@
+PASS real provider key=2 capacity=1, MIDI velocity 127, quota, release and stale handle
+PASS real provider key=5 capacity=6, MIDI velocity 127, quota, release and stale handle
+PASS real provider key=3 capacity=5, MIDI velocity 127, quota, release and stale handle
+PASS real provider key=4 capacity=8, MIDI velocity 127, quota, release and stale handle
+PASS 4 concurrent contexts same owner; fifth rejected; foreign thread rejected; QA isolation preserved; reopen. No native render.
