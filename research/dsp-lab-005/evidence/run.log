@@ -1,0 +1,51 @@
+Pkg.Revision = 27.2.12479018
+Android (12470979, +pgo, +bolt, +lto, +mlgo, based on r522817c) clang version 18.0.3 (https://android.googlesource.com/toolchain/llvm-project d8003a456d14a3deb8054cdaa529ffbf02d9b262)
+Target: aarch64-unknown-linux-android24
+qemu-aarch64 version 10.0.13 (Debian 1:10.0.13+ds-0+deb13u1)
+gcc (Debian 14.2.0-19) 14.2.0
+../dsp-lab-002/evidence/libns_bass303.so: OK
+../dsp-lab-002/evidence/verification.txt: OK
+../dsp-lab-002/licenses/GPL-3.0.txt: OK
+../dsp-lab-002/licenses/Open303-MIT.txt: OK
+../dsp-lab-002/licenses/schwung-303-NOTICE.txt: OK
+../dsp-lab-002/sources.sha256: OK
+../dsp-lab-003/providers.json: OK
+../dsp-lab-004/arm64-v8a/libsq_cz.so: OK
+../dsp-lab-004/arm64-v8a/libsq_prophet.so: OK
+../dsp-lab-004/arm64-v8a/libsq_sloop.so: OK
+../dsp-lab-004/licenses/Apache-2.0-msfa.txt: OK
+../dsp-lab-004/licenses/BSD-3-Clause-uPD933.txt: OK
+../dsp-lab-004/licenses/GPL-3.0.txt: OK
+../dsp-lab-004/SHA256SUMS: OK
+core: reused F04 object
+out/core.o: OK
+a447253123a269a6ac07fdccb18e4a7c7147c71af6534ce4ab5e2b9e23f6fa59  out/core.o
+out/sloop_tables.h: OK
+sloop: reused F04 object
+out/sloop.o: OK
+4fb2ebbdad347e4b75c7d5cadc0e9ec3d5b0a8df568d1a8d390b3e1c815610bd  out/sloop.o
+out/sloop.o 7 allocated sections identical before final link
+out/prophet_tables.h: OK
+prophet: reused F04 object
+out/prophet.o: OK
+eba566585922b60e908617b2be84821a5092688aa25457d2059278e84bbcf229  out/prophet.o
+out/prophet.o 10 allocated sections identical before final link
+out/cz_tables.h: OK
+cz: reused F04 object
+out/cz.o: OK
+b6bd88f2ee2906099e86586a59dc92326726d4c8619a81f7ed694360e4c0758c  out/cz.o
+out/cz.o 7 allocated sections identical before final link
+-std=c11 -O2 -Wall -Wextra -Werror -fPIC -fvisibility=hidden -fstack-protector-strong -fno-fast-math -ffp-contract=off -fno-lto -Isrc -Iout -I../dsp-lab-004/src -Iout/bass
+f023ba8c493dfc06cfe59eb63b5c7fe6796b758111687afe3ee1e5ae28c4f05e  out/libsq_lab005.so
+PASS ELF64 LE AArch64 API24 r27c LOAD >=16 KiB, NOW RELRO NX. NEEDED ['libdl.so', 'libc.so']
+Sole export JNI_OnLoad. Four private kernels. No legacy JNI or output reference.
+QEMU user, ARM64 NDK objects, render wrappers abort
+PASS 459 checks, handles/owner/controls, 32 dry sizes, sentinel unchanged, gate sealed
+PASS fake VM: 62 checks, 5 signatures, 4 entries exercised, render0 not called
+QEMU user, ARM64 UBSan traps for new bench and controls
+PASS 459 checks, handles/owner/controls, 32 dry sizes, sentinel unchanged, gate sealed
+Linux host, UBSan fatal for bench and controls
+PASS 459 checks, handles/owner/controls, 32 dry sizes, sentinel unchanged, gate sealed
+JNI on Linux JVM, guarded host providers
+javac 21.0.13
+PASS JVM -Xcheck:jni controls=106 sentinel unchanged=8192 bytes
