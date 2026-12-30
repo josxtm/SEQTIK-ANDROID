@@ -100,7 +100,7 @@ final class PerformancePad {
   for(EditText f:new EditText[]{name,hex}){f.setTextSize(15);f.setPadding(dp(6),0,dp(6),0);}
   CheckBox automatic=new CheckBox(s);automatic.setText("Auto");automatic.setTextColor(d.fg);automatic.setChecked(old.automatic(project));automatic.setContentDescription("Nombre automático según sonido; desactívalo para personalizar");
   TextView swatch=d.text("●",22,old.color(),true);swatch.setGravity(Gravity.CENTER);swatch.setContentDescription("Muestra del color");
-  LinearLayout identity=line();identity.addView(name,new LinearLayout.LayoutParams(0,dp(48),1));identity.addView(automatic,new LinearLayout.LayoutParams(dp(85),dp(48)));identity.addView(hex,new LinearLayout.LayoutParams(dp(94),dp(48)));identity.addView(swatch,new LinearLayout.LayoutParams(dp(30),dp(48)));d.add(identity);
+  LinearLayout identity=line();identity.addView(name,new LinearLayout.LayoutParams(0,dp(48),1));identity.addView(automatic,new LinearLayout.LayoutParams(dp(85),dp(48)));identity.addView(hex,new LinearLayout.LayoutParams(dp(94),dp(48)));identity.addView(swatch,new LinearLayout.LayoutParams(dp(48),dp(48)));swatch.setContentDescription("Abrir rueda de color del pad");swatch.setOnClickListener(v->s.safe(()->s.dock.navigate(d.panelKey,()->HybridColorPicker.show(s,"Color del pad",SmartTheme.parse(hex.getText().toString()),c->hex.setText(SmartTheme.hex(c))))));d.add(identity);
   Runnable color=()->{try{swatch.setTextColor(SmartTheme.parse(hex.getText().toString()));}catch(RuntimeException invalid){swatch.setTextColor(d.muted);}};
   hex.addTextChangedListener(new android.text.TextWatcher(){public void beforeTextChanged(CharSequence x,int a,int b,int c){}public void onTextChanged(CharSequence x,int a,int b,int c){color.run();}public void afterTextChanged(android.text.Editable e){}});color.run();
   LinearLayout palette=new LinearLayout(s);palette.setOrientation(LinearLayout.VERTICAL);LinearLayout paletteA=line(),paletteB=line();palette.addView(paletteA,new LinearLayout.LayoutParams(-1,dp(48)));palette.addView(paletteB,new LinearLayout.LayoutParams(-1,dp(48)));ArrayList<TextView> chips=new ArrayList<>();for(int c:PadLayout.COLORS){TextView chip=d.text("●",22,c,true);chip.setGravity(Gravity.CENTER);chip.setContentDescription("Color "+SmartTheme.hex(c));chip.setOnClickListener(v->hex.setText(SmartTheme.hex(c)));d.tones.remove(chip);chips.add(chip);paletteA.addView(chip,new LinearLayout.LayoutParams(0,dp(48),1));}paletteB.setVisibility(View.GONE);d.add(palette);d.tones.remove(swatch);
@@ -201,8 +201,8 @@ final class PerformancePad {
    fit=PadLayout.fit(bank.pads().size(),getWidth(),getHeight(),dp(48));float cw=fit.cellW(),ch=fit.cellH();float gap=Math.min(dp(3),Math.min(cw,ch)*.06f),radius=Math.min(dp(10),ch*.11f);
    float scale=s.appearance.current.textScale()/100f;
    for(int i=0;i<bank.pads().size();i++){var pad=bank.pads().get(i);float x=fit.left(i),y=i/fit.columns()*ch;boolean pressed=pointers.containsValue(i);
-    int fill=pressed?pad.color():0xff24272e,ink=pressed?(SmartTheme.contrast(fill,0xff101216)>=4.5?0xff101216:0xfff5f5f7):0xfff1f2f4;
-    int edge=pressed?ink:pad.color();
+    int fill=pressed?pad.color():0xff24272e,ink=pressed?(SmartTheme.contrast(fill,Color.BLACK)>=SmartTheme.contrast(fill,Color.WHITE)?Color.BLACK:Color.WHITE):0xfff1f2f4;
+    int edge=pressed?ink:SmartTheme.contrast(fill,pad.color())>=4.5?pad.color():0xffdce9ec;
     p.setStyle(Paint.Style.FILL);p.setColor(fill);c.drawRoundRect(x+gap,y+gap,x+cw-gap,y+ch-gap,radius,radius,p);
     p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(Math.max(1,dp(1)));p.setColor(pad.color());c.drawRoundRect(x+gap,y+gap,x+cw-gap,y+ch-gap,radius,radius,p);
     float max=Math.max(1,cw-2*gap-dp(8)),nameSize=Math.min(Math.min(cw/7,ch*.23f),dp(22)*scale),small=Math.min(Math.min(cw/10,ch*.17f),dp(13)*scale);

@@ -18,6 +18,7 @@ final class SeqDialog extends Dialog {
     int surface,card,fg,muted,edge,accent,activeBg;
     final IdentityHashMap<View,Boolean> tinted=new IdentityHashMap<>();
     final IdentityHashMap<TextView,String> tones=new IdentityHashMap<>();
+    final IdentityHashMap<TextView,Integer> baseSizes=new IdentityHashMap<>();
     View accentRule;
     final LinearLayout panel,body;
     final ScrollView scroll;
@@ -42,10 +43,10 @@ final class SeqDialog extends Dialog {
         heading=text(title,compact?17:19,fg,true);heading.setMaxLines(2);
         header.addView(heading,new LinearLayout.LayoutParams(0,-2,1));
         close=headerButton("×");close.setTextSize(23);close.setContentDescription("Cerrar ventana");
-        close.setOnClickListener(v->dismiss());header.addView(close,new LinearLayout.LayoutParams(dp(42),dp(42)));
-        TextView back=headerButton("‹");back.setContentDescription("Atrás");back.setOnClickListener(v->{if(internal){var entry=s.dock.entries.get(panelKey);if(entry!=null)s.dock.back(entry);}else dismiss();});header.addView(back,0,new LinearLayout.LayoutParams(dp(36),dp(42)));
+        close.setOnClickListener(v->dismiss());header.addView(close,new LinearLayout.LayoutParams(dp(48),dp(48)));
+        TextView back=headerButton("‹");back.setContentDescription("Atrás");back.setOnClickListener(v->{if(internal){var entry=s.dock.entries.get(panelKey);if(entry!=null)s.dock.back(entry);}else dismiss();});header.addView(back,0,new LinearLayout.LayoutParams(dp(48),dp(48)));
         panel.addView(header,new LinearLayout.LayoutParams(-1,-2));
-        View rule=new View(getContext());accentRule=rule;rule.setBackgroundColor(accent);
+        View rule=new View(getContext());accentRule=rule;rule.setBackgroundColor(edge);
         LinearLayout.LayoutParams rl=new LinearLayout.LayoutParams(-1,dp(1));rl.topMargin=dp(1);rl.bottomMargin=dp(2);panel.addView(rule,rl);
         scroll=new ScrollView(getContext()){
             @Override protected void onMeasure(int w,int h){
@@ -92,15 +93,15 @@ final class SeqDialog extends Dialog {
         if(border!=0)g.setStroke(dp(1),border);return g;
     }
     Drawable pressable(boolean selected){
-        return new RippleDrawable(ColorStateList.valueOf(s.appearance.current.noticeColors().ripple()),fill(selected?activeBg:s.appearance.current.color("button"),12,selected?accent:edge),null);
+        return new RippleDrawable(ColorStateList.valueOf(s.appearance.current.noticeColors().ripple()),fill(selected?activeBg:s.appearance.current.color("button"),12,selected?accent:Color.TRANSPARENT),null);
     }
     TextView text(String value,int sp,int color,boolean bold){
-        TextView t=new TextView(getContext());t.setText(value);t.setTextSize(sp*s.appearance.current.textScale()/100f);t.setTextColor(color);
+        TextView t=new TextView(getContext());t.setText(value);t.setTextSize(sp*s.appearance.current.textScale()/100f);baseSizes.put(t,sp);t.setTextColor(color);
         if(bold)t.setTypeface(Typeface.DEFAULT,Typeface.BOLD);tones.put(t,color==accent?"accent":color==muted?"muted":"text");return t;
     }
     TextView button(String title,boolean selected){
         TextView t=text(title,16,selected?accent:fg,true);t.setGravity(Gravity.CENTER);
-        t.setMinHeight(dp(44));t.setPadding(dp(7),dp(3),dp(7),dp(3));
+        t.setMinHeight(dp(48));t.setPadding(dp(7),dp(3),dp(7),dp(3));
         t.setBackground(pressable(selected));tinted.put(t,selected);t.setFocusable(true);t.setClickable(true);return t;
     }
     void label(String title){
@@ -137,7 +138,7 @@ final class SeqDialog extends Dialog {
     static Card caption(String title,String detail,String icon,boolean selected,Studio.Action a){return new Card(title,detail,icon,null,-1,selected,a);}
     LinearLayout tile(Card data){
         LinearLayout tile=new LinearLayout(getContext());tile.setGravity(Gravity.CENTER_VERTICAL);
-        tile.setOrientation(LinearLayout.HORIZONTAL);tile.setMinimumHeight(dp(Math.max(44,(compact?44:50)*s.appearance.current.density()/100f)));
+        tile.setOrientation(LinearLayout.HORIZONTAL);tile.setMinimumHeight(dp(Math.max(48,(compact?48:50)*s.appearance.current.density()/100f)));
         tile.setPadding(dp(5),dp(2),dp(5),dp(2));
         boolean enabled=data.action!=null;
         tile.setBackground(enabled?pressable(data.selected):fill(card,12,edge));if(enabled)tinted.put(tile,data.selected);tile.setClickable(enabled);tile.setFocusable(enabled);tile.setEnabled(enabled);
@@ -254,7 +255,7 @@ final class SeqDialog extends Dialog {
     @Override public void dismiss(){if(internal){s.dock.close(this);return;}super.dismiss();}
     void floatingClosed(){internal=false;if(floatingListener!=null)floatingListener.onDismiss(this);}
     void panelControls(PanelDock.Entry entry,PanelDock dock){
-        scroll.setLayoutParams(new LinearLayout.LayoutParams(-1,0,1));heading.setSingleLine(true);heading.setTextSize(15);
+        scroll.setLayoutParams(new LinearLayout.LayoutParams(-1,0,1));heading.setSingleLine(true);heading.setTextSize(15);baseSizes.put(heading,15);
         if("performance-pad".equals(panelKey)){
             scroll.removeView(body);panel.removeView(scroll);panel.addView(body,2,new LinearLayout.LayoutParams(-1,0,1));
             panel.setBackground(fill(0xff15171b,20,0xff454951));heading.setTextColor(0xfff1f2f4);
@@ -262,20 +263,21 @@ final class SeqDialog extends Dialog {
             LinearLayout.LayoutParams gripSize=new LinearLayout.LayoutParams(dp(54),dp(4));gripSize.gravity=Gravity.CENTER_HORIZONTAL;gripSize.topMargin=dp(3);gripSize.bottomMargin=dp(3);panel.addView(grip,0,gripSize);grip.setContentDescription("Arrastra para mover panel");grip.setOnTouchListener(dock.new Drag(entry,false));
         }
         if("performance-pad".equals(panelKey)){
-            heading.setTextSize(18);FrameLayout settings=new FrameLayout(getContext());Icon icon=new Icon(card("Configurar pads","padconfig",()->{}));
+            heading.setTextSize(18);baseSizes.put(heading,18);FrameLayout settings=new FrameLayout(getContext());Icon icon=new Icon(card("Configurar pads","padconfig",()->{}));
             settings.addView(icon,new FrameLayout.LayoutParams(dp(26),dp(26),Gravity.CENTER));settings.setContentDescription("Configurar pads");settings.setOnClickListener(v->s.safe(()->dock.navigate(panelKey,s.pads::settings)));settings.setOnLongClickListener(v->{dock.options(entry);return true;});
             header.addView(settings,header.getChildCount()-1,new LinearLayout.LayoutParams(dp(44),dp(42)));
-            TextView min=headerButton("⌄");min.setContentDescription("Minimizar Performance Pad");min.setOnClickListener(v->dock.minimize(entry));min.setOnLongClickListener(v->{dock.maximize(entry);return true;});header.addView(min,header.getChildCount()-1,new LinearLayout.LayoutParams(dp(42),dp(42)));
+            TextView min=headerButton("⌄");min.setContentDescription("Minimizar Performance Pad");min.setOnClickListener(v->dock.minimize(entry));min.setOnLongClickListener(v->{dock.maximize(entry);return true;});header.addView(min,header.getChildCount()-1,new LinearLayout.LayoutParams(dp(48),dp(48)));
         }
-        else for(String name:new String[]{"?","−","↗","⋯"}){TextView b=headerButton(name);b.setTextSize(17);b.setContentDescription(name.equals("?")?"Ayuda":name.equals("−")?"Minimizar":name.equals("↗")?"Ampliar/restaurar":"Opciones de panel");b.setOnClickListener(v->{if(name.equals("?"))s.notice("Ayuda · "+heading.getText(),SmartHelp.example(panelKey).isBlank()?"Arrastra la cabecera para mover. Atrás recupera el panel anterior. Mantén un control para ayuda.":SmartHelp.example(panelKey));else if(name.equals("−"))dock.minimize(entry);else if(name.equals("↗"))dock.maximize(entry);else dock.options(entry);});header.addView(b,header.getChildCount()-1,new LinearLayout.LayoutParams(dp(34),dp(40)));}
+        else for(String name:new String[]{"−","⋯"}){TextView b=headerButton(name);b.setTextSize(17);b.setContentDescription(name.equals("?")?"Ayuda":name.equals("−")?"Minimizar":name.equals("↗")?"Ampliar/restaurar":"Opciones de panel");b.setOnClickListener(v->{if(name.equals("?"))s.notice("Ayuda · "+heading.getText(),SmartHelp.example(panelKey).isBlank()?"Arrastra la cabecera para mover. Atrás recupera el panel anterior. Mantén un control para ayuda.":SmartHelp.example(panelKey));else if(name.equals("−"))dock.minimize(entry);else if(name.equals("↗"))dock.maximize(entry);else dock.options(entry);});b.setOnLongClickListener(v->{if(name.equals("−"))dock.maximize(entry);else s.notice("Ayuda · "+heading.getText(),SmartHelp.example(panelKey).isBlank()?"Arrastra la cabecera para mover. Atrás recupera el panel anterior. Mantén un control para ayuda.":SmartHelp.example(panelKey));return true;});header.addView(b,header.getChildCount()-1,new LinearLayout.LayoutParams(dp(48),dp(48)));}
         if("performance-pad".equals(panelKey))for(int i=0;i<header.getChildCount();i++)if(header.getChildAt(i) instanceof TextView tv)tv.setTextColor(0xffe6e8ec);
         LinearLayout corner=new LinearLayout(getContext());corner.setGravity(Gravity.RIGHT);TextView resize=headerButton("⌟");resize.setTextSize(17);resize.setContentDescription("Arrastra para redimensionar");resize.setOnTouchListener(dock.new Drag(entry,true));corner.addView(resize,new LinearLayout.LayoutParams(dp(44),dp(26)));panel.addView(corner,new LinearLayout.LayoutParams(-1,dp(26)));
     }
     void retheme(){
         SmartTheme t=s.appearance.current;surface=t.color("surface");card=t.color("card");fg=t.color("text");muted=t.color("muted");edge=t.color("border");accent=t.color("accent");activeBg=t.tint(card,accent,.04f);
-        panel.setBackground("performance-pad".equals(panelKey)?fill(0xff15171b,20,0xff454951):fill(surface,20,edge));if("performance-pad".equals(panelKey))heading.setTextColor(0xfff1f2f4);if(accentRule!=null)accentRule.setBackgroundColor(accent);
+        panel.setBackground("performance-pad".equals(panelKey)?fill(0xff15171b,20,0xff454951):fill(surface,20,edge));if("performance-pad".equals(panelKey))heading.setTextColor(0xfff1f2f4);if(accentRule!=null)accentRule.setBackgroundColor(edge);
         for(var e:tinted.entrySet())e.getKey().setBackground(pressable(e.getValue()));
         for(var e:tones.entrySet())e.getKey().setTextColor(t.color(e.getValue()));
+        for(var e:baseSizes.entrySet())e.getKey().setTextSize(e.getValue()*t.textScale()/100f);
         if("performance-pad".equals(panelKey))for(int i=0;i<header.getChildCount();i++)if(header.getChildAt(i) instanceof TextView tv)tv.setTextColor(0xffe6e8ec);
         panel.invalidate();
     }

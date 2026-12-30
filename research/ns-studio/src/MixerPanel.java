@@ -364,7 +364,7 @@ final class MixerPanel {
         int action=e.getActionMasked();
         if(action==MotionEvent.ACTION_DOWN){
             cancel();
-            float x=e.getX()*1280/d.getWidth(),y=e.getY()*720/d.getHeight();
+            float x=d.logicalX(e.getX()),y=e.getY()*720/d.getHeight();
             if(y<TOP||y>BOTTOM||x<LEFT||x>1268){finishPending(false);return false;}
             captured=true;pointer=e.getPointerId(0);downX=x;downY=y;startOffset=offset;
             hit=hitAt(x,y);snapshotSaved=false;
@@ -389,7 +389,7 @@ final class MixerPanel {
         if(cancelled){if(action==MotionEvent.ACTION_UP)cancel();return true;}
         int at=e.findPointerIndex(pointer);
         if(at<0){cancel();return true;}
-        float x=e.getX(at)*1280/d.getWidth(),y=e.getY(at)*720/d.getHeight();
+        float x=d.logicalX(e.getX(at)),y=e.getY(at)*720/d.getHeight();
         float dx=x-downX,dy=y-downY;
         if(helpShown){if(action==MotionEvent.ACTION_UP)cancel();return true;}
         if(action==MotionEvent.ACTION_MOVE||action==MotionEvent.ACTION_UP){

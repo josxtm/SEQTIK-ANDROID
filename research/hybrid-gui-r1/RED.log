@@ -1,0 +1,10 @@
+Exception in thread "main" java.lang.AssertionError: QA10 lacks Hybrid theme architecture
+	at org.mwave.seqtik.soundlab.TestHybrid.main(TestHybrid.java:9)
+Caused by: java.lang.ClassNotFoundException: org.mwave.seqtik.soundlab.HybridTheme
+	at java.base/jdk.internal.loader.BuiltinClassLoader.loadClass(BuiltinClassLoader.java:641)
+	at java.base/jdk.internal.loader.ClassLoaders$AppClassLoader.loadClass(ClassLoaders.java:188)
+	at java.base/java.lang.ClassLoader.loadClass(ClassLoader.java:526)
+	at java.base/java.lang.Class.forName0(Native Method)
+	at java.base/java.lang.Class.forName(Class.java:423)
+	at java.base/java.lang.Class.forName(Class.java:414)
+	at org.mwave.seqtik.soundlab.TestHybrid.main(TestHybrid.java:7)

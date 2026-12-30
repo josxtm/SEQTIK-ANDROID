@@ -1,0 +1,1 @@
+219 TestHybrid; 169 TestQa10; 74 TestQa9Gui; 74 TestFixExpanded; 29 TestQa9; 59 TestQa8; 1 TestQa8Masked; 3 TestFix; 58 TestLivePadR7; 48 TestSmartGui; 8 TestThemePublish; 40 TestProduction = 782 PASS host. No ART ni audio ni capturas.

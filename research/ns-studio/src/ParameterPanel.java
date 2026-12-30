@@ -42,11 +42,43 @@ final class ParameterPanel {
   for(boolean fx:new boolean[]{false,true}){
    var part=params.stream().filter(p->p.fx()==fx).toList();if(part.isEmpty())continue;
    d.label(fx?"EFECTOS":"SÍNTESIS");
-   ArrayList<SeqDialog.Card> cards=new ArrayList<>();
-   for(Param p:part)cards.add(SeqDialog.caption(p.name(),p.value()+" · "+p.min()+"…"+p.max(),"params",false,()->detail(s,p,(changed,value)->{apply.set(changed,value);List<Param> updated=params.stream().map(x->x.index()==changed.index()?new Param(x.index(),x.name(),x.min(),x.max(),value,x.fx(),x.choices(),x.help()):x).toList();menu(s,title,updated,-1,apply);})));
-   d.grid(cards,3);
+   LinearLayout row=null;int columns=d.columns(3),index=0;
+   for(Param p:part){
+     if(index++%columns==0){row=new LinearLayout(s);d.add(row);}
+     Apply next=(changed,value)->{apply.set(changed,value);List<Param> updated=params.stream().map(x->x.index()==changed.index()?new Param(x.index(),x.name(),x.min(),x.max(),value,x.fx(),x.choices(),x.help()):x).toList();menu(s,title,updated,-1,apply);};
+     View tile=new DialTile(d,p,next);
+     LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,d.dp(100),1);lp.setMargins(d.dp(2),0,d.dp(2),0);row.addView(tile,lp);
+   }
+   if(row!=null&&index%columns!=0)for(int i=index%columns;i<columns;i++)row.addView(new View(s),new LinearLayout.LayoutParams(0,1,1));
   }
   d.showWindow();
+ }
+ /** Continuous parameters use one-finger relative preview and one commit.
+  * Discrete controls and precise entry still use the authoritative detail. */
+ static final class DialTile extends View {
+  final SeqDialog d;final Param param;final Apply apply;final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
+  int candidate,pointer=-1;float downY;boolean moved;long downAt;
+  DialTile(SeqDialog d,Param p,Apply apply){super(d.getContext());this.d=d;this.param=p;this.apply=apply;candidate=p.value();setContentDescription(p.name()+" "+p.value()+" · "+p.help());}
+  boolean discrete(){return param.choices()!=null||param.max()-param.min()<=3;}
+  @Override protected void onDraw(Canvas c){
+   float w=getWidth(),h=getHeight(),x=w/2,y=h*.44f,r=Math.min(d.dp(20),Math.min(w,h)*.24f);var t=d.s.appearance.current;
+   paint.setStyle(Paint.Style.FILL);paint.setColor(t.color("card"));c.drawRoundRect(0,0,w,h,d.dp(8),d.dp(8),paint);
+   paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(d.dp(3));paint.setStrokeCap(Paint.Cap.ROUND);paint.setColor(t.color("border"));c.drawArc(x-r,y-r,x+r,y+r,135,270,false,paint);
+   float f=(candidate-param.min())/(float)Math.max(1,param.max()-param.min());paint.setColor(t.color("accent"));c.drawArc(x-r,y-r,x+r,y+r,135,270*f,false,paint);
+   paint.setStyle(Paint.Style.FILL);paint.setTextAlign(Paint.Align.CENTER);paint.setTextSize(d.dp(12));paint.setColor(t.color("text"));String value=param.choices()!=null&&candidate-param.min()<param.choices().length?param.choices()[candidate-param.min()]:Integer.toString(candidate);
+   c.drawText(value,x,y+d.dp(4),paint);paint.setTextSize(d.dp(12));c.drawText(param.name()+(discrete()?" ▾":""),x,h-d.dp(12),paint);
+  }
+  void detail(){d.s.safe(()->d.s.dock.navigate(d.panelKey,()->ParameterPanel.detail(d.s,param,apply)));}
+  @Override public boolean onTouchEvent(MotionEvent e){
+   switch(e.getActionMasked()){
+    case MotionEvent.ACTION_DOWN->{pointer=e.getPointerId(0);downY=e.getY();downAt=e.getEventTime();candidate=param.value();moved=false;getParent().requestDisallowInterceptTouchEvent(true);return true;}
+    case MotionEvent.ACTION_MOVE->{int i=e.findPointerIndex(pointer);if(i>=0&&!discrete()){float delta=downY-e.getY(i);if(Math.abs(delta)>d.dp(4))moved=true;if(moved){candidate=Edit.clamp(param.value()+Math.round(delta*(param.max()-param.min())/d.dp(140)),param.min(),param.max());invalidate();}}return true;}
+    case MotionEvent.ACTION_CANCEL,MotionEvent.ACTION_POINTER_DOWN->{pointer=-1;candidate=param.value();invalidate();getParent().requestDisallowInterceptTouchEvent(false);return true;}
+    case MotionEvent.ACTION_UP->{if(pointer<0)return true;pointer=-1;getParent().requestDisallowInterceptTouchEvent(false);
+     if(moved&&!discrete()&&candidate!=param.value())d.s.safe(()->apply.set(param,candidate));else performClick();return true;}
+   }return true;
+  }
+  @Override public boolean performClick(){super.performClick();detail();return true;}
  }
  static void detail(Studio s,Param p,Apply apply){
   SeqDialog d=new SeqDialog(s,p.name(),true);d.floating("parameter");d.paragraph(p.help());

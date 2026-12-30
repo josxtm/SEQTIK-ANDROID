@@ -44,7 +44,7 @@ final class Roll {
     static final float HORIZONTAL_Y=636f;
     int drumOffset;final int[] drumVariant=new int[16];int drumVariantId=-1;
     boolean horizontalScroll,scrollOriginManual;
-    float cursorXRadius(){return Math.min(26,17*s.getResources().getDisplayMetrics().density*1280/Math.max(1,d.getWidth()));}
+    float cursorXRadius(){return Math.min(26,d.logicalWidth(17*s.getResources().getDisplayMetrics().density));}
     float cursorYRadius(){return Math.min(24,17*s.getResources().getDisplayMetrics().density*720/Math.max(1,d.getHeight()));}
     int drumMax(){return Math.max(0,Edit.drumCount(s.track())-8);}
     boolean verticalAvailable(){return mode==PIANO||mode==DRUMS&&drumMax()>0;}
@@ -97,7 +97,7 @@ final class Roll {
         return mode==ARRANGE?y>=d.laneTop()&&y<d.laneBottom():(mode==PIANO||mode==DRUMS)&&y>=146&&
             y<gridBottom();
     }
-    float logicalX(MotionEvent e,int i){return e.getX(i)*1280/d.getWidth();}
+    float logicalX(MotionEvent e,int i){return d.logicalX(e.getX(i));}
     float logicalY(MotionEvent e,int i){return e.getY(i)*720/d.getHeight();}
     double fraction(float x){return Math.max(0,Math.min(1,(x-paneLeft())/(paneRight()-paneLeft())));}
     double separation(MotionEvent e,int i,int j){return Math.hypot(logicalX(e,j)-logicalX(e,i),logicalY(e,j)-logicalY(e,i));}
@@ -330,7 +330,7 @@ final class Roll {
     float velocityDownY;int velocityInitial,velocityCandidate,velocityLane,velocityMode;
     Plan velocityProject;Plan.Track velocityTrack;List<Note> velocityBefore;TreeSet<Integer> velocitySelection;
     long velocityTap;
-    float dpX(float dp){return dp*s.getResources().getDisplayMetrics().density*1280/Math.max(1,d.getWidth());}
+    float dpX(float dp){return d.logicalWidth(dp*s.getResources().getDisplayMetrics().density);}
     float dpY(float dp){return dp*s.getResources().getDisplayMetrics().density*720/Math.max(1,d.getHeight());}
     int currentVelocity(){return e.selected.isEmpty()||e.selected.first()>=e.notes().size()?vel:e.notes().get(e.selected.first()).velocity();}
     void drawVelocityKnob(Canvas c){
@@ -399,7 +399,7 @@ final class Roll {
         panel.showWindow();
     }
     void draw(Canvas c,int tick){
-        tabs(c,683);
+
         d.key(c,41,122,55,"‹",false,()->{setStart(viewStart()-span());cursor=viewStart();});
         d.text(c,"C. "+(viewStart()/3840+1),108,122,17,d.fg);
         d.key(c,176,122,55,"›",false,()->{setStart(viewStart()+span());cursor=viewStart();});
@@ -491,7 +491,7 @@ final class Roll {
                 float w=1134f*cell/span();
                 for(int t=start/cell*cell;t<last;t+=cell){
                     int beat=t/960%4;
-                    d.p.setColor(s.light?(beat%2==0?0xfff1f3f5:0xffe7eaee):(beat%2==0?0xff17191f:0xff1d2027));
+                    d.p.setColor(s.appearance.current.tint(d.bg,d.card,beat%2==0?.34f:.60f));
                     float left=x(t);c.drawRect(left+Math.min(1,w*.12f),y+2,left+Math.max(.5f,w-Math.min(1,w*.12f)),y+h()-2,d.p);
                 }
             }else{
@@ -520,7 +520,7 @@ final class Roll {
                 d.p.setColor(fill);
                 if(mode==DRUMS&&!sel){
                     int alpha=176+value*79/127;
-                    int bg=(s.light?(n.start()/960%2==0?0xfff1f3f5:0xffe7eaee):(n.start()/960%2==0?0xff17191f:0xff1d2027));
+                    int bg=s.appearance.current.tint(d.bg,d.card,n.start()/960%2==0?.34f:.60f);
                     fill=Color.rgb((Color.red(fill)*alpha+Color.red(bg)*(255-alpha))/255,
                         (Color.green(fill)*alpha+Color.green(bg)*(255-alpha))/255,
                         (Color.blue(fill)*alpha+Color.blue(bg)*(255-alpha))/255);
@@ -882,7 +882,7 @@ final class Roll {
     }
     boolean input(MotionEvent ev){
         int action=ev.getActionMasked(),a=ev.getActionIndex();
-        float x=ev.getX(a)*1280/d.getWidth(),y=ev.getY(a)*720/d.getHeight();
+        float x=d.logicalX(ev.getX(a)),y=ev.getY(a)*720/d.getHeight();
         if(mode==MIXER)return false;
         if(action==MotionEvent.ACTION_CANCEL){cancel();d.invalidate();return true;}
         if(mode==KEYS&&(!held.isEmpty()||y>=256&&y<=643)){
@@ -891,7 +891,7 @@ final class Roll {
                 if(action==1)cancel();else if(action==6)release(id);
                 else if(action==0||action==5)touchKey(id,key(x,y));
                 else if(action==2&&!insert&&!s.record)for(int i=0;i<ev.getPointerCount();i++)
-                    touchKey(ev.getPointerId(i),key(ev.getX(i)*1280/d.getWidth(),ev.getY(i)*720/d.getHeight()));
+                    touchKey(ev.getPointerId(i),key(d.logicalX(ev.getX(i)),ev.getY(i)*720/d.getHeight()));
             });return true;
         }
         if(mode==ARRANGE){
