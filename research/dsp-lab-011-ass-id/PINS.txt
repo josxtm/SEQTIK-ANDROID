@@ -1,0 +1,5 @@
+36733f5debd63afb75e2d1884ad668a4cb7c6747 upstream/drum_voice.c https://github.com/altessproduction/ASS-ID_FM1/blob/v1.0/atek303/app/dsp/drum_voice.c
+ca41fb98dea1bd240e00b8907ef3af093233bf11 upstream/drum_voice.h https://github.com/altessproduction/ASS-ID_FM1/blob/v1.0/atek303/app/dsp/drum_voice.h
+f288702d2fa16d3cdf0035b15a9fcbc552cd88e7 upstream/LICENSE-ASS-ID https://github.com/altessproduction/ASS-ID_FM1/blob/v1.0/LICENSE
+8a6aded93b9263f052f2b927bf3cb6450322d015 upstream/fastmath.h https://github.com/davidamomusic/fm-kick/blob/40af7b4d67e45ca7d083daa5cd28f5ec6d982d01/include/fastmath.h
+14e2f777f6c395e7e04ab4aa306bbcc4b0c1120e upstream/LICENSE-fastmath https://github.com/davidamomusic/fm-kick/blob/40af7b4d67e45ca7d083daa5cd28f5ec6d982d01/LICENSE
