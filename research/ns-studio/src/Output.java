@@ -145,7 +145,7 @@ final class Output {
     }
     final Plan plan;
     final LiveScore liveScore=new LiveScore();
-    final Set<Integer> padRoutes=new TreeSet<>();
+    final Set<Integer> padRoutes=new LinkedHashSet<>();
     boolean padAudition;
     final LiveScore.Builder revisions=new LiveScore.Builder();
     volatile int liveBars;
@@ -181,24 +181,54 @@ final class Output {
     // UI thread only after readyForKeys publication. No parsing or disk I/O
     // on the render thread; reject topology, tempo or automation changes.
     void publishScore(Plan changed){
-        req(readyForKeys&&accepting&&!stop&&!pause&&audition<0&&offline==null,"PLAY no editable ahora");
+        req(liveEditable(),"PLAY no editable ahora");
         req(changed.bpm==plan.bpm&&changed.tracks.size()==plan.tracks.size()&&changed.automation.equals(plan.automation)&&changed.arrangement==null&&plan.arrangement==null,"Cambio de estructura: detén PLAY");
-        for(int i=0;i<changed.tracks.size();i++){Track a=plan.tracks.get(i),b=changed.tracks.get(i);req(a.id==b.id&&a.file.equals(b.file)&&a.root==b.root&&Objects.equals(a.trim,b.trim),"Instrumento no preparado; detén PLAY");}
+        boolean soloed=changed.tracks.stream().anyMatch(t->t.solo),any=false;
+        for(int i=0;i<changed.tracks.size();i++){
+            Track a=plan.tracks.get(i),b=changed.tracks.get(i);
+            req(a.id==b.id&&a.file.equals(b.file)&&a.root==b.root&&Objects.equals(a.trim,b.trim),"Instrumento no preparado; detén PLAY");
+            boolean available=mixAvailable(i),audible=!b.mute&&(!soloed||b.solo);
+            // Existing muted, unprepared content is not a new edit: keep it
+            // in the project without scheduling silent pseudo events. Never
+            // admit changed notes or audible content on such a route.
+            req(available||(!audible||b.notes.isEmpty())&&a.notes.equals(b.notes),routeUnavailable(i)+" Edición no publicada.");
+            any|=!b.notes.isEmpty()&&(available||audible);
+        }
         List<Sampler.Event> list=new ArrayList<>();
-        boolean any=changed.tracks.stream().anyMatch(t->!t.notes.isEmpty());
         if(any){
-            for(var e:changed.timeline(true))if(e.getOwner()>0){
+            for(var e:changed.timeline(true,this::mixAvailable))if(e.getOwner()>0){
                 int i=e.getLane();
-                req(mixAvailable(i),"Pista sin ruta preparada en PLAY");
+                req(mixAvailable(i),routeUnavailable(i)+" Edición no publicada.");
                 list.add(new Sampler.Event(e.getFrame(),e.getOwner(),i,e.getChannel(),e.getNote(),e.getVelocity(),1));
             }
         }
-        long p=any?changed.period:Math.max(128,Math.round((3840L*60*44100.0/(960*changed.bpm))/128)*128L);
-        liveScore.inbox.set(revisions.prepare(list,p,changed.usedBars()));
+        long p=any?changed.period:Math.max(128,Math.round((Math.max(1,changed.usedBars())*3840L*60*44100.0/(960*changed.bpm))/128)*128L);
+        LiveScore.Snapshot next=revisions.prepare(list,p,changed.usedBars());
+        req(liveEditable(),"PLAY terminó antes de publicar; vuelve a editar");
+        liveScore.inbox.set(next);
     }
     final ByteBuffer buffer=ByteBuffer.allocateDirect(1024).order(ByteOrder.nativeOrder());
     final FloatBuffer floats=buffer.asFloatBuffer();
     volatile boolean stop,pause,loop;
+    // STOP requested means the old owner is already fenced; model operations
+    // may proceed while the single executor drains it. Export publication is
+    // different: keep the session attached until its receipt.
+    boolean modelIdle(){return stop&&offline==null&&audition<0;}
+    boolean liveEditable(){return readyForKeys&&accepting&&!stop&&!pause&&audition<0&&offline==null;}
+    String routeUnavailable(int lane){
+        if(lane<0||lane>=plan.tracks.size())return "Pista inválida";
+        Track t=plan.tracks.get(lane);
+        return "Pista "+(lane+1)+" · "+(t.pcm()?"WAV no preparado o límite PCM":Dsp008Catalog.candidate(t.id)?"sin contexto DSP disponible":"sin parte Felucca libre")+" en PLAY. STOP y vuelve a iniciar con esta pista seleccionada.";
+    }
+    void requirePreparedRoute(int lane){req(mixAvailable(lane),routeUnavailable(lane));}
+    void reserveOptionalRoutes(boolean all,java.util.function.IntConsumer pcmLoader){
+        req(!readyForKeys,"No se pueden reservar partes con PLAY activo");
+        for(int i:plan.editorOrder(padRoutes,all)){
+            if(plan.nativeReserved(i)||samples[i]!=null)continue;
+            if(plan.tracks.get(i).pcm())pcmLoader.accept(i);
+            else plan.reserveEditorRoute(i);
+        }
+    }
     volatile int tick,cuts,active;
     volatile double cpu,left,right,p99;
     final Sampler pcm=new Sampler(44100,.42f);
@@ -307,17 +337,23 @@ final class Output {
             req(control(part,k-8,t.params[k])>=0,"Parámetro rechazado · "+fx[k-8]);
     }
     void inspect(Track t){
+        String[] labels=new String[16];String failure=null;
         try{
+            if(stop)return;
             prepare(0,t);
-            String[] labels=new String[16];
             for(int i=0;i<8;i++)labels[i]=parameter(0,i);
             for(int i=0;i<8;i++){
                 int v=control(0,i,-1);
                 if(v>=0)labels[8+i]=((v>>8)&255)+","+(v>>16)+","+(v&255)+","+fx[i];
             }
-            ui.runOnUiThread(()->ui.parameters(this,labels));
-        }catch(Throwable e){finish(e.toString());}
-        finally{if(nativeOn&&booted)release();}
+        }catch(Throwable e){failure=e.getMessage()==null?e.toString():e.getMessage();}
+        finally{
+            try{if(nativeOn&&booted)check(release());}
+            catch(RuntimeException|LinkageError e){failure="Liberación de consulta Felucca no confirmada";}
+            accepting=false;readyForKeys=false;
+            String result=failure;
+            ui.runOnUiThread(()->ui.parameters(this,result==null?labels:null,result));
+        }
     }
     interface ParameterWriter { int write(int part,int param,int value); }
     void applyChanges(){applyChanges(org.mwave.seqtik.nativeprobe.NativeSynth::liveControl);}
@@ -340,11 +376,12 @@ final class Output {
         req(t.file.matches("[a-f0-9]{64}")&&!java.nio.file.Files.isSymbolicLink(file.toPath()),"Referencia WAV inválida");
         byte[] b=read(java.nio.file.Files.newInputStream(file.toPath(),java.nio.file.LinkOption.NOFOLLOW_LINKS),8<<20);
         wav(b);req(sha(b).equals(t.file),"Ha cambiado la muestra");
-        pcm.pcmBytes+=b.length;samples[i]=new Sampler.Sample(t.root,b,t.trim);
+        Sampler.Sample decoded=new Sampler.Sample(t.root,b,t.trim);pcm.pcmBytes+=b.length;samples[i]=decoded;
     }
     void play(){
         String result="Fin";
         try{
+            if(stop)return;
             req(core.mode()==CoreTransport.Mode.INTERNAL,"Reloj externo: solo control lógico en R11");
             if(qa!=null){
                 if(stop)return;
@@ -393,20 +430,29 @@ final class Output {
                     req(free<4,"REC necesita una parte nativa libre");plan.parts[armed]=free;
                 }
             }
+            int[] mandatoryNative=plan.parts.clone();boolean[] mandatoryDsp=plan.dspParts.clone();
             if((audition<0||padAudition)&&offline==null){
-                // Prepare only explicitly selected/pad routes, without stealing
-                // parts from the score. Failed optional PCM readiness is not admission.
-                for(int i:padRoutes){
-                    if(i<0||i>=plan.tracks.size()||plan.nativeReserved(i)||samples[i]!=null)continue;
-                    Track t=plan.tracks.get(i);
-                    if(t.pcm()){try{loadSample(i);}catch(Exception unavailable){samples[i]=null;}}
-                    else if(Dsp008Catalog.candidate(t.id)){if(plan.dspCount()<Dsp008Bus.MAX)plan.dspParts[i]=true;}
-                    else{int free=1+Arrays.stream(plan.parts).max().orElse(-1);if(free<4)plan.parts[i]=free;}
-                }
+                // The selected lane is first in padRoutes, followed by pad
+                // assignments. The remaining project lanes are prepared when
+                // there is room, so switching to an empty track during LOOP
+                // does not require a second, unsafe global select().
+                reserveOptionalRoutes(audition<0,i->{try{loadSample(i);}catch(Exception unavailable){samples[i]=null;}});
             }
             if(plan.dspCount()>0){if(qa==null)Dsp008Catalog.requireAudio(ui.tablet());else req(qa.active()&&plan.dspCount()==1&&plan.dspReserved(0),"Ruta QA distinta");req(offline==null,"Exportación DSP no admitida");}
-            for(int i=0;i<plan.tracks.size();i++)if(plan.parts[i]>=0)prepare(plan.parts[i],plan.tracks.get(i));
-            for(int i=0;i<plan.tracks.size();i++)if(plan.dspReserved(i))prepareDsp(i,plan.tracks.get(i));
+            // Prepare optional native parts first; keep the original score's
+            // preparation order last (global effect/preset behavior).
+            try{
+                for(int i=0;i<plan.tracks.size();i++)if(plan.parts[i]>=0&&mandatoryNative[i]<0)prepare(plan.parts[i],plan.tracks.get(i));
+            }catch(RuntimeException|LinkageError ex){
+                if(stop)throw ex;
+                // No notes dispatched yet. Reset the partial preparation
+                // before trying ONLY the known required routes.
+                if(nativeOn&&booted)check(release());
+                nativeOn=false;System.arraycopy(mandatoryNative,0,plan.parts,0,mandatoryNative.length);
+                android.util.Log.w("SeqtikRoute","Partes Felucca opcionales no preparadas",ex);
+            }
+            for(int i=0;i<plan.tracks.size();i++)if(mandatoryNative[i]>=0)prepare(plan.parts[i],plan.tracks.get(i));
+            prepareDspRoutes(mandatoryDsp);
             ArrayList<Sampler.Event> events=new ArrayList<>();
             for(Edge7 e:edges)if(e.getOwner()>0){
                 int i=e.getLane();Track t=plan.tracks.get(i);
@@ -433,6 +479,27 @@ final class Output {
                 finally{if(wavStage!=null)try{wavStage.close();}catch(IOException e){android.util.Log.w("SeqtikWav","Caché temporal no retirada",e);}}
             }
             finish(stop&&"Fin".equals(result)?"Detenido":result);
+        }
+    }
+    // If an OPTIONAL DSP reservation fails before any output or gates,
+    // discard optional contexts; retry only the mandatory pin-bound set.
+    // Mandatory failures remain fatal. No hot replacement/permission bypass.
+    void prepareDspRoutes(boolean[] required){
+        boolean optional=false;
+        for(int i=0;i<plan.tracks.size();i++)if(plan.dspReserved(i)&&!required[i])optional=true;
+        boolean preparingOptional=false;
+        try{
+            for(int i=0;i<plan.tracks.size();i++)if(required[i])prepareDsp(i,plan.tracks.get(i));
+            preparingOptional=true;
+            for(int i=0;i<plan.tracks.size();i++)if(plan.dspReserved(i)&&!required[i])prepareDsp(i,plan.tracks.get(i));
+        }catch(RuntimeException|LinkageError ex){
+            // A failed admission with an entirely optional set, or a failure
+            // opening an optional context, cannot spoil a valid core score.
+            if(!optional||!preparingOptional||stop||qa!=null)throw ex;
+            if(dsp!=null){dsp.close();dsp=null;} // cleanup failures fail closed
+            System.arraycopy(required,0,plan.dspParts,0,required.length);
+            for(int i=0;i<plan.tracks.size();i++)if(required[i])prepareDsp(i,plan.tracks.get(i));
+            android.util.Log.w("SeqtikRoute","Contextos DSP opcionales no preparados",ex);
         }
     }
     private boolean mixMaster(short[] out){

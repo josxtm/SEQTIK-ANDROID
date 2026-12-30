@@ -1,0 +1,3 @@
+PASS 1 Score exact-time four DSP tracks + Felucca
+Exception in thread "main" java.lang.ArrayIndexOutOfBoundsException: Index 0 out of bounds for length 0
+	at org.mwave.seqtik.soundlab.TestProduction.main(TestProduction.java:26)

@@ -1,0 +1,38 @@
+{
+  "mission": "QA8-FIX-INTEGRAL",
+  "base_commit": "8f1277baeb33f43f550906cae5dfc871ae2b68c2",
+  "apk": "SEQTIK-STUDIO-1.0-QA8-arm64.apk",
+  "size": 2092436,
+  "sha256": "5f613b21a1309cfd2f5b099ec0246feca3754167df8265475f49216759c29c94",
+  "dex_sha256": "f4eb028a0f81895f58c9b9d14cd14813fd81e3863142bd3793a71ba9bd0300e7",
+  "crc_entries": 43,
+  "changed_payload": [
+    "AndroidManifest.xml",
+    "META-INF/MANIFEST.MF",
+    "META-INF/SEQTIK-Q.RSA",
+    "META-INF/SEQTIK-Q.SF",
+    "classes.dex",
+    "resources.arsc"
+  ],
+  "certificate_sha256": "061071d99103f41bcc3b1d19696cd02e63eff55b96d6f4d4b1c7825ca06a3edf",
+  "package": "org.mwave.seqtik.studio.qa8",
+  "versionCode": 10007,
+  "versionName": "1.0-qa.8",
+  "test_counts": {
+    "TestQa8Masked": 1,
+    "TestFixExpanded": 74,
+    "TestSmartGui": 48,
+    "TestFix": 3,
+    "TestProduction": 40,
+    "TestThemePublish": 8,
+    "TestQa8": 59,
+    "TestLivePadR7": 58,
+    "installed_pin_gate": 15
+  },
+  "total_controls": 306,
+  "audio_executed": false,
+  "art_executed": false,
+  "physical_validated": false,
+  "original_libraries_identical": true,
+  "dictamen": "GO_EXPERIMENTAL_PARTIAL_ACCEPTANCE"
+}

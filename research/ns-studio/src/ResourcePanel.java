@@ -9,10 +9,12 @@ import java.util.Locale;
  * to an individual instrument. No audio or file access is performed here. */
 final class ResourcePanel {
     static String transportState(Output o){
-        if(o==null||o.stop)return "REPOSO";
+        if(o==null||o.modelIdle())return "REPOSO";
+        if(o.offline!=null)return o.stop?"FINALIZANDO":"EXPORTANDO";
+        if(o.stop||!o.accepting)return "FINALIZANDO";
         if(o.pause)return "PAUSA";
         if(!o.readyForKeys)return "PREPARANDO";
-        return o.accepting?"PLAY":"FINALIZANDO";
+        return "PLAY";
     }
     static String idleMeasurement(Output o){
         String state=transportState(o);
@@ -82,16 +84,16 @@ final class ResourcePanel {
         SeqDialog d=new SeqDialog(s,"Recursos · SEQTIK STUDIO");
         d.paragraph(describe(s));
         android.widget.TextView probe=d.button("Diagnóstico DSP 008 · sin audio",false);
-        boolean idle=s.output==null&&s.audition==null&&!s.record;
+        boolean idle=s.output==null&&s.audition==null&&s.inspection==null&&!s.record;
         probe.setEnabled(idle);
         probe.setAlpha(idle?1f:.55f);
         probe.setOnClickListener(v->{
-            if(s.output!=null||s.audition!=null||s.record){s.msg("Detén el transporte y preescucha.");return;}
+            if(s.output!=null||s.audition!=null||s.inspection!=null||s.record){s.msg("Detén el transporte y preescucha.");return;}
             d.dismiss();
             SeqDialog confirm=new SeqDialog(s,"DSP 008 · diagnóstico sellado");
             confirm.paragraph("Solo verifica ABI, tamaño de página, SHA/ELF y carga JNI. Comprueba que la apertura sin permiso sigue cerrada. No genera sonido, no cambia proyectos y no admite motores. Ejecutar únicamente en la tablet autorizada.");
             confirm.footer("Verificar",()->{
-                if(s.output!=null||s.audition!=null||s.record){s.msg("Detén el transporte.");return;}
+                if(s.output!=null||s.audition!=null||s.inspection!=null||s.record){s.msg("Detén el transporte.");return;}
                 var r=Dsp008QaUi.diagnostic(s);
                 s.notice("Resultado DSP 008",r.describe());
             });

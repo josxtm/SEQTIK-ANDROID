@@ -26,7 +26,7 @@ public class Studio extends Activity {
     boolean backupBusy(){return projectBackupUi.busy();}
     void projectsMenu(){projects.menu();}
     void projectBackups(){projectBackupUi.menu();}
-    @Override protected void onDestroy(){if(audition!=null&&audition.isQa())quiet();connect.close();composition.close();if(dock!=null)dock.shutdown();projects.close();projectBackupUi.close();super.onDestroy();}
+    @Override protected void onDestroy(){cancelInspection();if(audition!=null&&audition.isQa())quiet();connect.close();composition.close();if(dock!=null)dock.shutdown();projects.close();projectBackupUi.close();super.onDestroy();}
     final LinkedHashMap<Integer,String> engines=new LinkedHashMap<>(),sounds=new LinkedHashMap<>();
     final Deque<String> undo=new ArrayDeque<>(),redo=new ArrayDeque<>();
     Desk screen;
@@ -34,6 +34,29 @@ public class Studio extends Activity {
     final PerformancePad pads=new PerformancePad(this);
     PanelDock dock;
     Output output,last;
+    // Parameter inspection is NOT the transport. It shares the serial native
+    // owner, but carries a pinned model/track and can be superseded safely.
+    Output inspection;
+    Plan inspectionProject;Track inspectionTrack;int inspectionLane=-1,inspectionId,inspectionParam;
+    void cancelInspection(){
+        if(inspection!=null)inspection.stop=true;
+        inspection=null;inspectionProject=null;inspectionTrack=null;inspectionLane=-1;
+    }
+    void settleStopped(){
+        Output old=output;
+        if(old!=null&&old.modelIdle()){
+            output=null;last=old;pendingParams.clear();
+            contactOutputs.values().removeIf(v->v==old);record=false;
+        }
+    }
+    void instrumentIdle(){
+        settleStopped();
+        req(output==null,output!=null&&output.offline!=null?"Exportación en curso: espera su cierre":"Cambio de instrumento durante PLAY/PAUSA: STOP una vez. Felucca libera voces globalmente y los contextos DSP están fijados a la sesión.");
+    }
+    boolean targetCurrent(Plan snapshot,Track target,int index,int instrument){
+        return project==snapshot&&lane==index&&index>=0&&index<project.tracks.size()
+            &&project.tracks.get(index)==target&&target.id==instrument;
+    }
     int lane,tool=1,step=960,zoom=8,bar,index=-1,first;
     boolean loop,grid=true,snap=true,light,record,follow=true;
     boolean panelExpanded=true;
@@ -89,10 +112,11 @@ public class Studio extends Activity {
     Track track(){return project.tracks.get(lane);}
     String instrumentName(int id){return Dsp008Catalog.label(id,sounds.getOrDefault(id,"N/D"));}
     void chooseDsp(Dsp008Catalog.Engine e)throws Exception{
-        idle();Track t=track();if(t.id==e.id()&&!t.pcm())return;req(project.automation.stream().noneMatch(a->a.lane()==lane),"Elimina automatización antes de cambiar instrumento");remember();quiet();t.id=e.id();t.file="";t.trim=null;Arrays.fill(t.params,Track.DEFAULT);screen.roll.e.clear();screen.roll.open(screen.roll.drum()?Roll.DRUMS:Roll.PIANO);msg("Instrumento DSP008 asignado · experimental");if(screen.roll.listen&&tablet())preview(List.of(e.engine()==Dsp008Catalog.DRUM?36:60),screen.roll.vel,false);
+        instrumentIdle();Track t=track();if(t.id==e.id()&&!t.pcm())return;req(t.notes.stream().noneMatch(n->n.pitches().contains(0)),"MIDI 0 solo en PCM; modifica esas notas antes de cambiar instrumento");req(project.automation.stream().noneMatch(a->a.lane()==lane),"Elimina automatización antes de cambiar instrumento");remember();quiet();t.id=e.id();t.file="";t.trim=null;Arrays.fill(t.params,Track.DEFAULT);screen.roll.e.clear();screen.roll.open(screen.roll.drum()?Roll.DRUMS:Roll.PIANO);msg("Instrumento DSP008 asignado · experimental");if(screen.roll.listen&&tablet())preview(List.of(e.engine()==Dsp008Catalog.DRUM?36:60),screen.roll.vel,false);
     }
     interface Action{void run()throws Exception;}
     void safe(Action a){try{a.run();}catch(Exception e){msg(e.getMessage()==null?e.toString():e.getMessage());}screen.invalidate();}
+    android.widget.Toast currentToast;
     void msg(String text){SeqDialog.toast(this,text);}
     @Override public void onCreate(Bundle b){
         super.onCreate(b);
@@ -112,9 +136,9 @@ public class Studio extends Activity {
     }
     @Override public void onBackPressed(){if(dock!=null&&dock.back())return;super.onBackPressed();}
     boolean tablet(){return Build.PRODUCT.equalsIgnoreCase("T60_Pro_EEA")&&android.os.Process.is64Bit()&&Build.SUPPORTED_ABIS[0].equals("arm64-v8a");}
-    void idle(){req(output==null,"Detén la reproducción antes de editar");}
-    boolean canEdit(){return output==null||output.readyForKeys&&output.accepting&&!output.stop&&!output.pause&&output.offline==null&&output.audition<0&&project.arrangement==null;}
-    void editReady(){req(canEdit(),"Edición no disponible: espera PLAY o materializa clips");}
+    void idle(){settleStopped();req(output==null,"Detén la reproducción antes de editar");}
+    boolean canEdit(){return output==null||output.modelIdle()||output.liveEditable()&&project.arrangement==null;}
+    void editReady(){settleStopped();req(canEdit(),"Edición no disponible: espera PLAY o materializa clips");}
     void pushUndo(String snapshot){undo.push(snapshot);while(undo.size()>32)undo.removeLast();redo.clear();}
     // All note edits, including recorded groups, publish a complete revision
     // before replacing the UI model. A rejected edit leaves history intact.
@@ -124,11 +148,7 @@ public class Studio extends Activity {
         for(var e:replacements.entrySet()){
             int lane=e.getKey();List<Note> next=resolveNotes(lane,e.getValue());
             adjusted|=!next.equals(e.getValue());changed|=!next.equals(project.tracks.get(lane).notes);
-            candidate.tracks.get(lane).notes=new ArrayList<>(next);resolved.put(lane,next);
-            if(!candidate.tracks.get(lane).pcm()){
-                req(next.stream().noneMatch(n->n.pitches().contains(0)),"MIDI 0 solo en PCM");
-
-            }
+            candidate.replaceNotes(lane,next);resolved.put(lane,next);
         }
         if(!changed)return;
         if(output!=null)output.publishScore(candidate);
@@ -268,25 +288,27 @@ public class Studio extends Activity {
         startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("audio/*").addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_LOCAL_ONLY,true),7);
     }
     void instrument(){
-        req(output==null,"Cambio de instrumento necesita STOP: el motor original libera voces globalmente");
+        instrumentIdle();quiet();if(currentToast!=null)currentToast.cancel();
+        Plan snapshot=project;Track target=track();int index=lane,original=target.id;String originalFile=target.file;
         SeqDialog d=new SeqDialog(this,track().name+" · Instrumento",true);d.floating("instrument");
         d.label("MOTORES NATIVOS · 14 motores / 66 presets INIT incluidos");
         ArrayList<SeqDialog.Card> cards=new ArrayList<>();
         for(int id:engines.keySet()){
             String name=engines.get(id);long count=sounds.keySet().stream().filter(k->k>>8==id).count();
-            cards.add(SeqDialog.caption(name,count+" presets",name,!track().pcm()&&track().id>>8==id,()->presets(id)));
+            cards.add(SeqDialog.caption(name,count+" presets",name,!track().pcm()&&track().id>>8==id,()->{instrumentIdle();req(targetCurrent(snapshot,target,index,original)&&target.file.equals(originalFile),"La pista ha cambiado; abre Instrumento de nuevo");presets(id);}));
         }
         d.grid(cards,4);d.label("DSP008 · instrumentos musicales experimentales");
-        ArrayList<SeqDialog.Card> candidates=new ArrayList<>();for(var e:Dsp008Catalog.ENGINES)candidates.add(SeqDialog.caption(e.name(),"INIT · "+e.voices()+" voces máximas",e.engine()==20?"BASS303":e.engine()==21?"SLOOP":e.engine()==22?"PROPHET":"CZ-1",track().id==e.id()&&!track().pcm(),()->chooseDsp(e)));d.grid(candidates,4);d.label("PISTA");
+        ArrayList<SeqDialog.Card> candidates=new ArrayList<>();for(var e:Dsp008Catalog.ENGINES)candidates.add(SeqDialog.caption(e.name(),"INIT · "+e.voices()+" voces máximas",e.engine()==20?"BASS303":e.engine()==21?"SLOOP":e.engine()==22?"PROPHET":"CZ-1",track().id==e.id()&&!track().pcm(),()->{instrumentIdle();req(targetCurrent(snapshot,target,index,original)&&target.file.equals(originalFile),"La pista ha cambiado; abre Instrumento de nuevo");chooseDsp(e);}));d.grid(candidates,4);d.label("PISTA");
         d.grid(List.of(
-            SeqDialog.optional("PCM · importar WAV local","pcm",tablet()&&!Dsp008Catalog.candidate(track().id),"Solo tablet autorizada; DSP sin muestras",this::samplePicker),
-            SeqDialog.card("Renombrar pista","edit",()->renameTrack(lane)),
-            SeqDialog.card("Parámetros","params",()->inspect(-1)),
+            SeqDialog.optional("PCM · importar WAV local","pcm",tablet()&&!Dsp008Catalog.candidate(track().id),"Solo tablet autorizada; DSP sin muestras",()->{req(targetCurrent(snapshot,target,index,original)&&target.file.equals(originalFile),"La pista ha cambiado");samplePicker();}),
+            SeqDialog.card("Renombrar pista","edit",()->{req(targetCurrent(snapshot,target,index,original),"La pista ha cambiado");renameTrack(index);}),
+            SeqDialog.card("Parámetros","params",()->{req(targetCurrent(snapshot,target,index,original)&&target.file.equals(originalFile),"La pista ha cambiado");inspect(-1);}),
             SeqDialog.card("Biblioteca / DOCK","tracks",catalogUi::menu)
         ),3);d.showWindow();
     }
     void presets(int id){
-        req(output==null,"Cambio de preset necesita STOP: el motor original libera voces globalmente");
+        instrumentIdle();cancelInspection();if(currentToast!=null)currentToast.cancel();
+        Plan snapshot=project;Track target=track();int index=lane,original=target.id;String originalFile=target.file;
         String engine=engines.get(id);
         req(engine!=null,"Motor inválido");
         SeqDialog d=new SeqDialog(this,engine+" · PRESETS",true);d.floating("presets");
@@ -411,8 +433,8 @@ public class Studio extends Activity {
         if(token==0){msg("Límite de pulsaciones");return 0;}
         if(held)contactOutputs.put(token,o);return token;
     }
-    void quiet(){if(audition!=null){Output old=audition;old.cancelQa();old.stop=true;audition=null;contactOutputs.values().removeIf(o->o==old);}}
-    void panic(){pads.cancel();screen.roll.cancel();if(audition!=null){audition.cancelQa();audition.live.requestPanic();audition.stop=true;audition=null;}if(output!=null){output.live.requestPanic();output.stop=true;}contactOutputs.clear();record=false;msg("Panic · liberando todas las notas");}
+    void quiet(){cancelInspection();if(audition!=null){Output old=audition;old.cancelQa();old.stop=true;audition=null;contactOutputs.values().removeIf(o->o==old);}}
+    void panic(){pads.cancel();screen.roll.cancel();cancelInspection();if(audition!=null){audition.cancelQa();audition.live.requestPanic();audition.stop=true;audition=null;}if(output!=null){output.live.requestPanic();output.stop=true;}contactOutputs.clear();record=false;settleStopped();msg("Panic · liberando todas las notas");}
     AutosavePort.Snapshot autosaveSnapshot()throws Exception{
         req(Looper.myLooper()==Looper.getMainLooper(),"Snapshot solo en interfaz");byte[] bytes=project.save().getBytes("UTF-8");req(bytes.length<=ProjectBackup.PROJECT,"Proyecto demasiado grande");
         return new AutosavePort.Snapshot(slot,projectLocation,sha(bytes),bytes);
@@ -464,11 +486,12 @@ public class Studio extends Activity {
         screen.roll.e.restore(selected);screen.invalidate();msg("Insertados "+p.notes().size()+" eventos editables");
     }
     int preview(List<Integer> keys,int v,boolean held)throws Exception{
+        settleStopped();
         if(!tablet())return 0;
         if(Dsp008Catalog.candidate(track().id)&&!Dsp008Catalog.AUDIO_ADMITTED){msg("DSP pendiente de admisión · sin preescucha");return 0;}
         if(output!=null){
-            req(output.readyForKeys&&!output.pause&&
-                (output.plan.nativeReserved(lane)||output.samples[lane]!=null),"Pista sin parte activa");
+            req(output.liveEditable(),"Preescucha no disponible: espera PLAY o continúa la pausa");
+            output.requirePreparedRoute(lane);
             return contact(output,lane,keys,v,held);
         }
         if(audition!=null&&audition.audition==lane){
@@ -488,6 +511,7 @@ public class Studio extends Activity {
     boolean contactActive(int token){Output o=contactOutputs.get(token);return o!=null&&!o.stop&&o.live.hasContact(token);}
     void cancelContact(int token){Output o=contactOutputs.remove(token);if(o!=null)o.live.cancel(token);}
     int padContact(int route,List<Integer> keys,int v,boolean held)throws Exception{
+        settleStopped();
         req(route>=0&&route<project.tracks.size(),"Pista no disponible");
         if(output!=null){req(output.readyForKeys&&!output.pause&&!output.stop&&output.mixAvailable(route),"Pista sin ruta activa");return padToken(output,route,keys,v,held);}
         req(tablet(),"Escucha solo en tablet autorizada");
@@ -510,18 +534,18 @@ public class Studio extends Activity {
         Output o=new Output(this,model);o.offline=new Output.OfflineRequest(destination,name);output=o;msg("Exportando mezcla WAV local · STOP cancela");Output.owner.execute(o::play);
     }
     void play()throws Exception{
-        screen.roll.cancel();quiet();
+        screen.roll.cancel();quiet();settleStopped();
         if(output!=null){if(output.offline!=null){msg("Exportación en curso · STOP cancela");return;}output.pause=!output.pause;return;}
         req(tablet(),"Solo tablet T60 Pro ARM64");
         Output o=new Output(this,open(project.save(),sounds.keySet()));
-        o.padRoutes.addAll(pads.routes(project));o.padRoutes.add(lane);
+        o.padRoutes.add(lane);o.padRoutes.addAll(pads.routes(project));
         if(record&&screen.roll.mode==Roll.KEYS)o.armed=lane;
         o.loop=loop;screen.roll.manualNavigation=false;output=o;Output.owner.execute(o::play);
     }
-    void stop(){pads.cancel();screen.roll.cancel();quiet();if(output!=null)output.stop=true;contactOutputs.clear();record=false;}
-    @Override protected void onPause(){connect.close();composition.cancelSearch();saveGuiPreferences();stop();projects.pause();super.onPause();}
+    void stop(){pads.cancel();screen.roll.cancel();quiet();if(output!=null)output.stop=true;contactOutputs.clear();record=false;settleStopped();screen.invalidate();}
+    @Override protected void onPause(){if(currentToast!=null)currentToast.cancel();connect.close();composition.cancelSearch();saveGuiPreferences();stop();projects.pause();super.onPause();}
     void startDspQa(Dsp008Qa.Permit permit){
-        req(tablet()&&output==null&&audition==null&&!record&&!isFinishing()&&!isDestroyed(),"QA solo en tablet, transporte detenido");
+        req(tablet()&&output==null&&audition==null&&inspection==null&&!record&&!isFinishing()&&!isDestroyed(),"QA solo en tablet, transporte detenido");
         Output o=Output.individualQa(this,permit);audition=o;qaLast="QA en curso · "+permit.engine.name();
         msg(qaLast+" · STOP/Panic para cancelar");Output.owner.execute(o::play);
     }
@@ -530,11 +554,14 @@ public class Studio extends Activity {
 
         contactOutputs.values().removeIf(v->v==o);
         if(o==audition){audition=null;if(!o.stop&&!"Fin".equals(text))msg(text);return;}
-        if(output!=o)return;
+        if(output!=o){
+            if(last==o&&output==null&&text!=null&&!text.equals("Detenido")&&!text.equals("Fin"))msg(text);
+            return;
+        }
         pads.cancel();screen.roll.cancel();pendingParams.clear();output=null;last=o;record=false;screen.invalidate();if(text!=null)msg(text);
     }
-    int requested;
     void inspect(int k){
+        settleStopped();
         req(!track().pcm(),"PCM · nota raíz "+track().root);
         if(Dsp008Catalog.candidate(track().id)){inspectDsp(k);return;}
         if(output!=null){req(canDirect(lane),"Pista sin ruta activa");int target=lane;
@@ -542,28 +569,38 @@ public class Studio extends Activity {
             String[] labels=indices.stream().map(i->"Parámetro "+i+" · "+directValue(target,i)).toArray(String[]::new);
             choose("Parámetros admitidos durante PLAY",labels,i->{int param=indices.get(i);parameterSlider("Parámetro "+param,0,127,directValue(target,param),v->direct(target,param,v,true));});return;}
         idle();
-        req(tablet(),"Consulta en la T60 Pro");quiet();requested=k;
-        Output o=new Output(this,project);output=o;Track t=track();Output.owner.execute(()->o.inspect(t));
+        req(tablet(),"Consulta en la T60 Pro");quiet();
+        Track target=track();Track snapshot=new Track(target.name,target.id);
+        snapshot.params=target.params.clone();
+        Plan context=new Plan();context.tracks.add(snapshot);
+        Output o=new Output(this,context);inspection=o;inspectionProject=project;inspectionTrack=target;
+        inspectionLane=lane;inspectionId=target.id;inspectionParam=k;
+        Output.owner.execute(()->o.inspect(snapshot));
     }
     void inspectDsp(int k){
         var e=Dsp008Catalog.get(track().id);req(e!=null,"DSP inválido");if(e.params().isEmpty()){notice(e.name(),"INIT sin parámetros originales expuestos.");return;}
         java.util.function.IntConsumer adjust=i->{var p=Dsp008Catalog.param(track().id,i);req(p!=null,"Parámetro no disponible");parameterSlider(p.name(),p.min(),p.max(),directValue(lane,i),v->{direct(lane,i,v,true);});};
         if(k<0)choose(e.name()+" · parámetros de proyecto",e.params().stream().map(Dsp008Catalog.Param::name).toArray(String[]::new),adjust);else adjust.accept(k);
     }
-    void parameters(Output o,String[] labels){
-        if(output!=o)return;
-        output=null;screen.invalidate();if(o.stop||isFinishing())return;
+    void parameters(Output o,String[] labels,String failure){
+        if(inspection!=o)return;
+        Plan snapshot=inspectionProject;Track target=inspectionTrack;int index=inspectionLane,id=inspectionId,requested=inspectionParam;
+        cancelInspection();screen.invalidate();
+        if(isFinishing()||isDestroyed()||!targetCurrent(snapshot,target,index,id)||target.pcm()||output!=null)return;
+        if(failure!=null){msg(failure);return;}
         ArrayList<String> items=new ArrayList<>();ArrayList<Integer> indices=new ArrayList<>();
         for(int i=0;i<labels.length;i++){
             if(labels[i]==null)continue;
             String[] a=labels[i].split(",",4);if(a.length!=4)continue;items.add(a[3]+"   "+a[2]);indices.add(i);
         }
         java.util.function.IntConsumer adjust=i->{
+            if(!targetCurrent(snapshot,target,index,id)||target.pcm()){msg("La pista ha cambiado; abre Parámetros de nuevo");return;}
             if(labels[i]==null){msg("Parámetro reservado");return;}
             String[] a=labels[i].split(",",4);
             parameterSlider(a[3],Integer.parseInt(a[0]),Integer.parseInt(a[1]),Integer.parseInt(a[2]),n->{
+                idle();req(targetCurrent(snapshot,target,index,id)&&!target.pcm(),"La pista ha cambiado; abre Parámetros de nuevo");
                 if(i==0&&screen.roll.drum()&&n>=1&&n<=3)throw new IllegalArgumentException("Kit retirado · elige 0 o 4–11");
-                quiet();remember();track().params[i]=n;
+                quiet();remember();target.params[i]=n;
             });
         };
         if(requested<0){if(items.isEmpty())notice("Parámetros","Este instrumento no ofrece parámetros adicionales.");else choose(instrumentName(track().id),items.toArray(new String[0]),i->adjust.accept(indices.get(i)));}else adjust.accept(requested);

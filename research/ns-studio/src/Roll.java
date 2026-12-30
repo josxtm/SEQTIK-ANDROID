@@ -865,7 +865,11 @@ final class Roll {
     void preview(Note n)throws Exception{
         // During PLAY the editor changes the score, not a second CONTACT
         // gate. Explicit keyboard/pad and composition preview stay available.
-        if(listen&&s.output==null)s.preview(n.pitches(),n.velocity(),false);
+        if(!listen||s.output!=null&&!s.output.modelIdle())return;
+        // A preview can fail separately (e.g. unavailable sample); the note
+        // transaction has already committed. Do not report the edit rejected.
+        try{s.preview(n.pitches(),n.velocity(),false);}
+        catch(Exception unavailable){s.msg("Preescucha no disponible · "+(unavailable.getMessage()==null?"consulta Recursos":unavailable.getMessage()));}
     }
     boolean input(MotionEvent ev){
         int action=ev.getActionMasked(),a=ev.getActionIndex();

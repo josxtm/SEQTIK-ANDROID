@@ -1,0 +1,6 @@
+RED: fresh Plan announces a native part before any reservation
+RED: first note on empty track during PLAY: Pista sin ruta preparada en PLAY
+REPRO: stopped output remains non-null while header reports REPOSO
+Exception in thread "main" java.lang.AssertionError: QA7 existing failures 2
+	at org.mwave.seqtik.soundlab.TestQa8Red.main(TestQa8Red.java:17)
+Exit: 1

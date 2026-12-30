@@ -116,9 +116,41 @@ final class Plan {
         return p;
     }
     int[] parts=new int[16];
+    Plan(){Arrays.fill(parts,-1);}
     final boolean[] dspParts=new boolean[16];
     boolean dspReserved(int lane){return lane>=0&&lane<dspParts.length&&dspParts[lane];}
-    boolean nativeReserved(int lane){return parts[lane]>=0||dspReserved(lane);}
+    boolean nativeReserved(int lane){return lane>=0&&lane<tracks.size()&&(parts[lane]>=0||dspReserved(lane));}
+    // Called only during owner preparation, BEFORE publishing readyForKeys.
+    // The score and REC already own their slots; never steal or remap them.
+    boolean reserveEditorRoute(int lane){
+        req(lane>=0&&lane<tracks.size(),"Pista inválida");
+        if(nativeReserved(lane))return true;
+        Track t=tracks.get(lane);if(t.pcm())return false;
+        if(Dsp008Catalog.candidate(t.id)){
+            if(!Dsp008Catalog.AUDIO_ADMITTED||dspCount()>=Dsp008Bus.MAX)return false;
+            dspParts[lane]=true;return true;
+        }
+        boolean[] used=new boolean[4];
+        for(int p:parts)if(p>=0){req(p<used.length,"Parte inválida");used[p]=true;}
+        for(int p=0;p<used.length;p++)if(!used[p]){parts[lane]=p;return true;}
+        return false;
+    }
+    List<Integer> editorOrder(Collection<Integer> priority,boolean all){
+        LinkedHashSet<Integer> order=new LinkedHashSet<>();
+        for(int i:priority)if(i>=0&&i<tracks.size())order.add(i);
+        if(all)for(int i=0;i<tracks.size();i++)order.add(i);
+        return List.copyOf(order);
+    }
+    // A logical Part already belongs to EVERY Track in timeline(), even if
+    // empty. The first draw (or re-draw) replaces only that track's note list
+    // in the candidate snapshot; never creates a second pattern or placement.
+    void replaceNotes(int lane,List<Note> next){
+        req(lane>=0&&lane<tracks.size(),"Pista inválida");
+        Edit.validate(next);
+        Track t=tracks.get(lane);
+        req(t.pcm()||next.stream().noneMatch(n->n.pitches.contains(0)),"MIDI 0 solo en PCM");
+        t.notes=new ArrayList<>(next);
+    }
     int dspCount(){int n=0;for(boolean x:dspParts)if(x)n++;return n;}
     int end;long period;
     // Keep the admitted historical path. Reserve masked routes when the complete
@@ -130,7 +162,10 @@ final class Plan {
         try{return timeline(true);}catch(IllegalArgumentException ex){return timeline(false);}
     }
     List<Edge7> timeline(){return timeline(false);}
-    List<Edge7> timeline(boolean reserveMasked){
+    List<Edge7> timeline(boolean reserveMasked){return timeline(reserveMasked,i->true);}
+    // Playback revisions may reserve masked lanes only when their physical
+    // route was actually prepared. The model still owns their original notes.
+    List<Edge7> timeline(boolean reserveMasked,java.util.function.IntPredicate preparedMasked){
         boolean solo=tracks.stream().anyMatch(t->t.solo);
         List<Lane> lanes=new ArrayList<>();List<Part> patterns=new ArrayList<>();
         List<Placement> clips=new ArrayList<>();
@@ -139,7 +174,7 @@ final class Plan {
             int i=lanes.size();String key="t"+i;
             List<Hit> hits=new ArrayList<>();
             boolean audible=!t.mute&&(!solo||t.solo);
-            boolean reserve=reserveMasked&&(!Dsp008Catalog.candidate(t.id)||Dsp008Catalog.AUDIO_ADMITTED);
+            boolean reserve=reserveMasked&&preparedMasked.test(i)&&(!Dsp008Catalog.candidate(t.id)||Dsp008Catalog.AUDIO_ADMITTED);
             if((reserve||audible)&&!effective.get(i).isEmpty()){
                 if(!t.pcm()){
                     if(Dsp008Catalog.candidate(t.id)){req(dspCount()<Dsp008Bus.MAX,"Máximo 4 contextos DSP candidatos");dspParts[i]=true;}

@@ -7,7 +7,7 @@ import static org.mwave.seqtik.soundlab.Plan.req;
 /** No project operations. Each menu trial is a fresh, disposable 1-note
  * preview on Output's existing owner. No persistence or sound export. */
 final class Dsp008QaUi {
-    static boolean idle(Studio s){return s.output==null&&s.audition==null&&!s.record&&!s.isFinishing()&&!s.isDestroyed();}
+    static boolean idle(Studio s){return s.output==null&&s.audition==null&&s.inspection==null&&!s.record&&!s.isFinishing()&&!s.isDestroyed();}
     static Dsp008Admission.Report diagnostic(Studio s){
         String[] abis=android.os.Build.SUPPORTED_ABIS;
         long page=android.system.Os.sysconf(android.system.OsConstants._SC_PAGESIZE);

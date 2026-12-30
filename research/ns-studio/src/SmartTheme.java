@@ -20,6 +20,8 @@ record SmartTheme(String name,boolean light,Map<String,Integer> colors,int densi
  static double luminance(int c){return .2126*channel(c>>16&255)+.7152*channel(c>>8&255)+.0722*channel(c&255);}
  static double contrast(int a,int b){double x=luminance(a),y=luminance(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);}
  int color(String role){return colors.get(role);}
+ record NoticeColors(int surface,int text,int border,int ripple){}
+ NoticeColors noticeColors(){return new NoticeColors(color("surface"),color("text"),color("accent"),(color("accent")&0x00ffffff)|(light?0x22000000:0x30000000));}
  int onAccent(){return contrast(color("accent"),0xff000000)>=contrast(color("accent"),0xffffffff)?0xff000000:0xffffffff;}
  int tint(int a,int b,float f){int out=0xff000000;for(int shift:new int[]{0,8,16})out|=Math.round(((a>>shift)&255)*(1-f)+((b>>shift)&255)*f)<<shift;return out;}
  SmartTheme withColor(String role,int c){var m=new LinkedHashMap<>(colors);require(m.containsKey(role),"Rol desconocido");m.put(role,c);return new SmartTheme(name,light,m,density,textScale,radius);}

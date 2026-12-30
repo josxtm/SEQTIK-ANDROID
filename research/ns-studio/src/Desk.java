@@ -233,6 +233,7 @@ final class Desk extends View {
         });
         d.label("Notas de la misma altura");
         d.grid(java.util.stream.IntStream.range(0,4).mapToObj(i->SeqDialog.caption(Overlap.LABELS[i],"","edit",s.overlap.ordinal()==i,()->{s.overlapMode(Overlap.Mode.values()[i]);d.dismiss();settings();})).toList(),4);
+        d.help("overlap");
         d.label("INSTRUMENTOS");
         d.grid(List.of(SeqDialog.card("Instrumento y parámetros","params",s::instrument),
             SeqDialog.card("Añadir pista DRUMS","DRUM",s::addDrumKit),

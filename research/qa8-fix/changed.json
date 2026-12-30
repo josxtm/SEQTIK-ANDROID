@@ -1,0 +1,52 @@
+[
+  {
+    "path": "research/ns-studio/src/Desk.java",
+    "base_git_blob": "48195bde39922d843edf214f7dd818e57092cc21",
+    "sha256": "7dc37cd9130024b03debe15d66a7eaf149267af36f85d8dedb4629a445f60eb2"
+  },
+  {
+    "path": "research/ns-studio/src/Dsp008QaUi.java",
+    "base_git_blob": "717e69ede5a01825db23358fe0dd4dc98d562601",
+    "sha256": "4f40afd6c783ffd40aa87ce8e14351d7e5981552f058e3ee4f877df935576cad"
+  },
+  {
+    "path": "research/ns-studio/src/Output.java",
+    "base_git_blob": "968729b2cfd75cca64cf91780cf16b0a3c0a772f",
+    "sha256": "1791107cf514537ef75763bea4188d4cea0e65d7a8c381f086555d83cb5305c4"
+  },
+  {
+    "path": "research/ns-studio/src/Plan.java",
+    "base_git_blob": "f0b5e35cae7782c8d5f56d2bc3b32fca5d807266",
+    "sha256": "ad4ae17e1f40ff51e93c08fd36fc33b883a3381c1b29a3464f7f3e0fdba5431e"
+  },
+  {
+    "path": "research/ns-studio/src/ResourcePanel.java",
+    "base_git_blob": "700507f095e036fa7b85d90b29deeef549350c58",
+    "sha256": "932423a26989810cca22ffe25714c90d31679550e0aa2fceea2de4f26158400b"
+  },
+  {
+    "path": "research/ns-studio/src/Roll.java",
+    "base_git_blob": "4d75fc58eee614054c190ce4f05960a7847d3670",
+    "sha256": "6d49f7407b0ee8956fad60a16312b21bd9ccfdb01af2c26323243e44a88b91cd"
+  },
+  {
+    "path": "research/ns-studio/src/SeqDialog.java",
+    "base_git_blob": "57617b1bcf2535297412721dbe7ce0197349b213",
+    "sha256": "cad4e48c9f0a432422cc72263f832ab1d75536f885016b7076f40cfe2bc52b8c"
+  },
+  {
+    "path": "research/ns-studio/src/SmartHelp.java",
+    "base_git_blob": "6ac1d7bc3f926f1e1c6e87112e87145c3ce11750",
+    "sha256": "b98d0d32fcd15e042b04edd378cf92af078731a062658f57ef892f1d110699c3"
+  },
+  {
+    "path": "research/ns-studio/src/SmartTheme.java",
+    "base_git_blob": "cd429cc391e43cf3eb21e01a23843f9b0de9ae3c",
+    "sha256": "efb32bad9f9649d36fb844d0e0349350cdacf599209060117b971158be0322fc"
+  },
+  {
+    "path": "research/ns-studio/src/Studio.java",
+    "base_git_blob": "e340672a21361349f86bfe06e91e3bd5c25cb6d5",
+    "sha256": "e53ac6d2a8bf9de22200a7314e23e2ae2db490e58ec9d0865d6342a571bcdbd3"
+  }
+]

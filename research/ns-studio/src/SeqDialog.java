@@ -92,7 +92,7 @@ final class SeqDialog extends Dialog {
         if(border!=0)g.setStroke(dp(1),border);return g;
     }
     Drawable pressable(boolean selected){
-        return new RippleDrawable(ColorStateList.valueOf(s.light?0x22b94900:0x30bcff00),fill(selected?activeBg:s.appearance.current.color("button"),12,selected?accent:edge),null);
+        return new RippleDrawable(ColorStateList.valueOf(s.appearance.current.noticeColors().ripple()),fill(selected?activeBg:s.appearance.current.color("button"),12,selected?accent:edge),null);
     }
     TextView text(String value,int sp,int color,boolean bold){
         TextView t=new TextView(getContext());t.setText(value);t.setTextSize(sp*s.appearance.current.textScale()/100f);t.setTextColor(color);
@@ -112,7 +112,7 @@ final class SeqDialog extends Dialog {
         t.setPadding(dp(3),dp(2),dp(3),dp(4));body.addView(t,new LinearLayout.LayoutParams(-1,-2));
     }
     void help(String key){String message=SmartHelp.example(key);if(message.isBlank())return;
-        TextView title=headerButton("ⓘ  Guía y ejemplo");title.setGravity(Gravity.LEFT|Gravity.CENTER_VERTICAL);title.setTextSize(13);title.setMinHeight(dp(34));title.setTextColor(accent);
+        TextView title=headerButton("ⓘ  Guía y ejemplo");title.setGravity(Gravity.LEFT|Gravity.CENTER_VERTICAL);title.setTextSize(13);title.setMinHeight(dp(34));title.setTextColor(accent);tones.put(title,"accent");
         TextView details=text(message,13,fg,false);details.setPadding(dp(6),dp(2),dp(6),dp(5));details.setVisibility(View.GONE);
         title.setOnClickListener(v->details.setVisibility(details.getVisibility()==View.VISIBLE?View.GONE:View.VISIBLE));add(title);add(details);
     }
@@ -330,10 +330,15 @@ final class SeqDialog extends Dialog {
     static void toast(Studio s,String message){
         // Foreground, non-modal notification: preserve the old behavior for
         // status/errors during editing or PLAY (no blocking confirmation).
-        Toast t=new Toast(s);TextView text=new TextView(s);text.setText(message);text.setTextColor(s.light?0xff191b20:0xfff4f4f7);text.setTextSize(16);
+        if(s.isFinishing()||s.isDestroyed())return;
+        if(s.currentToast!=null)s.currentToast.cancel();
+        SmartTheme theme=s.appearance.current;SmartTheme.NoticeColors colors=theme.noticeColors();
+        Toast t=new Toast(s);TextView text=new TextView(s);text.setText(message);text.setTextColor(colors.text());text.setTextSize(14*theme.textScale()/100f);
         float dp=s.getResources().getDisplayMetrics().density;
-        GradientDrawable bg=new GradientDrawable();bg.setColor(s.light?0xfffdfdfd:0xff17191e);bg.setStroke(Math.max(1,(int)dp),s.light?0xffb94900:0xffbcff00);bg.setCornerRadius(12*dp);
-        text.setBackground(bg);text.setPadding((int)(18*dp),(int)(12*dp),(int)(18*dp),(int)(12*dp));text.setMaxWidth((int)(650*dp));text.setGravity(Gravity.CENTER);
-        t.setView(text);t.setDuration(Toast.LENGTH_LONG);t.setGravity(Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL,0,(int)(52*dp));t.show();
+        GradientDrawable bg=new GradientDrawable();bg.setColor(colors.surface());bg.setStroke(Math.max(1,(int)dp),colors.border());bg.setCornerRadius(Math.max(4,theme.radius())*dp);
+        text.setBackground(bg);text.setPadding((int)(12*dp),(int)(7*dp),(int)(12*dp),(int)(7*dp));text.setMaxWidth(Math.min((int)(540*dp),Math.max((int)(130*dp),s.getResources().getDisplayMetrics().widthPixels-(int)(24*dp))));text.setGravity(Gravity.CENTER);
+        // Keep the grid free: short, replaceable notification near the
+        // transport. Theme colors are current, not light/dark approximations.
+        t.setView(text);t.setDuration(Toast.LENGTH_SHORT);t.setGravity(Gravity.TOP|Gravity.CENTER_HORIZONTAL,0,(int)(6*dp));s.currentToast=t;t.show();
     }
 }

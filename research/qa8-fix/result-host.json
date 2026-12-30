@@ -1,0 +1,19 @@
+{
+  "base": "8f1277baeb33f43f550906cae5dfc871ae2b68c2",
+  "tests": {
+    "TestQa8Masked": 1,
+    "TestFixExpanded": 74,
+    "TestSmartGui": 48,
+    "TestFix": 3,
+    "TestProduction": 40,
+    "TestThemePublish": 8,
+    "TestQa8": 59,
+    "TestLivePadR7": 58
+  },
+  "total": 291,
+  "native_libraries_unchanged": true,
+  "audio_executed": false,
+  "art_executed": false,
+  "physical_validated": false,
+  "invocation_error": "TestProduction first invocation missing required library path; corrected invocation 40 PASS; no code change"
+}

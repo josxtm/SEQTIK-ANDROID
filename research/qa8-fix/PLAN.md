@@ -1,0 +1,7 @@
+# QA8 FIX INTEGRAL
+Base QA7 8f1277baeb33f43f550906cae5dfc871ae2b68c2; APK 26ace623...; Dirección #8216500264.
+- Separar consulta de parámetros de transporte real; cancelar consultas obsoletas, congelar identidad de pista, finalizar STOP sin exigir otro STOP; mantener owner único y guardas export/PLAY. Examinar selección original que dispara panic global y permiso DSP ligado a sesión; no forzar hot swap.
+- Resolver partes/rutas en la reserva inicial de PLAY con prioridad a score/REC/pista seleccionada/pads y a continuación otras pistas dentro de límites. Plan v2 usa una parte lógica por pista, no crear patrones duplicados; la primera nota y la eliminación/reinserción usan la misma transacción de notas y snapshot; no mutar rutas en el owner durante PLAY. Si falta capacidad/PCM verificado, rechazar explícitamente edición en vivo, nada de notas silenciosamente publicadas. Preservar el audio existente al fallar la reserva DSP opcional antes de arrancar.
+- Preescucha posterior a una edición en reposo separada del resultado de la edición; state/route check correcto, no preview incidental en PLAY.
+- Ayuda de solapes con intervalos y resultados reales; aviso y ripple con tokens actuales, no acento fijo. No cambiar semántica de clipping.
+- RED/GREEN JVM usando Output.publishScore, Plan y Overlap, controles QA7, pin DEX, comparativa binaria parcial de APK/firma; no ejecutar/renderizar fuera de tablet. Una única APK QA8 experimental, archivo y relectura de APK/ZIP e índice privado, informe código sanitizado.

@@ -1,0 +1,6 @@
+Exception in thread "main" java.lang.IllegalArgumentException: Máximo 4 pistas Felucca activas · silencia una pista
+	at org.mwave.seqtik.soundlab.Plan.req(Plan.java:11)
+	at org.mwave.seqtik.soundlab.Plan.timeline(Plan.java:178)
+	at org.mwave.seqtik.soundlab.Output.publishScore(Output.java:190)
+	at org.mwave.seqtik.soundlab.TestQa8Masked.main(TestQa8Masked.java:15)
+Exit: 1

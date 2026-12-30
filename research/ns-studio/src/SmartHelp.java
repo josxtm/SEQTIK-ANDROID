@@ -3,6 +3,10 @@ package org.mwave.seqtik.soundlab;
 final class SmartHelp {
  static String parameter(String title,String detail){
   return switch(title){
+   case "Bloquear"->"Rechaza la nueva nota si invade otra de la misma altura y pista. El original permanece.";
+   case "Recortar"->"Acorta la primera nota hasta el nuevo ataque. Conserva el ataque de ambas; es el modo predeterminado.";
+   case "Fusionar"->"Une los intervalos de esa altura en una sola nota; conserva el alcance temporal.";
+   case "Reemplazar"->"Elimina la nota anterior de esa altura que colisiona y conserva la nueva.";
    case "Tonalidad","Fundamental"->"Nota central. Ejemplo: La menor para una progresión original.";
    case "Escala"->"Define alturas permitidas para acordes o secuencias.";
    case "Inicio","Final"->"Acorde de entrada o llegada. Selecciona fundamental o notas MIDI.";
@@ -31,6 +35,7 @@ final class SmartHelp {
   };
  }
  static String example(String key){return switch(key){
+  case "overlap"->"Misma pista, mismo Do4: A del tick 0 al 960, B del 480 al 1440. Bloquear: queda A. Recortar: A 0–480, B 480–1440 (predeterminado). Fusionar: Do4 0–1440, velocidad de B. Reemplazar: solo B 480–1440. 960 ticks = una negra. Mi4 y Sol4 de un acorde no se eliminan por solape de Do4; otras pistas tampoco. Deshacer recupera la edición anterior.";
   case "chords"->"Ejemplo original: La menor → Fa → Sol → Mi, 1 acorde por compás. Elige extremos y genera; revisa antes de insertar.";
   case "arp"->"Ejemplo: notas MIDI 57, 60, 64, UP, 1 octava, Rate 1/16 y Gate 75%. Genera y prueba antes de insertar.";
   case "rhythm"->"Ejemplo: selecciona 8 semicorcheas; Swing 60%, o Humanizer ±12 ticks. Revisa la diferencia antes de aplicar.";
