@@ -1,0 +1,4 @@
+cf677cbd0832cc7601ab29bbcde2063c3d34b613 upstream/dsp.c https://github.com/davidamomusic/fm-kick/blob/40af7b4d67e45ca7d083daa5cd28f5ec6d982d01/kick/dsp.c
+7935639cc4942f63fcd6373c8c3e9c79d84daf0a upstream/dsp.h https://github.com/davidamomusic/fm-kick/blob/40af7b4d67e45ca7d083daa5cd28f5ec6d982d01/kick/dsp.h
+8a6aded93b9263f052f2b927bf3cb6450322d015 upstream/fastmath.h https://github.com/davidamomusic/fm-kick/blob/40af7b4d67e45ca7d083daa5cd28f5ec6d982d01/include/fastmath.h
+14e2f777f6c395e7e04ab4aa306bbcc4b0c1120e upstream/LICENSE https://github.com/davidamomusic/fm-kick/blob/40af7b4d67e45ca7d083daa5cd28f5ec6d982d01/LICENSE
