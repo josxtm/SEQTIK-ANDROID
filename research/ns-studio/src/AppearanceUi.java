@@ -35,7 +35,7 @@ final class AppearanceUi {
   for(int i=0;i<HybridTheme.STYLES.length;i++){int k=i;SmartTheme t=HybridTheme.factory(i,requested,saved);a.add(SeqDialog.caption(t.name(),SmartTheme.hex(t.color("accent")),"theme",saved.equals(t),()->{activate(HybridTheme.factory(k,requested,saved));styles();}));}
   d.grid(a,3);d.paragraph("Los acentos se ajustan solo cuando el contraste lo exige. Los estilos no alteran proyectos ni bancos.");d.showWindow();
  }
- void previewCanvas(SmartTheme t){current=t;s.light=t.light();if(s.screen!=null)s.screen.invalidate();}
+ void previewCanvas(SmartTheme t){current=t;s.light=t.light();if(s.screen!=null)s.screen.invalidate();if(s.dock!=null){s.dock.root.setBackgroundColor(t.color("background"));s.dock.workspace.setBackgroundColor(t.color("background"));}}
  void accent(){SmartTheme before=saved;HybridColorPicker.show(s,"Acento · estilo independiente",before.color("accent"),color->{activate(HybridTheme.accent(before,color));prefs().edit().putInt("hybrid-accent",color).apply();},color->previewCanvas(HybridTheme.accent(before,color)),()->apply(before));}
  int trackColorValue(int lane){int base=current.color("track"+(lane%8));if(lane>=8)base=HybridTheme.blend(base,current.color("text"),.27f);return prefs().getInt("track-color-"+lane,base);}
  void trackColor(int lane){HybridColorPicker.show(s,"Color de pista "+(lane+1)+" · preferencia visual local",trackColorValue(lane),color->{prefs().edit().putInt("track-color-"+lane,color).apply();refresh();});}

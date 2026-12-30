@@ -81,8 +81,9 @@ final class ResourcePanel {
         return b.toString();
     }
     static void show(Studio s){
-        SeqDialog d=new SeqDialog(s,"Recursos · SEQTIK STUDIO");
-        d.paragraph(describe(s));
+        SeqDialog d=new SeqDialog(s,"Recursos · SEQTIK STUDIO",true);d.floating("resources");
+        d.label("Instantánea · Actualizar para releer");d.paragraph(describe(s));
+        d.grid(java.util.List.of(SeqDialog.card("Actualizar","resources",()->show(s))),1);
         android.widget.TextView probe=d.button("Diagnóstico DSP 008 · sin audio",false);
         boolean idle=s.output==null&&s.audition==null&&s.inspection==null&&!s.record;
         probe.setEnabled(idle);

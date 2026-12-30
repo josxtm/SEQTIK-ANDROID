@@ -90,7 +90,7 @@ final class Roll {
         for(int i=0;i<views.length;i++){views[i].percent(i==0?100:800);views[i].start(0);}
         manualNavigation=false;syncViewport();
     }
-    float paneLeft(){return mode==ARRANGE?248:134;}
+    float paneLeft(){return mode==ARRANGE?HybridLayout.LANE_LEFT:134;}
     float paneRight(){return 1268;}
     boolean insideViewport(float x,float y){
         if(x<paneLeft()||x>=paneRight())return false;
@@ -663,7 +663,7 @@ final class Roll {
         // Never allow a padded neighbouring note to steal a real hit.
         return exactOther>=0?exactOther:near;
     }
-    int arrangeRaw(float xx){return clamp(viewStart()+(int)((xx-248)*span()/1020),0,END-1);}
+    int arrangeRaw(float xx){return clamp(viewStart()+(int)((xx-HybridLayout.LANE_LEFT)*span()/HybridLayout.LANE_WIDTH),0,END-1);}
     int arrangeFind(float xx,float yy){
         int exactOther=-1,near=-1;
         float distance=Float.POSITIVE_INFINITY;
@@ -673,7 +673,7 @@ final class Roll {
             Note n=e.notes().get(i);
             for(int k:n.pitches()){
                 RectF b=d.arrangeNoteBox(n,k,center,h);
-                if(!b.intersect(248,center-h/2,1268,center+h/2))continue;
+                if(!b.intersect(HybridLayout.LANE_LEFT,center-h/2,1268,center+h/2))continue;
                 if(b.contains(xx,yy)){
                     if(e.selected.contains(i))return i;
                     if(exactOther<0)exactOther=i;
@@ -692,7 +692,7 @@ final class Roll {
         // Keep normal row click, REC, playback, paste, and all track controls
         // in Desk. Only an actual note hit in the current idle lane begins an
         // arrangement move; dragging over another lane cannot change it.
-        if(!s.canEdit()||s.record||s.tool==4||xx<248||xx>=1268)return false;
+        if(!s.canEdit()||s.record||s.tool==4||xx<HybridLayout.LANE_LEFT||xx>=1268)return false;
         int i=arrangeFind(xx,yy);if(i<0||s.tool!=0&&s.tool!=1&&!isGroupHit(i))return false;
         x0=xx;y0=yy;gestureViewStart=viewStart();startTick=arrangeRaw(xx);
         delta=pitchDelta=dragVel=edge=0;moved=false;resetGroupGesture();

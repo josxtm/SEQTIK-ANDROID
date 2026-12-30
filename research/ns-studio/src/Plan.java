@@ -217,7 +217,13 @@ final class Plan {
         }req(pcmHeld.isEmpty(),"Notas PCM sin cierre");
         Map<Integer,Integer> candidateHeld=new HashMap<>();int[] usage=new int[16];
         for(Edge7 e:edges)if(e.getOwner()>0&&dspReserved(e.getLane())){int lane=e.getLane(),k=lane*128+e.getNote();
-            if(e.getVelocity()>0){req(candidateHeld.put(k,e.getOwner())==null&&++usage[lane]<=Dsp008Catalog.get(tracks.get(lane).id).voices(),"Cuota de notas DSP por pista");}
+            if(e.getVelocity()>0){
+                Track route=tracks.get(lane);var engine=Dsp008Catalog.get(route.id);String context="Pista "+(lane+1)+" · "+route.name+" · "+engine.name();
+                req(!candidateHeld.containsKey(k),context+": nota "+Edit.name(e.getNote())+" solapada; recorta la duración");
+                int simultaneous=usage[lane]+1;
+                req(simultaneous<=engine.voices(),context+": "+simultaneous+"/"+engine.voices()+" notas simultáneas. "+(engine.voices()==1?"Motor monofónico; recorta solapes o usa notas consecutivas.":"Reduce las notas superpuestas.")+" · "+Edit.name(e.getNote()));
+                candidateHeld.put(k,e.getOwner());usage[lane]=simultaneous;
+            }
             else{req(Objects.equals(candidateHeld.remove(k),e.getOwner()),"Note Off DSP sin propietario");usage[lane]--;}
         }req(candidateHeld.isEmpty(),"Notas DSP sin cierre");
         return edges;

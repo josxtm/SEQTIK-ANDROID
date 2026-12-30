@@ -62,9 +62,9 @@ final class ParameterPanel {
   boolean discrete(){return param.choices()!=null||param.max()-param.min()<=3;}
   @Override protected void onDraw(Canvas c){
    float w=getWidth(),h=getHeight(),x=w/2,y=h*.44f,r=Math.min(d.dp(20),Math.min(w,h)*.24f);var t=d.s.appearance.current;
-   paint.setStyle(Paint.Style.FILL);paint.setColor(t.color("card"));c.drawRoundRect(0,0,w,h,d.dp(8),d.dp(8),paint);
+   paint.setStyle(Paint.Style.FILL);paint.setColor(t.color("card"));c.drawRoundRect(0,0,w,h,d.dp(t.radius()),d.dp(t.radius()),paint);paint.setColor(HybridTheme.hardwarePad(t));c.drawCircle(x,y,r-2,paint);
    paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(d.dp(3));paint.setStrokeCap(Paint.Cap.ROUND);paint.setColor(t.color("border"));c.drawArc(x-r,y-r,x+r,y+r,135,270,false,paint);
-   float f=(candidate-param.min())/(float)Math.max(1,param.max()-param.min());paint.setColor(t.color("accent"));c.drawArc(x-r,y-r,x+r,y+r,135,270*f,false,paint);
+   float f=(candidate-param.min())/(float)Math.max(1,param.max()-param.min());paint.setColor(t.color("accent"));c.drawArc(x-r,y-r,x+r,y+r,135,270*f,false,paint);double angle=Math.toRadians(135+270*f);c.drawLine(x+(r-d.dp(8))*(float)Math.cos(angle),y+(r-d.dp(8))*(float)Math.sin(angle),x+(r-d.dp(3))*(float)Math.cos(angle),y+(r-d.dp(3))*(float)Math.sin(angle),paint);
    paint.setStyle(Paint.Style.FILL);paint.setTextAlign(Paint.Align.CENTER);paint.setTextSize(d.dp(12));paint.setColor(t.color("text"));String value=param.choices()!=null&&candidate-param.min()<param.choices().length?param.choices()[candidate-param.min()]:Integer.toString(candidate);
    c.drawText(value,x,y+d.dp(4),paint);paint.setTextSize(d.dp(12));c.drawText(param.name()+(discrete()?" ▾":""),x,h-d.dp(12),paint);
   }

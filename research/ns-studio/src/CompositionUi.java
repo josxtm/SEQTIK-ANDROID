@@ -41,7 +41,7 @@ final class CompositionUi {
     void close(){closed=true;cancelSearch();cancelPreview();worker.shutdownNow();}
     private void admit(){s.editReady();req(!s.screen.roll.drum(),"Selecciona una pista melódica");}
     void menu(){
-        admit();SeqDialog d=new SeqDialog(s,"COMPOSICIÓN · "+s.track().name,true);
+        admit();SeqDialog d=new SeqDialog(s,"COMPOSICIÓN · "+s.track().name,true);d.floating("composition");
         d.paragraph("Propuestas editables en Piano Roll · TIK 960. Elige la pista y el cursor antes de generar.");
         d.grid(List.of(SeqDialog.caption("XCHORD","Escalas y progresiones","tracks",false,this::chords),
             SeqDialog.caption("PLAY","Arpegiador por pasos","edit",false,this::arp)),2);

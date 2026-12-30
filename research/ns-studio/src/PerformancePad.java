@@ -41,14 +41,14 @@ final class PerformancePad {
  }
  int dp(float v){return Math.max(1,Math.round(v*s.getResources().getDisplayMetrics().density));}
  TextView compact(SeqDialog d,String text,String desc,Studio.Action action){
-  TextView v=d.text(text,14,"performance-pad".equals(d.panelKey)?0xffc7c9cf:d.fg,true);v.setGravity(Gravity.CENTER);v.setSingleLine();v.setMinWidth(dp(40));v.setMinHeight(dp(40));
+  TextView v=d.text(text,14,d.fg,true);v.setGravity(Gravity.CENTER);v.setSingleLine();v.setMinWidth(dp(48));v.setMinHeight(dp(48));
   v.setContentDescription(desc);v.setOnClickListener(x->s.safe(()->{if(d.internal)s.dock.navigate(d.panelKey,action);else action.run();}));return v;
  }
  View icon(SeqDialog d,String title,String glyph,Studio.Action action){
   FrameLayout box=new FrameLayout(s);SeqDialog.Icon v=d.new Icon(SeqDialog.card(title,glyph,action));box.addView(v,new FrameLayout.LayoutParams(dp(26),dp(26),Gravity.CENTER));
   box.setContentDescription(title);box.setOnClickListener(x->s.safe(()->s.dock.navigate(d.panelKey,action)));box.setOnLongClickListener(x->{s.msg(title);return true;});return box;
  }
- void addIcon(LinearLayout line,SeqDialog d,String title,String glyph,Studio.Action action){line.addView(icon(d,title,glyph,action),new LinearLayout.LayoutParams(dp(44),dp(40)));}
+ void addIcon(LinearLayout line,SeqDialog d,String title,String glyph,Studio.Action action){line.addView(icon(d,title,glyph,action),new LinearLayout.LayoutParams(dp(48),dp(48)));}
  LinearLayout line(){LinearLayout r=new LinearLayout(s);r.setGravity(Gravity.CENTER_VERTICAL);return r;}
  String quantLabel(){return bank.quant()==0?"OFF":"1/"+(3840/bank.quant());}
  void quantMenu()throws Exception{
@@ -56,7 +56,7 @@ final class PerformancePad {
   d.grid(Arrays.stream(new int[]{0,960,480,240,120}).mapToObj(q->SeqDialog.caption(q==0?"OFF":"1/"+(3840/q),"","",bank.quant()==q,()->{replace(new PadConfig.Bank(bank.name(),bank.pads(),q,bank.overdub()));if(s.dock!=null){var entry=s.dock.entries.get(d.panelKey);if(entry!=null)s.dock.back(entry);}d.dismiss();refreshControls();})).toList(),5);d.showWindow();
  }
  TextView countText,quantText,recText,overdubText;final Map<Integer,TextView> shortcuts=new LinkedHashMap<>();
- void refreshControls(){for(var e:shortcuts.entrySet()){e.getValue().setTextColor(e.getKey()==bank.pads().size()?s.appearance.current.color("accent"):0xffc7c9cf);e.getValue().setSelected(e.getKey()==bank.pads().size());}if(countText!=null)countText.setText(""+bank.pads().size());if(quantText!=null)quantText.setText(quantLabel());if(recText!=null){android.text.SpannableString label=new android.text.SpannableString(rec?"● REC":"○ REC");label.setSpan(new android.text.style.ForegroundColorSpan(0xffff6666),0,1,android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);recText.setText(label);recText.setTextColor(0xffc7c9cf);}if(overdubText!=null){overdubText.setText("OD");overdubText.setTextColor(bank.overdub()?s.appearance.current.color("accent"):0xffa6a8ad);}}
+ void refreshControls(){for(var e:shortcuts.entrySet()){e.getValue().setTextColor(e.getKey()==bank.pads().size()?s.appearance.current.color("accent"):s.appearance.current.color("text"));e.getValue().setSelected(e.getKey()==bank.pads().size());}if(countText!=null)countText.setText(""+bank.pads().size());if(quantText!=null)quantText.setText(quantLabel());if(recText!=null){android.text.SpannableString label=new android.text.SpannableString(rec?"● REC":"○ REC");label.setSpan(new android.text.style.ForegroundColorSpan(0xffff6666),0,1,android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);recText.setText(label);recText.setTextColor(s.appearance.current.color("text"));}if(overdubText!=null){overdubText.setText(bank.overdub()?"OD✓":"OD");overdubText.setSelected(bank.overdub());overdubText.setTextColor(bank.overdub()?s.appearance.current.color("accent"):s.appearance.current.color("muted"));}}
  void count(int k)throws Exception{
   k=Math.max(4,Math.min(16,k));if(k==bank.pads().size())return;
   ArrayList<PadConfig.Pad> a=new ArrayList<>(bank.pads());var defaults=PadConfig.initial(s.project,k);
@@ -68,26 +68,26 @@ final class PerformancePad {
   LinearLayout toolbar=line();
   recText=compact(d,"○ REC","Grabar durante PLAY",()->{rec=!rec;if(!rec)cancel();refreshControls();});
   recText.setOnLongClickListener(v->{s.msg("REC: captura los golpes durante PLAY en la pista asignada.");return true;});
-  toolbar.addView(recText,new LinearLayout.LayoutParams(dp(66),dp(40)));
-  overdubText=compact(d,"OD","Overdub",()->{replace(new PadConfig.Bank(bank.name(),bank.pads(),bank.quant(),!bank.overdub()));refreshControls();});overdubText.setOnLongClickListener(v->{s.msg("OD añade eventos sin borrar los existentes; OFF reemplaza coincidencias.");return true;});toolbar.addView(overdubText,new LinearLayout.LayoutParams(dp(44),dp(40)));
+  toolbar.addView(recText,new LinearLayout.LayoutParams(dp(64),dp(48)));
+  overdubText=compact(d,"OD","Overdub",()->{replace(new PadConfig.Bank(bank.name(),bank.pads(),bank.quant(),!bank.overdub()));refreshControls();});overdubText.setOnLongClickListener(v->{s.msg("OD añade eventos sin borrar los existentes; OFF reemplaza coincidencias.");return true;});toolbar.addView(overdubText,new LinearLayout.LayoutParams(dp(48),dp(48)));
   toolbar.addView(new View(s),new LinearLayout.LayoutParams(0,1,1));
-  quantText=compact(d,quantLabel(),"Cuantización",this::quantMenu);quantText.setOnLongClickListener(v->{s.msg("Cuantización ajusta el tiempo capturado; OFF conserva el tiempo tocado.");return true;});toolbar.addView(quantText,new LinearLayout.LayoutParams(dp(54),dp(40)));
+  quantText=compact(d,quantLabel(),"Cuantización",this::quantMenu);quantText.setOnLongClickListener(v->{s.msg("Cuantización ajusta el tiempo capturado; OFF conserva el tiempo tocado.");return true;});toolbar.addView(quantText,new LinearLayout.LayoutParams(dp(52),dp(48)));
   addIcon(toolbar,d,"Bancos","open",this::banks);addIcon(toolbar,d,"Guardar banco","save",this::storeBank);addIcon(toolbar,d,"Importar","import",this::importBank);addIcon(toolbar,d,"Exportar","export",this::exportBank);
-  d.body.addView(toolbar,new LinearLayout.LayoutParams(-1,dp(40)));
+  d.body.addView(toolbar,new LinearLayout.LayoutParams(-1,dp(48)));
   Grid g=new Grid();grid=g;d.body.addView(g,new LinearLayout.LayoutParams(-1,0,1));
   LinearLayout bottom=line();bottom.setGravity(Gravity.CENTER);
-  bottom.addView(compact(d,"−","Quitar un pad",()->count(bank.pads().size()-1)),new LinearLayout.LayoutParams(dp(40),dp(38)));
-  countText=compact(d,"","Cantidad actual",()->{});bottom.addView(countText,new LinearLayout.LayoutParams(dp(38),dp(38)));
-  bottom.addView(compact(d,"+","Añadir un pad",()->count(bank.pads().size()+1)),new LinearLayout.LayoutParams(dp(40),dp(38)));
-  shortcuts.clear();for(int k:new int[]{4,8,12,16}){TextView key=compact(d,""+k,k+" pads",()->count(k));shortcuts.put(k,key);bottom.addView(key,new LinearLayout.LayoutParams(dp(44),dp(38)));}
-  d.body.addView(bottom,new LinearLayout.LayoutParams(-1,dp(38)));refreshControls();
+  bottom.addView(compact(d,"−","Quitar un pad",()->count(bank.pads().size()-1)),new LinearLayout.LayoutParams(dp(48),dp(48)));
+  countText=compact(d,"","Cantidad actual",()->{});bottom.addView(countText,new LinearLayout.LayoutParams(dp(48),dp(48)));
+  bottom.addView(compact(d,"+","Añadir un pad",()->count(bank.pads().size()+1)),new LinearLayout.LayoutParams(dp(48),dp(48)));
+  shortcuts.clear();for(int k:new int[]{4,8,12,16}){TextView key=compact(d,""+k,k+" pads",()->count(k));shortcuts.put(k,key);bottom.addView(key,new LinearLayout.LayoutParams(dp(48),dp(48)));}
+  d.body.addView(bottom,new LinearLayout.LayoutParams(-1,dp(48)));refreshControls();
   d.setOnDismissListener(x->{if(grid==g){cancel();grid=null;s.stopPadAudition();}});d.showWindow();if(grid==g)s.safe(s::warmPad);
  }
  void settings(){
   cancel();SeqDialog d=new SeqDialog(s,"PAD · configuración",true);d.floating("pad-settings");
   LinearLayout step=line();step.setGravity(Gravity.CENTER);TextView value=compact(d,""+bank.pads().size(),"Cantidad de pads",()->{});
-  step.addView(compact(d,"−","Quitar un pad",()->{count(bank.pads().size()-1);settings();}),new LinearLayout.LayoutParams(dp(48),dp(40)));step.addView(value,new LinearLayout.LayoutParams(dp(48),dp(40)));step.addView(compact(d,"+","Añadir un pad",()->{count(bank.pads().size()+1);settings();}),new LinearLayout.LayoutParams(dp(48),dp(40)));
-  for(int k:new int[]{4,8,12,16}){TextView key=compact(d,""+k,k+" pads",()->{count(k);settings();});key.setTextColor(k==bank.pads().size()?d.accent:d.fg);key.setSelected(k==bank.pads().size());step.addView(key,new LinearLayout.LayoutParams(dp(44),dp(40)));}d.add(step);
+  step.addView(compact(d,"−","Quitar un pad",()->{count(bank.pads().size()-1);settings();}),new LinearLayout.LayoutParams(dp(48),dp(48)));step.addView(value,new LinearLayout.LayoutParams(dp(48),dp(48)));step.addView(compact(d,"+","Añadir un pad",()->{count(bank.pads().size()+1);settings();}),new LinearLayout.LayoutParams(dp(48),dp(48)));
+  for(int k:new int[]{4,8,12,16}){TextView key=compact(d,""+k,k+" pads",()->{count(k);settings();});key.setTextColor(k==bank.pads().size()?d.accent:d.fg);key.setSelected(k==bank.pads().size());step.addView(key,new LinearLayout.LayoutParams(dp(48),dp(48)));}d.add(step);
   d.grid(List.of(SeqDialog.card("Cuantización · "+quantLabel(),"params",this::quantMenu),SeqDialog.card("Nombre del banco","edit",()->s.edit("Banco",bank.name(),n->{replace(new PadConfig.Bank(n,bank.pads(),bank.quant(),bank.overdub()));settings();}))),2);
   d.toggle("Overdub",bank.overdub(),on->s.safe(()->{replace(new PadConfig.Bank(bank.name(),bank.pads(),bank.quant(),on));refreshControls();}));
   ArrayList<SeqDialog.Card> a=new ArrayList<>();for(int i=0;i<bank.pads().size();i++){int k=i;var p=bank.pads().get(i);a.add(SeqDialog.caption(String.format(Locale.ROOT,"%02d · %s",i+1,p.name()),(p.matches(s.project)?s.project.tracks.get(p.lane()).name:"Reasignar")+" · MIDI "+p.pitch(),"padconfig",false,()->assign(k)));}d.grid(a,4);
@@ -201,17 +201,24 @@ final class PerformancePad {
    fit=PadLayout.fit(bank.pads().size(),getWidth(),getHeight(),dp(48));float cw=fit.cellW(),ch=fit.cellH();float gap=Math.min(dp(3),Math.min(cw,ch)*.06f),radius=Math.min(dp(10),ch*.11f);
    float scale=s.appearance.current.textScale()/100f;
    for(int i=0;i<bank.pads().size();i++){var pad=bank.pads().get(i);float x=fit.left(i),y=i/fit.columns()*ch;boolean pressed=pointers.containsValue(i);
-    int fill=pressed?pad.color():0xff24272e,ink=pressed?(SmartTheme.contrast(fill,Color.BLACK)>=SmartTheme.contrast(fill,Color.WHITE)?Color.BLACK:Color.WHITE):0xfff1f2f4;
-    int edge=pressed?ink:SmartTheme.contrast(fill,pad.color())>=4.5?pad.color():0xffdce9ec;
-    p.setStyle(Paint.Style.FILL);p.setColor(fill);c.drawRoundRect(x+gap,y+gap,x+cw-gap,y+ch-gap,radius,radius,p);
-    p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(Math.max(1,dp(1)));p.setColor(pad.color());c.drawRoundRect(x+gap,y+gap,x+cw-gap,y+ch-gap,radius,radius,p);
-    float max=Math.max(1,cw-2*gap-dp(8)),nameSize=Math.min(Math.min(cw/7,ch*.23f),dp(22)*scale),small=Math.min(Math.min(cw/10,ch*.17f),dp(13)*scale);
-    label(c,String.format(Locale.ROOT,"%02d",i+1),x+cw/2,y+ch*.28f,max,small,edge,false);
-    label(c,pad.name(),x+cw/2,y+ch*.48f,max,nameSize,ink,true);
-    boolean matched=pad.matches(s.project);
-    String detail=matched?Edit.pitchLabel(s.project.tracks.get(pad.lane()),pad.pitch()):"Reasignar";
-    label(c,detail,x+cw/2,y+ch*.70f,max,small,pressed?ink:0xffb7bac2,false);
-    if(matched)label(c,pad.file().isEmpty()?s.instrumentName(pad.instrument()):"PCM",x+cw/2,y+ch*.88f,max,small,pressed?ink:0xffb7bac2,false);
+    SmartTheme theme=s.appearance.current;int rest=HybridTheme.hardwarePad(theme),fill=pressed?pad.color():rest;
+    int ink=SmartTheme.contrast(fill,Color.BLACK)>=SmartTheme.contrast(fill,Color.WHITE)?Color.BLACK:Color.WHITE;
+    if(!pressed)ink=theme.color("text");
+    int edge=pressed?ink:SmartTheme.contrast(rest,pad.color())>=4.5?pad.color():ink;
+    // Raised hardware-style bezel and cap; active face follows contact only.
+    float l=x+gap,t=y+gap,r=x+cw-gap,b=y+ch-gap;
+    p.setStyle(Paint.Style.FILL);p.setColor(HybridTheme.blend(rest,Color.BLACK,.26f));c.drawRoundRect(l,t+2,r,b, radius,radius,p);
+    int high=HybridTheme.padBevel(fill,ink,theme.light()?.035f:.09f,ink),low=HybridTheme.padBevel(fill,theme.color("background"),pressed?.02f:.27f,ink);
+    p.setShader(new LinearGradient(l,t,l,b,high,low,Shader.TileMode.CLAMP));c.drawRoundRect(l,t,r,b-2,radius,radius,p);p.setShader(null);
+    p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(Math.max(1,dp(1)));p.setColor(pad.color());c.drawRoundRect(l,t,r,b-2,radius,radius,p);
+    float max=Math.max(1,cw-2*gap-dp(8)),nameSize=Math.min(Math.min(cw/7,ch*.25f),dp(26)*scale),small=Math.min(Math.min(cw/10,ch*.16f),dp(13)*scale);
+    label(c,String.format(Locale.ROOT,"%02d",i+1),x+cw/2,y+ch*.20f,max,small,edge,false);
+    label(c,pad.name(),x+cw/2,y+ch*.47f,max,nameSize,ink,true);
+    boolean matched=pad.matches(s.project);String actual="";
+    if(matched){var track=s.project.tracks.get(pad.lane());int row=track.pcm()?-1:Edit.drumRow(track,pad.pitch());if(row>=0)actual=Edit.drumName(track,row);}
+    String detail=matched?HybridTheme.padNoteLabel(pad.name(),actual,pad.pitch()):"Reasignar · MIDI "+pad.pitch();
+    label(c,detail,x+cw/2,y+ch*.70f,max,small,ink,false);
+    if(matched)label(c,pad.file().isEmpty()?s.instrumentName(pad.instrument()):"PCM",x+cw/2,y+ch*.88f,max,small,ink,false);
    }
   }
   @Override public boolean onTouchEvent(MotionEvent e){int a=e.getActionMasked(),i=e.getActionIndex(),id=e.getPointerId(i);

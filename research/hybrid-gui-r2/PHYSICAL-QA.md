@@ -1,0 +1,6 @@
+# Protocolo físico breve, T60 Pro (pendiente)
+Instala R2 junto a R1/QA10, nunca desinstales anteriores. Usar proyectos de prueba o importación local.
+1. Piano Roll horizontal, tema claro, Dock abajo: verificar que desaparece el fondo negro y se gana área, STOP/Panic accesibles, navega/selecciona/mueve una nota. Abrir Tempo: girar con un dedo y comprobar 120→valor, +/- y cancelar sin cambiar el proyecto; aplicar solo en STOP.
+2. Performance Pad: asignación de pad con teclado virtual, preescucha / Guardar / Cerrar visibles; Kick no duplicado, presiona y suelta; cambiar 7/16 pads y verificar filas centradas. 
+Si algo falla, basta una captura y los pasos. Si reaparece «cuota», anotar el nuevo texto (pista, motor, simultáneas/límite); BASS303 es monofónico, SLOOP tiene 16 filas mapeadas pero 6 notas simultáneas en el contrato de score. F4, F#4, G4, D#4, F4 consecutivas admitidas en host; solapadas pueden exceder el límite. No se conoce el motor/pista/guardas de la captura R1.
+Prueba extendida solo si necesaria: ambos temas y perfiles, Mixer y FX/VEL, Piano/Drum/teclado, XCHORD/PLAY/Swing/Humanizer, proyecto y bancos/SAF, Note Ownership, STOP/Panic. No cambiar el motor durante PLAY. Sin investigación 2.0.

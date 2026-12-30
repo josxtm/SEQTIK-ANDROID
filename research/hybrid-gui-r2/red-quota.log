@@ -1,0 +1,5 @@
+PASS cinco notas consecutivas F4 F#4 G4 D#4 F4 admitidas en BASS303
+R1 rechazo solape: Cuota de notas DSP por pista
+Exception in thread "main" java.lang.AssertionError: exceso legítimo diferencia motor, pista, simultaneidad y límite
+	at org.mwave.seqtik.soundlab.TestQuotaR2.ok(TestQuotaR2.java:4)
+	at org.mwave.seqtik.soundlab.TestQuotaR2.main(TestQuotaR2.java:15)

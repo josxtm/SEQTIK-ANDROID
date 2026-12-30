@@ -8,14 +8,34 @@ final class HybridTheme {
  static final int[] ACCENTS={0xffbbff00,0xff619bff,0xff67dac6,0xffb59de5,0xffff9b76,0xffff626c,0xff35c98b,0xffbfc8d0};
  static final int[][] PALETTES={
  {0xff10191e,0xff26353e,0xffff9b76,0xffdce9ec},
- {0xffd9dddf,0xffeef1f2,0xffff783c,0xff28333a},
+ {0xffdae6e9,0xfff0f7f8,0xffe46a32,0xff243c47},
  {0xff0f1013,0xff24272d,0xffbbff00,0xffe7e9ed},
  {0xff181710,0xff302b1d,0xffefb552,0xffe9d1a0},
- {0xffe5dfcf,0xffc5cabb,0xffc67760,0xff344d40},
+ {0xffe7e1ca,0xffd4dfcb,0xffa45d49,0xff304c3b},
  {0xff323638,0xff494e50,0xffeaa044,0xffe4e6e5},
  {0xffe7e7e7,0xffc7c7c7,0xff222222,0xff222222},
  {0xff091724,0xff162b40,0xff42d9ff,0xffc4ecfa},
- {0xffe4dfcd,0xffc4bfad,0xffc84535,0xff30322e}};
+ {0xfff1e4c9,0xffe2cda8,0xffbd4435,0xff463629}};
+ static final int[] RADII={12,16,6,8,18,4,0,9,10};
+ static final float[] RELIEF={.055f,.035f,.09f,.10f,.025f,.075f,.00f,.11f,.065f};
+ static int styleIndex(SmartTheme t){int i=Arrays.asList(STYLES).indexOf(t.name());return i<0?(t.light()?1:0):i;}
+ static float relief(SmartTheme t){return RELIEF[styleIndex(t)];}
+ static int bevel(SmartTheme t,int base,int toward,float fraction){
+  for(int step=10;step>=0;step--){int candidate=blend(base,toward,fraction*step/10f);boolean ok=true;
+   for(String role:List.of("text","muted","accent","icons"))if(SmartTheme.contrast(candidate,t.color(role))<4.5){ok=false;break;}
+   if(ok)return candidate;
+  }return base;
+ }
+ static int padBevel(int base,int toward,float fraction,int ink){
+  for(int step=10;step>=0;step--){int candidate=blend(base,toward,fraction*step/10f);if(SmartTheme.contrast(candidate,ink)>=4.5)return candidate;}return base;
+ }
+ static String displayTypeface(SmartTheme t){return switch(styleIndex(t)){case 1,4->"sans-serif-medium";case 3,5,7,8->"monospace";case 6->"sans-serif-condensed";default->"sans-serif-condensed";};}
+ static int hardwarePad(SmartTheme t){return blend(t.color("card"),t.color("background"),.42f);}
+ static String padNoteLabel(String name,String actual,int midi){
+  String detail="MIDI "+midi+" · "+Edit.name(midi);
+  if(actual!=null&&!actual.isBlank()&&!name.trim().equalsIgnoreCase(actual.trim()))detail+=" · "+actual;
+  return detail;
+ }
  static int blend(int a,int b,float f){int x=0xff000000;for(int q:new int[]{0,8,16})x|=Math.round(((a>>q)&255)*(1-f)+((b>>q)&255)*f)<<q;return x;}
  static boolean readable(int c,Map<String,Integer> m){for(String bg:List.of("background","surface","card","button"))if(SmartTheme.contrast(c,m.get(bg))<4.5)return false;return true;}
  static int fit(int color,Map<String,Integer> m,boolean light){
@@ -32,7 +52,7 @@ final class HybridTheme {
   m.put("border",blend(p[1],p[3],.22f));m.put("grid",blend(p[0],p[3],.42f));
   m.put("text",fit(p[3],m,light));m.put("icons",m.get("text"));m.put("muted",fit(blend(p[3],p[1],.22f),m,light));
   int accent=fit(choice==null?p[2]:choice,m,light);m.put("accent",accent);m.put("note",accent);
-  return new SmartTheme(STYLES[style],light,m,metrics==null?100:metrics.density(),metrics==null?100:metrics.textScale(),metrics==null?10:metrics.radius());
+  return new SmartTheme(STYLES[style],light,m,metrics==null?100:metrics.density(),metrics==null?100:metrics.textScale(),RADII[style]);
  }
  static SmartTheme accent(SmartTheme current,int requested){
   return current.withColor("accent",fit(requested,current.colors(),current.light()));

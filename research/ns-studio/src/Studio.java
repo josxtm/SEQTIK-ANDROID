@@ -183,12 +183,12 @@ public class Studio extends Activity {
     }
     void notice(String title,String message){SeqDialog.message(this,title,message);}
     void pickTrack(java.util.function.IntConsumer action){
-        SeqDialog d=new SeqDialog(this,"Pistas");d.label(project.tracks.size()+" pistas · selecciona para editar");
+        Plan snapshot=project;SeqDialog d=new SeqDialog(this,"Pistas · "+project.tracks.size(),true);d.floating("track-picker");
         ArrayList<SeqDialog.Card> cards=new ArrayList<>();
         for(int i=0;i<project.tracks.size();i++){
             int index=i;Track t=project.tracks.get(i);
             String sound=t.pcm()?"PCM · "+Edit.name(t.root):instrumentName(t.id);
-            cards.add(new SeqDialog.Card(t.name,sound+(t.mute?" · M":"" )+(t.solo?" · S":""),"",t,i,i==lane,()->action.accept(index)));
+            cards.add(new SeqDialog.Card(t.name,sound+(t.mute?" · M":"" )+(t.solo?" · S":""),"",t,i,i==lane,()->{req(project==snapshot&&index<project.tracks.size()&&project.tracks.get(index)==t,"Proyecto/pista cambiado");action.accept(index);d.dismiss();}));
         }
         d.grid(cards,3);d.showWindow();
     }
@@ -301,20 +301,20 @@ public class Studio extends Activity {
         settleStopped();quiet();if(currentToast!=null)currentToast.cancel();
         Plan snapshot=project;Track target=track();int index=lane,original=target.id;String originalFile=target.file;
         SeqDialog d=new SeqDialog(this,track().name+" · Instrumento",true);d.floating("instrument");
-        d.label("FELUCCA · 10 motores / 62 presets  |  Total 14 / 66");if(output!=null)d.paragraph("PLAY/PAUSA: consulta del instrumento; STOP para cambiar motor o preset.");
+        d.label("FELUCCA · 10 / 62");if(output!=null)d.paragraph("PLAY/PAUSA: consulta del instrumento; STOP para cambiar motor o preset.");
         ArrayList<SeqDialog.Card> cards=new ArrayList<>();
         for(int id:engines.keySet()){
             String name=engines.get(id);long count=sounds.keySet().stream().filter(k->k>>8==id).count();
             cards.add(SeqDialog.caption(name,count+" presets",name,!track().pcm()&&track().id>>8==id,()->{instrumentIdle();req(targetCurrent(snapshot,target,index,original)&&target.file.equals(originalFile),"La pista ha cambiado; abre Instrumento de nuevo");presets(id);}));
         }
-        d.grid(cards,4);d.label("DSP008 · 4 motores / 4 INIT experimentales");
-        ArrayList<SeqDialog.Card> candidates=new ArrayList<>();for(var e:Dsp008Catalog.ENGINES)candidates.add(SeqDialog.caption(e.name(),"INIT · "+e.voices()+" voces máximas",e.engine()==20?"BASS303":e.engine()==21?"SLOOP":e.engine()==22?"PROPHET":"CZ-1",track().id==e.id()&&!track().pcm(),()->{instrumentIdle();req(targetCurrent(snapshot,target,index,original)&&target.file.equals(originalFile),"La pista ha cambiado; abre Instrumento de nuevo");chooseDsp(e);}));d.grid(candidates,4);d.label("PCM · WAV propio / PISTA");
+        d.grid(cards,4);d.label("DSP008 · 4 INIT");
+        ArrayList<SeqDialog.Card> candidates=new ArrayList<>();for(var e:Dsp008Catalog.ENGINES)candidates.add(SeqDialog.caption(e.name(),"INIT · "+e.voices()+" voces",e.engine()==20?"BASS303":e.engine()==21?"SLOOP":e.engine()==22?"PROPHET":"CZ-1",track().id==e.id()&&!track().pcm(),()->{instrumentIdle();req(targetCurrent(snapshot,target,index,original)&&target.file.equals(originalFile),"La pista ha cambiado; abre Instrumento de nuevo");chooseDsp(e);}));d.grid(candidates,4);d.label("PCM / PISTA · Total 14 / 66");
         d.grid(List.of(
             SeqDialog.optional("PCM · importar WAV local","pcm",tablet()&&!Dsp008Catalog.candidate(track().id),"Solo tablet autorizada; DSP sin muestras",()->{req(targetCurrent(snapshot,target,index,original)&&target.file.equals(originalFile),"La pista ha cambiado");samplePicker();}),
             SeqDialog.card("Renombrar pista","edit",()->{req(targetCurrent(snapshot,target,index,original),"La pista ha cambiado");renameTrack(index);}),
             SeqDialog.card("Parámetros","params",()->{req(targetCurrent(snapshot,target,index,original)&&target.file.equals(originalFile),"La pista ha cambiado");inspect(-1);}),
             SeqDialog.card("Biblioteca / DOCK","tracks",catalogUi::menu)
-        ),3);d.showWindow();
+        ),4);d.showWindow();
     }
     void presets(int id){
         instrumentIdle();cancelInspection();if(currentToast!=null)currentToast.cancel();

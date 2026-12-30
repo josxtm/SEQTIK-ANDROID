@@ -18,7 +18,7 @@ final class UniverseUi{
     SeqDialog.card("Live Performance","play",this::live),SeqDialog.card("Estado módulos","resources",this::status)),2);d.showWindow();
  }
  void status(){
-  SeqDialog d=new SeqDialog(s,"UNIVERSE · Capacidades",true);
+  SeqDialog d=new SeqDialog(s,"UNIVERSE · Capacidades",true);d.floating("universe-status");
   d.paragraph("TRACK STUDIO / Score v2: intercambio local del subconjunto admitido.\nFM1 CHORDS / MUSIC THEORY: progresiones y teoría R13; no servicio remoto.\nMUSIC ANALIZER: RP05 real y selección automática bloqueadas; no se promueven observaciones.\nSTUDIO LAB: guías y LCD solo evidencias admitidas.\nOPTIMIZATION / EMULATOR: H06 bloqueado; firmware no ejecutado.\nSYNOPTIK: contrato BIG SCREEN V2 candidato, sin sesión paralela.\nUSB STORAGE / TRANSFER: proyectos locales y .seq; sin escritura de firmware o flash.");
   d.showWindow();
  }
