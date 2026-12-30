@@ -29,15 +29,15 @@ API int digest(int s,int unused){
 }
 /* Packed hit: bits 0..6 MIDI note, 7..13 velocity 1..127, 14..16 original flags.
    The DAW owns note mapping. Original pitch = KP_TUNE + semitone offset.
-   Here offset = MIDI note - KP_TUNE, preserving incoming absolute MIDI pitch.
-   This is lab policy, not a validated production pitch mapping. */
+   Reference MIDI 36 follows upstream sequencer MIDI output (36 + semis).
+   This preserves TUNE; production keyboard mapping remains subject to review. */
 API int hit(int s,int packet){
     uint32_t w=(uint32_t)packet;
     if(!valid((unsigned)s)||(w>>17))return -1;
     unsigned note=w&127u,vel=(w>>7)&127u,flags=(w>>14)&7u;
     if(!vel)return -1;
     slot_t *x=&slots[s];
-    kdsp_hit(&x->k,&x->p,(float)note-x->p.p[KP_TUNE],(float)vel/127.0f,(int)flags);
+    kdsp_hit(&x->k,&x->p,(float)((int)note-36),(float)vel/127.0f,(int)flags);
     return x->k.active?1:0;
 }
 API int panic(int s,int unused){

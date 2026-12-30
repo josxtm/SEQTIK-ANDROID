@@ -17,6 +17,8 @@ cc "${flags[@]}" control.c build/dsp.c -o build/libA01-hit-host.so
 python3 test.py "$PWD/build/libA01-hit-host.so"
 cc "${flags[@]}" -fsanitize=undefined,float-cast-overflow -fno-sanitize-recover=all control.c build/dsp.c -o build/libA01-hit-ubsan.so
 python3 test.py "$PWD/build/libA01-hit-ubsan.so"
+cc -std=c11 -O2 -ffp-contract=off -fno-fast-math -Ibuild -fsanitize=undefined,float-cast-overflow -fno-sanitize-recover=all state_test.c build/dsp.c -o build/state_test
+./build/state_test
 if [[ -n "${ANDROID_NDK_HOME:-}" ]]; then
   grep -Fx 'Pkg.Revision = 27.2.12479018' "$ANDROID_NDK_HOME/source.properties"
   ndk="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin"
