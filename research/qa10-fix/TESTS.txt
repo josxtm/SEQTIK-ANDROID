@@ -1,0 +1,12 @@
+TestQa10: 169
+TestQa9Gui: 74
+TestFixExpanded: 74
+TestQa9: 29
+TestQa8: 59
+TestQa8Masked: 1
+TestFix: 3
+TestLivePadR7: 58
+TestSmartGui: 48
+TestThemePublish: 8
+TestProduction: 40
+TOTAL 563 host PASS lines. Not 563 physical tests.

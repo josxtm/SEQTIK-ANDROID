@@ -1,0 +1,2 @@
+# QA10 diferencial
+Base d58515bb9cea73b35bfd7c6c412475ebbcf61986. Fuente del requisito #8228195693. Geometría centrada con hit consistente, banco explícito compatible v1, formulario compacto/escucha fija, scroll vertical calibrado, knob VEL con commit único y panel opcional, Dock con padre restaurable. Pruebas host y gate de empaquetado con pins reales DEX. Única APK experimental. Custodia v1.4 triple y registro. No se ejecuta DSP ni audio fuera de tablet.

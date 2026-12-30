@@ -37,7 +37,7 @@ final class PanelDock {
  int dockSize(){return entries.isEmpty()?0:dp(Math.round((labels?66:54)*density/100f));}
  boolean show(SeqDialog d){
   if(entries.size()>=MAX&&!entries.containsKey(d.panelKey)){s.msg("Máximo "+MAX+" paneles; cierra uno");return false;}
-  Entry old=entries.get(d.panelKey);String parent=old==null?navigationParent:old.parent;navigationParent=null;if(Objects.equals(parent,d.panelKey))parent=null;int scroll=old==null?0:old.dialog.scroll.getScrollY();
+  Entry old=entries.get(d.panelKey);String parent=navigationParent!=null&&entries.containsKey(navigationParent)?navigationParent:old==null?null:old.parent;navigationParent=null;if(Objects.equals(parent,d.panelKey))parent=null;for(String k=parent;k!=null;){if(k.equals(d.panelKey)){parent=old==null?null:old.parent;break;}Entry ancestor=entries.get(k);k=ancestor==null?null:ancestor.parent;}int scroll=old==null?0:old.dialog.scroll.getScrollY();
   if(old!=null){save(old);remove(old,true);}Entry e=new Entry(d);e.parent=parent;entries.put(d.panelKey,e);if(parent!=null&&!parent.equals(d.panelKey)){Entry from=entries.get(parent);if(from!=null&&!from.minimized)minimize(from);}
   if(!order.contains(d.panelKey)){if(order.size()>=64)order.remove(0);order.add(d.panelKey);persistOrder();}
   d.panel.setClickable(true);d.panel.setFocusableInTouchMode(true);d.panel.setElevation(dp(3));
@@ -49,9 +49,9 @@ final class PanelDock {
  }
  void focus(Entry e){if(Objects.equals(focused,e.dialog.panelKey))return;if(focused!=null&&focused.equals("performance-pad"))s.pads.cancel();focused=e.dialog.panelKey;e.dialog.panel.bringToFront();refresh();}
  void restore(Entry e){
-  int w=workspace.getWidth(),h=workspace.getHeight();if(w<=0||h<=0)return;String p=pref(e);int wantW=Math.min(w-dp(12),dp(e.dialog.panelKey.equals("menu")?960:e.dialog.panelKey.matches("swing|humanizer|parameter.*|presets")?520:e.dialog.panelKey.equals("performance-pad")?860:700));
+  int w=workspace.getWidth(),h=workspace.getHeight();if(w<=0||h<=0)return;String p=pref(e);int wantW=Math.min(w-dp(12),dp(e.dialog.panelKey.equals("menu")?960:e.dialog.panelKey.matches("swing|humanizer|parameter.*|presets")?520:e.dialog.panelKey.equals("performance-pad")?860:e.dialog.panelKey.equals("pad-assign")?740:700));
   int inner=Math.max(dp(120),wantW-dp(18));e.dialog.body.measure(View.MeasureSpec.makeMeasureSpec(inner,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec.UNSPECIFIED));
-  int wantH=Math.min(h-top()-dp(8),Math.max(dp(150),e.dialog.body.getMeasuredHeight()+dp(e.dialog.accept==null?62:107)));
+  int wantH=Math.min(h-top()-dp(8),Math.max(dp(150),e.dialog.body.getMeasuredHeight()+dp(e.dialog.accept==null?86:144)));
   if("performance-pad".equals(e.dialog.panelKey))wantH=Math.min(h-top()-dp(4),Math.max(dp(430),Math.round(wantW*.77f)));var b=new PanelGeometry.Bounds(prefs.getInt(p+"x",Math.max(0,(w-wantW)/2)),prefs.getInt(p+"y",top()+dp(4)),prefs.getInt(p+"w",Math.min(w-dp(12),wantW)),prefs.getInt(p+"h",Math.min(h-top()-dp(8),wantH)));
   e.anchor=prefs.getString(p+"anchor","free");e.pinned=prefs.getBoolean(p+"pin",false);e.normal=b;e.maximized=prefs.getBoolean(p+"max",false);
   apply(e,e.maximized?new PanelGeometry.Bounds(0,top(),w,h-top()):b);
@@ -60,7 +60,8 @@ final class PanelDock {
  void apply(Entry e,PanelGeometry.Bounds r){
   int w=workspace.getWidth(),h=workspace.getHeight();if(w<=0||h<=0)return;
   boolean pad="performance-pad".equals(e.dialog.panelKey);
-  int minW=pad?dp(360):dp(294),minH=pad?dp(178+48*PadLayout.rows(s.pads.bank==null?16:s.pads.bank.pads().size())):dp(150);
+  boolean assign="pad-assign".equals(e.dialog.panelKey);
+  int minW=pad?dp(360):assign?dp(420):dp(294),minH=pad?dp(178+48*PadLayout.rows(s.pads.bank==null?16:s.pads.bank.pads().size())):assign?dp(452):dp(150);
   var b=PanelGeometry.clamp(r,w,h,top(),minW,minH);
   if(!e.maximized){if(e.anchor.equals("left"))b=new PanelGeometry.Bounds(0,b.y(),b.w(),b.h());if(e.anchor.equals("right"))b=new PanelGeometry.Bounds(w-b.w(),b.y(),b.w(),b.h());if(e.anchor.equals("bottom"))b=new PanelGeometry.Bounds(b.x(),h-b.h(),b.w(),b.h());}
   FrameLayout.LayoutParams p=new FrameLayout.LayoutParams(b.w(),b.h());p.leftMargin=b.x();p.topMargin=b.y();e.dialog.panel.setLayoutParams(p);
@@ -70,7 +71,7 @@ final class PanelDock {
  void rememberOpen(){prefs.edit().putString("open",String.join("|",entries.keySet())).apply();}
  String navigationParent;
  void navigate(String parent,Studio.Action action)throws Exception{String before=navigationParent;navigationParent=parent;try{action.run();}finally{navigationParent=before;}}
- void close(SeqDialog d){Entry e=entries.get(d.panelKey);if(e==null||e.dialog!=d)return;save(e);remove(e,true);rememberOpen();refresh();}
+ void close(SeqDialog d){Entry e=entries.get(d.panelKey);if(e==null||e.dialog!=d)return;String parent=e.parent;save(e);remove(e,true);Entry from=entries.get(parent);if(from!=null&&from.minimized)minimize(from);rememberOpen();refresh();}
  void minimize(Entry e){if(e.dialog.panelKey.equals("performance-pad")){s.pads.cancel();s.stopPadAudition();}e.minimized=!e.minimized;e.dialog.panel.setVisibility(e.minimized?View.GONE:View.VISIBLE);if(!e.minimized)focus(e);else if(Objects.equals(focused,e.dialog.panelKey))focused=null;save(e);refresh();}
  void back(Entry e){String parent=e.parent;if(parent!=null&&entries.containsKey(parent)){minimize(e);Entry from=entries.get(parent);if(from.minimized)minimize(from);else focus(from);}else minimize(e);}
  boolean back(){Entry e=entries.get(focused);if(e!=null&&!e.minimized){back(e);return true;}var list=new ArrayList<>(entries.values());for(int i=list.size()-1;i>=0;i--)if(!list.get(i).minimized){minimize(list.get(i));return true;}return false;}
@@ -100,7 +101,7 @@ final class PanelDock {
   LinearLayout items=new LinearLayout(s);items.setOrientation(side?LinearLayout.VERTICAL:LinearLayout.HORIZONTAL);items.setGravity(Gravity.CENTER);
   for(String key:order){Entry e=entries.get(key);if(e==null)continue;String title=e.dialog.heading.getText().toString();
    LinearLayout tile=new LinearLayout(s);tile.setOrientation(LinearLayout.VERTICAL);tile.setGravity(Gravity.CENTER);
-   String icon=switch(key){case "chords"->"chord";case "arp"->"play";case "rhythm"->"DRUM";case "performance-pad"->"pad";case "pad-settings","pad-assign"->"padconfig";case "pad-banks"->"save";case "pad-quant"->"chord";case "drum-variant","drum-note"->"DRUM";case "swing","humanizer"->"PHASE";case "generative"->"NOISE";case "arranger","menu"->"tracks";case "automation"->"tracks";case "parameter","parameters"->"params";case "production"->"save";case "connect","universe"->"connect";case "live"->"resources";case "appearance","theme-editor","themes","theme-detail"->"theme";case "instrument"->"ANALOG";case "presets"->"pcm";case "catalog"->"open";default->"edit";};
+   String icon=switch(key){case "chords"->"chord";case "arp"->"play";case "rhythm"->"DRUM";case "performance-pad"->"pad";case "pad-settings"->"padconfig";case "pad-assign"->"edit";case "pad-banks"->"save";case "pad-quant"->"chord";case "drum-variant","drum-note"->"DRUM";case "swing","humanizer"->"PHASE";case "generative"->"NOISE";case "arranger","menu"->"tracks";case "automation"->"tracks";case "parameter","parameters"->"params";case "production"->"save";case "connect","universe"->"connect";case "live"->"resources";case "appearance","theme-editor","themes","theme-detail"->"theme";case "instrument"->"ANALOG";case "presets"->"pcm";case "catalog"->"open";default->"edit";};
    SeqDialog.Icon v=e.dialog.new Icon(SeqDialog.card(title,icon,()->{}));int is=dp(Math.round(26*density/100f));tile.addView(v,new LinearLayout.LayoutParams(is,is));
    if(labels){TextView name=chip(title.split(" · ")[0],!e.minimized);name.setTextSize(8);name.setMinHeight(0);name.setMinWidth(0);name.setMaxLines(1);name.setPadding(0,0,0,0);tile.addView(name,new LinearLayout.LayoutParams(dp(54),dp(12)));}
    View dot=new View(s);GradientDrawable mark=new GradientDrawable();mark.setColor(e.minimized?s.appearance.current.color("muted"):s.appearance.current.color("accent"));mark.setCornerRadius(dp(4));dot.setBackground(mark);tile.addView(dot,new LinearLayout.LayoutParams(dp(4),dp(4)));

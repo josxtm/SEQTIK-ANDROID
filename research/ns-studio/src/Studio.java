@@ -82,14 +82,14 @@ public class Studio extends Activity {
         if(screen==null)return;
         getPreferences(MODE_PRIVATE).edit().putBoolean("fullscreen",fullscreen)
             .putBoolean("light",light).putBoolean("preview",screen.roll.listen)
-            .putInt("entryVelocity",screen.roll.vel).putString("overlap",overlap.name()).apply();
+            .putInt("verticalSensitivity",screen.roll.verticalSensitivity).putInt("entryVelocity",screen.roll.vel).putString("overlap",overlap.name()).apply();
     }
     void restoreGuiPreferences(){
         SharedPreferences p=getPreferences(MODE_PRIVATE);
         fullscreen=p.getBoolean("fullscreen",true);
         light=p.getBoolean("light",false);
         screen.roll.listen=p.getBoolean("preview",true);
-        screen.roll.vel=Edit.clamp(p.getInt("entryVelocity",96),1,127);
+        screen.roll.vel=Edit.clamp(p.getInt("entryVelocity",96),1,127);screen.roll.verticalSensitivity=Edit.clamp(p.getInt("verticalSensitivity",60),20,150);
         try{overlap=Overlap.Mode.valueOf(p.getString("overlap","TRIM"));}catch(Exception invalid){overlap=Overlap.Mode.TRIM;}
     }
     void applyFullscreen(){

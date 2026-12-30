@@ -23,7 +23,8 @@ final class PerformancePad {
   try{bank=PadConfig.decode(s.getSharedPreferences("performance-pad",0).getString("bank",""));}catch(Exception e){bank=PadConfig.initial(s.project,8);}
   try{var a=new org.json.JSONArray(s.getSharedPreferences("performance-pad",0).getString("library","[]"));for(int i=0;i<Math.min(a.length(),24);i++){var b=PadConfig.decode(a.getString(i));library.putIfAbsent(b.name(),b);}}catch(Exception e){library.clear();}
  }
- void save()throws Exception{var a=new org.json.JSONArray();for(var b:library.values())a.put(PadConfig.encode(b));req(s.getSharedPreferences("performance-pad",0).edit().putString("bank",PadConfig.encode(bank)).putString("library",a.toString()).commit(),"No se guardó el banco");}
+ void save()throws Exception{save(bank);}
+ void save(PadConfig.Bank candidate)throws Exception{var a=new org.json.JSONArray();for(var b:library.values())a.put(PadConfig.encode(b));req(s.getSharedPreferences("performance-pad",0).edit().putString("bank",PadConfig.encode(candidate)).putString("library",a.toString()).commit(),"No se guardó el banco");}
  void storeBank()throws Exception{req(library.size()<24||library.containsKey(bank.name()),"Máximo 24 bancos");
   if(library.containsKey(bank.name())){SeqDialog d=new SeqDialog(s,"Actualizar banco");d.paragraph("Sustituye solamente la configuración guardada "+bank.name()+".");d.footer("Guardar",()->{library.put(bank.name(),bank);save();s.msg("Banco guardado");});d.showWindow();}
   else{library.put(bank.name(),bank);save();s.msg("Banco guardado");}
@@ -34,7 +35,7 @@ final class PerformancePad {
   var a=new ArrayList<SeqDialog.Card>();for(var b:library.values())a.add(SeqDialog.caption(b.name(),b.pads().size()+" pads","DRUM",bank.equals(b),()->{replace(b);menu();}));d.grid(a,3);
   d.grid(List.of(SeqDialog.card("Guardar configuración","save",this::storeBank)),1);d.showWindow();
  }
- void replace(PadConfig.Bank b)throws Exception{cancel();s.stopPadAudition();bank=b;save();if(grid!=null){grid.requestLayout();grid.invalidate();}if(s.dock!=null){var e=s.dock.entries.get("performance-pad");if(e!=null)s.dock.apply(e,s.dock.bounds(e));}if(grid!=null&&grid.isShown())s.warmPad();}
+ void replace(PadConfig.Bank b)throws Exception{save(b);cancel();s.stopPadAudition();bank=b;if(grid!=null){grid.requestLayout();grid.invalidate();}if(s.dock!=null){var e=s.dock.entries.get("performance-pad");if(e!=null)s.dock.apply(e,s.dock.bounds(e));}if(grid!=null&&grid.isShown())s.warmPad();}
  Set<Integer> routes(Plan p){
   if(bank==null)return Set.of();Set<Integer> set=new TreeSet<>();for(var a:bank.pads())if(a.matches(p))set.add(a.lane());return set;
  }
@@ -66,10 +67,11 @@ final class PerformancePad {
   load();cancel();SeqDialog d=new SeqDialog(s,"PERFORMANCE PAD",true);d.floating("performance-pad");
   LinearLayout toolbar=line();
   recText=compact(d,"○ REC","Grabar durante PLAY",()->{rec=!rec;if(!rec)cancel();refreshControls();});
+  recText.setOnLongClickListener(v->{s.msg("REC: captura los golpes durante PLAY en la pista asignada.");return true;});
   toolbar.addView(recText,new LinearLayout.LayoutParams(dp(66),dp(40)));
-  overdubText=compact(d,"OD","Overdub",()->{replace(new PadConfig.Bank(bank.name(),bank.pads(),bank.quant(),!bank.overdub()));refreshControls();});toolbar.addView(overdubText,new LinearLayout.LayoutParams(dp(44),dp(40)));
+  overdubText=compact(d,"OD","Overdub",()->{replace(new PadConfig.Bank(bank.name(),bank.pads(),bank.quant(),!bank.overdub()));refreshControls();});overdubText.setOnLongClickListener(v->{s.msg("OD añade eventos sin borrar los existentes; OFF reemplaza coincidencias.");return true;});toolbar.addView(overdubText,new LinearLayout.LayoutParams(dp(44),dp(40)));
   toolbar.addView(new View(s),new LinearLayout.LayoutParams(0,1,1));
-  quantText=compact(d,quantLabel(),"Cuantización",this::quantMenu);toolbar.addView(quantText,new LinearLayout.LayoutParams(dp(54),dp(40)));
+  quantText=compact(d,quantLabel(),"Cuantización",this::quantMenu);quantText.setOnLongClickListener(v->{s.msg("Cuantización ajusta el tiempo capturado; OFF conserva el tiempo tocado.");return true;});toolbar.addView(quantText,new LinearLayout.LayoutParams(dp(54),dp(40)));
   addIcon(toolbar,d,"Bancos","open",this::banks);addIcon(toolbar,d,"Guardar banco","save",this::storeBank);addIcon(toolbar,d,"Importar","import",this::importBank);addIcon(toolbar,d,"Exportar","export",this::exportBank);
   d.body.addView(toolbar,new LinearLayout.LayoutParams(-1,dp(40)));
   Grid g=new Grid();grid=g;d.body.addView(g,new LinearLayout.LayoutParams(-1,0,1));
@@ -94,19 +96,52 @@ final class PerformancePad {
  void assign(int i){
   var old=bank.pads().get(i);var original=bank;Plan project=s.project;var tracks=List.copyOf(project.tracks);int[] ids=tracks.stream().mapToInt(t->t.id).toArray();String[] files=tracks.stream().map(t->t.file).toArray(String[]::new);
   SeqDialog d=new SeqDialog(s,"Asignación · "+old.name(),true);d.floating("pad-assign");
-  EditText name=d.input(old.name()),hex=d.input(SmartTheme.hex(old.color()));d.label("Nombre personalizado · color HEX opcional");d.paired(name,hex);
-  TextView colorPreview=d.text("Vista previa",14,d.fg,true);colorPreview.setGravity(Gravity.CENTER);colorPreview.setMinHeight(dp(36));d.add(colorPreview);
-  Runnable color=()->{try{int c=SmartTheme.parse(hex.getText().toString());colorPreview.setBackgroundColor(c);colorPreview.setTextColor(SmartTheme.contrast(c,0xff121212)>=4.5?0xff121212:0xffffffff);}catch(RuntimeException invalid){colorPreview.setBackgroundColor(d.card);colorPreview.setTextColor(d.fg);}};
+  EditText name=d.input(old.name()),hex=d.input(SmartTheme.hex(old.color()));name.setHint("Nombre");hex.setHint("HEX");
+  for(EditText f:new EditText[]{name,hex}){f.setTextSize(15);f.setPadding(dp(6),0,dp(6),0);}
+  CheckBox automatic=new CheckBox(s);automatic.setText("Auto");automatic.setTextColor(d.fg);automatic.setChecked(old.automatic(project));automatic.setContentDescription("Nombre automático según sonido; desactívalo para personalizar");
+  TextView swatch=d.text("●",22,old.color(),true);swatch.setGravity(Gravity.CENTER);swatch.setContentDescription("Muestra del color");
+  LinearLayout identity=line();identity.addView(name,new LinearLayout.LayoutParams(0,dp(48),1));identity.addView(automatic,new LinearLayout.LayoutParams(dp(85),dp(48)));identity.addView(hex,new LinearLayout.LayoutParams(dp(94),dp(48)));identity.addView(swatch,new LinearLayout.LayoutParams(dp(30),dp(48)));d.add(identity);
+  Runnable color=()->{try{swatch.setTextColor(SmartTheme.parse(hex.getText().toString()));}catch(RuntimeException invalid){swatch.setTextColor(d.muted);}};
   hex.addTextChangedListener(new android.text.TextWatcher(){public void beforeTextChanged(CharSequence x,int a,int b,int c){}public void onTextChanged(CharSequence x,int a,int b,int c){color.run();}public void afterTextChanged(android.text.Editable e){}});color.run();
-  LinearLayout palette=line();for(int c:PadLayout.COLORS){TextView swatch=d.text("●",26,c,true);swatch.setGravity(Gravity.CENTER);swatch.setContentDescription("Color "+SmartTheme.hex(c));swatch.setOnClickListener(v->hex.setText(SmartTheme.hex(c)));palette.addView(swatch,new LinearLayout.LayoutParams(0,dp(48),1));}d.add(palette);
-  Spinner route=new Spinner(s);ArrayList<String> lanes=new ArrayList<>();for(var t:tracks)lanes.add(t.name+" · "+(t.pcm()?"PCM":s.instrumentName(t.id)));route.setAdapter(new ArrayAdapter<>(s,android.R.layout.simple_spinner_dropdown_item,lanes));route.setSelection(Math.min(tracks.size()-1,old.lane()));d.label("Pista e instrumento real (no reasigna la pista)");d.add(route);
-  NumericField pitch=new NumericField(d,0,127,old.pitch(),n->Edit.pitchLabel(tracks.get(Math.max(0,route.getSelectedItemPosition())),n));
-  route.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener(){public void onItemSelected(AdapterView<?> v,View row,int pos,long id){try{pitch.label.setText(Edit.pitchLabel(tracks.get(pos),pitch.value()));}catch(RuntimeException invalid){}}public void onNothingSelected(AdapterView<?> v){}});
-  NumericField vel=new NumericField(d,1,127,old.velocity(),n->"Velocity "+n);
-  Switch hold=d.toggleControl("Mantener hasta soltar (OFF = golpe único)",old.hold(),on->{});d.add(hold);
+  LinearLayout palette=new LinearLayout(s);palette.setOrientation(LinearLayout.VERTICAL);LinearLayout paletteA=line(),paletteB=line();palette.addView(paletteA,new LinearLayout.LayoutParams(-1,dp(48)));palette.addView(paletteB,new LinearLayout.LayoutParams(-1,dp(48)));ArrayList<TextView> chips=new ArrayList<>();for(int c:PadLayout.COLORS){TextView chip=d.text("●",22,c,true);chip.setGravity(Gravity.CENTER);chip.setContentDescription("Color "+SmartTheme.hex(c));chip.setOnClickListener(v->hex.setText(SmartTheme.hex(c)));d.tones.remove(chip);chips.add(chip);paletteA.addView(chip,new LinearLayout.LayoutParams(0,dp(48),1));}paletteB.setVisibility(View.GONE);d.add(palette);d.tones.remove(swatch);
+  Spinner route=new Spinner(s);ArrayList<String> lanes=new ArrayList<>();for(var t:tracks)lanes.add(t.name+" · "+(t.pcm()?"PCM":s.instrumentName(t.id)));route.setAdapter(new ArrayAdapter<>(s,android.R.layout.simple_spinner_dropdown_item,lanes));route.setSelection(Math.min(tracks.size()-1,old.lane()));route.setMinimumHeight(dp(48));route.setContentDescription("Pista e instrumento real");
+  Spinner sound=new Spinner(s);sound.setMinimumHeight(dp(48));sound.setContentDescription("Sonido de percusión por nombre y MIDI");
+  LinearLayout routing=line();routing.addView(route,new LinearLayout.LayoutParams(0,dp(48),1));routing.addView(sound,new LinearLayout.LayoutParams(0,dp(48),1));d.add(routing);
+  NumericField pitch=new NumericField(d,0,127,old.pitch(),n->Edit.pitchLabel(tracks.get(Math.max(0,route.getSelectedItemPosition())),n),true);
+  NumericField vel=new NumericField(d,1,127,old.velocity(),n->"Velocity "+n,true);
+  CheckBox hold=new CheckBox(s);hold.setText("Mantener hasta soltar");hold.setTextColor(d.fg);hold.setChecked(old.hold());hold.setContentDescription("Activado: mantener hasta soltar. Desactivado: golpe único.");
+  TextView mode=d.text(old.hold()?"Mantener":"Golpe único",14,d.fg,true);
+  hold.setOnCheckedChangeListener((b,on)->mode.setText(on?"Mantener":"Golpe único"));
+  LinearLayout modes=line();modes.addView(mode,new LinearLayout.LayoutParams(0,dp(48),1));modes.addView(hold,new LinearLayout.LayoutParams(0,dp(48),2));d.add(modes);
+  ArrayList<Integer> choices=new ArrayList<>();boolean[] updating={false};
+  String[] customName={old.name()};boolean[] autoBefore={automatic.isChecked()};
+  Runnable nameRefresh=()->{name.setEnabled(!automatic.isChecked());if(automatic.isChecked())try{name.setText(PadConfig.soundName(tracks.get(route.getSelectedItemPosition()),pitch.value()));}catch(RuntimeException ignored){}};
+  Runnable sync=()->{try{var t=tracks.get(route.getSelectedItemPosition());int n=pitch.value();pitch.label.setText(Edit.pitchLabel(t,n));nameRefresh.run();if(!updating[0]&&sound.getVisibility()==View.VISIBLE){updating[0]=true;int k=choices.indexOf(n);sound.setSelection(Math.max(0,k),false);updating[0]=false;}}catch(RuntimeException invalid){updating[0]=false;}};
+  Runnable rebuild=()->{updating[0]=true;var t=tracks.get(Math.max(0,route.getSelectedItemPosition()));choices.clear();ArrayList<String> names=new ArrayList<>();boolean drum=!t.pcm()&&Dsp008Catalog.drum(t.id);sound.setVisibility(drum?View.VISIBLE:View.GONE);if(drum){
+   int start=35,end=t.id==Dsp008Catalog.DRUM*256?82:81;
+   choices.add(-1);names.add("Nota MIDI manual");
+   for(int n=start;n<=end;n++){choices.add(n);names.add(PadConfig.soundName(t,n)+" · MIDI "+n+" · "+Edit.name(n));}
+   sound.setAdapter(new ArrayAdapter<>(s,android.R.layout.simple_spinner_dropdown_item,names));try{sound.setSelection(Math.max(0,choices.indexOf(pitch.value())),false);}catch(RuntimeException ignored){}
+  }updating[0]=false;sync.run();};
+  pitch.changed=sync;automatic.setOnCheckedChangeListener((b,on)->{if(on&&!autoBefore[0])customName[0]=name.getText().toString();if(!on&&autoBefore[0])name.setText(customName[0]);autoBefore[0]=on;nameRefresh.run();});
+  route.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener(){public void onItemSelected(AdapterView<?> v,View row,int pos,long id){rebuild.run();}public void onNothingSelected(AdapterView<?> v){}});
+  sound.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener(){public void onItemSelected(AdapterView<?> v,View row,int pos,long id){if(!updating[0]&&pos==sound.getSelectedItemPosition()&&pos>=0&&pos<choices.size()){int n=choices.get(pos);if(n<0)return;try{if(n!=pitch.value())pitch.set(n);}catch(RuntimeException invalid){pitch.set(n);}}}public void onNothingSelected(AdapterView<?> v){}});rebuild.run();
   Studio.Action check=()->{int lane=route.getSelectedItemPosition();req(project==s.project&&bank==original&&lane>=0&&lane<tracks.size()&&lane<project.tracks.size()&&tracks.get(lane)==project.tracks.get(lane)&&ids[lane]==tracks.get(lane).id&&files[lane].equals(tracks.get(lane).file),"Proyecto, banco o pista cambiados");req(pitch.value()!=0||tracks.get(lane).pcm(),"MIDI 0 solo en PCM");};
-  d.grid(List.of(SeqDialog.card("Preescucha","play",()->{check.run();int token=s.previewPadAssignment(route.getSelectedItemPosition(),pitch.value(),vel.value());if(token>0)padTokens.add(token);})),1);
-  d.setOnDismissListener(x->cancel());d.footer("Guardar",()->{check.run();int lane=route.getSelectedItemPosition();var t=tracks.get(lane);ArrayList<PadConfig.Pad> a=new ArrayList<>(bank.pads());a.set(i,new PadConfig.Pad(name.getText().toString().trim(),SmartTheme.parse(hex.getText().toString()),lane,t.id,t.file,t.root,pitch.value(),vel.value(),hold.isChecked()));s.quiet();replace(new PadConfig.Bank(bank.name(),a,bank.quant(),bank.overdub()));d.dismiss();settings();});d.showWindow();
+  d.setOnDismissListener(x->cancel());
+  d.footer("Guardar",()->{check.run();int lane=route.getSelectedItemPosition();var t=tracks.get(lane);ArrayList<PadConfig.Pad> a=new ArrayList<>(bank.pads());String label=automatic.isChecked()?PadConfig.soundName(t,pitch.value()):name.getText().toString().trim();a.set(i,new PadConfig.Pad(label,SmartTheme.parse(hex.getText().toString()),lane,t.id,t.file,t.root,pitch.value(),vel.value(),hold.isChecked(),automatic.isChecked()));s.quiet();replace(new PadConfig.Bank(bank.name(),a,bank.quant(),bank.overdub()));d.dismiss();settings();});
+  LinearLayout footer=(LinearLayout)d.panel.getChildAt(d.panel.getChildCount()-1);
+  TextView preview=d.button("▶ Escuchar",false);preview.setContentDescription("Preescucha el sonido elegido antes de guardar");preview.setOnClickListener(v->s.safe(()->{check.run();int token=s.previewPadAssignment(route.getSelectedItemPosition(),pitch.value(),vel.value());if(token>0)padTokens.add(token);}));
+  footer.addView(preview,0,new LinearLayout.LayoutParams(0,dp(48),1));for(int k=1;k<footer.getChildCount();k++)footer.getChildAt(k).setLayoutParams(new LinearLayout.LayoutParams(0,dp(48),1));
+  boolean[] narrow={false};
+  d.panel.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,orr,ob)->{
+   int width=r-l-dp(16);boolean small=width<dp(410);
+   if(small!=narrow[0]){narrow[0]=small;d.panel.post(()->{
+    paletteA.removeAllViews();paletteB.removeAllViews();for(int k=0;k<chips.size();k++)(small&&k>=4?paletteB:paletteA).addView(chips.get(k),new LinearLayout.LayoutParams(0,dp(48),1));paletteB.setVisibility(small?View.VISIBLE:View.GONE);
+    routing.setOrientation(small?LinearLayout.VERTICAL:LinearLayout.HORIZONTAL);for(View q:new View[]{route,sound})q.setLayoutParams(small?new LinearLayout.LayoutParams(-1,dp(48)):new LinearLayout.LayoutParams(0,dp(48),1));
+   });}
+   if(r-l!=orr-ol||b-t!=ob-ot) d.panel.post(()->android.util.Log.i("SEQTIK_QA10","pad-assign panel="+d.panel.getWidth()+"x"+d.panel.getHeight()+" content="+d.body.getHeight()+" viewport="+d.scroll.getHeight()+" header="+d.header.getHeight()+" footer="+footer.getHeight()+" density="+s.getResources().getDisplayMetrics().density));
+  });
+  d.showWindow();
  }
  SeekBar.OnSeekBarChangeListener values(TextView v,String title,int offset){return new SeekBar.OnSeekBarChangeListener(){public void onProgressChanged(SeekBar s,int n,boolean u){v.setText(title+(n+offset));}public void onStartTrackingTouch(SeekBar s){}public void onStopTrackingTouch(SeekBar s){}};}
  void down(int pointer,int index)throws Exception{
@@ -165,7 +200,7 @@ final class PerformancePad {
   @Override protected void onDraw(Canvas c){
    fit=PadLayout.fit(bank.pads().size(),getWidth(),getHeight(),dp(48));float cw=fit.cellW(),ch=fit.cellH();float gap=Math.min(dp(3),Math.min(cw,ch)*.06f),radius=Math.min(dp(10),ch*.11f);
    float scale=s.appearance.current.textScale()/100f;
-   for(int i=0;i<bank.pads().size();i++){var pad=bank.pads().get(i);float x=i%fit.columns()*cw,y=i/fit.columns()*ch;boolean pressed=pointers.containsValue(i);
+   for(int i=0;i<bank.pads().size();i++){var pad=bank.pads().get(i);float x=fit.left(i),y=i/fit.columns()*ch;boolean pressed=pointers.containsValue(i);
     int fill=pressed?pad.color():0xff24272e,ink=pressed?(SmartTheme.contrast(fill,0xff101216)>=4.5?0xff101216:0xfff5f5f7):0xfff1f2f4;
     int edge=pressed?ink:pad.color();
     p.setStyle(Paint.Style.FILL);p.setColor(fill);c.drawRoundRect(x+gap,y+gap,x+cw-gap,y+ch-gap,radius,radius,p);

@@ -3,7 +3,11 @@ package org.mwave.seqtik.soundlab;
 /** Fit every pad within the actual measured content, never a scroll extent. */
 final class PadLayout {
  record Fit(int count,int columns,int rows,float cellW,float cellH,boolean minimum){
-  int hit(float x,float y){if(x<0||y<0||x>=columns*cellW||y>=rows*cellH||cellW<=0||cellH<=0)return -1;int k=(int)(y/cellH)*columns+(int)(x/cellW);return k<count?k:-1;}
+  int rowCount(int row){return Math.min(columns,count-row*columns);}
+  float offset(int row){return (columns-rowCount(row))*cellW/2f;}
+  float left(int index){return offset(index/columns)+(index%columns)*cellW;}
+  int hit(float x,float y){if(x<0||y<0||x>=columns*cellW||y>=rows*cellH||cellW<=0||cellH<=0)return -1;int row=(int)(y/cellH);float local=x-offset(row);if(local<0||local>=rowCount(row)*cellW)return -1;return row*columns+(int)(local/cellW);}
+
  }
  static int columns(int count){return count<=4?2:4;}
  static int rows(int count){return (count+columns(count)-1)/columns(count);}

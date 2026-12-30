@@ -2,6 +2,7 @@
 package org.mwave.seqtik.soundlab;
 /** Display-only linear cursor. All musical values are owned by Viewport/Roll. */
 final class ScrollCursor {
+ static int shift(float delta,float row,int sensitivity){return Math.round(delta * Edit.clamp(sensitivity,20,150)/100f/Math.max(1,row));}
  static float position(int value,int min,int max,float start,float end){
   return max<=min?start:start+(end-start)*(Edit.clamp(value,min,max)-min)/(max-min);
  }
