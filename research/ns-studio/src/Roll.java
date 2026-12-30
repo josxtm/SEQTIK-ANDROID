@@ -17,7 +17,7 @@ final class Roll {
     float x0,y0;
     boolean moved;
     // Presentation only; velocity edits are previews until a valid pointer-up.
-    static final int GRID_TOP=178, ROLL_BOTTOM=649, VEL_MIN=48, VEL_MAX=176;
+    static final int GRID_TOP=178, ROLL_BOTTOM=611, VEL_MIN=48, VEL_MAX=176;
     int velHeight=72,resizeOrigin;
     boolean velExpanded=true;
     TreeSet<Integer> gestureSelectionBefore;
@@ -41,7 +41,28 @@ final class Roll {
     int viewportGesture=GESTURE_PENDING,initialLow;
     float initialMidX,initialMidY,initialRowHeight;
     boolean initialVerticalAllowed;
-    static final float SCROLL_LEFT=118f,SCROLL_RIGHT=134f;
+    static final float SCROLL_LEFT=76f,SCROLL_RIGHT=134f;
+    static final float HORIZONTAL_Y=636f;
+    int drumOffset;final int[] drumVariant=new int[16];int drumVariantId=-1;
+    boolean horizontalScroll,scrollOriginManual;
+    float cursorXRadius(){return Math.min(26,17*s.getResources().getDisplayMetrics().density*1280/Math.max(1,d.getWidth()));}
+    float cursorYRadius(){return Math.min(24,17*s.getResources().getDisplayMetrics().density*720/Math.max(1,d.getHeight()));}
+    int drumMax(){return Math.max(0,Edit.drumCount(s.track())-8);}
+    boolean verticalAvailable(){return mode==PIANO||mode==DRUMS&&drumMax()>0;}
+    int verticalValue(){return mode==DRUMS?drumOffset:maxLow()-low;}
+    int verticalMax(){return mode==DRUMS?drumMax():maxLow()-(s.track().pcm()?0:1);}
+    int horizontalMax(){return Math.max(0,END-span());}
+    float verticalCenter(){return ScrollCursor.position(verticalValue(),0,verticalMax(),GRID_TOP+cursorYRadius(),gridBottom()-cursorYRadius());}
+    float horizontalCenter(){return ScrollCursor.position(viewStart(),0,horizontalMax(),134+cursorXRadius(),1268-cursorXRadius());}
+    void cursorAt(float x,float y){if(horizontalScroll)setStart(ScrollCursor.value(x-pitchThumbOffset,0,horizontalMax(),134+cursorXRadius(),1268-cursorXRadius()));
+       else{int v=ScrollCursor.value(y-pitchThumbOffset,0,verticalMax(),GRID_TOP+cursorYRadius(),gridBottom()-cursorYRadius());if(mode==DRUMS)drumOffset=v;else setLow(maxLow()-v);}d.invalidate();}
+    void scrollCursor(Canvas c,boolean horizontal){
+      float x=horizontal?horizontalCenter():105,y=horizontal?HORIZONTAL_Y:verticalCenter(),rx=cursorXRadius(),ry=cursorYRadius();
+      d.stroke(c,d.line,horizontal?134:105,horizontal?HORIZONTAL_Y:GRID_TOP,horizontal?1268:105,horizontal?HORIZONTAL_Y:gridBottom());
+      d.p.setStyle(Paint.Style.FILL);d.p.setColor(pitchScroll&&horizontalScroll==horizontal?d.accent:d.card);c.drawOval(x-rx,y-ry,x+rx,y+ry,d.p);
+      d.p.setStyle(Paint.Style.STROKE);d.p.setColor(d.accent);d.p.setStrokeWidth(1.7f);c.drawOval(x-rx,y-ry,x+rx,y+ry,d.p);
+      d.text(c,horizontal?"↔":"↕",x,y,15,pitchScroll&&horizontalScroll==horizontal?s.appearance.current.onAccent():d.accent);
+    }
     boolean pitchScroll;
     int pitchPointer=-1,pitchScrollOrigin;
     float pitchThumbOffset;
@@ -65,6 +86,7 @@ final class Roll {
         view().follow(tick);syncViewport();
     }
     void resetViews(){
+        drumOffset=0;drumVariantId=-1;
         for(int i=0;i<views.length;i++){views[i].percent(i==0?100:800);views[i].start(0);}
         manualNavigation=false;syncViewport();
     }
@@ -81,17 +103,11 @@ final class Roll {
     double separation(MotionEvent e,int i,int j){return Math.hypot(logicalX(e,j)-logicalX(e,i),logicalY(e,j)-logicalY(e,i));}
     int maxLow(){return 128-rows;}
     void setLow(int value){low=clamp(value,s.track().pcm()?0:1,maxLow());}
-    float pitchThumbHeight(){return (gridBottom()-GRID_TOP)*rows/(s.track().pcm()?128f:127f);}
-    float pitchTravel(){return gridBottom()-GRID_TOP-pitchThumbHeight();}
-    float pitchThumbTop(){return GRID_TOP+pitchTravel()*(maxLow()-low)/Math.max(1,maxLow()-(s.track().pcm()?0:1));}
-    boolean pitchScrollHit(float x,float y){return mode==PIANO&&x>=SCROLL_LEFT&&x<SCROLL_RIGHT&&y>=GRID_TOP&&y<=gridBottom();}
-    void pitchScrollAt(float y){
-        float f=Math.max(0,Math.min(1,(y-pitchThumbOffset-GRID_TOP)/Math.max(1,pitchTravel())));
-        setLow(Math.round(maxLow()-f*(maxLow()-(s.track().pcm()?0:1))));d.invalidate();
-    }
+    boolean pitchScrollHit(float x,float y){return verticalAvailable()&&x>=SCROLL_LEFT&&x<SCROLL_RIGHT&&y>=GRID_TOP&&y<=gridBottom();}
+    boolean horizontalHit(float x,float y){return (mode==PIANO||mode==DRUMS)&&x>=134&&x<=1268&&y>=ROLL_BOTTOM+1&&y<662;}
     void endPitchScroll(boolean restore){
-        if(pitchScroll&&restore)setLow(pitchScrollOrigin);
-        pitchScroll=false;pitchPointer=-1;
+        if(pitchScroll&&restore){if(horizontalScroll){view().start(pitchScrollOrigin);manualNavigation=scrollOriginManual;syncViewport();}else if(mode==DRUMS)drumOffset=pitchScrollOrigin;else setLow(pitchScrollOrigin);}
+        pitchScroll=false;horizontalScroll=false;pitchPointer=-1;
     }
     /** A gesture axis is locked once classified. Scale requires a relative
      * spread change, translation never modifies scale. Vertical is piano only. */
@@ -112,20 +128,19 @@ final class Roll {
             viewportGesture=GESTURE_PENDING;endPitchScroll(false);
             float x=logicalX(ev,0),y=logicalY(ev,0);
             viewportCandidate=insideViewport(x,y);
-            if(pitchScrollHit(x,y)){
+            if(pitchScrollHit(x,y)||horizontalHit(x,y)){
                 cancel();pitchScroll=true;viewportBlockedUntilUp=true;viewportCandidate=false;
-                pitchPointer=ev.getPointerId(0);pitchScrollOrigin=low;
-                float top=pitchThumbTop(),height=pitchThumbHeight();
-                pitchThumbOffset=y>=top&&y<=top+height?y-top:height/2;
-                pitchScrollAt(y);return true;
+                pitchPointer=ev.getPointerId(0);horizontalScroll=horizontalHit(x,y);pitchScrollOrigin=horizontalScroll?viewStart():mode==DRUMS?drumOffset:low;scrollOriginManual=manualNavigation;
+                float pos=horizontalScroll?x:y,center=horizontalScroll?horizontalCenter():verticalCenter(),radius=horizontalScroll?cursorXRadius():cursorYRadius();pitchThumbOffset=Math.abs(pos-center)<=radius?pos-center:0;
+                cursorAt(x,y);return true;
             }
             return false; // allow ordinary single-pointer editor interaction
         }
         if(pitchScroll){
             if(a==MotionEvent.ACTION_MOVE){
-                int i=ev.findPointerIndex(pitchPointer);if(i>=0)pitchScrollAt(logicalY(ev,i));
+                int i=ev.findPointerIndex(pitchPointer);if(i>=0)cursorAt(logicalX(ev,i),logicalY(ev,i));
             }else if(a==MotionEvent.ACTION_UP){
-                int i=ev.findPointerIndex(pitchPointer);if(i>=0)pitchScrollAt(logicalY(ev,i));
+                int i=ev.findPointerIndex(pitchPointer);if(i>=0)cursorAt(logicalX(ev,i),logicalY(ev,i));
                 endPitchScroll(false);viewportBlockedUntilUp=false;
             }else if(a==MotionEvent.ACTION_CANCEL){
                 endPitchScroll(true);viewportBlockedUntilUp=false;
@@ -149,8 +164,8 @@ final class Roll {
             int i=ev.findPointerIndex(pinchA),j=ev.findPointerIndex(pinchB);
             initialSpan=span();initialDistance=Math.max(2,separation(ev,i,j));
             initialMidX=(logicalX(ev,i)+logicalX(ev,j))/2;initialMidY=(logicalY(ev,i)+logicalY(ev,j))/2;
-            initialLow=low;initialRowHeight=h();viewportGesture=GESTURE_PENDING;
-            initialVerticalAllowed=mode==PIANO&&logicalY(ev,i)>=GRID_TOP&&logicalY(ev,i)<gridBottom()
+            initialLow=mode==DRUMS?drumOffset:low;initialRowHeight=h();viewportGesture=GESTURE_PENDING;
+            initialVerticalAllowed=verticalAvailable()&&logicalY(ev,i)>=GRID_TOP&&logicalY(ev,i)<gridBottom()
                 &&logicalY(ev,j)>=GRID_TOP&&logicalY(ev,j)<gridBottom();
             anchorTick=view().tick(fraction(initialMidX));
             d.invalidate();return true;
@@ -164,7 +179,7 @@ final class Roll {
                     if(viewportGesture==GESTURE_PENDING)viewportGesture=classifyViewport(mx-initialMidX,my-initialMidY,dist);
                     if(viewportGesture==GESTURE_PINCH){manualNavigation=true;view().transform(initialSpan,anchorTick,initialDistance,dist,fraction(mx));}
                     else if(viewportGesture==GESTURE_HORIZONTAL){manualNavigation=true;view().pan(anchorTick,fraction(mx));}
-                    else if(viewportGesture==GESTURE_VERTICAL)setLow(initialLow+Math.round((my-initialMidY)/Math.max(1,initialRowHeight)));
+                    else if(viewportGesture==GESTURE_VERTICAL){int shift=Math.round((my-initialMidY)/Math.max(1,initialRowHeight));if(mode==DRUMS)drumOffset=clamp(initialLow-shift,0,drumMax());else setLow(initialLow+shift);}
                     syncViewport();d.invalidate();
                 }
             }else if(a==MotionEvent.ACTION_POINTER_UP){
@@ -217,16 +232,16 @@ final class Roll {
         if(s.output!=null)req(!s.record,"Detén REC para cambiar de vista");
         req(m!=DRUMS||drum(),"Selecciona DRUM en la pista");
         cancel();s.quiet();mode=m;s.record=false;
-        if(m==DRUMS)shape=0;
+        if(m==DRUMS){shape=0;drumOffset=clamp(drumOffset,0,drumMax());}
         syncViewport();
         if(m!=ARRANGE&&m<=KEYS&&(cursor<viewStart()||cursor>=viewStart()+span()))cursor=viewStart();
     }
     void lane(int i){
         req(i>=0&&i<s.project.tracks.size(),"Pista inválida");
         if(s.output!=null)req(!s.record,"Detén REC para cambiar de pista");
-        cancel();s.quiet();s.lane=i;e.clear();s.first=i/6*6;
+        cancel();boolean changed=s.lane!=i;s.quiet();s.lane=i;e.clear();s.first=i/6*6;
         if(mode==DRUMS&&!drum())mode=PIANO;
-        syncViewport();
+        drumOffset=0;drumVariantId=-1;syncViewport();if(changed)s.selectedTrackChanged();
     }
     int width(){return (int)Math.ceil(span()/3840.0);}
     int span(){return view().span();}
@@ -246,11 +261,30 @@ final class Roll {
     float h(){return (gridBottom()-GRID_TOP)/rowCount();}
     int noteAt(float y){
         int r=clamp((int)((y-GRID_TOP)/h()),0,rowCount()-1);
-        return mode==DRUMS?DRUM[r]:low+rows-1-r;
+        return mode==DRUMS?drumPitch(r+drumOffset):low+rows-1-r;
+    }
+    int drumPitch(int row){
+        if(drumVariantId!=s.track().id){Arrays.fill(drumVariant,-1);drumVariantId=s.track().id;}
+        return drumVariant[row]>=0?drumVariant[row]:Edit.drumPitch(s.track(),row);
+    }
+    void drumVariants(){
+        Plan project=s.project;Track target=s.track();int index=s.lane,id=target.id;
+        SeqDialog d=new SeqDialog(s,"DRUM · voces originales",true);d.floating("drum-variant");
+        ArrayList<SeqDialog.Card> lanes=new ArrayList<>();for(int i=0;i<Edit.drumCount(target);i++){
+            int row=i;lanes.add(SeqDialog.caption(Edit.drumName(target,i),Edit.pitchLabel(target,drumPitch(i)),"DRUM",false,()->{
+                req(s.targetCurrent(project,target,index,id),"La pista ha cambiado");
+                SeqDialog notes=new SeqDialog(s,Edit.drumName(target,row)+" · variantes MIDI",true);notes.floating("drum-note");
+                ArrayList<SeqDialog.Card> choices=new ArrayList<>();
+                for(int k=35;k<=(id>>8==10?81:82);k++)if(Edit.drumRow(target,k)==row){int pitch=k;choices.add(SeqDialog.caption(Edit.pitchLabel(target,k),"Usar en esta fila","DRUM",drumPitch(row)==k,()->{
+                    req(s.targetCurrent(project,target,index,id),"La pista ha cambiado");drumVariant[row]=pitch;drumOffset=clamp(row-3,0,drumMax());notes.dismiss();s.screen.invalidate();
+                }));}
+                notes.grid(choices,2);notes.paragraph("Los eventos existentes conservan sus notas MIDI. Usa la tecla lateral para preescuchar.");notes.showWindow();
+            }));
+        }d.grid(lanes,3);d.showWindow();
     }
     int row(int pitch){
         if(mode!=DRUMS)return low+rows-1-pitch;
-        return Edit.drumRow(s.track(),pitch);
+        return Edit.drumRow(s.track(),pitch)-drumOffset;
     }
     void zoom(boolean in){
         if(mode<=DRUMS)setPercent(percent()*(in?2:.5f));
@@ -280,24 +314,19 @@ final class Roll {
         d.p.setStrokeWidth(gridWidth(tick));float xx=x(tick);c.drawLine(xx,top,xx,bottom,d.p);
     }
     boolean isBlack(int pitch){return NAMES[pitch%12].contains("♯");}
-    float keyWidth(int pitch){return isBlack(pitch)?80:104;}
+    float keyWidth(int pitch){return isBlack(pitch)?48:64;}
     void sideKeys(Canvas c){
         for(int i=0;i<rowCount();i++){
             int pitch=low+rows-1-i;
             float y=GRID_TOP+i*h();
             boolean down=held.containsValue(pitch),black=isBlack(pitch);
-            d.box(c,10,y,104,h()-1,d.card);
+            d.box(c,10,y,64,h()-1,d.card);
             int color=down?d.accent:black?0xff252833:0xffeef0f4;
             d.box(c,10,y,keyWidth(pitch),h()-1,color);
             int text=Color.luminance(color)>.179f?Color.BLACK:Color.WHITE;
             d.text(c,name(pitch),10+keyWidth(pitch)/2,y+h()/2,clamp(Math.round(h()*.68f),9,15),text);
         }
-        // Slim, dedicated gutter; white/black key hitboxes cannot enter it.
-        float top=pitchThumbTop(),height=pitchThumbHeight();
-        d.p.setStyle(Paint.Style.FILL);d.p.setColor(s.light?0xffdce0e6:0xff2b3038);
-        c.drawRoundRect(120,GRID_TOP,130,gridBottom(),5,5,d.p);
-        d.p.setColor(pitchScroll?d.accent:d.muted);
-        c.drawRoundRect(120,top,130,top+height,5,5,d.p);
+        scrollCursor(c,false);
     }
     record VelBar(int index,float left,float right){}
     List<VelBar> velocityBars(){
@@ -305,7 +334,7 @@ final class Roll {
         for(int i=0;i<e.notes().size();i++){
             Note n=groupPreview!=null?groupPreview.get(i):e.notes().get(i);
             if(n.start()<viewStart()||n.start()>=viewStart()+span())continue;
-            if(mode==DRUMS&&n.pitches().stream().noneMatch(k->row(k)>=0))continue;
+            if(mode==DRUMS&&n.pitches().stream().noneMatch(k->row(k)>=0&&row(k)<rowCount()))continue;
             groups.computeIfAbsent(n.start(),v->new ArrayList<>()).add(i);
         }
         ArrayList<VelBar> bars=new ArrayList<>();
@@ -330,7 +359,7 @@ final class Roll {
     }
     int velocityColor(Note n,boolean selected){
         if(selected)return d.fg;
-        int r=mode==DRUMS?n.pitches().stream().mapToInt(this::row).filter(i->i>=0).findFirst().orElse(0):0;
+        int r=mode==DRUMS?n.pitches().stream().mapToInt(this::row).filter(i->i>=0&&i<rowCount()).findFirst().orElse(0):0;
         return mode==DRUMS?drumColor(r):d.trackColor(s.lane);
     }
     String velocityLabel(){
@@ -381,7 +410,7 @@ final class Roll {
         if(mode==DRUMS){
             d.key(c,265,122,85,"16",steps==16,()->steps=16);
             d.key(c,360,122,85,"32",steps==32,()->steps=32);
-            d.text(c,"DRUM",520,122,18,d.accent);
+            d.key(c,520,122,136,"KIT "+(drumOffset+1)+"–"+Math.min(drumOffset+8,Edit.drumCount(s.track()))+"/"+Edit.drumCount(s.track()),false,this::drumVariants);
             d.key(c,642,122,75,"Multi",multi,()->{multi=!multi;s.tool=0;});
             d.key(c,717,122,62,"Q",false,e::quantize);
             d.key(c,821,122,128,"Grupo "+e.selected.size(),false,this::groupMenu);
@@ -452,9 +481,10 @@ final class Roll {
             boolean black=isBlack(k);
             if(mode==DRUMS){
                 boolean pressed=held.containsValue(k);
-                d.box(c,10,y,119,h()-1,pressed?d.accent:d.card);
-                d.p.setColor(drumColor(i));d.p.setStyle(Paint.Style.FILL);c.drawRoundRect(13,y+4,19,y+h()-4,3,3,d.p);
-                d.text(c,drumName(s.track(),i),69,y+h()/2,15,pressed?(s.appearance.current.onAccent()):d.fg);
+                d.box(c,10,y,verticalAvailable()?64:119,h()-1,pressed?d.accent:d.card);
+                d.p.setColor(drumColor(i+drumOffset));d.p.setStyle(Paint.Style.FILL);c.drawRoundRect(13,y+4,19,y+h()-4,3,3,d.p);
+                d.text(c,drumName(s.track(),i+drumOffset),verticalAvailable()?45:69,y+h()*.37f,verticalAvailable()?11:14,pressed?(s.appearance.current.onAccent()):d.fg);
+                if(h()>28)d.text(c,"MIDI "+k,verticalAvailable()?45:69,y+h()*.72f,10,pressed?s.appearance.current.onAccent():d.muted);
             }
             c.save();c.clipRect(134,y,1268,y+h());
             d.p.setStyle(Paint.Style.FILL);
@@ -530,7 +560,7 @@ final class Roll {
             d.p.setColor(d.accent);d.p.setStyle(Paint.Style.STROKE);d.p.setStrokeWidth(1.6f);c.drawRect(box,d.p);
         }
         c.restore();
-        velocityPanel(c,gridUnit,gridFirst,last);
+        velocityPanel(c,gridUnit,gridFirst,last);if(mode==DRUMS&&verticalAvailable())scrollCursor(c,false);scrollCursor(c,true);
         int used=s.project.usedBars();
         d.timelineMarkers(c,134,1268,GRID_TOP,velExpanded?ROLL_BOTTOM:gridBottom(),x(s.output==null?cursor:tick),x(used*3840),used>0);
     }
@@ -556,12 +586,12 @@ final class Roll {
         for(int i=0;i<14;i++){
             int k=base+white[i];
             d.box(c,10+i*90,256,88,387,held.containsValue(k)?d.accent:0xfff2f4f8);
-            d.text(c,name(k),54+i*90,609,20,Color.BLACK);
+            d.text(c,drum()?Edit.drumName(s.track(),Edit.drumRow(s.track(),k)):name(k),54+i*90,609,drum()?14:20,Color.BLACK);
         }
         for(int i=1;i<14;i++)if(sharp(i)){
             int k=base+white[i]-1;
             d.box(c,i*90-18,256,56,228,held.containsValue(k)?d.accent:0xff171922);
-            d.text(c,name(k),i*90+10,456,15,held.containsValue(k)?Color.BLACK:Color.WHITE);
+            d.text(c,drum()?Edit.drumName(s.track(),Edit.drumRow(s.track(),k)):name(k),i*90+10,456,drum()?11:15,held.containsValue(k)?Color.BLACK:Color.WHITE);
         }
     }
     void release(int pointer){
@@ -685,7 +715,7 @@ final class Roll {
         }catch(IllegalArgumentException ex){groupError=ex.getMessage();}
     }
     void sidePress(float x,float y)throws Exception{
-        int pitch=x>=10&&x<129&&y>=GRID_TOP&&y<gridBottom()?noteAt(y):-1;
+        int pitch=x>=10&&x<(verticalAvailable()?74:129)&&y>=GRID_TOP&&y<gridBottom()?noteAt(y):-1;
         if(pitch>=0&&mode==PIANO&&x>=10+keyWidth(pitch))pitch=-1;
         if(held.getOrDefault(-1,-1)==pitch)return;
         release(-1);if(pitch<0)return;
@@ -895,7 +925,7 @@ final class Roll {
             }
         }
         if(mode==PIANO||mode==DRUMS){
-            if(action==0&&x<1268&&y>=178&&y<=650){s.safe(()->down(x,y));return true;}
+            if(action==0&&x<1268&&y>=178&&y<=ROLL_BOTTOM){s.safe(()->down(x,y));return true;}
             if(action==0&&x>=134&&x<1268&&y>=146&&y<178){cursor=clamp(snap(raw(x)),0,END-1);d.invalidate();return true;}
             if(drag>=0){
                 if(action==1)s.safe(()->up(x,y));else if(action==2)s.safe(()->move(x,y));

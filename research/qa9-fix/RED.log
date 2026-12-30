@@ -1,0 +1,3 @@
+QA8: two pad taps, physical NoteOn=1, refs=2
+Exception in thread "main" java.lang.AssertionError: Retrigger masked by outstanding 90-block contact
+	at org.mwave.seqtik.soundlab.TestQa9Red.main(TestQa9Red.java:10)

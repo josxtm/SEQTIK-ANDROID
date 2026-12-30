@@ -120,7 +120,7 @@ final class SeqDialog extends Dialog {
     void footer(String positive,Studio.Action action){
         LinearLayout row=new LinearLayout(getContext());row.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);
         TextView cancel=button("Cancelar",false);cancel.setOnClickListener(v->dismiss());row.addView(cancel,new LinearLayout.LayoutParams(dp(120),-2));
-        TextView ok=button(positive,true);accept=ok;ok.setOnClickListener(v->{if(!internal){dismiss();s.safe(action);}else s.safe(()->{s.dock.navigate(panelKey,()->checked(action));if(panelKey.equals("proposal")||panelKey.startsWith("parameter"))dismiss();});});
+        TextView ok=button(positive,true);accept=ok;ok.setOnClickListener(v->{if(!internal){dismiss();s.safe(action);}else s.safe(()->{s.dock.navigate(panelKey,()->checked(action));if(panelKey.equals("proposal")||panelKey.equals("parameter")){var entry=s.dock.entries.get(panelKey);if(entry!=null&&entry.parent!=null){var parent=s.dock.entries.get(entry.parent);if(parent!=null&&parent.minimized)s.dock.minimize(parent);}dismiss();}});});
         LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(dp(124),-2);p.leftMargin=dp(9);row.addView(ok,p);
         LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,-2);rp.topMargin=dp(8);panel.addView(row,rp);
     }
@@ -215,6 +215,7 @@ final class SeqDialog extends Dialog {
                     case "tracks"->{for(int k=-1;k<=1;k++)line(c,-10,k*7,10,k*7);}
                     case "pad"->{for(int x=0;x<2;x++)for(int y=0;y<2;y++)c.drawRoundRect(-11+x*12,-11+y*12,-1+x*12,-1+y*12,2,2,p);}
                     case "padconfig"->{for(int y=-1;y<=1;y++){line(c,-11,y*7,11,y*7);c.drawCircle(y*4,y*7,2.4f,p);}}
+                    case "import"->{c.drawRoundRect(-10,-2,10,11,2,2,p);line(c,0,-12,0,5);line(c,-5,0,0,5,5,0);}
                     case "export"->{c.drawRoundRect(-10,-2,10,11,2,2,p);line(c,0,3,0,-12);line(c,-5,-7,0,-12,5,-7);}
                     case "pcm"->{c.drawRoundRect(-11,-10,11,10,3,3,p);line(c,-8,0,-5,0,-3,-7,0,7,3,-3,6,2,8,2);}
                     case "edit"->{line(c,-10,9,-7,0,7,-11,11,-7,-2,7,-10,9);}

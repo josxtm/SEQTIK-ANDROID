@@ -18,17 +18,28 @@ final class Edit {
         0,0,6,1,2,1,5,3,5,3,5,4,5,5,7,5,7,7,
         7,3,7,7,7,6,7,5,5,5,5,5,5,5,7,7,3,3,
         6,6,3,3,6,6,6,5,5,7,7};
+    // SLOOP 2.8 original dsp-lab-004/src/sloop.inc DS_LANES,
+    // DS_MAP and ds_lane: exact MIDI -> lane, including alternate pitches.
+    static final int[] SLOOP_PITCH={36,38,39,42,46,43,48,49,51,70,63,37,56,75,35,40};
+    static final String[] SLOOP_NAME={"Kick","Snare","Clap","Hat CL","Hat OP","Tom LO","Tom HI","Crash","Ride","Shaker","Conga","Rim","Cowbell","Clave","Kick 2","Snare 2"};
+    static final int[] SLOOP_MAP={14,0,11,1,2,15,5,3,5,3,5,4,6,6,7,6,8,7,8,9,7,12,7,9,8,10,10,10,10,10,6,6,12,12,9,9,13,13,9,9,13,13,13,10,10,8,8,9};
+    static int drumCount(Track t){return t.id==Dsp008Catalog.DRUM*256?16:8;}
+    static int drumPitch(Track t,int i){return (t.id==Dsp008Catalog.DRUM*256?SLOOP_PITCH:DRUM)[i];}
     static int drumRow(Track t,int pitch){
-        if(t.id>>8==10&&pitch>=0&&pitch<=127){
+        if(pitch<0||pitch>127)return -1;
+        if(t.id==Dsp008Catalog.DRUM*256)return pitch<35?0:pitch>=83?9:SLOOP_MAP[pitch-35];
+        if(t.id>>8==10){
             int n=pitch>=35&&pitch<=81?pitch:36+(pitch+120-36)%12;
             return FELUCCA_DRUM_LANES[n-35];
         }
-        // SLOOP has 16 lane types; keep historical 8 edited rows,
-        // other supported GM pitches remain editable in Piano Roll.
-        for(int i=0;i<8;i++)if(DRUM[i]==pitch)return i;return -1;
+        return -1;
+    }
+    static String pitchLabel(Track t,int pitch){
+        int row=t.pcm()?-1:drumRow(t,pitch);
+        return "MIDI "+pitch+" · "+name(pitch)+(row>=0?" · "+drumName(t,row):"");
     }
     static String drumName(Track t,int i){
-        if(t.id==Dsp008Catalog.DRUM*256)return new String[]{"Kick","Snare","Clap","Hat CL","Hat OP","Tom","Rim","Bell"}[i];
+        if(t.id==Dsp008Catalog.DRUM*256)return SLOOP_NAME[i];
         int kit=t.params[0];
         if(kit==Track.DEFAULT)kit=(t.id&255)==0?0:8+(t.id&255);
         int swaps=switch(kit){case 1,6->1;case 2,5,9->4;case 3,8->6;case 11->3;default->0;};

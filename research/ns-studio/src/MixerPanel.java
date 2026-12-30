@@ -23,7 +23,7 @@ final class MixerPanel {
     final Desk d;final Studio s;
     private final ArrayList<Hit> hits=new ArrayList<>();
     float offset;
-    enum Kind {SELECT,PAN,PAN_VALUE,FADER,VOLUME_VALUE,MUTE,SOLO,MASTER,MASTER_VALUE,PREVIOUS,NEXT,RESOURCES}
+    enum Kind {SELECT,PARAMETERS,PAN,PAN_VALUE,FADER,VOLUME_VALUE,MUTE,SOLO,MASTER,MASTER_VALUE,PREVIOUS,NEXT,RESOURCES}
     record Hit(RectF bounds,int lane,Kind kind){}
     private Hit hit;
     private int pointer=-1,startPan;
@@ -177,7 +177,8 @@ final class MixerPanel {
             button(c,x+9,555,66,"M",t.mute,active,i,Kind.MUTE);
             button(c,x+86,555,66,"S",t.solo,active,i,Kind.SOLO);
             d.text(c,"Pico "+peakLabel(r,o),x+82,608,13,d.muted);
-            if(!active)d.text(c,"No ajustable",x+82,632,12,d.muted);
+            if(!t.pcm()){d.text(c,"☷  Parámetros",x+82,633,12,active?d.accent:d.muted);target(x+8,616,148,32,i,Kind.PARAMETERS);}
+            else if(!active)d.text(c,"No ajustable",x+82,632,12,d.muted);
         }
         c.restore();
         // Master is drawn outside the scroll clip and never offset.
@@ -333,6 +334,7 @@ final class MixerPanel {
     private boolean discrete(Hit h){return h!=null&&!continuous(h);}
     private void help(Hit h){
         String message=switch(h.kind){
+            case PARAMETERS -> "Abrir parámetros originales de la pista seleccionada.";
             case SELECT -> "Seleccionar pista · abre sus controles sin modificar notas ni reproducción.";
             case MUTE -> "Mute · silencia esta pista. Conserva sus notas y reservas; las colas FX compartidas pueden continuar.";
             case SOLO -> "Solo · escucha las pistas en solo. Los conmutadores M/S son independientes.";
@@ -350,6 +352,7 @@ final class MixerPanel {
             case MASTER,FADER,PAN -> {} // arbitrated separately for double-tap
             case VOLUME_VALUE,MASTER_VALUE,PAN_VALUE -> precise(h);
             case SELECT -> s.safe(()->d.roll.lane(h.lane));
+            case PARAMETERS -> s.safe(()->{if(s.lane!=h.lane)d.roll.lane(h.lane);s.inspect(-1);});
             case MUTE,SOLO -> {if(enabled(h.lane))s.safe(()->s.toggleMix(h.lane,h.kind==Kind.MUTE));}
             case PREVIOUS -> scrollTo(offset-STRIDE*5);
             case NEXT -> scrollTo(offset+STRIDE*5);

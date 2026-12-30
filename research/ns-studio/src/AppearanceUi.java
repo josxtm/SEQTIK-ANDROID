@@ -21,7 +21,7 @@ final class AppearanceUi {
   }catch(Exception e){current=SmartTheme.preset(s.light,s.light?"Naranja":"Lima");library.clear();}
   saved=current;s.light=current.light();
  }
- void refresh(){s.light=current.light();if(s.screen!=null)s.screen.invalidate();if(s.dock!=null){for(var e:s.dock.entries.values())e.dialog.retheme();s.dock.refresh();}}
+ void refresh(){s.light=current.light();if(s.screen!=null)s.screen.invalidate();if(s.dock!=null){for(var e:s.dock.entries.values())e.dialog.retheme();s.dock.refresh();}if(s.pads.bank!=null)s.pads.refreshControls();if(s.pads.grid!=null)s.pads.grid.invalidate();}
  void apply(SmartTheme t){current=t;refresh();}
  void persist(){JSONArray a=new JSONArray();for(var t:library.values())a.put(t.encode());if(!prefs().edit().putString("active",saved.encode()).putString("library",a.toString()).commit())throw new IllegalArgumentException("No se guardó el tema");s.saveGuiPreferences();}
  void activate(SmartTheme t){saved=t;apply(t);persist();}

@@ -336,23 +336,25 @@ final class Output {
         for(int k=8;k<16;k++)if(t.params[k]!=Track.DEFAULT)
             req(control(part,k-8,t.params[k])>=0,"Parámetro rechazado · "+fx[k-8]);
     }
+    volatile String[][] liveParameterLabels;
+    private String[] readParameters(int part){
+        String[] labels=new String[16];
+        for(int i=0;i<8;i++)labels[i]=parameter(part,i);
+        for(int i=0;i<8;i++){int v=control(part,i,-1);if(v>=0)labels[8+i]=((v>>8)&255)+","+(v>>16)+","+(v&255)+","+fx[i];}
+        return labels;
+    }
     void inspect(Track t){
         String[] labels=new String[16];String failure=null;
         try{
             if(stop)return;
-            prepare(0,t);
-            for(int i=0;i<8;i++)labels[i]=parameter(0,i);
-            for(int i=0;i<8;i++){
-                int v=control(0,i,-1);
-                if(v>=0)labels[8+i]=((v>>8)&255)+","+(v>>16)+","+(v&255)+","+fx[i];
-            }
+            prepare(0,t);labels=readParameters(0);
         }catch(Throwable e){failure=e.getMessage()==null?e.toString():e.getMessage();}
         finally{
             try{if(nativeOn&&booted)check(release());}
             catch(RuntimeException|LinkageError e){failure="Liberación de consulta Felucca no confirmada";}
             accepting=false;readyForKeys=false;
-            String result=failure;
-            ui.runOnUiThread(()->ui.parameters(this,result==null?labels:null,result));
+            String result=failure;String[] returned=labels;
+            ui.runOnUiThread(()->ui.parameters(this,result==null?returned:null,result));
         }
     }
     interface ParameterWriter { int write(int part,int param,int value); }
@@ -461,6 +463,13 @@ final class Output {
             }
             // apply_preset_to raises panic_req even when the engine stays the same.
             if(nativeOn&&!stop)block();
+            if(audition<0&&offline==null&&!stop){
+                String[][] metadata=new String[plan.tracks.size()][];
+                for(int i=0;i<plan.tracks.size();i++)if(plan.parts[i]>=0){
+                    try{metadata[i]=readParameters(plan.parts[i]);}catch(RuntimeException|LinkageError unavailable){android.util.Log.w("SeqtikParameters","Metadatos no disponibles en pista "+i,unavailable);}
+                }
+                liveParameterLabels=metadata;
+            }
             if(!stop){applyMixFields();if(offline!=null){accepting=false;readyForKeys=false;offlineStream(events);}else{stream(events);}}
         }catch(Throwable e){result=e.getMessage()==null?e.toString():e.getMessage();}
         finally{
@@ -603,7 +612,7 @@ final class Output {
                 boolean pressed=live.pump(sink);
                 if(audition>=0){
                     if(pressed)last=frame;
-                    if(frame>=last+88200){
+                    if(frame>=last+(padAudition?264600:88200)){
                         synchronized(this){
                             if(live.incoming.isEmpty()){accepting=false;break;}
                         }

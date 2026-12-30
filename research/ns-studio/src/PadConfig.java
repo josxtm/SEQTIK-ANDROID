@@ -17,14 +17,14 @@ final class PadConfig {
   ArrayList<Pad> a=new ArrayList<>();int[] gm={36,38,42,46,39,45,37,56,36,38,42,46,39,45,37,56};
   for(int i=0;i<count;i++){
    int lane=0;var t=p.tracks.get(0);
-   if(i>=12&&p.tracks.size()>1&&Dsp008Catalog.drum(t.id)){
+   if(i>=12&&p.tracks.size()>1&&t.id>>8==10){
     for(int k=1;k<p.tracks.size();k++)if(!Dsp008Catalog.drum(p.tracks.get(k).id)){lane=k;t=p.tracks.get(k);break;}
    }
    int pitch;String name;
    if(Dsp008Catalog.drum(t.id)){
-    if(i<8){pitch=Edit.DRUM[i];name=Edit.drumName(t,i);}
-    else if(i<12){pitch=new int[]{64,75,51,49}[i-8];name=new String[]{"Perc 1","Perc 2","Ride","Crash"}[i-8];}
-    else{pitch=Edit.DRUM[i%8];name=Edit.drumName(t,i%8);}
+    if(i<Edit.drumCount(t)){pitch=Edit.drumPitch(t,i);name=Edit.drumName(t,i);}
+    else if(i<12){pitch=new int[]{64,75,51,49}[i-8];name=Edit.drumName(t,Edit.drumRow(t,pitch));}
+    else{pitch=Edit.drumPitch(t,i%Edit.drumCount(t));name=Edit.drumName(t,i%Edit.drumCount(t));}
    }else{pitch=i>=12?new int[]{48,52,55,60}[i-12]:48+i;name=Edit.name(pitch);}
    a.add(new Pad(name,PadLayout.color(i),lane,t.id,t.file,t.root,pitch,96,false));
   }

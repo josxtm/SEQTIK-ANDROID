@@ -1,0 +1,25 @@
+{
+  "base": "afc79f1d5e3937d7f849a6c56de4f367e8077918",
+  "apk": "SEQTIK-STUDIO-1.0-QA9-arm64.apk",
+  "size": 2104724,
+  "sha256": "93c5209aa70a2e9a5bf951e7a695b8d2957c6da80e1c2b683b4fd9eaa3b2ece6",
+  "dex_sha256": "77822f3c0fd99ddf264f511d3bf2b0efe206ae8673477778d08f7c09e8066200",
+  "entries_crc": 43,
+  "changed_apk_entries": [
+    "AndroidManifest.xml",
+    "META-INF/MANIFEST.MF",
+    "META-INF/SEQTIK-Q.RSA",
+    "META-INF/SEQTIK-Q.SF",
+    "classes.dex",
+    "resources.arsc"
+  ],
+  "signature_sha256": "b497758c342bab10eb7b52ed1a8d15fdfc5c8532361977b290d09b5e4921c2a7",
+  "package": "org.mwave.seqtik.studio.qa9",
+  "versionCode": 10008,
+  "jvm_pass_lines": 394,
+  "diagnostic_gate_passes": 15,
+  "audio_generated": false,
+  "art_executed": false,
+  "physical_accepted": false,
+  "verdict": "GO_EXPERIMENTAL_PARTIAL_ACCEPTANCE"
+}
