@@ -26,7 +26,7 @@ final class Live {
     Live(IntFunction<NoteOwnership.Kind> classifier,java.util.function.IntUnaryOperator capacity){ledger=new NoteOwnership(classifier,capacity);}
     synchronized int press(int lane,List<Integer> notes,int v,int blocks){
         if(closed||panic||lane<0||lane>=16||notes==null||notes.isEmpty()||notes.size()>16||v<1||v>127||blocks<1||blocks>5200||
-            notes.stream().anyMatch(k->k==null||k<1||k>127)||new HashSet<>(notes).size()!=notes.size()||reserved.size()>=active.length){
+            notes.stream().anyMatch(k->k==null||k<0||k>127)||new HashSet<>(notes).size()!=notes.size()||reserved.size()>=active.length){
             rejected.incrementAndGet();return 0;
         }
         int id=CONTACT_IDS.updateAndGet(x->x==Integer.MAX_VALUE?x:x+1);
@@ -38,6 +38,11 @@ final class Live {
     synchronized void up(int token){
         if(closed||!reserved.contains(token)||!closing.add(token))return;
         if(!incoming.offer(new Gate(token,0,null,0,0)))panic=true;
+    }
+    synchronized void cancel(int token){
+        if(closed||!reserved.contains(token))return;
+        if(!incoming.offer(new Gate(token,0,null,0,-1)))panic=true;
+        closing.add(token);
     }
     synchronized boolean hasContact(int token){return reserved.contains(token);}
     private synchronized void retire(int token){reserved.remove(token);closing.remove(token);}
@@ -88,6 +93,7 @@ final class Live {
             if(e.velocity()==0)ledger.off(new NoteOwnership.Key(generation,source,e.owner(),e.pitch()),e.lane(),e.channel(),e.frame(),sink);
             else on.add(ledger.admission(generation,source,e));
         }
+        if(source==NoteOwnership.Source.SCORE)ledger.releasePreviewFor(on,sink);
         boolean admitted=ledger.onGroup(on,sink);
         if(!admitted&&source==NoteOwnership.Source.SCORE){endPreview(sink);admitted=ledger.onGroup(on,sink);
             if(!admitted&&ledger.ownerCount()>0){flush(sink);admitted=ledger.onGroup(on,sink);}}
@@ -108,6 +114,7 @@ final class Live {
     int routes(){return ledger.routeCount();}
     int logicalOwners(){return ledger.ownerCount();}
     long rejectedCount(){return rejected.get()+ledger.rejected;}
+    long sharedScoreAttacks(){return ledger.sharedScoreAttacks;}
     boolean faulted(){return ledger.fault;}
     int references(int lane,int pitch){return ledger.refs(lane,pitch);}
     boolean pump(Sink sink){
@@ -117,7 +124,7 @@ final class Live {
             checkPanic(sink);
             if(g.velocity==0){
                 for(int i=0;i<active.length;i++)if(active[i]!=null&&active[i].token==g.token)
-                    until[i]=Math.max(since[i]+36,count);
+                    until[i]=g.blocks<0?count:Math.max(since[i]+(active[i].blocks==5200?1:36),count);
             }else{
                 int i=0;while(i<active.length&&active[i]!=null)i++;
                 if(i==active.length){retire(g.token);rejected.incrementAndGet();continue;}

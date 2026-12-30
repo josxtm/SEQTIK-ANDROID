@@ -49,16 +49,19 @@ final class PanelDock {
  }
  void focus(Entry e){if(Objects.equals(focused,e.dialog.panelKey))return;if(focused!=null&&focused.equals("performance-pad"))s.pads.cancel();focused=e.dialog.panelKey;e.dialog.panel.bringToFront();refresh();}
  void restore(Entry e){
-  int w=workspace.getWidth(),h=workspace.getHeight();if(w<=0||h<=0)return;String p=pref(e);int wantW=Math.min(w-dp(12),dp(e.dialog.panelKey.equals("menu")?960:e.dialog.panelKey.matches("swing|humanizer|parameter.*|presets")?520:e.dialog.panelKey.equals("performance-pad")?620:700));
+  int w=workspace.getWidth(),h=workspace.getHeight();if(w<=0||h<=0)return;String p=pref(e);int wantW=Math.min(w-dp(12),dp(e.dialog.panelKey.equals("menu")?960:e.dialog.panelKey.matches("swing|humanizer|parameter.*|presets")?520:e.dialog.panelKey.equals("performance-pad")?860:700));
   int inner=Math.max(dp(120),wantW-dp(18));e.dialog.body.measure(View.MeasureSpec.makeMeasureSpec(inner,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec.UNSPECIFIED));
-  int wantH=Math.min(h-top()-dp(8),Math.max(dp(150),e.dialog.body.getMeasuredHeight()+dp(e.dialog.accept==null?62:107)));var b=new PanelGeometry.Bounds(prefs.getInt(p+"x",Math.max(0,(w-wantW)/2)),prefs.getInt(p+"y",top()+dp(4)),prefs.getInt(p+"w",Math.min(w-dp(12),wantW)),prefs.getInt(p+"h",Math.min(h-top()-dp(8),wantH)));
+  int wantH=Math.min(h-top()-dp(8),Math.max(dp(150),e.dialog.body.getMeasuredHeight()+dp(e.dialog.accept==null?62:107)));
+  if("performance-pad".equals(e.dialog.panelKey))wantH=Math.min(h-top()-dp(4),Math.max(dp(430),Math.round(wantW*.77f)));var b=new PanelGeometry.Bounds(prefs.getInt(p+"x",Math.max(0,(w-wantW)/2)),prefs.getInt(p+"y",top()+dp(4)),prefs.getInt(p+"w",Math.min(w-dp(12),wantW)),prefs.getInt(p+"h",Math.min(h-top()-dp(8),wantH)));
   e.anchor=prefs.getString(p+"anchor","free");e.pinned=prefs.getBoolean(p+"pin",false);e.normal=b;e.maximized=prefs.getBoolean(p+"max",false);
   apply(e,e.maximized?new PanelGeometry.Bounds(0,top(),w,h-top()):b);
  }
  PanelGeometry.Bounds bounds(Entry e){FrameLayout.LayoutParams p=(FrameLayout.LayoutParams)e.dialog.panel.getLayoutParams();return new PanelGeometry.Bounds(p.leftMargin,p.topMargin,p.width,p.height);}
  void apply(Entry e,PanelGeometry.Bounds r){
   int w=workspace.getWidth(),h=workspace.getHeight();if(w<=0||h<=0)return;
-  var b=PanelGeometry.clamp(r,w,h,top(),dp(294),dp(150));
+  boolean pad="performance-pad".equals(e.dialog.panelKey);
+  int minW=pad?dp(360):dp(294),minH=pad?dp(178+48*PadLayout.rows(s.pads.bank==null?16:s.pads.bank.pads().size())):dp(150);
+  var b=PanelGeometry.clamp(r,w,h,top(),minW,minH);
   if(!e.maximized){if(e.anchor.equals("left"))b=new PanelGeometry.Bounds(0,b.y(),b.w(),b.h());if(e.anchor.equals("right"))b=new PanelGeometry.Bounds(w-b.w(),b.y(),b.w(),b.h());if(e.anchor.equals("bottom"))b=new PanelGeometry.Bounds(b.x(),h-b.h(),b.w(),b.h());}
   FrameLayout.LayoutParams p=new FrameLayout.LayoutParams(b.w(),b.h());p.leftMargin=b.x();p.topMargin=b.y();e.dialog.panel.setLayoutParams(p);
  }
@@ -97,7 +100,7 @@ final class PanelDock {
   LinearLayout items=new LinearLayout(s);items.setOrientation(side?LinearLayout.VERTICAL:LinearLayout.HORIZONTAL);items.setGravity(Gravity.CENTER);
   for(String key:order){Entry e=entries.get(key);if(e==null)continue;String title=e.dialog.heading.getText().toString();
    LinearLayout tile=new LinearLayout(s);tile.setOrientation(LinearLayout.VERTICAL);tile.setGravity(Gravity.CENTER);
-   String icon=switch(key){case "chords"->"chord";case "arp"->"play";case "rhythm","performance-pad","pad-settings","pad-assign"->"DRUM";case "swing","humanizer"->"PHASE";case "generative"->"NOISE";case "arranger","menu"->"tracks";case "automation","parameter"->"params";case "production"->"save";case "connect","universe"->"connect";case "live"->"resources";case "appearance","theme-editor","themes","theme-detail"->"theme";case "instrument","presets","catalog"->"ANALOG";default->"edit";};
+   String icon=switch(key){case "chords"->"chord";case "arp"->"play";case "rhythm"->"DRUM";case "performance-pad"->"pad";case "pad-settings","pad-assign","pad-banks"->"padconfig";case "swing","humanizer"->"PHASE";case "generative"->"NOISE";case "arranger","menu"->"tracks";case "automation","parameter"->"params";case "production"->"save";case "connect","universe"->"connect";case "live"->"resources";case "appearance","theme-editor","themes","theme-detail"->"theme";case "instrument","presets","catalog"->"ANALOG";default->"edit";};
    SeqDialog.Icon v=e.dialog.new Icon(SeqDialog.card(title,icon,()->{}));int is=dp(Math.round(26*density/100f));tile.addView(v,new LinearLayout.LayoutParams(is,is));
    if(labels){TextView name=chip(title.split(" · ")[0],!e.minimized);name.setTextSize(8);name.setMinHeight(0);name.setMinWidth(0);name.setMaxLines(1);name.setPadding(0,0,0,0);tile.addView(name,new LinearLayout.LayoutParams(dp(54),dp(12)));}
    View dot=new View(s);GradientDrawable mark=new GradientDrawable();mark.setColor(e.minimized?s.appearance.current.color("muted"):s.appearance.current.color("accent"));mark.setCornerRadius(dp(4));dot.setBackground(mark);tile.addView(dot,new LinearLayout.LayoutParams(dp(4),dp(4)));

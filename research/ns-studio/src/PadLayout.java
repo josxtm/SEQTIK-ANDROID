@@ -1,0 +1,20 @@
+// SPDX-License-Identifier: GPL-3.0-only
+package org.mwave.seqtik.soundlab;
+/** Fit every pad within the actual measured content, never a scroll extent. */
+final class PadLayout {
+ record Fit(int count,int columns,int rows,float cellW,float cellH,boolean minimum){
+  int hit(float x,float y){if(x<0||y<0||x>=columns*cellW||y>=rows*cellH||cellW<=0||cellH<=0)return -1;int k=(int)(y/cellH)*columns+(int)(x/cellW);return k<count?k:-1;}
+ }
+ static int columns(int count){return count<=4?2:4;}
+ static int rows(int count){return (count+columns(count)-1)/columns(count);}
+ static Fit fit(int count,int width,int height,int min){
+  Plan.req(count>=4&&count<=16&&width>=0&&height>=0&&min>0,"Geometría Pad");
+  // Prefer reference 4-column layout; if a narrow viewport cannot fit it,
+  // choose a feasible geometry closest to that layout without scrolling.
+  int preferred=columns(count),cols=preferred,best=Integer.MAX_VALUE;
+  for(int c=1;c<=count;c++){int r=(count+c-1)/c;if(width/c>=min&&height/r>=min){int cost=Math.abs(c-preferred)*100+Math.abs(r-rows(count));if(cost<best){best=cost;cols=c;}}}
+  int r=(count+cols-1)/cols;return new Fit(count,cols,r,width/(float)cols,height/(float)r,best!=Integer.MAX_VALUE);
+ }
+ static final int[] COLORS={0xffffa45c,0xffee8ca6,0xff65c9bc,0xffa9d65b,0xff70b5ee,0xffae9ae4,0xffdec55f,0xff67c9de};
+ static int color(int i){return COLORS[i%COLORS.length];}
+}

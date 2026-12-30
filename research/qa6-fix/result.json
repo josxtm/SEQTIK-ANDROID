@@ -1,0 +1,35 @@
+{
+  "mission": "QA6-FIX-INTEGRAL",
+  "base_commit": "dd5a7ae58cb447ee4d0dc8a7d079a52d261bf5cf",
+  "apk": "SEQTIK-STUDIO-1.0-QA7-arm64.apk",
+  "size": 2088340,
+  "sha256": "26ace6233d09a45536ac560c154bea6f2cd738e37ef8eebd42c7d87753636b7f",
+  "dex_sha256": "eb64759e9a5646e6ebd22ae739e5b2c6616906d157abdafeb554814ff7e398c3",
+  "crc_entries": 43,
+  "changed_payload": [
+    "AndroidManifest.xml",
+    "resources.arsc",
+    "classes.dex",
+    "META-INF/SEQTIK-Q.SF",
+    "META-INF/SEQTIK-Q.RSA",
+    "META-INF/MANIFEST.MF"
+  ],
+  "certificate_sha256": "2b305bbad64be24f18d3b2ea4d7ddd35673678470f70b8afcb8b9b1c21668adb",
+  "package": "org.mwave.seqtik.studio.qa7",
+  "versionCode": 10006,
+  "versionName": "1.0-qa.7",
+  "test_counts": {
+    "TestFix": 3,
+    "TestFixExpanded": 74,
+    "TestLivePadR7": 58,
+    "TestSmartGui": 48,
+    "TestThemePublish": 8,
+    "TestProduction": 40,
+    "installed_pin_gate": 15
+  },
+  "audio_executed": false,
+  "art_executed": false,
+  "physical_validated": false,
+  "original_libraries_identical": true,
+  "dictamen": "GO_EXPERIMENTAL_PARTIAL_ACCEPTANCE"
+}

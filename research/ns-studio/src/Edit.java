@@ -12,6 +12,21 @@ final class Edit {
     static final int[][] SHAPES={{0},{0,4,7},{0,3,7},{0,4,7,10},{0,4,7,11},{0,3,7,10},{0,2,7},{0,5,7},{0,3,6},{0,3,6,9}};
     // Felucca 1.8.4 eng_drum.c DRUM_LANE_NOTE, DK_SWAP and DK_PLAYS.
     static final int[] DRUM={36,38,39,42,46,45,37,56};
+    // Felucca 1.8.4 eng_drum.c DRUM_GM and DV_TYPE_LANE; aliases
+    // display on the same row but retain their actual MIDI pitch.
+    static final int[] FELUCCA_DRUM_LANES={
+        0,0,6,1,2,1,5,3,5,3,5,4,5,5,7,5,7,7,
+        7,3,7,7,7,6,7,5,5,5,5,5,5,5,7,7,3,3,
+        6,6,3,3,6,6,6,5,5,7,7};
+    static int drumRow(Track t,int pitch){
+        if(t.id>>8==10&&pitch>=0&&pitch<=127){
+            int n=pitch>=35&&pitch<=81?pitch:36+(pitch+120-36)%12;
+            return FELUCCA_DRUM_LANES[n-35];
+        }
+        // SLOOP has 16 lane types; keep historical 8 edited rows,
+        // other supported GM pitches remain editable in Piano Roll.
+        for(int i=0;i<8;i++)if(DRUM[i]==pitch)return i;return -1;
+    }
     static String drumName(Track t,int i){
         if(t.id==Dsp008Catalog.DRUM*256)return new String[]{"Kick","Snare","Clap","Hat CL","Hat OP","Tom","Rim","Bell"}[i];
         int kit=t.params[0];
@@ -25,7 +40,7 @@ final class Edit {
     }
     static List<Integer> chord(int root,int shape){
         List<Integer> keys=new ArrayList<>();
-        for(int i:SHAPES[shape]){req(root+i<=127&&root>0,"Acorde fuera del teclado");keys.add(root+i);}
+        for(int i:SHAPES[shape]){req(root+i<=127&&root>=0,"Acorde fuera del teclado");keys.add(root+i);}
         return keys;
     }
     static int clamp(int n,int a,int b){return Math.max(a,Math.min(n,b));}
@@ -35,19 +50,22 @@ final class Edit {
         req(at>=0&&len>=(edge==0?1:30)&&(long)at+len<=END,"Fuera de la cuadrícula");
         List<Integer> pitches=new ArrayList<>();
         for(int k:n.pitches()){
-            int moved=k+(edge==0?dy:0);req(moved>0&&moved<128,"Nota fuera del teclado");pitches.add(moved);
+            int moved=k+(edge==0?dy:0);req(moved>=0&&moved<128,"Nota fuera del teclado");pitches.add(moved);
         }
         return new Note(at,len,n.velocity(),pitches);
     }
     static void validate(List<Note> notes){
         Map<Integer,TreeMap<Integer,Integer>> spans=new HashMap<>();
-        for(Note n:notes)for(int k:n.pitches()){
+        for(Note n:notes){
+          req(!n.pitches().isEmpty()&&n.pitches().size()<=16&&new HashSet<>(n.pitches()).size()==n.pitches().size(),"Acorde inválido");
+          for(int k:n.pitches()){
             req(n.start()>=0&&n.length()>=1&&(long)n.start()+n.length()<=END,"Fin de proyecto");
-            req(k>=1&&k<=127&&n.velocity()>=1&&n.velocity()<=127,"Nota o velocidad fuera de rango");
+            req(k>=0&&k<=127&&n.velocity()>=1&&n.velocity()<=127,"Nota o velocidad fuera de rango");
             var map=spans.computeIfAbsent(k,x->new TreeMap<>());
             var left=map.floorEntry(n.start());var right=map.ceilingKey(n.start());
             req((left==null||left.getValue()<=n.start())&&(right==null||n.start()+n.length()<=right),"Nota solapada · "+name(k));
             map.put(n.start(),n.start()+n.length());
+          }
         }
     }
     final Studio s;
@@ -87,7 +105,7 @@ final class Edit {
             else if(edge>0){lo=Math.max(lo,30-n.length());hi=Math.min(hi,END-n.start()-n.length());}
             else {
                 lo=Math.max(lo,-n.start());hi=Math.min(hi,END-n.start()-n.length());
-                for(int k:n.pitches()){low=Math.max(low,1-k);high=Math.min(high,127-k);}
+                for(int k:n.pitches()){low=Math.max(low,-k);high=Math.min(high,127-k);}
             }
         }
         req(lo<=hi&&low<=high,"Grupo fuera de rango");
@@ -106,7 +124,7 @@ final class Edit {
         req(edge==0||selected.size()==1,"Duración colectiva: usa Grupo");
         ArrayList<Note> next=new ArrayList<>(notes());
         for(int i:selected)next.set(i,shift(next.get(i),d.tick,d.pitch,edge));
-        validate(next);
+        if(s.overlap==Overlap.Mode.BLOCK)validate(next);
         return next;
     }
     void duration(int length)throws Exception{
@@ -128,10 +146,10 @@ final class Edit {
     }
     void commit(List<Note> next)throws Exception{
         if(next.equals(notes()))return;
-        validate(next);s.editNotes(java.util.Map.of(s.lane,next));
+        s.editNotes(java.util.Map.of(s.lane,next));
     }
     void add(Note n)throws Exception{
-        List<Note> next=new ArrayList<>(notes());next.add(n);commit(next);select(next.size()-1,false);
+        List<Note> next=new ArrayList<>(notes());next.add(n);commit(next);int at=notes().lastIndexOf(n);select(at,false);
     }
     void quantize()throws Exception{
         req(!selected.isEmpty(),"Selecciona las notas para cuantizar");
@@ -179,9 +197,8 @@ final class Edit {
         // R4 permits copying to another lane. Keep this deliberate operation,
         // but require a visible confirmation before changing the association.
         req(originalDestination()||explicitDestination,"Confirma el nuevo destino de la copia");
-        if(!s.track().pcm()&&Dsp008Catalog.drum(s.track().id))
-            req(clip.stream().flatMap(v->v.pitches().stream()).allMatch(k->Arrays.stream(DRUM).anyMatch(n->n==k)),
-                "La copia contiene notas sin instrumento DRUM");
+        // The original drum engines map GM aliases. Display in the Piano Roll
+        // or the corresponding Felucca drum row, retaining exact MIDI pitches.
         appendAt(clip,at);
     }
     private void appendAt(List<Note> values,int at)throws Exception{
@@ -191,7 +208,7 @@ final class Edit {
         commit(next);
         ArrayList<Integer> appended=new ArrayList<>();
         for(int i=n;i<next.size();i++)appended.add(i);
-        restore(appended);
+        if(notes().equals(next))restore(appended);else clear();
     }
     void duplicate(int quantum)throws Exception{
         List<Note> values=snapshotSelection();

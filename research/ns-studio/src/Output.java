@@ -46,9 +46,9 @@ final class Output {
     volatile MeterTelemetry.Frame meterFrame;
     record ResourceFrame(long when,int reservedNative,int nativeMeasuredParts,int nativeSignalParts,int nativeVoices,
                          int pcmVoices,long pcmBytes,long pcmSteals,long pcmLimited,
-                         double cpu,double p99,int underruns,long rejectedDispatch){}
+                         double cpu,double p99,int underruns,long rejectedDispatch,long sharedScoreAttacks,long nativePressureAttacks){}
     volatile ResourceFrame resourceFrame;
-    volatile long rejectedDispatch;
+    volatile long rejectedDispatch,nativePressureAttacks;
     MeterTelemetry.Frame meterNow(){
         MeterTelemetry.Frame f=meterFrame;
         return readyForKeys&&!pause&&!stop&&f!=null&&f.fresh(SystemClock.elapsedRealtime())?f:null;
@@ -59,7 +59,7 @@ final class Output {
             reserved++;if(peaks[i]>=0)valid++;if(peaks[i]>0)signal++;
         }
         resourceFrame=new ResourceFrame(now,reserved,valid,signal,active,pcm.voiceCount(),
-            pcm.pcmBytes,pcm.steals,pcm.limited,cpu,p99,cuts,rejectedDispatch+live.rejectedCount());
+            pcm.pcmBytes,pcm.steals,pcm.limited,cpu,p99,cuts,rejectedDispatch+live.rejectedCount(),live.sharedScoreAttacks(),nativePressureAttacks);
     }
     boolean mixAvailable(int lane){
         return lane>=0&&lane<plan.tracks.size()&&(plan.parts[lane]>=0||dspReady(lane)||samples[lane]!=null);
@@ -267,7 +267,12 @@ final class Output {
             int p=plan.parts[e.lane()];
             if(dspReady(e.lane())){dsp.event(e.lane(),e.pitch(),e.velocity());if(qa!=null){if(e.velocity()==0)qaOff++;else qaOn++;}}
             else if(p<0){req(samples[e.lane()]!=null,"Ruta PCM no preparada");pcm.event(e,samples[e.lane()]);}
-            else check(e.velocity()==0?noteOff(p,e.pitch()):noteOn(p,e.pitch(),e.velocity()));
+            else {
+                // Real global voice count, including tails and UNISON. This
+                // is pressure telemetry, not a claim that a specific note was stolen.
+                if(e.velocity()>0&&voices()>=8)nativePressureAttacks++;
+                check(e.velocity()==0?noteOff(p,e.pitch()):noteOn(p,e.pitch(),e.velocity()));
+            }
         }catch(RuntimeException refused){rejectedDispatch++;throw refused;}catch(LinkageError err){rejectedDispatch++;throw new IllegalStateException("Backend Felucca no disponible",err);}
     }
     Output(Studio ui,Plan p){this(ui,p,CoreTransport.Mode.INTERNAL);}
@@ -490,7 +495,7 @@ final class Output {
             long[] times=new long[256],sorted=new long[256];
             long start=System.nanoTime(),base=Debug.threadCpuTimeNanos(),written=0;
             Live.Sink sink=ownerSink();
-            long last=0;
+            long last=0,lastRejected=0,lastRejectAlert=0;
             period=plan.period;
             LiveScore.Snapshot initial=audition<0?revisions.prepare(events,period,plan.usedBars()):null;
             liveBars=plan.usedBars();
@@ -579,6 +584,8 @@ final class Output {
                     int n=Math.min(count,256);System.arraycopy(times,0,sorted,0,n);Arrays.sort(sorted,0,n);
                     p99=sorted[(99*n-1)/100]/1e6;
                     resourcePublish(now,peaks);Arrays.fill(peaks,-1);
+                    long rejected=live.rejectedCount()+rejectedDispatch;
+                    if(rejected>lastRejected&&qa==null&&now-lastRejectAlert>=1000){lastRejected=rejected;lastRejectAlert=now;long total=rejected;ui.runOnUiThread(()->ui.msg("Límite/intentos rechazados · "+total+" · Recursos"));}
                     ui.screen.postInvalidate();
                 }
             }

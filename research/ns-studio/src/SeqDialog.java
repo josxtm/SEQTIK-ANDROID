@@ -213,6 +213,9 @@ final class SeqDialog extends Dialog {
                     case "paste"->{line(c,-9,-8,-9,12,9,12,9,-8,5,-8,5,-12,-5,-12,-5,-8,-9,-8);line(c,-5,0,5,0);line(c,-5,5,5,5);}
                     case "settings","params"->{for(int k=-1;k<=1;k++){int x=k*7;line(c,x,-11,x,11);c.drawCircle(x,k*4,2,p);}}
                     case "tracks"->{for(int k=-1;k<=1;k++)line(c,-10,k*7,10,k*7);}
+                    case "pad"->{for(int x=0;x<2;x++)for(int y=0;y<2;y++)c.drawRoundRect(-11+x*12,-11+y*12,-1+x*12,-1+y*12,2,2,p);}
+                    case "padconfig"->{for(int y=-1;y<=1;y++){line(c,-11,y*7,11,y*7);c.drawCircle(y*4,y*7,2.4f,p);}}
+                    case "export"->{c.drawRoundRect(-10,-2,10,11,2,2,p);line(c,0,3,0,-12);line(c,-5,-7,0,-12,5,-7);}
                     case "pcm"->{c.drawRoundRect(-11,-10,11,10,3,3,p);line(c,-8,0,-5,0,-3,-7,0,7,3,-3,6,2,8,2);}
                     case "edit"->{line(c,-10,9,-7,0,7,-11,11,-7,-2,7,-10,9);}
                     case "chord"->{for(int k=0;k<3;k++){c.drawOval(-11+k*7,4-k*5,-5+k*7,9-k*5,p);line(c,-5+k*7,6-k*5,-5+k*7,-7-k*2);}}
@@ -251,14 +254,28 @@ final class SeqDialog extends Dialog {
     void floatingClosed(){internal=false;if(floatingListener!=null)floatingListener.onDismiss(this);}
     void panelControls(PanelDock.Entry entry,PanelDock dock){
         scroll.setLayoutParams(new LinearLayout.LayoutParams(-1,0,1));heading.setSingleLine(true);heading.setTextSize(15);
-        for(String name:new String[]{"?","−","↗","⋯"}){TextView b=headerButton(name);b.setTextSize(17);b.setContentDescription(name.equals("?")?"Ayuda":name.equals("−")?"Minimizar":name.equals("↗")?"Ampliar/restaurar":"Opciones de panel");b.setOnClickListener(v->{if(name.equals("?"))s.notice("Ayuda · "+heading.getText(),SmartHelp.example(panelKey).isBlank()?"Arrastra la cabecera para mover. Atrás recupera el panel anterior. Mantén un control para ayuda.":SmartHelp.example(panelKey));else if(name.equals("−"))dock.minimize(entry);else if(name.equals("↗"))dock.maximize(entry);else dock.options(entry);});header.addView(b,header.getChildCount()-1,new LinearLayout.LayoutParams(dp(34),dp(40)));}
+        if("performance-pad".equals(panelKey)){
+            scroll.removeView(body);panel.removeView(scroll);panel.addView(body,2,new LinearLayout.LayoutParams(-1,0,1));
+            panel.setBackground(fill(0xff15171b,20,0xff454951));heading.setTextColor(0xfff1f2f4);
+            View grip=new View(getContext());GradientDrawable gripBg=new GradientDrawable();gripBg.setColor(0xff767b85);gripBg.setCornerRadius(dp(3));grip.setBackground(gripBg);
+            LinearLayout.LayoutParams gripSize=new LinearLayout.LayoutParams(dp(54),dp(4));gripSize.gravity=Gravity.CENTER_HORIZONTAL;gripSize.topMargin=dp(3);gripSize.bottomMargin=dp(3);panel.addView(grip,0,gripSize);grip.setContentDescription("Arrastra para mover panel");grip.setOnTouchListener(dock.new Drag(entry,false));
+        }
+        if("performance-pad".equals(panelKey)){
+            heading.setTextSize(18);FrameLayout settings=new FrameLayout(getContext());Icon icon=new Icon(card("Configurar pads","padconfig",()->{}));
+            settings.addView(icon,new FrameLayout.LayoutParams(dp(26),dp(26),Gravity.CENTER));settings.setContentDescription("Configurar pads");settings.setOnClickListener(v->s.safe(()->dock.navigate(panelKey,s.pads::settings)));settings.setOnLongClickListener(v->{dock.options(entry);return true;});
+            header.addView(settings,header.getChildCount()-1,new LinearLayout.LayoutParams(dp(44),dp(42)));
+            TextView min=headerButton("⌄");min.setContentDescription("Minimizar Performance Pad");min.setOnClickListener(v->dock.minimize(entry));min.setOnLongClickListener(v->{dock.maximize(entry);return true;});header.addView(min,header.getChildCount()-1,new LinearLayout.LayoutParams(dp(42),dp(42)));
+        }
+        else for(String name:new String[]{"?","−","↗","⋯"}){TextView b=headerButton(name);b.setTextSize(17);b.setContentDescription(name.equals("?")?"Ayuda":name.equals("−")?"Minimizar":name.equals("↗")?"Ampliar/restaurar":"Opciones de panel");b.setOnClickListener(v->{if(name.equals("?"))s.notice("Ayuda · "+heading.getText(),SmartHelp.example(panelKey).isBlank()?"Arrastra la cabecera para mover. Atrás recupera el panel anterior. Mantén un control para ayuda.":SmartHelp.example(panelKey));else if(name.equals("−"))dock.minimize(entry);else if(name.equals("↗"))dock.maximize(entry);else dock.options(entry);});header.addView(b,header.getChildCount()-1,new LinearLayout.LayoutParams(dp(34),dp(40)));}
+        if("performance-pad".equals(panelKey))for(int i=0;i<header.getChildCount();i++)if(header.getChildAt(i) instanceof TextView tv)tv.setTextColor(0xffe6e8ec);
         LinearLayout corner=new LinearLayout(getContext());corner.setGravity(Gravity.RIGHT);TextView resize=headerButton("⌟");resize.setTextSize(17);resize.setContentDescription("Arrastra para redimensionar");resize.setOnTouchListener(dock.new Drag(entry,true));corner.addView(resize,new LinearLayout.LayoutParams(dp(44),dp(26)));panel.addView(corner,new LinearLayout.LayoutParams(-1,dp(26)));
     }
     void retheme(){
         SmartTheme t=s.appearance.current;surface=t.color("surface");card=t.color("card");fg=t.color("text");muted=t.color("muted");edge=t.color("border");accent=t.color("accent");activeBg=t.tint(card,accent,.04f);
-        panel.setBackground(fill(surface,20,edge));if(accentRule!=null)accentRule.setBackgroundColor(accent);
+        panel.setBackground("performance-pad".equals(panelKey)?fill(0xff15171b,20,0xff454951):fill(surface,20,edge));if("performance-pad".equals(panelKey))heading.setTextColor(0xfff1f2f4);if(accentRule!=null)accentRule.setBackgroundColor(accent);
         for(var e:tinted.entrySet())e.getKey().setBackground(pressable(e.getValue()));
         for(var e:tones.entrySet())e.getKey().setTextColor(t.color(e.getValue()));
+        if("performance-pad".equals(panelKey))for(int i=0;i<header.getChildCount();i++)if(header.getChildAt(i) instanceof TextView tv)tv.setTextColor(0xffe6e8ec);
         panel.invalidate();
     }
     void showWindow(){

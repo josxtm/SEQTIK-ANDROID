@@ -50,11 +50,16 @@ public class Studio extends Activity {
         req(value>=1&&value<=127,"Velocidad MIDI fuera de rango");
         screen.roll.vel=value;saveGuiPreferences();screen.invalidate();
     }
+    Overlap.Mode overlap=Overlap.Mode.TRIM;
+    void overlapMode(Overlap.Mode mode){overlap=mode;saveGuiPreferences();}
+    List<Note> resolveNotes(int lane,List<Note> next){
+        return Overlap.resolve(project.tracks.get(lane).notes,next,overlap);
+    }
     void saveGuiPreferences(){
         if(screen==null)return;
         getPreferences(MODE_PRIVATE).edit().putBoolean("fullscreen",fullscreen)
             .putBoolean("light",light).putBoolean("preview",screen.roll.listen)
-            .putInt("entryVelocity",screen.roll.vel).apply();
+            .putInt("entryVelocity",screen.roll.vel).putString("overlap",overlap.name()).apply();
     }
     void restoreGuiPreferences(){
         SharedPreferences p=getPreferences(MODE_PRIVATE);
@@ -62,6 +67,7 @@ public class Studio extends Activity {
         light=p.getBoolean("light",false);
         screen.roll.listen=p.getBoolean("preview",true);
         screen.roll.vel=Edit.clamp(p.getInt("entryVelocity",96),1,127);
+        try{overlap=Overlap.Mode.valueOf(p.getString("overlap","TRIM"));}catch(Exception invalid){overlap=Overlap.Mode.TRIM;}
     }
     void applyFullscreen(){
         android.view.WindowInsetsController c=getWindow().getInsetsController();
@@ -114,10 +120,21 @@ public class Studio extends Activity {
     // before replacing the UI model. A rejected edit leaves history intact.
     void editNotes(Map<Integer,List<Note>> replacements)throws Exception{
         editReady();String before=project.save();Plan candidate=open(before,sounds.keySet());
-        for(var e:replacements.entrySet()){Edit.validate(e.getValue());candidate.tracks.get(e.getKey()).notes=new ArrayList<>(e.getValue());}
+        Map<Integer,List<Note>> resolved=new LinkedHashMap<>();boolean changed=false,adjusted=false;
+        for(var e:replacements.entrySet()){
+            int lane=e.getKey();List<Note> next=resolveNotes(lane,e.getValue());
+            adjusted|=!next.equals(e.getValue());changed|=!next.equals(project.tracks.get(lane).notes);
+            candidate.tracks.get(lane).notes=new ArrayList<>(next);resolved.put(lane,next);
+            if(!candidate.tracks.get(lane).pcm()){
+                req(next.stream().noneMatch(n->n.pitches().contains(0)),"MIDI 0 solo en PCM");
+
+            }
+        }
+        if(!changed)return;
         if(output!=null)output.publishScore(candidate);
         pushUndo(before);
-        for(var e:replacements.entrySet())project.tracks.get(e.getKey()).notes=new ArrayList<>(e.getValue());
+        for(var e:resolved.entrySet())project.tracks.get(e.getKey()).notes=new ArrayList<>(e.getValue());
+        if(adjusted){screen.roll.e.clear();msg("Solapes: "+Overlap.LABELS[overlap.ordinal()]+" · puedes deshacer");}
     }
     void remember()throws Exception{
         idle();pushUndo(project.save());
@@ -387,6 +404,7 @@ public class Studio extends Activity {
     }
     private final Map<Integer,Output> contactOutputs=new HashMap<>();
     private int contact(Output o,int route,List<Integer> keys,int v,boolean held){
+        req(!keys.contains(0)||o.plan.tracks.get(route).pcm(),"MIDI 0 disponible solo en PCM; ruta nativa no acreditada");
         // Only a held contact has a future UI Note Off.
         contactOutputs.entrySet().removeIf(e->!e.getValue().live.hasContact(e.getKey()));
         int token=o.live.press(route,keys,v,held?5200:90);
@@ -431,7 +449,7 @@ public class Studio extends Activity {
     void insertComposition(CompositionPort.Proposal p)throws Exception{
         checkComposition(p.context());compositionPreviewPlan(p); // exact tick/route admission, no audio
         ArrayList<Note> notes=new ArrayList<>(track().notes);int first=notes.size();
-        notes.addAll(p.notes());Edit.validate(notes);
+        notes.addAll(p.notes());notes=new ArrayList<>(resolveNotes(lane,notes));
         Plan candidate=open(project.save(),sounds.keySet());candidate.tracks.get(lane).notes=notes;
         projectBackupUi.validateProject(candidate.save().getBytes("UTF-8"));
         boolean soloed=candidate.tracks.stream().anyMatch(t->t.solo);
@@ -442,7 +460,7 @@ public class Studio extends Activity {
         // outside the old octave viewport. Keep horizontal user zoom intact.
         int min=127,max=1;for(Note n:p.notes())for(int k:n.pitches()){min=Math.min(min,k);max=Math.max(max,k);}
         screen.roll.rows=Math.min(24,Math.max(screen.roll.rows,max-min+1));screen.roll.setLow(min);
-        ArrayList<Integer> selected=new ArrayList<>();for(int i=first;i<notes.size();i++)selected.add(i);
+        ArrayList<Integer> selected=new ArrayList<>();for(int i=0;i<notes.size();i++)if(p.notes().contains(notes.get(i)))selected.add(i);
         screen.roll.e.restore(selected);screen.invalidate();msg("Insertados "+p.notes().size()+" eventos editables");
     }
     int preview(List<Integer> keys,int v,boolean held)throws Exception{
@@ -464,19 +482,24 @@ public class Studio extends Activity {
         int token=contact(o,lane,keys,v,held);
         Output.owner.execute(o::play);return token;
     }
+    int padToken(Output o,int route,List<Integer> keys,int v,boolean held){
+        int token=contact(o,route,keys,v,held);if(token>0)contactOutputs.put(token,o);return token;
+    }
+    boolean contactActive(int token){Output o=contactOutputs.get(token);return o!=null&&!o.stop&&o.live.hasContact(token);}
+    void cancelContact(int token){Output o=contactOutputs.remove(token);if(o!=null)o.live.cancel(token);}
     int padContact(int route,List<Integer> keys,int v,boolean held)throws Exception{
         req(route>=0&&route<project.tracks.size(),"Pista no disponible");
-        if(output!=null){req(output.readyForKeys&&!output.pause&&!output.stop&&output.mixAvailable(route),"Pista sin ruta activa");return contact(output,route,keys,v,held);}
+        if(output!=null){req(output.readyForKeys&&!output.pause&&!output.stop&&output.mixAvailable(route),"Pista sin ruta activa");return padToken(output,route,keys,v,held);}
         req(tablet(),"Escucha solo en tablet autorizada");
         if(audition!=null&&audition.padAudition&&!audition.stop&&audition.accepting){
             req(audition.readyForKeys?audition.mixAvailable(route):audition.padRoutes.contains(route),"Pista sin ruta preparada");
-            return contact(audition,route,keys,v,held);
+            return padToken(audition,route,keys,v,held);
         }
         quiet();Output o=new Output(this,open(project.save(),sounds.keySet()));o.audition=route;o.padAudition=true;
         // Bound requested routes to the genuine capacities; first pad takes priority.
         int nativeCount=0,dspCount=0;ArrayList<Integer> desired=new ArrayList<>();desired.add(route);for(int i:pads.routes(project))if(i!=route)desired.add(i);
         for(int i:desired){Track t=project.tracks.get(i);if(t.pcm()||Dsp008Catalog.candidate(t.id)&&dspCount++<4||!t.pcm()&&!Dsp008Catalog.candidate(t.id)&&nativeCount++<4)o.padRoutes.add(i);}
-        audition=o;int token=contact(o,route,keys,v,held);Output.owner.execute(o::play);return token;
+        audition=o;int token=padToken(o,route,keys,v,held);Output.owner.execute(o::play);return token;
     }
     void up(int token){
         Output o=contactOutputs.remove(token);

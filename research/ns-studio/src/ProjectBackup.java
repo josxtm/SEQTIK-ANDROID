@@ -80,7 +80,7 @@ final class ProjectBackup {
             for(Object event:arr(t.get("notes"))){
                 List<Object> note=arr(event);need(note.size()==4,"Evento inválido");long start=n(note.get(0),0,122879),len=n(note.get(1),1,122880);need(start+len<=122880,"Nota fuera de proyecto");
                 end=Math.max(end,start+len);n(note.get(2),1,127);List<Object> pitches=arr(note.get(3));need(!pitches.isEmpty()&&pitches.size()<=16,"Acorde inválido");Set<Long> distinct=new HashSet<>();
-                for(Object pitch:pitches)need(distinct.add(n(pitch,1,127)),"Pitch duplicado");
+                for(Object pitch:pitches)need(distinct.add(n(pitch,wav.isEmpty()?1:0,127)),"Pitch duplicado");
                 pitchCount+=pitches.size();need(pitchCount<=8192,"Demasiados eventos");
             }
         }

@@ -14,7 +14,7 @@ import static org.mwave.seqtik.soundlab.Plan.req;
 final class PerformancePad {
  static final int IMPORT=631,EXPORT=632;
  final Studio s;PadConfig.Bank bank,pending;final LinkedHashMap<String,PadConfig.Bank> library=new LinkedHashMap<>();Grid grid;boolean rec;
- final Map<Integer,Held> held=new LinkedHashMap<>();
+ final Map<Integer,Held> held=new LinkedHashMap<>();final Set<Integer> padTokens=new HashSet<>();
  final Map<Integer,List<Plan.Note>> recorded=new LinkedHashMap<>();
  record Held(PadConfig.Pad pad,int token,Output output,Output.Stamp stamp,boolean record){}
  PerformancePad(Studio s){this.s=s;}
@@ -34,48 +34,83 @@ final class PerformancePad {
   var a=new ArrayList<SeqDialog.Card>();for(var b:library.values())a.add(SeqDialog.caption(b.name(),b.pads().size()+" pads","DRUM",bank.equals(b),()->{replace(b);menu();}));d.grid(a,3);
   d.grid(List.of(SeqDialog.card("Guardar configuración","save",this::storeBank)),1);d.showWindow();
  }
- void replace(PadConfig.Bank b)throws Exception{cancel();bank=b;save();}
+ void replace(PadConfig.Bank b)throws Exception{cancel();bank=b;save();if(grid!=null){grid.requestLayout();grid.invalidate();}if(s.dock!=null){var e=s.dock.entries.get("performance-pad");if(e!=null)s.dock.apply(e,s.dock.bounds(e));}}
  Set<Integer> routes(Plan p){
   if(bank==null)return Set.of();Set<Integer> set=new TreeSet<>();for(var a:bank.pads())if(a.matches(p))set.add(a.lane());return set;
  }
+ int dp(float v){return Math.max(1,Math.round(v*s.getResources().getDisplayMetrics().density));}
+ TextView compact(SeqDialog d,String text,String desc,Studio.Action action){
+  TextView v=d.text(text,14,"performance-pad".equals(d.panelKey)?0xffc7c9cf:d.fg,true);v.setGravity(Gravity.CENTER);v.setSingleLine();v.setMinWidth(dp(40));v.setMinHeight(dp(40));
+  v.setContentDescription(desc);v.setOnClickListener(x->s.safe(()->{if(d.internal)s.dock.navigate(d.panelKey,action);else action.run();}));return v;
+ }
+ View icon(SeqDialog d,String title,String glyph,Studio.Action action){
+  FrameLayout box=new FrameLayout(s);SeqDialog.Icon v=d.new Icon(SeqDialog.card(title,glyph,action));box.addView(v,new FrameLayout.LayoutParams(dp(26),dp(26),Gravity.CENTER));
+  box.setContentDescription(title);box.setOnClickListener(x->s.safe(()->s.dock.navigate(d.panelKey,action)));box.setOnLongClickListener(x->{s.msg(title);return true;});return box;
+ }
+ void addIcon(LinearLayout line,SeqDialog d,String title,String glyph,Studio.Action action){line.addView(icon(d,title,glyph,action),new LinearLayout.LayoutParams(dp(44),dp(40)));}
+ LinearLayout line(){LinearLayout r=new LinearLayout(s);r.setGravity(Gravity.CENTER_VERTICAL);return r;}
+ String quantLabel(){return bank.quant()==0?"OFF":"1/"+(3840/bank.quant());}
+ void quantMenu()throws Exception{
+  SeqDialog d=new SeqDialog(s,"Cuantización de pads",true);d.floating("pad-quant");
+  d.grid(Arrays.stream(new int[]{0,960,480,240,120}).mapToObj(q->SeqDialog.caption(q==0?"OFF":"1/"+(3840/q),"","",bank.quant()==q,()->{replace(new PadConfig.Bank(bank.name(),bank.pads(),q,bank.overdub()));if(s.dock!=null){var entry=s.dock.entries.get(d.panelKey);if(entry!=null)s.dock.back(entry);}d.dismiss();refreshControls();})).toList(),5);d.showWindow();
+ }
+ TextView countText,quantText,recText,overdubText;
+ void refreshControls(){if(countText!=null)countText.setText(""+bank.pads().size());if(quantText!=null)quantText.setText(quantLabel());if(recText!=null){android.text.SpannableString label=new android.text.SpannableString(rec?"● REC":"○ REC");label.setSpan(new android.text.style.ForegroundColorSpan(0xffff6666),0,1,android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);recText.setText(label);recText.setTextColor(0xffc7c9cf);}if(overdubText!=null){overdubText.setText("OD");overdubText.setTextColor(bank.overdub()?s.appearance.current.color("accent"):0xffa6a8ad);}}
+ void count(int k)throws Exception{
+  k=Math.max(4,Math.min(16,k));if(k==bank.pads().size())return;
+  ArrayList<PadConfig.Pad> a=new ArrayList<>(bank.pads());var defaults=PadConfig.initial(s.project,k);
+  while(a.size()<k)a.add(defaults.pads().get(a.size()));while(a.size()>k)a.remove(a.size()-1);
+  replace(new PadConfig.Bank(bank.name(),a,bank.quant(),bank.overdub()));refreshControls();
+ }
  void menu()throws Exception{
   load();cancel();SeqDialog d=new SeqDialog(s,"PERFORMANCE PAD",true);d.floating("performance-pad");
-  d.grid(List.of(SeqDialog.card("Configurar","params",this::settings),SeqDialog.card("Importar","open",this::importBank),SeqDialog.card("Exportar","save",this::exportBank),SeqDialog.card("Bancos","tracks",this::banks)),4);
-  d.toggle("REC / Overdub",rec,on->{rec=on;if(!on)cancel();});
-  d.paragraph("Mantén o golpea · las pistas deben estar preparadas. REC usa el tiempo del transporte, sin duplicar la escucha.");
-  Grid g=new Grid();grid=g;d.add(g);d.setOnDismissListener(x->{if(grid==g){cancel();grid=null;}});d.showWindow();
+  LinearLayout toolbar=line();
+  recText=compact(d,"○ REC","Grabar durante PLAY",()->{rec=!rec;if(!rec)cancel();refreshControls();});
+  toolbar.addView(recText,new LinearLayout.LayoutParams(dp(66),dp(40)));
+  overdubText=compact(d,"OD","Overdub",()->{replace(new PadConfig.Bank(bank.name(),bank.pads(),bank.quant(),!bank.overdub()));refreshControls();});toolbar.addView(overdubText,new LinearLayout.LayoutParams(dp(44),dp(40)));
+  toolbar.addView(new View(s),new LinearLayout.LayoutParams(0,1,1));
+  quantText=compact(d,quantLabel(),"Cuantización",this::quantMenu);toolbar.addView(quantText,new LinearLayout.LayoutParams(dp(54),dp(40)));
+  addIcon(toolbar,d,"Bancos","open",this::banks);addIcon(toolbar,d,"Importar","paste",this::importBank);addIcon(toolbar,d,"Exportar","export",this::exportBank);
+  d.body.addView(toolbar,new LinearLayout.LayoutParams(-1,dp(40)));
+  Grid g=new Grid();grid=g;d.body.addView(g,new LinearLayout.LayoutParams(-1,0,1));
+  LinearLayout bottom=line();bottom.setGravity(Gravity.CENTER);
+  bottom.addView(compact(d,"−","Quitar un pad",()->count(bank.pads().size()-1)),new LinearLayout.LayoutParams(dp(40),dp(38)));
+  countText=compact(d,"","Cantidad actual",()->{});bottom.addView(countText,new LinearLayout.LayoutParams(dp(38),dp(38)));
+  bottom.addView(compact(d,"+","Añadir un pad",()->count(bank.pads().size()+1)),new LinearLayout.LayoutParams(dp(40),dp(38)));
+  for(int k:new int[]{4,8,12,16})bottom.addView(compact(d,""+k,k+" pads",()->count(k)),new LinearLayout.LayoutParams(dp(44),dp(38)));
+  d.body.addView(bottom,new LinearLayout.LayoutParams(-1,dp(38)));refreshControls();
+  d.setOnDismissListener(x->{if(grid==g){cancel();grid=null;}});d.showWindow();
  }
  void settings(){
   cancel();SeqDialog d=new SeqDialog(s,"PAD · configuración",true);d.floating("pad-settings");
-  ArrayList<SeqDialog.Card> count=new ArrayList<>();for(int n=4;n<=16;n++) {int k=n;count.add(SeqDialog.caption(""+n,"pads","",bank.pads().size()==n,()->{
-   ArrayList<PadConfig.Pad> a=new ArrayList<>(bank.pads());var defaults=PadConfig.initial(s.project,k);while(a.size()<k)a.add(defaults.pads().get(a.size()));while(a.size()>k)a.remove(a.size()-1);replace(new PadConfig.Bank(bank.name(),a,bank.quant(),bank.overdub()));settings();
-  }));}d.grid(count,7);
-  ArrayList<SeqDialog.Card> timing=new ArrayList<>();for(int q:new int[]{0,960,480,240,120})timing.add(SeqDialog.caption(q==0?"OFF":"1/"+(3840/q),"Cuantización","",bank.quant()==q,()->{replace(new PadConfig.Bank(bank.name(),bank.pads(),q,bank.overdub()));settings();}));
-  d.grid(timing,5);d.toggle("Overdub (conservar notas existentes)",bank.overdub(),on->s.safe(()->replace(new PadConfig.Bank(bank.name(),bank.pads(),bank.quant(),on))));
-  d.grid(List.of(SeqDialog.card("Nombre del banco","edit",()->s.edit("Banco",bank.name(),n->{replace(new PadConfig.Bank(n,bank.pads(),bank.quant(),bank.overdub()));settings();}))),1);
-  ArrayList<SeqDialog.Card> a=new ArrayList<>();for(int i=0;i<bank.pads().size();i++){int k=i;var p=bank.pads().get(i);a.add(SeqDialog.caption(p.name(),(p.matches(s.project)?s.project.tracks.get(p.lane()).name:"Reasignar")+" · MIDI "+p.pitch(),"params",false,()->assign(k)));}d.grid(a,4);
+  LinearLayout step=line();step.setGravity(Gravity.CENTER);TextView value=compact(d,""+bank.pads().size(),"Cantidad de pads",()->{});
+  step.addView(compact(d,"−","Quitar un pad",()->{count(bank.pads().size()-1);settings();}),new LinearLayout.LayoutParams(dp(48),dp(40)));step.addView(value,new LinearLayout.LayoutParams(dp(48),dp(40)));step.addView(compact(d,"+","Añadir un pad",()->{count(bank.pads().size()+1);settings();}),new LinearLayout.LayoutParams(dp(48),dp(40)));
+  for(int k:new int[]{4,8,12,16})step.addView(compact(d,""+k,k+" pads",()->{count(k);settings();}),new LinearLayout.LayoutParams(dp(44),dp(40)));d.add(step);
+  d.grid(List.of(SeqDialog.card("Cuantización · "+quantLabel(),"params",this::quantMenu),SeqDialog.card("Nombre del banco","edit",()->s.edit("Banco",bank.name(),n->{replace(new PadConfig.Bank(n,bank.pads(),bank.quant(),bank.overdub()));settings();}))),2);
+  d.toggle("Overdub",bank.overdub(),on->s.safe(()->{replace(new PadConfig.Bank(bank.name(),bank.pads(),bank.quant(),on));refreshControls();}));
+  ArrayList<SeqDialog.Card> a=new ArrayList<>();for(int i=0;i<bank.pads().size();i++){int k=i;var p=bank.pads().get(i);a.add(SeqDialog.caption(String.format(Locale.ROOT,"%02d · %s",i+1,p.name()),(p.matches(s.project)?s.project.tracks.get(p.lane()).name:"Reasignar")+" · MIDI "+p.pitch(),"padconfig",false,()->assign(k)));}d.grid(a,4);
   d.showWindow();
  }
  void assign(int i){
   var old=bank.pads().get(i);SeqDialog d=new SeqDialog(s,"Asignación · "+old.name(),true);d.floating("pad-assign");
   EditText name=d.input(old.name()),hex=d.input(SmartTheme.hex(old.color()));d.label("Nombre y color HEX");d.paired(name,hex);
   Spinner route=new Spinner(s);ArrayList<String> lanes=new ArrayList<>();for(var t:s.project.tracks)lanes.add(t.name+" · "+s.instrumentName(t.id));route.setAdapter(new ArrayAdapter<>(s,android.R.layout.simple_spinner_dropdown_item,lanes));route.setSelection(Math.min(s.project.tracks.size()-1,old.lane()));d.label("Pista e instrumento real (no reasigna la pista)");d.add(route);
-  SeekBar pitch=d.seek(1,127,old.pitch()),vel=d.seek(1,127,old.velocity());TextView pl=d.text("Nota MIDI "+old.pitch(),14,d.fg,true),vl=d.text("Velocity "+old.velocity(),14,d.fg,true);d.add(pl);d.add(pitch);d.add(vl);d.add(vel);
-  pitch.setOnSeekBarChangeListener(values(pl,"Nota MIDI "));vel.setOnSeekBarChangeListener(values(vl,"Velocity "));
+  SeekBar pitch=d.seek(0,127,old.pitch()),vel=d.seek(1,127,old.velocity());TextView pl=d.text("Nota MIDI "+old.pitch(),14,d.fg,true),vl=d.text("Velocity "+old.velocity(),14,d.fg,true);d.add(pl);d.add(pitch);d.add(vl);d.add(vel);
+  pitch.setOnSeekBarChangeListener(values(pl,"Nota MIDI ",0));pl.setContentDescription("Nota MIDI 0–127; cero solo en PCM");vel.setOnSeekBarChangeListener(values(vl,"Velocity ",1));
   Switch hold=d.toggleControl("Mantener hasta soltar",old.hold(),on->{});d.add(hold);
-  Plan project=s.project;d.footer("Guardar",()->{req(project==s.project,"Proyecto cambiado");int lane=route.getSelectedItemPosition();var t=s.project.tracks.get(lane);ArrayList<PadConfig.Pad> a=new ArrayList<>(bank.pads());a.set(i,new PadConfig.Pad(name.getText().toString().trim(),SmartTheme.parse(hex.getText().toString()),lane,t.id,t.file,t.root,pitch.getProgress()+1,vel.getProgress()+1,hold.isChecked()));replace(new PadConfig.Bank(bank.name(),a,bank.quant(),bank.overdub()));d.dismiss();settings();});d.showWindow();
+  Plan project=s.project;d.footer("Guardar",()->{req(project==s.project,"Proyecto cambiado");int lane=route.getSelectedItemPosition();var t=s.project.tracks.get(lane);req(pitch.getProgress()!=0||t.pcm(),"MIDI 0 solo en PCM; el motor nativo no lo admite o no está acreditado");ArrayList<PadConfig.Pad> a=new ArrayList<>(bank.pads());a.set(i,new PadConfig.Pad(name.getText().toString().trim(),SmartTheme.parse(hex.getText().toString()),lane,t.id,t.file,t.root,pitch.getProgress(),vel.getProgress()+1,hold.isChecked()));replace(new PadConfig.Bank(bank.name(),a,bank.quant(),bank.overdub()));d.dismiss();settings();});d.showWindow();
  }
- SeekBar.OnSeekBarChangeListener values(TextView v,String title){return new SeekBar.OnSeekBarChangeListener(){public void onProgressChanged(SeekBar s,int n,boolean u){v.setText(title+(n+1));}public void onStartTrackingTouch(SeekBar s){}public void onStopTrackingTouch(SeekBar s){}};}
+ SeekBar.OnSeekBarChangeListener values(TextView v,String title,int offset){return new SeekBar.OnSeekBarChangeListener(){public void onProgressChanged(SeekBar s,int n,boolean u){v.setText(title+(n+offset));}public void onStartTrackingTouch(SeekBar s){}public void onStopTrackingTouch(SeekBar s){}};}
  void down(int pointer,int index)throws Exception{
   if(held.containsKey(pointer))return;var p=bank.pads().get(index);req(p.matches(s.project),"Reasigna el pad: instrumento/pista cambió");
-  var track=s.project.tracks.get(p.lane());if(!track.pcm()&&Dsp008Catalog.drum(track.id))req(Arrays.stream(Edit.DRUM).anyMatch(k->k==p.pitch()),"Nota fuera del kit Drum Grid");
+  var track=s.project.tracks.get(p.lane());req(p.pitch()!=0||track.pcm(),"MIDI 0 disponible solo en PCM; ruta nativa no acreditada");
   Output out=s.output;boolean recording=rec&&out!=null&&s.canEdit();req(!rec||recording,"REC necesita PLAY en una pista activa");
   Output.Stamp stamp=recording?out.stamp():null;
   int token=s.padContact(p.lane(),List.of(p.pitch()),p.velocity(),p.hold());req(token>0,"Contacto no admitido");
-  held.put(pointer,new Held(p,token,out,stamp,recording));if(grid!=null)grid.invalidate();
+  padTokens.removeIf(t->!s.contactActive(t));padTokens.add(token);held.put(pointer,new Held(p,token,out,stamp,recording));if(grid!=null)grid.invalidate();
  }
  void up(int pointer)throws Exception{
-  Held h=held.remove(pointer);if(h==null)return;s.up(h.token());
+  Held h=held.remove(pointer);if(h==null)return;if(h.pad.hold()){s.up(h.token());padTokens.remove(h.token());}
   if(h.record&&h.output==s.output&&s.canEdit()){
    var end=h.output.stamp();var start=h.stamp();
    long wraps=end.epoch()-start.epoch();
@@ -100,7 +135,7 @@ final class PerformancePad {
   }
   if(grid!=null)grid.invalidate();
  }
- void cancel(){for(Held h:held.values())s.up(h.token());held.clear();recorded.clear();if(grid!=null)grid.invalidate();}
+ void cancel(){for(int token:padTokens)s.cancelContact(token);padTokens.clear();held.clear();recorded.clear();if(grid!=null){grid.pointers.clear();grid.invalidate();}}
  void importBank(){cancel();s.startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_LOCAL_ONLY,true),IMPORT);}
  void exportBank(){cancel();pending=bank;s.startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).putExtra(Intent.EXTRA_LOCAL_ONLY,true).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION),EXPORT);}
  boolean handle(int request,int result,Intent data){
@@ -110,18 +145,33 @@ final class PerformancePad {
   });return true;
  }
  final class Grid extends View{
-  final Paint p=new Paint(3);int columns=4,rows=2;float cellW,cellH;
+  final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);final Map<Integer,Integer> pointers=new HashMap<>();
+  PadLayout.Fit fit=PadLayout.fit(8,0,0,1);
   Grid(){super(s);setContentDescription("Pads musicales multitáctiles");setFocusable(true);}
-  @Override protected void onMeasure(int w,int h){int width=MeasureSpec.getSize(w),min=Math.max(1,(int)(76*getResources().getDisplayMetrics().density));columns=Math.max(1,Math.min(4,width/min));rows=(bank.pads().size()+columns-1)/columns;int desired=rows*Math.max(min,(int)(94*getResources().getDisplayMetrics().density));setMeasuredDimension(width,desired);}
-  @Override protected void onDraw(Canvas c){cellW=getWidth()/(float)columns;cellH=getHeight()/(float)rows;
-   for(int i=0;i<bank.pads().size();i++){var pad=bank.pads().get(i);float x=i%columns*cellW,y=i/columns*cellH;boolean pressed=held.values().stream().anyMatch(h->h.pad==pad);
-    p.setColor(pressed?s.appearance.current.color("accent"):pad.color());c.drawRoundRect(x+5,y+5,x+cellW-5,y+cellH-5,10,10,p);
-    p.setColor(SmartTheme.contrast(pressed?s.appearance.current.color("accent"):pad.color(),0xff000000)>=4.5?0xff000000:0xffffffff);p.setTextAlign(Paint.Align.CENTER);p.setTextSize(Math.min(cellW/7,22*getResources().getDisplayMetrics().scaledDensity));String name=pad.name();while(name.length()>1&&p.measureText(name)>cellW-12)name=name.substring(0,name.length()-1);c.drawText(name,x+cellW/2,y+cellH*.42f,p);p.setTextSize(p.getTextSize()*.7f);c.drawText(pad.matches(s.project)?Edit.name(pad.pitch()):"Reasignar",x+cellW/2,y+cellH*.70f,p);
+  @Override protected void onMeasure(int w,int h){int width=MeasureSpec.getSize(w),height=MeasureSpec.getSize(h);if(MeasureSpec.getMode(h)==MeasureSpec.UNSPECIFIED)height=dp(70)*PadLayout.rows(bank.pads().size());setMeasuredDimension(width,height);}
+  void label(Canvas c,String label,float x,float baseline,float max,float size,int color,boolean bold){
+   p.setStyle(Paint.Style.FILL);p.setColor(color);p.setTextAlign(Paint.Align.CENTER);p.setTypeface(bold?Typeface.create("sans-serif",Typeface.BOLD):Typeface.create("sans-serif",Typeface.NORMAL));p.setTextSize(Math.max(dp(8),size));
+   while(label.length()>1&&p.measureText(label)>max)label=label.substring(0,label.length()-1);
+   c.drawText(label,x,baseline,p);
+  }
+  @Override protected void onDraw(Canvas c){
+   fit=PadLayout.fit(bank.pads().size(),getWidth(),getHeight(),dp(48));float cw=fit.cellW(),ch=fit.cellH();float gap=Math.min(dp(4),Math.min(cw,ch)*.07f),radius=Math.min(dp(10),ch*.11f);
+   float scale=s.appearance.current.textScale()/100f;
+   for(int i=0;i<bank.pads().size();i++){var pad=bank.pads().get(i);float x=i%fit.columns()*cw,y=i/fit.columns()*ch;boolean pressed=pointers.containsValue(i);
+    int fill=pressed?pad.color():0xff24272e,ink=pressed?(SmartTheme.contrast(fill,0xff101216)>=4.5?0xff101216:0xfff5f5f7):0xfff1f2f4;
+    int edge=pressed?ink:pad.color();
+    p.setStyle(Paint.Style.FILL);p.setColor(fill);c.drawRoundRect(x+gap,y+gap,x+cw-gap,y+ch-gap,radius,radius,p);
+    p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(Math.max(1,dp(1)));p.setColor(pad.color());c.drawRoundRect(x+gap,y+gap,x+cw-gap,y+ch-gap,radius,radius,p);
+    float max=Math.max(1,cw-2*gap-dp(8)),nameSize=Math.min(Math.min(cw/7,ch*.23f),dp(22)*scale),small=Math.min(Math.min(cw/10,ch*.17f),dp(13)*scale);
+    label(c,String.format(Locale.ROOT,"%02d",i+1),x+cw/2,y+ch*.28f,max,small,edge,false);
+    label(c,pad.name(),x+cw/2,y+ch*.57f,max,nameSize,ink,true);
+    String detail=pad.matches(s.project)?Edit.name(pad.pitch())+" · "+(pad.file().isEmpty()?s.instrumentName(pad.instrument()):"PCM"):"Reasignar";
+    label(c,detail,x+cw/2,y+ch*.81f,max,small,pressed?ink:0xffb7bac2,false);
    }
   }
   @Override public boolean onTouchEvent(MotionEvent e){int a=e.getActionMasked(),i=e.getActionIndex(),id=e.getPointerId(i);
-   if(a==MotionEvent.ACTION_DOWN||a==MotionEvent.ACTION_POINTER_DOWN){getParent().requestDisallowInterceptTouchEvent(true);int k=(int)(e.getY(i)/Math.max(1,cellH))*columns+(int)(e.getX(i)/Math.max(1,cellW));if(k>=0&&k<bank.pads().size())s.safe(()->down(id,k));}
-   else if(a==MotionEvent.ACTION_UP||a==MotionEvent.ACTION_POINTER_UP){s.safe(()->up(id));if(a==MotionEvent.ACTION_UP)getParent().requestDisallowInterceptTouchEvent(false);}
+   if(a==MotionEvent.ACTION_DOWN||a==MotionEvent.ACTION_POINTER_DOWN){getParent().requestDisallowInterceptTouchEvent(true);var layout=PadLayout.fit(bank.pads().size(),getWidth(),getHeight(),dp(48));int k=layout.hit(e.getX(i),e.getY(i));if(k>=0){pointers.put(id,k);invalidate();s.safe(()->down(id,k));}}
+   else if(a==MotionEvent.ACTION_UP||a==MotionEvent.ACTION_POINTER_UP){pointers.remove(id);invalidate();s.safe(()->up(id));if(a==MotionEvent.ACTION_UP)getParent().requestDisallowInterceptTouchEvent(false);}
    else if(a==MotionEvent.ACTION_CANCEL){cancel();getParent().requestDisallowInterceptTouchEvent(false);}
    return true;
   }

@@ -21,7 +21,7 @@ final class NoteOwnership {
     private static final int OWNER_LIMIT=4096, NATIVE_LIMIT=8, PCM_LIMIT=24;
     private int token;
     boolean fault;
-    long unknown,rejected;
+    long unknown,rejected,sharedScoreAttacks;
     NoteOwnership(IntFunction<Kind> classifier){this(classifier,lane->8);}
     NoteOwnership(IntFunction<Kind> classifier,java.util.function.IntUnaryOperator capacity){this.classifier=Objects.requireNonNull(classifier);this.capacity=Objects.requireNonNull(capacity);}
     int ownerCount(){return logical.size();}
@@ -41,7 +41,7 @@ final class NoteOwnership {
         if(group.isEmpty())return true;
         Set<Key> fresh=new HashSet<>();Set<Route> routes=new HashSet<>(physical.keySet());
         for(Admission a:group){
-            if(a.key().generation()<=0||a.key().event()<=0||a.key().pitch()<1||a.key().pitch()>127||
+            if(a.key().generation()<=0||a.key().event()<=0||a.key().pitch()<0||a.key().pitch()>127||a.key().pitch()==0&&a.route().kind()!=Kind.PCM||
                 a.route().pitch()!=a.key().pitch()||a.route().channel()!=a.route().lane()+1||a.route().kind()==Kind.UNAVAILABLE||
                 a.velocity()<1||a.velocity()>127||logical.containsKey(a.key())||!fresh.add(a.key())){
                 rejected++;return false;
@@ -60,7 +60,7 @@ final class NoteOwnership {
                     // Record even the attempted route before invoking the sink.
                     physical.put(a.route(),p);p.owners().add(a.key());logical.put(a.key(),a.route());
                     sink.send(edge(a.route(),p.token(),a.velocity(),a.frame()));
-                }else{p.owners().add(a.key());logical.put(a.key(),a.route());}
+                }else{if(a.key().source()==Source.SCORE)sharedScoreAttacks++;p.owners().add(a.key());logical.put(a.key(),a.route());}
             }
             return true;
         }catch(RuntimeException e){fail(sink,e);throw e;}
@@ -78,6 +78,13 @@ final class NoteOwnership {
             else p.owners().remove(key);
             logical.remove(key);
         }catch(RuntimeException e){fail(sink,e);throw e;}
+    }
+    // A scheduled attack must not be masked by a short composition preview.
+    // Contacts/MIDI remain independently owned; never cut a held key just
+    // because a score uses the same physical route.
+    void releasePreviewFor(List<Admission> score,Live.Sink sink){
+        Set<Route> wanted=new HashSet<>();for(Admission a:score)wanted.add(a.route());
+        for(var e:new ArrayList<>(logical.entrySet()))if(e.getKey().source()==Source.PREVIEW&&wanted.contains(e.getValue()))off(e.getKey(),0,sink);
     }
     void releaseSource(Source src,Live.Sink sink){
         for(Key k:new ArrayList<>(logical.keySet()))if(k.source()==src)off(k,0,sink);

@@ -1,0 +1,5 @@
+Exception in thread "main" java.lang.IllegalArgumentException: Nota sin instrumento del kit DRUM
+	at org.mwave.seqtik.soundlab.Plan.req(Plan.java:11)
+	at org.mwave.seqtik.soundlab.Plan.timeline(Plan.java:151)
+	at org.mwave.seqtik.soundlab.Plan.playbackTimeline(Plan.java:130)
+	at org.mwave.seqtik.soundlab.TestProduction.main(TestProduction.java:25)

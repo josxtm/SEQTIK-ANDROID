@@ -7,7 +7,7 @@ final class PadConfig {
  static final int LIMIT=16384;
  record Pad(String name,int color,int lane,int instrument,String file,int root,int pitch,int velocity,boolean hold){
   Pad {Plan.req(name!=null&&!name.isBlank()&&name.length()<=32&&name.chars().noneMatch(Character::isISOControl),"Nombre de pad");
-   Plan.req((color>>>24)==255&&lane>=0&&lane<16&&instrument>=0&&instrument<=65535&&file!=null&&(file.isEmpty()||file.matches("[a-f0-9]{64}"))&&root>=1&&root<=127&&pitch>=1&&pitch<=127&&velocity>=1&&velocity<=127,"Asignación inválida");}
+   Plan.req((color>>>24)==255&&lane>=0&&lane<16&&instrument>=0&&instrument<=65535&&file!=null&&(file.isEmpty()||file.matches("[a-f0-9]{64}"))&&root>=1&&root<=127&&pitch>=0&&pitch<=127&&velocity>=1&&velocity<=127,"Asignación inválida");}
   boolean matches(Plan p){if(lane>=p.tracks.size())return false;var t=p.tracks.get(lane);return t.id==instrument&&t.file.equals(file)&&t.root==root;}
  }
  record Bank(String name,List<Pad> pads,int quant,boolean overdub){
@@ -15,7 +15,19 @@ final class PadConfig {
  }
  static Bank initial(Plan p,int count){
   ArrayList<Pad> a=new ArrayList<>();int[] gm={36,38,42,46,39,45,37,56,36,38,42,46,39,45,37,56};
-  var t=p.tracks.get(0);for(int i=0;i<count;i++)a.add(new Pad("Pad "+(i+1),0xff436b6a,0,t.id,t.file,t.root,Dsp008Catalog.drum(t.id)?gm[i]:48+i,96,false));
+  for(int i=0;i<count;i++){
+   int lane=0;var t=p.tracks.get(0);
+   if(i>=12&&p.tracks.size()>1&&Dsp008Catalog.drum(t.id)){
+    for(int k=1;k<p.tracks.size();k++)if(!Dsp008Catalog.drum(p.tracks.get(k).id)){lane=k;t=p.tracks.get(k);break;}
+   }
+   int pitch;String name;
+   if(Dsp008Catalog.drum(t.id)){
+    if(i<8){pitch=Edit.DRUM[i];name=Edit.drumName(t,i);}
+    else if(i<12){pitch=new int[]{64,75,51,49}[i-8];name=new String[]{"Perc 1","Perc 2","Ride","Crash"}[i-8];}
+    else{pitch=Edit.DRUM[i%8];name=Edit.drumName(t,i%8);}
+   }else{pitch=i>=12?new int[]{48,52,55,60}[i-12]:48+i;name=Edit.name(pitch);}
+   a.add(new Pad(name,PadLayout.color(i),lane,t.id,t.file,t.root,pitch,96,false));
+  }
   return new Bank("Performance",a,240,true);
  }
  static String encode(Bank b)throws Exception{

@@ -146,7 +146,8 @@ final class Plan {
                     else{req(used<4,"Máximo 4 pistas Felucca activas · silencia una pista");parts[i]=used++;}
                 }
                 for(Note n:effective.get(i)){
-                    req(!n.pitches.contains(0),"Nota mínima 1");
+                    req(t.pcm()||!n.pitches.contains(0),"MIDI 0 no admitido por esta ruta nativa");
+
                     hits.add(new Hit("h"+hits.size(),n.pitches.size()>1?Form.CHORD:Form.NOTE,
                         ""+n.start,""+n.length,n.pitches,n.velocity,"0"));
                     end=Math.max(end,n.start+n.length);
@@ -171,6 +172,14 @@ final class Plan {
             }else req(Objects.equals(held.remove(k),e.getOwner()),"Note Off sin propietario");
         }
         req(held.isEmpty(),"Notas sin cierre");
+        // PCM allocator has 24 voices. Do not silently admit a score
+        // exceeding that physical gate budget (release tails remain backend-owned).
+        Map<Integer,Integer> pcmHeld=new HashMap<>();
+        for(Edge7 e:edges)if(e.getOwner()>0&&tracks.get(e.getLane()).pcm()){
+            int k=e.getLane()*128+e.getNote();
+            if(e.getVelocity()>0)req(pcmHeld.put(k,e.getOwner())==null&&pcmHeld.size()<=24,"Más de 24 notas PCM simultáneas");
+            else req(Objects.equals(pcmHeld.remove(k),e.getOwner()),"Note Off PCM sin propietario");
+        }req(pcmHeld.isEmpty(),"Notas PCM sin cierre");
         Map<Integer,Integer> candidateHeld=new HashMap<>();int[] usage=new int[16];
         for(Edge7 e:edges)if(e.getOwner()>0&&dspReserved(e.getLane())){int lane=e.getLane(),k=lane*128+e.getNote();
             if(e.getVelocity()>0){req(candidateHeld.put(k,e.getOwner())==null&&++usage[lane]<=Dsp008Catalog.get(tracks.get(lane).id).voices(),"Cuota de notas DSP por pista");}

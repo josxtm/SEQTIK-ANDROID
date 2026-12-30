@@ -40,6 +40,7 @@ final class ResourcePanel {
         b.append("Instrumento seleccionado: ").append(selected.name).append(" · ")
             .append(selected.pcm()?"PCM":s.instrumentName(selected.id)).append("\n");
         if(Dsp008Catalog.candidate(selected.id))b.append("DSP-LAB-008: contexto musical experimental por pista · SHA/ELF y permiso por sesión.\n");
+        if(current!=null)b.append("Revisiones de partitura aplicadas: ").append(current.liveRevision).append(" · ciclo audible: ").append(current.heardEpoch).append("\n");
         if(current!=null){b.append("Contextos DSP008 reservados: ").append(current.plan.dspCount()).append("/4\n");b.append("Bloques con atenuación DSP por margen: ").append(current.dspLimitedBlocks).append("\n");}
         if(current!=null&&current.meterNow()!=null)
             b.append("Ruta seleccionada: ").append(current.mixAvailable(s.lane)?selected.pcm()?"PCM preparada":current.plan.dspReserved(s.lane)?"Contexto DSP reservado":"Parte Felucca "+(current.plan.parts[s.lane]+1)+" reservada":"no preparada").append("\n");
@@ -48,7 +49,7 @@ final class ResourcePanel {
             b.append("MEDICIÓN DE SALIDA: ").append(idleMeasurement(current)).append(" · no hay una ventana real publicada\n")
              .append("Partes nativas reservadas/4: N/D\nVoces nativas activas/8: N/D\nVoces PCM activas/24: N/D\n")
              .append("CPU hilo salida, p99, PCM cargado y cortes: N/D\n")
-             .append("Rechazos de despacho: ").append(observed==null||observed.rejectedDispatch==0?"N/D":Long.toString(observed.rejectedDispatch)).append("\n");
+             .append("Rechazos de despacho: ").append(observed==null?"N/D":Long.toString(observed.rejectedDispatch+observed.live.rejectedCount())).append("\n");
         }else{
             long age=SystemClock.elapsedRealtime()-r.when();
             boolean fresh=current!=null&&current.meterNow()!=null&&age>=0&&age<=MeterTelemetry.FRESH_MS;
@@ -62,7 +63,9 @@ final class ResourcePanel {
             b.append(String.format(Locale.ROOT,"p99 procesamiento de bloque: %.3f ms / %.3f ms disponibles\n",r.p99(),128000.0/44100));
             b.append("Cortes de AudioTrack: ").append(r.underruns()<0?"N/D":Integer.toString(r.underruns())).append("\n");
             b.append("Robos de voces PCM: ").append(r.pcmSteals()).append("\nFrames PCM limitados: ").append(r.pcmLimited()).append("\n");
-            b.append("Rechazos de despacho medidos: ").append(observed.rejectedDispatch).append("\n");
+            b.append("Rechazos de despacho medidos: ").append(r.rejectedDispatch()).append("\n");
+            b.append("Ataques SCORE compartidos con otra pulsación: ").append(r.sharedScoreAttacks()).append(" (refcount, no voz adicional)\n");
+            b.append("Ataques Felucca con 8 voces ocupadas: ").append(r.nativePressureAttacks()).append(" (presión global, no confirma robo individual)\n");
             MeterTelemetry.Frame f=fresh?current.meterNow():null;
             b.append("Saturación final: ").append(f==null?"N/D":f.clipped?"Sí (antes del límite PCM)":f.channel(MeterTelemetry.LEFT).state()==MeterTelemetry.State.UNAVAILABLE||f.channel(MeterTelemetry.RIGHT).state()==MeterTelemetry.State.UNAVAILABLE?"N/D (lectura estéreo incompleta)":"No observada en esta ventana").append("\n");
         }

@@ -80,14 +80,14 @@ final class Roll {
     double fraction(float x){return Math.max(0,Math.min(1,(x-paneLeft())/(paneRight()-paneLeft())));}
     double separation(MotionEvent e,int i,int j){return Math.hypot(logicalX(e,j)-logicalX(e,i),logicalY(e,j)-logicalY(e,i));}
     int maxLow(){return 128-rows;}
-    void setLow(int value){low=clamp(value,1,maxLow());}
-    float pitchThumbHeight(){return (gridBottom()-GRID_TOP)*rows/127f;}
+    void setLow(int value){low=clamp(value,s.track().pcm()?0:1,maxLow());}
+    float pitchThumbHeight(){return (gridBottom()-GRID_TOP)*rows/(s.track().pcm()?128f:127f);}
     float pitchTravel(){return gridBottom()-GRID_TOP-pitchThumbHeight();}
-    float pitchThumbTop(){return GRID_TOP+pitchTravel()*(maxLow()-low)/Math.max(1,maxLow()-1);}
+    float pitchThumbTop(){return GRID_TOP+pitchTravel()*(maxLow()-low)/Math.max(1,maxLow()-(s.track().pcm()?0:1));}
     boolean pitchScrollHit(float x,float y){return mode==PIANO&&x>=SCROLL_LEFT&&x<SCROLL_RIGHT&&y>=GRID_TOP&&y<=gridBottom();}
     void pitchScrollAt(float y){
         float f=Math.max(0,Math.min(1,(y-pitchThumbOffset-GRID_TOP)/Math.max(1,pitchTravel())));
-        setLow(Math.round(maxLow()-f*(maxLow()-1)));d.invalidate();
+        setLow(Math.round(maxLow()-f*(maxLow()-(s.track().pcm()?0:1))));d.invalidate();
     }
     void endPitchScroll(boolean restore){
         if(pitchScroll&&restore)setLow(pitchScrollOrigin);
@@ -250,8 +250,7 @@ final class Roll {
     }
     int row(int pitch){
         if(mode!=DRUMS)return low+rows-1-pitch;
-        for(int i=0;i<8;i++)if(DRUM[i]==pitch)return i;
-        return -1;
+        return Edit.drumRow(s.track(),pitch);
     }
     void zoom(boolean in){
         if(mode<=DRUMS)setPercent(percent()*(in?2:.5f));
@@ -681,6 +680,8 @@ final class Roll {
             Edit.Delta next=e.boundedDelta(requestTick,requestPitch,edge,anchor,quantum);
             delta=next.tick();pitchDelta=next.pitch();
             groupPreview=e.shifted(next,edge);
+            try{Edit.validate(groupPreview);}catch(IllegalArgumentException collision){groupError="Solapes · "+Overlap.LABELS[s.overlap.ordinal()];}
+
         }catch(IllegalArgumentException ex){groupError=ex.getMessage();}
     }
     void sidePress(float x,float y)throws Exception{
@@ -861,7 +862,11 @@ final class Roll {
         }catch(Exception ex){restoreGestureSelection();throw ex;}
         finally{stopEdgeAutoScroll();drag=-1;dragVel=0;moved=false;gestureSelectionBefore=null;resetGroupGesture();}
     }
-    void preview(Note n)throws Exception{if(listen)s.preview(n.pitches(),n.velocity(),false);}
+    void preview(Note n)throws Exception{
+        // During PLAY the editor changes the score, not a second CONTACT
+        // gate. Explicit keyboard/pad and composition preview stay available.
+        if(listen&&s.output==null)s.preview(n.pitches(),n.velocity(),false);
+    }
     boolean input(MotionEvent ev){
         int action=ev.getActionMasked(),a=ev.getActionIndex();
         float x=ev.getX(a)*1280/d.getWidth(),y=ev.getY(a)*720/d.getHeight();
