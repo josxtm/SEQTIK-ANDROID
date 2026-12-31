@@ -26,8 +26,8 @@ final class PanelDock {
   root.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{if(r-l!=or-ol||b-t!=ob-ot)positionDock();});
  }
  int dp(float x){return Math.max(1,Math.round(x*s.getResources().getDisplayMetrics().density));}
- int usableHeight(){return Math.max(1,workspace.getHeight()-HybridLayout.bottomInset(workspace.getHeight()));}
- int top(){return Math.min(workspace.getHeight()-1,Math.max(dp(48),Math.round(workspace.getHeight()*100f/720)));}
+ int usableHeight(){return Math.max(1,workspace.getHeight()-StyleGeometry.of(s.appearance.style).insetBottom(workspace.getHeight()));}
+ int top(){return Math.min(workspace.getHeight()-1,Math.max(dp(48),Math.round(workspace.getHeight()*StyleGeometry.of(s.appearance.style).bands[StyleGeometry.BODY].y()/720)));}
  String orientation(){return s.getResources().getConfiguration().orientation==2?"land":"port";}
  String pref(Entry e){return orientation()+"."+e.dialog.panelKey+".";}
  void configure(){
@@ -62,7 +62,7 @@ final class PanelDock {
  }
  void focus(Entry e){if(Objects.equals(focused,e.dialog.panelKey))return;if(focused!=null&&focused.equals("performance-pad"))s.pads.cancel();focused=e.dialog.panelKey;e.dialog.panel.bringToFront();refresh();}
  void restore(Entry e){
-  int w=workspace.getWidth(),h=usableHeight();if(w<=0||h<=0)return;String p=pref(e);int wantW=Math.max(dp(160),Math.min(w-dp(12),dp(HybridLayout.panelWidthDp(e.dialog.panelKey))));
+  int w=workspace.getWidth(),h=usableHeight();if(w<=0||h<=0)return;String p=pref(e);int wantW=Math.max(dp(160),Math.min(w-dp(12),dp(StyleGeometry.of(s.appearance.style).panelWidth(e.dialog.panelKey))));
   int measuredW=Math.max(dp(120),Math.min(w-dp(12),prefs.getInt(p+"w",wantW)));
   int inner=Math.max(dp(80),measuredW-e.dialog.panel.getPaddingLeft()-e.dialog.panel.getPaddingRight());
   e.dialog.body.measure(View.MeasureSpec.makeMeasureSpec(inner,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec.UNSPECIFIED));
@@ -110,10 +110,11 @@ final class PanelDock {
   }
  }
  TextView chip(String t,boolean active){TextView v=new TextView(s);v.setText(t);v.setTextSize(13*s.appearance.current.textScale()/100f);v.setGravity(Gravity.CENTER);v.setTextColor(s.appearance.current.color(active?"accent":"text"));v.setMinWidth(dp(46));v.setMinHeight(dp(42));v.setPadding(dp(6),0,dp(6),0);return v;}
+ void reflowStyle(){for(Entry e:entries.values())apply(e,bounds(e));refresh();}
  void refresh(){
   bar.removeAllViews();boolean side=!edge.equals("bottom");
   positionDock();if(entries.isEmpty())return;
-  GradientDrawable capsule=new GradientDrawable();int bg=s.appearance.current.color("surface");capsule.setColor((bg&0xffffff)|(Math.round(opacity*255/100f)<<24));capsule.setCornerRadius(dp(22));capsule.setStroke(dp(1),s.appearance.current.color("border"));bar.setBackground(capsule);bar.setPadding(dp(4),dp(3),dp(4),dp(3));
+  GradientDrawable capsule=new GradientDrawable();int bg=s.appearance.current.color("surface");capsule.setColor((bg&0xffffff)|(Math.round(opacity*255/100f)<<24));capsule.setCornerRadius(dp(StyleGeometry.of(s.appearance.style).dialogRadius()+3));capsule.setStroke(dp(1),s.appearance.current.color("border"));bar.setBackground(capsule);bar.setPadding(dp(4),dp(3),dp(4),dp(3));
   LinearLayout items=new LinearLayout(s);items.setOrientation(side?LinearLayout.VERTICAL:LinearLayout.HORIZONTAL);items.setGravity(Gravity.CENTER);
   for(String key:order){Entry e=entries.get(key);if(e==null)continue;String title=e.dialog.heading.getText().toString();
    LinearLayout tile=new LinearLayout(s);tile.setOrientation(LinearLayout.VERTICAL);tile.setGravity(Gravity.CENTER);

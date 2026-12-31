@@ -29,6 +29,7 @@ final class SeqDialog extends Dialog {
     String panelKey; boolean internal; android.content.DialogInterface.OnDismissListener floatingListener;
     // Stable menu action order for virtual control validation.
     final ArrayList<View> choices=new ArrayList<>();
+    final ArrayList<LinearLayout> styleTiles=new ArrayList<>();
     View accept;
     SeqDialog(Studio s,String title){this(s,title,false);}
     SeqDialog(Studio s,String title,boolean compact){
@@ -97,7 +98,8 @@ final class SeqDialog extends Dialog {
     }
 
     GradientDrawable fill(int color,int radius,int border){
-        GradientDrawable g=new GradientDrawable();g.setColor(color);g.setCornerRadius(dp(s.appearance.current.radius()));
+        GradientDrawable g=new GradientDrawable();g.setColor(color);int st=s.appearance.style;g.setCornerRadius(dp(java.util.Arrays.asList(HybridTheme.STYLES).contains(s.appearance.current.name())?StyleGeometry.of(st).dialogRadius():s.appearance.current.radius()));
+        if(st==1||st==3||st==5||st==8){int ink=s.appearance.current.color("text");g.setColors(new int[]{HybridTheme.padBevel(color,ink,.05f,ink),color});g.setOrientation(GradientDrawable.Orientation.TOP_BOTTOM);if(border==0)border=s.appearance.current.color("border");}
         if(border!=0)g.setStroke(dp(1),border);return g;
     }
     Drawable pressable(boolean selected){
@@ -146,14 +148,14 @@ final class SeqDialog extends Dialog {
     static Card caption(String title,String detail,String icon,boolean selected,Studio.Action a){return new Card(title,detail,icon,null,-1,selected,a);}
     LinearLayout tile(Card data){
         LinearLayout tile=new LinearLayout(getContext());tile.setGravity(Gravity.CENTER_VERTICAL);
-        tile.setOrientation(LinearLayout.HORIZONTAL);tile.setMinimumHeight(dp(Math.max(48,(compact?48:50)*s.appearance.current.density()/100f)));
+        boolean vertical=s.appearance.style==4||s.appearance.style==8;tile.setOrientation(vertical?LinearLayout.VERTICAL:LinearLayout.HORIZONTAL);tile.setGravity(vertical?Gravity.CENTER:Gravity.CENTER_VERTICAL);tile.setMinimumHeight(dp(Math.max(48,(compact?48:50)*s.appearance.current.density()/100f)));
         tile.setPadding(dp(5),dp(2),dp(5),dp(2));
         boolean enabled=data.action!=null;
         tile.setBackground(enabled?pressable(data.selected):fill(card,12,edge));if(enabled)tinted.put(tile,data.selected);tile.setClickable(enabled);tile.setFocusable(enabled);tile.setEnabled(enabled);
         if(data.track!=null||!data.icon.isEmpty()){
             Icon icon=new Icon(data);
             LinearLayout.LayoutParams ip=new LinearLayout.LayoutParams(dp(compact?20:26),dp(compact?20:26));
-            ip.rightMargin=dp(6);tile.addView(icon,ip);
+            if(vertical)ip.bottomMargin=dp(3);else ip.rightMargin=dp(6);tile.addView(icon,ip);
         }
         LinearLayout labels=new LinearLayout(getContext());labels.setOrientation(LinearLayout.VERTICAL);
         TextView name=text(data.title,compact?13:15,!enabled?muted:data.selected?accent:fg,true);
@@ -161,8 +163,8 @@ final class SeqDialog extends Dialog {
         // naturally rather than overlapping the accompanying icon or ellipsizing.
         labels.addView(name,new LinearLayout.LayoutParams(-1,-2));
         if(!data.detail.isEmpty()){TextView info=text(data.detail,compact?11:12,muted,false);labels.addView(info,new LinearLayout.LayoutParams(-1,-2));}
-        tile.addView(labels,new LinearLayout.LayoutParams(0,-2,1));tile.setSelected(data.selected);
-        tile.setContentDescription(data.title+(data.detail.isEmpty()?"":", "+data.detail)+(data.selected?", seleccionado":"")+(!enabled?", no disponible":""));
+        if(vertical){name.setGravity(Gravity.CENTER);tile.addView(labels,new LinearLayout.LayoutParams(-1,-2));}else tile.addView(labels,new LinearLayout.LayoutParams(0,-2,1));tile.setSelected(data.selected);
+        styleTiles.add(tile);tile.setContentDescription(data.title+(data.detail.isEmpty()?"":", "+data.detail)+(data.selected?", seleccionado":"")+(!enabled?", no disponible":""));
         if(enabled){tile.setOnClickListener(v->{if(!internal)dismiss();s.safe(()->{if(internal)s.dock.navigate(panelKey,()->checked(data.action));else checked(data.action);});});TextView help=text(SmartHelp.parameter(data.title,data.detail),12,muted,false);help.setVisibility(View.GONE);labels.addView(help,new LinearLayout.LayoutParams(-1,-2));tile.setOnLongClickListener(v->{help.setVisibility(help.getVisibility()==View.VISIBLE?View.GONE:View.VISIBLE);return true;});}else tile.setAlpha(.65f);return tile;
     }
     void grid(List<Card> cards,int wanted){
@@ -280,7 +282,13 @@ final class SeqDialog extends Dialog {
         if("performance-pad".equals(panelKey))for(int i=0;i<header.getChildCount();i++)if(header.getChildAt(i) instanceof TextView tv)tv.setTextColor(fg);
         LinearLayout corner=new LinearLayout(getContext());corner.setGravity(Gravity.RIGHT);TextView resize=headerButton("⌟");resize.setTextSize(17);resize.setContentDescription("Arrastra para redimensionar");resize.setOnTouchListener(dock.new Drag(entry,true));corner.addView(resize,new LinearLayout.LayoutParams(dp(44),dp(26)));panel.addView(corner,new LinearLayout.LayoutParams(-1,dp(26)));
     }
-    void retheme(){
+    void restyleTile(LinearLayout tile){
+        boolean vertical=s.appearance.style==4||s.appearance.style==8;tile.setOrientation(vertical?LinearLayout.VERTICAL:LinearLayout.HORIZONTAL);tile.setGravity(vertical?Gravity.CENTER:Gravity.CENTER_VERTICAL);
+        if(tile.getChildCount()>1){View icon=tile.getChildAt(0);LinearLayout.LayoutParams ip=(LinearLayout.LayoutParams)icon.getLayoutParams();ip.rightMargin=vertical?0:dp(6);ip.bottomMargin=vertical?dp(3):0;icon.setLayoutParams(ip);}
+        View labels=tile.getChildAt(tile.getChildCount()-1);labels.setLayoutParams(vertical?new LinearLayout.LayoutParams(-1,-2):new LinearLayout.LayoutParams(0,-2,1));
+        if(labels instanceof LinearLayout l&&l.getChildCount()>0&&l.getChildAt(0) instanceof TextView tv)tv.setGravity(vertical?Gravity.CENTER:Gravity.LEFT);
+    }
+    void retheme(){for(LinearLayout tile:styleTiles)restyleTile(tile);
         SmartTheme t=s.appearance.current;surface=t.color("surface");card=t.color("card");fg=t.color("text");muted=t.color("muted");edge=t.color("border");accent=t.color("accent");activeBg=t.tint(card,accent,.04f);
         panel.setBackground("performance-pad".equals(panelKey)?fill(HybridTheme.hardwarePad(t),20,edge):fill(surface,20,edge));if("performance-pad".equals(panelKey))heading.setTextColor(fg);if(accentRule!=null)accentRule.setBackgroundColor(edge);
         for(var e:tinted.entrySet())e.getKey().setBackground(pressable(e.getValue()));

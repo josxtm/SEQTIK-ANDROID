@@ -36,12 +36,15 @@ final class MixerPanel {
     private final Runnable finishTap=()->finishPending(true);
     private final Runnable heldHelp=()->{if(captured&&!cancelled&&!dragging&&!scrolling&&discrete(hit)){helpShown=true;help(hit);}};
     MixerPanel(Desk d){this.d=d;s=d.s;}
-    float maxOffset(){return Math.max(0,s.project.tracks.size()*STRIDE-(RIGHT-LEFT));}
+    float stride(){return d.geometry().mixerStride();}
+    float strip(){return stride()-4;}
+    float anchor=-1;
+    float maxOffset(){return Math.max(0,s.project.tracks.size()*stride()-(RIGHT-LEFT));}
     void scrollTo(float x){offset=Math.max(0,Math.min(maxOffset(),x));}
-    float channelX(int lane){return LEFT+lane*STRIDE-offset;}
+    float channelX(int lane){return LEFT+lane*stride()-offset;}
     record ScrollMark(float x,float width){}
     ScrollMark scrollMark(){
-        float viewport=RIGHT-LEFT,total=s.project.tracks.size()*STRIDE;
+        float viewport=RIGHT-LEFT,total=s.project.tracks.size()*stride();
         return total<=viewport?null:new ScrollMark(LEFT+offset/total*viewport,viewport/total*viewport);
     }
     static float faderY(int value){return FADER_BOTTOM-Edit.clamp(value,0,100)*(FADER_BOTTOM-FADER_TOP)/100f;}
@@ -73,7 +76,7 @@ final class MixerPanel {
             float y=faderY(level);
             d.stroke(c,d.muted,x-19,y,x-13,y);d.text(c,level+"%",x-34,y,10,d.muted);
         }
-        d.box(c,x-18,pos-9,36,18,enabled?color:d.muted);
+        int style=s.appearance.style;float fw=new float[]{36,42,27,42,40,47,30,30,44}[style],fh=new float[]{18,20,12,22,22,18,14,16,24}[style];d.buttonFace(c,x-fw/2,pos-fh/2,fw,fh,false,style);d.p.setStyle(Paint.Style.FILL);d.p.setColor(enabled?color:d.muted);c.drawRect(x-fw/2+3,pos-3,x+fw/2-3,pos+3,d.p);
         d.stroke(c,s.appearance.current.onAccent(),x-10,pos,x+10,pos);
         target(x-29,FADER_TOP-3,58,FADER_BOTTOM-FADER_TOP+16,lane,lane<0?Kind.MASTER:Kind.FADER);
     }
@@ -84,7 +87,7 @@ final class MixerPanel {
         float angle=145+(value+64)*250f/127;
         d.p.setColor(enable?color:d.muted);c.drawArc(x-r,cy-r,x+r,cy+r,Math.min(271,angle),Math.abs(angle-271),false,d.p);
         d.p.setStyle(Paint.Style.FILL);d.p.setColor(enable?color:d.muted);
-        double a=Math.toRadians(angle);c.drawCircle(x+24*(float)Math.cos(a),cy+24*(float)Math.sin(a),5,d.p);
+        double a=Math.toRadians(angle);float mx=x+24*(float)Math.cos(a),my=cy+24*(float)Math.sin(a);if(s.appearance.style==1||s.appearance.style==5||s.appearance.style==8){d.p.setColor(d.card);c.drawCircle(x,cy,18,d.p);d.stroke(c,enable?color:d.muted,x+8*(float)Math.cos(a),cy+8*(float)Math.sin(a),x+17*(float)Math.cos(a),cy+17*(float)Math.sin(a));}else c.drawCircle(mx,my,5,d.p);
         d.text(c,"PAN",x,cy,12,d.muted);
         d.text(c,panLabel(value),x,287,14,d.fg);
         d.text(c,"L",x-40,271,11,d.muted);d.text(c,"R",x+40,271,11,d.muted);
@@ -100,7 +103,7 @@ final class MixerPanel {
         if(reading.state()==MeterTelemetry.State.ACTIVE){
             float f=MeterTelemetry.fraction(reading.value());
             float[] edges={0,MeterTelemetry.dbFraction(-12),MeterTelemetry.dbFraction(-3),1};
-            int[] colors={GREEN,YELLOW,RED};
+            int[] colors=s.appearance.style==6?new int[]{d.muted,d.fg,d.accent}:new int[]{GREEN,YELLOW,RED};
             for(int i=0;i<3;i++){
                 float low=edges[i],hi=Math.min(f,edges[i+1]);
                 if(hi>low)fill(c,x+2,FADER_BOTTOM-hi*h,w-4,(hi-low)*h,colors[i]);
@@ -133,7 +136,7 @@ final class MixerPanel {
         return frame==null?MeterTelemetry.Reading.absent():frame.channel(channel);
     }
     void draw(Canvas c){
-        hits.clear();scrollTo(offset);
+        hits.clear();if(anchor>=0){offset=anchor*stride();anchor=-1;}scrollTo(offset);
         Output o=s.output;
         MeterTelemetry.Frame frame=o==null?null:o.meterNow();
         d.box(c,LEFT,TOP,1256,47,d.card);
@@ -143,8 +146,8 @@ final class MixerPanel {
         if(status.equals("PLAY"))status=frame==null?"PLAY · N/D":o.mixPending()?"PLAY · Ajustando…":"PLAY";
         d.text(c,status,528,121,15,d.fg);
         button(c,676,100,122,"Recursos",false,true,-1,Kind.RESOURCES);
-        String indices=(s.project.tracks.isEmpty()?"0":(Math.min(s.project.tracks.size(),(int)(offset/STRIDE)+1)))+"–"+
-            Math.min(s.project.tracks.size(),(int)Math.ceil((offset+RIGHT-LEFT)/STRIDE))+" / "+s.project.tracks.size();
+        String indices=(s.project.tracks.isEmpty()?"0":(Math.min(s.project.tracks.size(),(int)(offset/stride())+1)))+"–"+
+            Math.min(s.project.tracks.size(),(int)Math.ceil((offset+RIGHT-LEFT)/stride()))+" / "+s.project.tracks.size();
         d.text(c,indices,866,121,14,d.muted);
         button(c,929,100,42,"‹",false,offset>0,-1,Kind.PREVIOUS);
         button(c,980,100,42,"›",false,offset<maxOffset(),-1,Kind.NEXT);
@@ -152,16 +155,16 @@ final class MixerPanel {
         c.save();c.clipRect(LEFT,STRIP_TOP,RIGHT,STRIP_BOTTOM);
         for(int i=0;i<s.project.tracks.size();i++){
             float x=channelX(i);
-            if(x+STRIP<=LEFT||x>=RIGHT)continue;
+            if(x+strip()<=LEFT||x>=RIGHT)continue;
             Track t=s.project.tracks.get(i);boolean active=enabled(i);
             int color=d.trackColor(i);
-            d.box(c,x,STRIP_TOP,STRIP,STRIP_BOTTOM-STRIP_TOP,d.card);
+            d.box(c,x,STRIP_TOP,strip(),STRIP_BOTTOM-STRIP_TOP,d.card);
             if(i==s.lane){
                 d.p.setColor(d.accent);d.p.setStyle(Paint.Style.STROKE);d.p.setStrokeWidth(2);
-                c.drawRoundRect(x+1,STRIP_TOP+1,x+STRIP-1,STRIP_BOTTOM-1,7,7,d.p);
+                c.drawRoundRect(x+1,STRIP_TOP+1,x+strip()-1,STRIP_BOTTOM-1,7,7,d.p);
             }
-            fill(c,x+7,STRIP_TOP+8,STRIP-14,4,color);
-            InstrumentIcon.draw(c,d.p,t,x+20,179,color);
+            fill(c,x+7,STRIP_TOP+8,strip()-14,4,color);
+            x+=(strip()-STRIP)/2;InstrumentIcon.draw(c,d.p,t,x+20,179,color);
             d.text(c,shortName(t.name,12),x+92,179,16,d.fg);
             String sound=t.pcm()?"PCM · raíz "+t.root:s.instrumentName(t.id);
             d.text(c,shortName(sound,20),x+STRIP/2,201,13,d.muted);
@@ -354,17 +357,18 @@ final class MixerPanel {
             case SELECT -> s.safe(()->d.roll.lane(h.lane));
             case PARAMETERS -> s.safe(()->{if(s.lane!=h.lane)d.roll.lane(h.lane);s.inspect(-1);});
             case MUTE,SOLO -> {if(enabled(h.lane))s.safe(()->s.toggleMix(h.lane,h.kind==Kind.MUTE));}
-            case PREVIOUS -> scrollTo(offset-STRIDE*5);
-            case NEXT -> scrollTo(offset+STRIDE*5);
+            case PREVIOUS -> scrollTo(offset-stride()*5);
+            case NEXT -> scrollTo(offset+stride()*5);
             case RESOURCES -> ResourcePanel.show(s);
         }
     }
+    void cancelProfile(){anchor=offset/stride();finishPending(false);cancel();}
     void cancel(){d.removeCallbacks(heldHelp);captured=false;cancelled=false;hit=null;pointer=-1;scrolling=false;dragging=false;helpShown=false;doubleCandidate=false;}
     boolean touch(MotionEvent e){
         int action=e.getActionMasked();
         if(action==MotionEvent.ACTION_DOWN){
             cancel();
-            float x=d.logicalX(e.getX()),y=e.getY()*720/d.getHeight();
+            float x=d.logicalX(e.getX()),y=d.logicalY(e.getY());
             if(y<TOP||y>BOTTOM||x<LEFT||x>1268){finishPending(false);return false;}
             captured=true;pointer=e.getPointerId(0);downX=x;downY=y;startOffset=offset;
             hit=hitAt(x,y);snapshotSaved=false;
@@ -389,7 +393,7 @@ final class MixerPanel {
         if(cancelled){if(action==MotionEvent.ACTION_UP)cancel();return true;}
         int at=e.findPointerIndex(pointer);
         if(at<0){cancel();return true;}
-        float x=d.logicalX(e.getX(at)),y=e.getY(at)*720/d.getHeight();
+        float x=d.logicalX(e.getX(at)),y=d.logicalY(e.getY(at));
         float dx=x-downX,dy=y-downY;
         if(helpShown){if(action==MotionEvent.ACTION_UP)cancel();return true;}
         if(action==MotionEvent.ACTION_MOVE||action==MotionEvent.ACTION_UP){

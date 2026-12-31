@@ -1,0 +1,30 @@
+PASS 1 golpe inmediato siguiente bloque
+PASS 2 retrig no enmascarado durante gate de 90 bloques
+PASS 3 cancelación obsoleta no libera nuevo golpe
+PASS 4 expiración automática nueva generación de golpe
+PASS 5 admisión ráfaga 0
+PASS 6 admisión ráfaga 1
+PASS 7 admisión ráfaga 2
+PASS 8 admisión ráfaga 3
+PASS 9 admisión ráfaga 4
+PASS 10 admisión ráfaga 5
+PASS 11 admisión ráfaga 6
+PASS 12 admisión ráfaga 7
+PASS 13 ráfaga mismo pitch bloque 1
+PASS 14 ráfaga mismo pitch bloque 2
+PASS 15 ráfaga mismo pitch bloque 3
+PASS 16 ráfaga mismo pitch bloque 4
+PASS 17 ráfaga mismo pitch bloque 5
+PASS 18 ráfaga mismo pitch bloque 6
+PASS 19 ráfaga mismo pitch bloque 7
+PASS 20 ráfaga mismo pitch bloque 8
+PASS 21 STOP libera
+PASS 22 dos pads distintos mismo bloque
+PASS 23 cancelación independiente
+PASS 24 cancelar antes de despacho no ataca
+PASS 25 golpe no corta tecla sostenida, rechazo explícito
+PASS 26 mantener hasta soltar
+PASS 27 no corta SCORE
+PASS 28 liberación SCORE
+PASS 29 panic sin contactos pendientes
+TOTAL 29 controles host sin audio

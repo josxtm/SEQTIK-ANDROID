@@ -90,15 +90,15 @@ final class Roll {
         for(int i=0;i<views.length;i++){views[i].percent(i==0?100:800);views[i].start(0);}
         manualNavigation=false;syncViewport();
     }
-    float paneLeft(){return mode==ARRANGE?HybridLayout.LANE_LEFT:134;}
-    float paneRight(){return 1268;}
+    float paneLeft(){return mode==ARRANGE?d.laneLeft():134;}
+    float paneRight(){return mode==ARRANGE?d.laneRight():1268;}
     boolean insideViewport(float x,float y){
         if(x<paneLeft()||x>=paneRight())return false;
         return mode==ARRANGE?y>=d.laneTop()&&y<d.laneBottom():(mode==PIANO||mode==DRUMS)&&y>=146&&
             y<gridBottom();
     }
     float logicalX(MotionEvent e,int i){return d.logicalX(e.getX(i));}
-    float logicalY(MotionEvent e,int i){return e.getY(i)*720/d.getHeight();}
+    float logicalY(MotionEvent e,int i){return d.logicalY(e.getY(i));}
     double fraction(float x){return Math.max(0,Math.min(1,(x-paneLeft())/(paneRight()-paneLeft())));}
     double separation(MotionEvent e,int i,int j){return Math.hypot(logicalX(e,j)-logicalX(e,i),logicalY(e,j)-logicalY(e,i));}
     int maxLow(){return 128-rows;}
@@ -307,7 +307,7 @@ final class Roll {
     static float gridWidth(int tick){return tick%3840==0?2.5f:tick%960==0?1.5f:1f;}
     void gridLine(Canvas c,int tick,float top,float bottom){
         d.p.setColor(gridColor(tick,s.appearance.current));d.p.setStyle(Paint.Style.STROKE);
-        d.p.setStrokeWidth(gridWidth(tick));float xx=x(tick);c.drawLine(xx,top,xx,bottom,d.p);
+        d.p.setStrokeWidth(gridWidth(tick)*(d.geometry().style==2?.6f:d.geometry().style==5?1.15f:1f));float xx=x(tick);c.drawLine(xx,top,xx,bottom,d.p);
     }
     boolean isBlack(int pitch){return NAMES[pitch%12].contains("♯");}
     float keyWidth(int pitch){return isBlack(pitch)?61:80;}
@@ -331,7 +331,7 @@ final class Roll {
     Plan velocityProject;Plan.Track velocityTrack;List<Note> velocityBefore;TreeSet<Integer> velocitySelection;
     long velocityTap;
     float dpX(float dp){return d.logicalWidth(dp*s.getResources().getDisplayMetrics().density);}
-    float dpY(float dp){return dp*s.getResources().getDisplayMetrics().density*720/Math.max(1,d.getHeight());}
+    float dpY(float dp){return dp*s.getResources().getDisplayMetrics().density*720/Math.max(1,d.getHeight())*566/d.geometry().bands[StyleGeometry.BODY].height();}
     int currentVelocity(){return e.selected.isEmpty()||e.selected.first()>=e.notes().size()?vel:e.notes().get(e.selected.first()).velocity();}
     void drawVelocityKnob(Canvas c){
         float cx=1190,cy=122,rx=Math.min(23,dpX(17)),ry=Math.min(17,dpY(17));int v=velocityDragging?velocityCandidate:currentVelocity();
@@ -492,7 +492,7 @@ final class Roll {
                 for(int t=start/cell*cell;t<last;t+=cell){
                     int beat=t/960%4;
                     d.p.setColor(s.appearance.current.tint(d.bg,d.card,beat%2==0?.34f:.60f));
-                    float left=x(t);c.drawRect(left+Math.min(1,w*.12f),y+2,left+Math.max(.5f,w-Math.min(1,w*.12f)),y+h()-2,d.p);
+                    float left=x(t);float gap=Math.min(d.geometry().style==1?3:1,w*.12f);float rr=Math.min(d.geometry().noteRadius(),Math.min(w/4,h()/4));c.drawRoundRect(left+gap,y+2,left+Math.max(.5f,w-gap),y+h()-2,rr,rr,d.p);
                 }
             }else{
                 d.p.setColor(black?d.bg:d.card);c.drawRect(134,y,1268,y+h()-1,d.p);
@@ -528,8 +528,8 @@ final class Roll {
                     d.p.setColor(fill);
                 }
                 float gap=Math.min(1.7f,w*.16f);
-                c.drawRoundRect(left+gap,top+2,left+w-gap,top+h()-2,5,5,d.p);
-                if(w>41&&h()>20)d.text(c,mode==DRUMS?""+value:name(k),left+w/2,top+h()/2,13,Color.luminance(fill)>.179f?Color.BLACK:Color.WHITE);
+                d.noteFace(c,left+gap,top+2,left+w-gap,top+h()-2,fill,sel);
+                if(w>41&&h()>20)d.text(c,mode==DRUMS?""+value:name(k),left+w/2,top+h()/2,13,d.noteInk(fill,sel));
                 if(!isGroupHit(i)&&resizeAvailable(n)&&h()>=14){
                     float a=x(n.start()),b=x(n.start()+n.length()),margin=resizeMargin(n)/2;
                     int handle=Color.luminance(fill)>.179f?0xff393c42:0xffe6e8ed;
@@ -538,7 +538,7 @@ final class Roll {
                 }
                 if(sel){
                     d.p.setColor(groupError==null?d.accent:0xffe05555);d.p.setStyle(Paint.Style.STROKE);d.p.setStrokeWidth(1.7f);
-                    c.drawRoundRect(left+gap,top+2,left+w-gap,top+h()-2,5,5,d.p);
+                    c.drawRoundRect(left+gap,top+2,left+w-gap,top+h()-2,d.geometry().noteRadius(),d.geometry().noteRadius(),d.p);
                     RectF cell=noteBounds(n,k);
                     if(cell!=null&&cell.intersect(134,GRID_TOP,1268,gridBottom())){
                         if(cohort==null)cohort=cell;else cohort.union(cell);
@@ -665,17 +665,17 @@ final class Roll {
         // Never allow a padded neighbouring note to steal a real hit.
         return exactOther>=0?exactOther:near;
     }
-    int arrangeRaw(float xx){return clamp(viewStart()+(int)((xx-HybridLayout.LANE_LEFT)*span()/HybridLayout.LANE_WIDTH),0,END-1);}
+    int arrangeRaw(float xx){return clamp(viewStart()+(int)((xx-d.laneLeft())*span()/d.laneWidth()),0,END-1);}
     int arrangeFind(float xx,float yy){
         int exactOther=-1,near=-1;
         float distance=Float.POSITIVE_INFINITY;
         float h=d.laneHeight(),center=d.laneTop()+(s.lane-s.first+.5f)*h;
         if(s.lane<s.first||s.lane>=s.first+6||yy<center-h/2||yy>=center+h/2)return -1;
-        int padTicks=Math.max(1,(int)Math.ceil(span()*MIN_TOUCH_WIDTH/HybridLayout.LANE_WIDTH));var nearby=s.track().window.exact(e.notes(),Math.max(viewStart(),arrangeRaw(xx)-padTicks),Math.min(END,arrangeRaw(xx)+padTicks+1));
+        int padTicks=Math.max(1,(int)Math.ceil(span()*MIN_TOUCH_WIDTH/d.laneWidth()));var nearby=s.track().window.exact(e.notes(),Math.max(viewStart(),arrangeRaw(xx)-padTicks),Math.min(END,arrangeRaw(xx)+padTicks+1));
         for(int j=nearby.size()-1;j>=0;j--){int i=nearby.get(j);Note n=e.notes().get(i);
             for(int k:n.pitches()){
                 RectF b=d.arrangeNoteBox(n,k,center,h);
-                if(!b.intersect(HybridLayout.LANE_LEFT,center-h/2,1268,center+h/2))continue;
+                if(!b.intersect(d.laneLeft(),center-h/2,d.laneRight(),center+h/2))continue;
                 if(b.contains(xx,yy)){
                     if(e.selected.contains(i))return i;
                     if(exactOther<0)exactOther=i;
@@ -694,7 +694,7 @@ final class Roll {
         // Keep normal row click, REC, playback, paste, and all track controls
         // in Desk. Only an actual note hit in the current idle lane begins an
         // arrangement move; dragging over another lane cannot change it.
-        if(!s.canEdit()||s.record||s.tool==4||xx<HybridLayout.LANE_LEFT||xx>=1268)return false;
+        if(!s.canEdit()||s.record||s.tool==4||xx<d.laneLeft()||xx>=d.laneRight())return false;
         int i=arrangeFind(xx,yy);if(i<0||s.tool!=0&&s.tool!=1&&!isGroupHit(i))return false;
         x0=xx;y0=yy;gestureViewStart=viewStart();startTick=arrangeRaw(xx);
         delta=pitchDelta=dragVel=edge=0;moved=false;resetGroupGesture();
@@ -884,7 +884,7 @@ final class Roll {
     }
     boolean input(MotionEvent ev){
         int action=ev.getActionMasked(),a=ev.getActionIndex();
-        float x=d.logicalX(ev.getX(a)),y=ev.getY(a)*720/d.getHeight();
+        float x=d.logicalX(ev.getX(a)),y=d.logicalY(ev.getY(a));
         if(mode==MIXER)return false;
         if(action==MotionEvent.ACTION_CANCEL){cancel();d.invalidate();return true;}
         if(mode==KEYS&&(!held.isEmpty()||y>=256&&y<=643)){
@@ -893,7 +893,7 @@ final class Roll {
                 if(action==1)cancel();else if(action==6)release(id);
                 else if(action==0||action==5)touchKey(id,key(x,y));
                 else if(action==2&&!insert&&!s.record)for(int i=0;i<ev.getPointerCount();i++)
-                    touchKey(ev.getPointerId(i),key(d.logicalX(ev.getX(i)),ev.getY(i)*720/d.getHeight()));
+                    touchKey(ev.getPointerId(i),key(d.logicalX(ev.getX(i)),d.logicalY(ev.getY(i))));
             });return true;
         }
         if(mode==ARRANGE){

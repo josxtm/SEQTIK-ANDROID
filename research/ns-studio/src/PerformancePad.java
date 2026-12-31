@@ -198,10 +198,10 @@ final class PerformancePad {
    c.drawText(label,x,baseline,p);
   }
   @Override protected void onDraw(Canvas c){
-   fit=PadLayout.fit(bank.pads().size(),getWidth(),getHeight(),dp(48));float cw=fit.cellW(),ch=fit.cellH();float gap=Math.min(dp(3),Math.min(cw,ch)*.06f),radius=Math.min(dp(10),ch*.11f);
+   fit=PadLayout.fitStyle(bank.pads().size(),getWidth(),getHeight(),dp(48),s.appearance.style);float cw=fit.cellW(),ch=fit.cellH();int style=s.appearance.style;float gap=Math.min(dp(new int[]{3,5,2,4,5,2,3,4,5}[style]),Math.min(cw,ch)*.08f),radius=Math.min(dp(StyleGeometry.of(style).controlRadius()),ch*.18f);
    float scale=s.appearance.current.textScale()/100f;
    for(int i=0;i<bank.pads().size();i++){var pad=bank.pads().get(i);float x=fit.left(i),y=i/fit.columns()*ch;boolean pressed=pointers.containsValue(i);
-    SmartTheme theme=s.appearance.current;int rest=HybridTheme.hardwarePad(theme),fill=pressed?pad.color():rest;
+    SmartTheme theme=s.appearance.current;int rest=HybridTheme.hardwarePad(theme),fill=pressed?(style==6?theme.color("text"):pad.color()):rest;
     int ink=SmartTheme.contrast(fill,Color.BLACK)>=SmartTheme.contrast(fill,Color.WHITE)?Color.BLACK:Color.WHITE;
     if(!pressed)ink=theme.color("text");
     int edge=pressed?ink:SmartTheme.contrast(rest,pad.color())>=4.5?pad.color():ink;
@@ -209,8 +209,8 @@ final class PerformancePad {
     float l=x+gap,t=y+gap,r=x+cw-gap,b=y+ch-gap;
     p.setStyle(Paint.Style.FILL);p.setColor(HybridTheme.blend(rest,Color.BLACK,.26f));c.drawRoundRect(l,t+2,r,b, radius,radius,p);
     int high=HybridTheme.padBevel(fill,ink,theme.light()?.035f:.09f,ink),low=HybridTheme.padBevel(fill,theme.color("background"),pressed?.02f:.27f,ink);
-    p.setShader(new LinearGradient(l,t,l,b,high,low,Shader.TileMode.CLAMP));c.drawRoundRect(l,t,r,b-2,radius,radius,p);p.setShader(null);
-    p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(Math.max(1,dp(1)));p.setColor(pad.color());c.drawRoundRect(l,t,r,b-2,radius,radius,p);
+    if(style!=2&&style!=6&&style!=7)p.setShader(new LinearGradient(l,t,l,b,high,low,Shader.TileMode.CLAMP));else p.setColor(fill);c.drawRoundRect(l,t,r,b-2,radius,radius,p);p.setShader(null);
+    p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(Math.max(1,dp(1)));p.setColor(style==6?ink:pad.color());c.drawRoundRect(l,t,r,b-2,radius,radius,p);if(style==6){p.setColor(ink);c.drawLine(l+dp(4),t+dp(4),r-dp(4),t+dp(4),p);}else if(style==7){p.setColor(pad.color());c.drawLine(l+dp(6),t+dp(3),r-dp(6),t+dp(3),p);}
     float max=Math.max(1,cw-2*gap-dp(8)),nameSize=Math.min(Math.min(cw/7,ch*.25f),dp(26)*scale),small=Math.min(Math.min(cw/10,ch*.16f),dp(13)*scale);
     label(c,String.format(Locale.ROOT,"%02d",i+1),x+cw/2,y+ch*.20f,max,small,edge,false);
     label(c,pad.name(),x+cw/2,y+ch*.47f,max,nameSize,ink,true);
@@ -222,7 +222,7 @@ final class PerformancePad {
    }
   }
   @Override public boolean onTouchEvent(MotionEvent e){int a=e.getActionMasked(),i=e.getActionIndex(),id=e.getPointerId(i);
-   if(a==MotionEvent.ACTION_DOWN||a==MotionEvent.ACTION_POINTER_DOWN){getParent().requestDisallowInterceptTouchEvent(true);var layout=PadLayout.fit(bank.pads().size(),getWidth(),getHeight(),dp(48));int k=layout.hit(e.getX(i),e.getY(i));if(k>=0){pointers.put(id,k);invalidate();s.safe(()->down(id,k));}}
+   if(a==MotionEvent.ACTION_DOWN||a==MotionEvent.ACTION_POINTER_DOWN){getParent().requestDisallowInterceptTouchEvent(true);var layout=PadLayout.fitStyle(bank.pads().size(),getWidth(),getHeight(),dp(48),s.appearance.style);int k=layout.hit(e.getX(i),e.getY(i));if(k>=0){pointers.put(id,k);invalidate();s.safe(()->down(id,k));}}
    else if(a==MotionEvent.ACTION_UP||a==MotionEvent.ACTION_POINTER_UP){pointers.remove(id);invalidate();s.safe(()->up(id));if(a==MotionEvent.ACTION_UP)getParent().requestDisallowInterceptTouchEvent(false);}
    else if(a==MotionEvent.ACTION_CANCEL){cancel();getParent().requestDisallowInterceptTouchEvent(false);}
    return true;

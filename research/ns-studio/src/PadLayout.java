@@ -11,11 +11,13 @@ final class PadLayout {
  }
  static int columns(int count){return count<=4?2:4;}
  static int rows(int count){return (count+columns(count)-1)/columns(count);}
- static Fit fit(int count,int width,int height,int min){
+ static Fit fit(int count,int width,int height,int min){return fitPreferred(count,width,height,min,columns(count));}
+ static Fit fitStyle(int count,int width,int height,int min,int style){int preferred=switch(style){case 1,5,8->Math.min(4,count);case 4->count<=6?3:count<=12?4:5;case 6->count<=6?2:3;case 7->count<=8?4:5;default->columns(count);};return fitPreferred(count,width,height,min,preferred);}
+ private static Fit fitPreferred(int count,int width,int height,int min,int preferred){
   Plan.req(count>=4&&count<=16&&width>=0&&height>=0&&min>0,"Geometría Pad");
   // Prefer reference 4-column layout; if a narrow viewport cannot fit it,
   // choose a feasible geometry closest to that layout without scrolling.
-  int preferred=columns(count),cols=preferred,best=Integer.MAX_VALUE;
+  int cols=preferred,best=Integer.MAX_VALUE;
   for(int c=1;c<=count;c++){int r=(count+c-1)/c;if(width/c>=min&&height/r>=min){int cost=Math.abs(c-preferred)*100+Math.abs(r-rows(count));if(cost<best){best=cost;cols=c;}}}
   int r=(count+cols-1)/cols;return new Fit(count,cols,r,width/(float)cols,height/(float)r,best!=Integer.MAX_VALUE);
  }

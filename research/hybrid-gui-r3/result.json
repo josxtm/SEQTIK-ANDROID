@@ -1,0 +1,45 @@
+{
+  "mission": "HYBRID_GUI_R3",
+  "status": "GO_EXPERIMENTAL_PARTIAL",
+  "base": "ba2b2bd794a6540f686e63f8a26c9a94342fd9c5",
+  "refs": {
+    "bytes": 1335967,
+    "sha256": "08be037047f9cee2cbb7c39338bbad207ecb3ea25af6c4b10572a66ee361125e",
+    "html": 10,
+    "png": 10,
+    "crc": "PASS"
+  },
+  "host": {
+    "TestQa8Masked": 1,
+    "TestFixExpanded": 74,
+    "TestQuotaR2": 13,
+    "TestLayoutR2": 145,
+    "TestSmartGui": 48,
+    "TestR3Geometry": 676,
+    "TestCoreExpansion": 34,
+    "TestHybrid": 219,
+    "TestFix": 3,
+    "TestQa10": 169,
+    "TestProduction": 40,
+    "TestThemePublish": 8,
+    "TestQa9Gui": 74,
+    "TestQa8": 59,
+    "TestLivePadR7": 59,
+    "TestQa9": 29
+  },
+  "new_geometry_controls": 676,
+  "regressions": 975,
+  "pin_controls": 15,
+  "total": 1666,
+  "views_geometry": 45,
+  "actual_android_render": "NOT_EXECUTED",
+  "physical": "PENDING",
+  "audio": "NOT_GENERATED",
+  "apk": {
+    "bytes": 2145684,
+    "sha256": "bd84920e4b3860461abedd7ec9b1869550ea5f781572e173f7cd2db400628d50",
+    "dex_sha256": "257053c9b0c30ea1ed0a4c5c93815c28491c15760795fb4fbbe75379f2d322b0",
+    "certificate_sha256": "f1dd38d7e9e660056ecdfcb45b89514a3d7c7069aaca4f93bc66d7f85976881c",
+    "crc": 43
+  }
+}

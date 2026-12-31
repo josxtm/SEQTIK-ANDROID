@@ -1,0 +1,2 @@
+Exception in thread "main" java.lang.AssertionError: R2 no proporciona una estrategia de distribución por estilo
+	at org.mwave.seqtik.soundlab.TestR3Red.main(TestR3Red.java:4)

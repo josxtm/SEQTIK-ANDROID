@@ -11,7 +11,7 @@ import org.json.*;
 
 final class AppearanceUi {
  static final int OPEN=601,EXPORT=602,MAX=24;
- final Studio s;SmartTheme current=HybridTheme.factory(0,null,null),saved=current,pending;
+ final Studio s;int style=0;SmartTheme current=HybridTheme.factory(0,null,null),saved=current,pending;
  final LinkedHashMap<String,SmartTheme> library=new LinkedHashMap<>();
  AppearanceUi(Studio s){this.s=s;}
  SharedPreferences prefs(){return s.getSharedPreferences("smart-themes",0);}
@@ -19,21 +19,22 @@ final class AppearanceUi {
   try{String active=prefs().getString("active","");if(!active.isEmpty())current=SmartTheme.decode(active);else current=s.getPreferences(0).contains("light")?SmartTheme.preset(s.light,s.light?"Naranja":"Lima"):HybridTheme.factory(0,null,null);
    JSONArray a=new JSONArray(prefs().getString("library","[]"));for(int i=0;i<Math.min(MAX,a.length());i++){SmartTheme t=SmartTheme.decode(a.getString(i));library.putIfAbsent(t.name(),t);}
   }catch(Exception e){current=SmartTheme.preset(s.light,s.light?"Naranja":"Lima");library.clear();}
-  saved=current;s.light=current.light();
+  style=Math.max(0,Math.min(8,prefs().getInt("style",HybridTheme.styleIndex(current))));saved=current;s.light=current.light();
  }
  void refresh(){s.light=current.light();if(s.screen!=null)s.screen.invalidate();if(s.dock!=null){for(var e:s.dock.entries.values())e.dialog.retheme();s.dock.refresh();}if(s.pads.bank!=null)s.pads.refreshControls();if(s.pads.grid!=null)s.pads.grid.invalidate();}
  void apply(SmartTheme t){current=t;refresh();}
- void persist(){JSONArray a=new JSONArray();for(var t:library.values())a.put(t.encode());if(!prefs().edit().putString("active",saved.encode()).putString("library",a.toString()).commit())throw new IllegalArgumentException("No se guardó el tema");s.saveGuiPreferences();}
+ void selectStyle(int index){if(index!=style){if(s.screen!=null)s.screen.profileChanged();if(s.pads!=null)s.pads.cancel();style=index;}Integer requested=prefs().contains("hybrid-accent")?prefs().getInt("hybrid-accent",HybridTheme.ACCENTS[4]):null;activate(Arrays.asList(HybridTheme.STYLES).contains(saved.name())?HybridTheme.factory(index,requested,saved):saved);if(s.dock!=null)s.dock.reflowStyle();}
+ void persist(){JSONArray a=new JSONArray();for(var t:library.values())a.put(t.encode());if(!prefs().edit().putInt("style",style).putString("active",saved.encode()).putString("library",a.toString()).commit())throw new IllegalArgumentException("No se guardó el tema");s.saveGuiPreferences();}
  void activate(SmartTheme t){saved=t;apply(t);persist();}
  void setMode(boolean light){activate(SmartTheme.preset(light,light?"Naranja":"Lima"));}
  void menu(){
   SeqDialog d=new SeqDialog(s,"APARIENCIA · Mis temas",true);d.floating("appearance");d.paragraph("Activo: "+saved.name()+" · temas locales, sin modificar proyectos.");
-  d.grid(List.of(SeqDialog.card("Estilos HYBRID","theme",this::styles),SeqDialog.card("Acento independiente","theme",this::accent),SeqDialog.card("Modo oscuro","moon",()->presets(false)),SeqDialog.card("Modo claro","sun",()->presets(true)),SeqDialog.card("Editar apariencia","params",()->editor(saved,"")),SeqDialog.card("Mis temas","tracks",this::personal),SeqDialog.card("Importar .seqtheme","open",this::importFile),SeqDialog.card("Exportar tema activo","save",()->exportFile(saved)),SeqDialog.card("Restaurar fábrica","home",()->{prefs().edit().remove("hybrid-accent").apply();activate(HybridTheme.factory(0,null,null));}),SeqDialog.card("Dock","settings",()->s.dock.settings()),SeqDialog.card("Colores de pista de fábrica","theme",this::resetTrackColors)),4);d.showWindow();
+  d.grid(List.of(SeqDialog.card("Estilos HYBRID","theme",this::styles),SeqDialog.card("Acento independiente","theme",this::accent),SeqDialog.card("Modo oscuro","moon",()->presets(false)),SeqDialog.card("Modo claro","sun",()->presets(true)),SeqDialog.card("Editar apariencia","params",()->editor(saved,"")),SeqDialog.card("Mis temas","tracks",this::personal),SeqDialog.card("Importar .seqtheme","open",this::importFile),SeqDialog.card("Exportar tema activo","save",()->exportFile(saved)),SeqDialog.card("Restaurar fábrica","home",()->{prefs().edit().remove("hybrid-accent").apply();saved=HybridTheme.factory(0,null,null);selectStyle(0);}),SeqDialog.card("Dock","settings",()->s.dock.settings()),SeqDialog.card("Colores de pista de fábrica","theme",this::resetTrackColors)),4);d.showWindow();
  }
  void styles(){SeqDialog d=new SeqDialog(s,"HYBRID · Estilos",true);d.floating("hybrid-styles");ArrayList<SeqDialog.Card> a=new ArrayList<>();
   Integer requested=prefs().contains("hybrid-accent")?prefs().getInt("hybrid-accent",HybridTheme.ACCENTS[4]):null;
-  for(int i=0;i<HybridTheme.STYLES.length;i++){int k=i;SmartTheme t=HybridTheme.factory(i,requested,saved);a.add(SeqDialog.caption(t.name(),SmartTheme.hex(t.color("accent")),"theme",saved.equals(t),()->{activate(HybridTheme.factory(k,requested,saved));styles();}));}
-  d.grid(a,3);d.paragraph("Los acentos se ajustan solo cuando el contraste lo exige. Los estilos no alteran proyectos ni bancos.");d.showWindow();
+  for(int i=0;i<HybridTheme.STYLES.length;i++){int k=i;SmartTheme t=HybridTheme.factory(i,requested,saved);a.add(SeqDialog.caption(t.name(),SmartTheme.hex(t.color("accent")),"theme",style==k,()->{selectStyle(k);styles();}));}
+  d.grid(a,3);d.paragraph("Cada estilo cambia la disposición, la posición de herramientas y la geometría nativa. El acento es independiente; los proyectos y bancos no cambian.");d.showWindow();
  }
  void previewCanvas(SmartTheme t){current=t;s.light=t.light();if(s.screen!=null)s.screen.invalidate();if(s.dock!=null){s.dock.root.setBackgroundColor(t.color("background"));s.dock.workspace.setBackgroundColor(t.color("background"));}}
  void accent(){SmartTheme before=saved;HybridColorPicker.show(s,"Acento · estilo independiente",before.color("accent"),color->{activate(HybridTheme.accent(before,color));prefs().edit().putInt("hybrid-accent",color).apply();},color->previewCanvas(HybridTheme.accent(before,color)),()->apply(before));}

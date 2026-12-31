@@ -1,0 +1,4 @@
+Exception in thread "main" java.lang.RuntimeException: Stub!
+	at org.json.JSONArray.<init>(JSONArray.java:49)
+	at org.mwave.seqtik.soundlab.Plan.save(Plan.java:71)
+	at org.mwave.seqtik.soundlab.TestR3Geometry.main(TestR3Geometry.java:9)
