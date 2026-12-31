@@ -1,0 +1,75 @@
+PASS 1 BLOCK no mutation
+PASS 2 TRIM preserves other chord pitches and new note
+PASS 3 MERGE union only shared pitch
+PASS 4 REPLACE only same pitch
+PASS 5 different pitches simultaneous
+PASS 6 equal onset no zero-length note
+PASS 7 original immutable
+PASS 8 fit 4 [900, 460]
+PASS 9 fit 4 [610, 280]
+PASS 10 fit 4 [360, 204]
+PASS 11 fit 4 [1200, 650]
+PASS 12 fit 5 [900, 460]
+PASS 13 fit 5 [610, 280]
+PASS 14 fit 5 [360, 204]
+PASS 15 fit 5 [1200, 650]
+PASS 16 fit 6 [900, 460]
+PASS 17 fit 6 [610, 280]
+PASS 18 fit 6 [360, 204]
+PASS 19 fit 6 [1200, 650]
+PASS 20 fit 7 [900, 460]
+PASS 21 fit 7 [610, 280]
+PASS 22 fit 7 [360, 204]
+PASS 23 fit 7 [1200, 650]
+PASS 24 fit 8 [900, 460]
+PASS 25 fit 8 [610, 280]
+PASS 26 fit 8 [360, 204]
+PASS 27 fit 8 [1200, 650]
+PASS 28 fit 9 [900, 460]
+PASS 29 fit 9 [610, 280]
+PASS 30 fit 9 [360, 204]
+PASS 31 fit 9 [1200, 650]
+PASS 32 fit 10 [900, 460]
+PASS 33 fit 10 [610, 280]
+PASS 34 fit 10 [360, 204]
+PASS 35 fit 10 [1200, 650]
+PASS 36 fit 11 [900, 460]
+PASS 37 fit 11 [610, 280]
+PASS 38 fit 11 [360, 204]
+PASS 39 fit 11 [1200, 650]
+PASS 40 fit 12 [900, 460]
+PASS 41 fit 12 [610, 280]
+PASS 42 fit 12 [360, 204]
+PASS 43 fit 12 [1200, 650]
+PASS 44 fit 13 [900, 460]
+PASS 45 fit 13 [610, 280]
+PASS 46 fit 13 [360, 204]
+PASS 47 fit 13 [1200, 650]
+PASS 48 fit 14 [900, 460]
+PASS 49 fit 14 [610, 280]
+PASS 50 fit 14 [360, 204]
+PASS 51 fit 14 [1200, 650]
+PASS 52 fit 15 [900, 460]
+PASS 53 fit 15 [610, 280]
+PASS 54 fit 15 [360, 204]
+PASS 55 fit 15 [1200, 650]
+PASS 56 fit 16 [900, 460]
+PASS 57 fit 16 [610, 280]
+PASS 58 fit 16 [360, 204]
+PASS 59 fit 16 [1200, 650]
+PASS 60 reference 4 by 4
+PASS 61 eight reference border colors
+PASS 62 known real drum assignments
+PASS 63 no invented assignment
+PASS 64 reference percussion/tonal bank actual pitches
+PASS 65 pinned Felucca GM aliases mapped to original grid lanes
+PASS 66 MIDI0 PCM contact
+PASS 67 MIDI0 on/off next safe block
+PASS 68 cancel released one-shot before timeout
+PASS 69 MIDI0 native ledger fail closed
+PASS 70 next loop contains all final valid downbeat pitches
+PASS 71 next loop exact final score incl future event
+PASS 72 no loop dangling gate
+PASS 73 PCM 32 simultaneous rejected before UI admission
+PASS 74 real ScoreInput MIDI zero PCM
+TOTAL 74 host checks; no audio

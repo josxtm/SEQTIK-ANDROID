@@ -6,16 +6,16 @@ final class HybridTheme {
  static final String[] STYLES={"HYBRID DARK","GROOVEBOX","NEON DARK","VINTAGE AMBER","ORGANIC","INDUSTRIAL","MONOCHROME","CYBER NEON","RETRO STUDIO"};
  static final String[] ACCENT_NAMES={"Lima","Azul","Turquesa","Violeta","Naranja","Rojo","Esmeralda","Plata"};
  static final int[] ACCENTS={0xffbbff00,0xff619bff,0xff67dac6,0xffb59de5,0xffff9b76,0xffff626c,0xff35c98b,0xffbfc8d0};
- static final int[][] PALETTES={
- {0xff0c1516,0xff17272a,0xffff9d7a,0xffeaf4f2},
- {0xffdae6e9,0xfff0f7f8,0xffe46a32,0xff243c47},
+ private static final int[][] PALETTES={
+ {0xff10191e,0xff26353e,0xffff9b76,0xffdce9ec},
+ {0xffd9dddf,0xffeef1f2,0xffff783c,0xff28333a},
  {0xff0f1013,0xff24272d,0xffbbff00,0xffe7e9ed},
  {0xff181710,0xff302b1d,0xffefb552,0xffe9d1a0},
- {0xffe7e1ca,0xffd4dfcb,0xffa45d49,0xff304c3b},
+ {0xffe5dfcf,0xffc5cabb,0xffc67760,0xff344d40},
  {0xff323638,0xff494e50,0xffeaa044,0xffe4e6e5},
  {0xffe7e7e7,0xffc7c7c7,0xff222222,0xff222222},
  {0xff091724,0xff162b40,0xff42d9ff,0xffc4ecfa},
- {0xfff1e4c9,0xffe2cda8,0xffbd4435,0xff463629}};
+ {0xffe4dfcd,0xffc4bfad,0xffc84535,0xff30322e}};
  static final int[] RADII={12,16,6,8,18,4,0,9,10};
  static final float[] RELIEF={.055f,.035f,.09f,.10f,.025f,.075f,.00f,.11f,.065f};
  static int styleIndex(SmartTheme t){int i=Arrays.asList(STYLES).indexOf(t.name());return i<0?(t.light()?1:0):i;}

@@ -1,0 +1,14 @@
+PASS cinco notas consecutivas F4 F#4 G4 D#4 F4 admitidas en BASS303
+R1 rechazo solape: Pista 1 · Pista prueba · BASS303: 2/1 notas simultáneas. Motor monofónico; recorta solapes o usa notas consecutivas. · F♯4
+PASS exceso legítimo diferencia motor, pista, simultaneidad y límite
+PASS reataque contiguo misma nota
+PASS límite exacto BASS303 1
+PASS exceso rechazado BASS303
+PASS límite exacto SLOOP DRUM SYNTH 6
+PASS exceso rechazado SLOOP DRUM SYNTH
+PASS límite exacto PROPHET INIT 5
+PASS exceso rechazado PROPHET INIT
+PASS límite exacto CZ-1 INIT 8
+PASS exceso rechazado CZ-1 INIT
+PASS cuota independiente por pista DSP
+PASS dos contextos originales

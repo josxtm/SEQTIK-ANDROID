@@ -1,0 +1,45 @@
+{
+  "mission": "HYBRID_GUI_R3.1",
+  "status": "GO_EXPERIMENTAL_PARTIAL",
+  "base": "b859ff97ecf0cc9bee343886a71dc24f83655fda",
+  "refs": {
+    "bytes": 1335967,
+    "sha256": "08be037047f9cee2cbb7c39338bbad207ecb3ea25af6c4b10572a66ee361125e",
+    "crc": "PASS"
+  },
+  "host": {
+    "TestQa8Masked": 1,
+    "TestFixExpanded": 74,
+    "TestQuotaR2": 13,
+    "TestLayoutR2": 145,
+    "TestSmartGui": 48,
+    "TestR3Geometry": 676,
+    "TestCoreExpansion": 34,
+    "TestHybrid": 219,
+    "TestFix": 3,
+    "TestQa10": 169,
+    "TestProduction": 40,
+    "TestThemePublish": 8,
+    "TestQa9Gui": 74,
+    "TestQa8": 59,
+    "TestStylePalettes": 188,
+    "TestLivePadR7": 59,
+    "TestQa9": 29
+  },
+  "differential": 188,
+  "regression_host": 1651,
+  "pin_controls": 15,
+  "total": 1854,
+  "original_selection": "PER_STYLE_ORIGINAL_ON_SELECT",
+  "personalization": "PER_STYLE_OPT_IN",
+  "global_accent": "NOT_USED",
+  "physical": "PENDING",
+  "audio": "NOT_GENERATED",
+  "apk": {
+    "bytes": 2145684,
+    "sha256": "6f685635d81e720e5c0e740457f35d01d28def65655f8df15ff1e7fabb780299",
+    "dex_sha256": "dd51813c7c9c2942f85c76111fe7922ee5c54d6dbf84d7a8c0d3b910670616aa",
+    "certificate_sha256": "3a6d92c14e01121954591eda83c68634f35adf7307a6f3fd31eabe75654660c8",
+    "crc": 43
+  }
+}

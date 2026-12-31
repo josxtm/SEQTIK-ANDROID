@@ -1,0 +1,97 @@
+----------
+1. ERROR in /workspace/scratch/ea313b88fe72/hybrid-r31/stage/report/HYBRID-R3.1/tests/TestStylePalettes.java (at line 10)
+	StylePalettes p=StylePalettes.initial();
+	^^^^^^^^^^^^^
+StylePalettes cannot be resolved to a type
+----------
+2. ERROR in /workspace/scratch/ea313b88fe72/hybrid-r31/stage/report/HYBRID-R3.1/tests/TestStylePalettes.java (at line 10)
+	StylePalettes p=StylePalettes.initial();
+	                ^^^^^^^^^^^^^
+StylePalettes cannot be resolved
+----------
+3. ERROR in /workspace/scratch/ea313b88fe72/hybrid-r31/stage/report/HYBRID-R3.1/tests/TestStylePalettes.java (at line 16)
+	for(int j=0;j<9;j++){StylePalettes src=StylePalettes.initial().select(i).personalize(HybridTheme.accent(original(i),0xff619bff).rename("Custom "+i));
+	                     ^^^^^^^^^^^^^
+StylePalettes cannot be resolved to a type
+----------
+4. ERROR in /workspace/scratch/ea313b88fe72/hybrid-r31/stage/report/HYBRID-R3.1/tests/TestStylePalettes.java (at line 16)
+	for(int j=0;j<9;j++){StylePalettes src=StylePalettes.initial().select(i).personalize(HybridTheme.accent(original(i),0xff619bff).rename("Custom "+i));
+	                                       ^^^^^^^^^^^^^
+StylePalettes cannot be resolved
+----------
+5. ERROR in /workspace/scratch/ea313b88fe72/hybrid-r31/stage/report/HYBRID-R3.1/tests/TestStylePalettes.java (at line 17)
+	StylePalettes next=src.select(j);ok(!next.personalized()&&next.actual().colors().equals(original(j).colors())&&next.select(i).actual().colors().equals(original(i).colors()),"ida/vuelta original "+i+"→"+j+"→"+i);}
+	^^^^^^^^^^^^^
+StylePalettes cannot be resolved to a type
+----------
+6. ERROR in /workspace/scratch/ea313b88fe72/hybrid-r31/stage/report/HYBRID-R3.1/tests/TestStylePalettes.java (at line 18)
+	p=p.select(i);ok(StylePalettes.decode(p.encode()).actual().equals(p.actual()),"reinicio original "+i);
+	                 ^^^^^^^^^^^^^
+StylePalettes cannot be resolved
+----------
+7. ERROR in /workspace/scratch/ea313b88fe72/hybrid-r31/stage/report/HYBRID-R3.1/tests/TestStylePalettes.java (at line 22)
+	p=StylePalettes.initial().personalize(a).select(1).personalize(b).select(0);
+	  ^^^^^^^^^^^^^
+StylePalettes cannot be resolved
+----------
+8. ERROR in /workspace/scratch/ea313b88fe72/hybrid-r31/stage/report/HYBRID-R3.1/tests/TestStylePalettes.java (at line 25)
+	p=StylePalettes.decode(p.recover().encode());ok(p.personalized()&&p.actual().equals(a)&&p.overrides().get(1).equals(b),"reinicio personalizado A, B intacto");
+	  ^^^^^^^^^^^^^
+StylePalettes cannot be resolved
+----------
+9. ERROR in /workspace/scratch/ea313b88fe72/hybrid-r31/stage/report/HYBRID-R3.1/tests/TestStylePalettes.java (at line 28)
+	ok(StylePalettes.decode(p.select(8).encode()).overrides().get(0).equals(a),"restauración permanece después reinicio");
+	   ^^^^^^^^^^^^^
+StylePalettes cannot be resolved
+----------
+10. ERROR in /workspace/scratch/ea313b88fe72/hybrid-r31/stage/report/HYBRID-R3.1/tests/TestStylePalettes.java (at line 29)
+	StylePalettes old=StylePalettes.migrate(6,a);
+	^^^^^^^^^^^^^
+StylePalettes cannot be resolved to a type
+----------
+11. ERROR in /workspace/scratch/ea313b88fe72/hybrid-r31/stage/report/HYBRID-R3.1/tests/TestStylePalettes.java (at line 29)
+	StylePalettes old=StylePalettes.migrate(6,a);
+	                  ^^^^^^^^^^^^^
+StylePalettes cannot be resolved
+----------
+12. ERROR in /workspace/scratch/ea313b88fe72/hybrid-r31/stage/report/HYBRID-R3.1/tests/TestStylePalettes.java (at line 31)
+	ok(StylePalettes.migrate(3,original(3)).overrides().isEmpty(),"migración paleta idéntica no duplica");
+	   ^^^^^^^^^^^^^
+StylePalettes cannot be resolved
+----------
+13. ERROR in /workspace/scratch/ea313b88fe72/hybrid-r31/stage/report/HYBRID-R3.1/tests/TestStylePalettes.java (at line 32)
+	ok(StylePalettes.decode(old.encode()).equals(old),"estado persistido exacto");
+	   ^^^^^^^^^^^^^
+StylePalettes cannot be resolved
+----------
+14. ERROR in /workspace/scratch/ea313b88fe72/hybrid-r31/stage/report/HYBRID-R3.1/tests/TestStylePalettes.java (at line 34)
+	ok(StylePalettes.initial().personalize(SmartTheme.decode(b.encode())).actual().equals(b),"importado aplicado solo estilo actual");
+	   ^^^^^^^^^^^^^
+StylePalettes cannot be resolved
+----------
+15. ERROR in /workspace/scratch/ea313b88fe72/hybrid-r31/stage/report/HYBRID-R3.1/tests/TestStylePalettes.java (at line 36)
+	rejects(()->StylePalettes.initial().recover(),"recuperar sin personalización rechaza");
+	            ^^^^^^^^^^^^^
+StylePalettes cannot be resolved
+----------
+16. ERROR in /workspace/scratch/ea313b88fe72/hybrid-r31/stage/report/HYBRID-R3.1/tests/TestStylePalettes.java (at line 37)
+	rejects(()->StylePalettes.initial().select(9),"estilo fuera de rango");
+	            ^^^^^^^^^^^^^
+StylePalettes cannot be resolved
+----------
+17. ERROR in /workspace/scratch/ea313b88fe72/hybrid-r31/stage/report/HYBRID-R3.1/tests/TestStylePalettes.java (at line 38)
+	rejects(()->StylePalettes.decode(old.encode().replace("\"version\":1","\"version\":2")),"estado desconocido rechazado");
+	            ^^^^^^^^^^^^^
+StylePalettes cannot be resolved
+----------
+18. ERROR in /workspace/scratch/ea313b88fe72/hybrid-r31/stage/report/HYBRID-R3.1/tests/TestStylePalettes.java (at line 41)
+	Plan project=Plan.initial();String plan=project.save();StylePalettes s=StylePalettes.initial();for(int i=0;i<9;i++)s=s.select(i);ok(plan.equals(project.save()),"estado de proyecto ajeno a paleta");
+	                                                       ^^^^^^^^^^^^^
+StylePalettes cannot be resolved to a type
+----------
+19. ERROR in /workspace/scratch/ea313b88fe72/hybrid-r31/stage/report/HYBRID-R3.1/tests/TestStylePalettes.java (at line 41)
+	Plan project=Plan.initial();String plan=project.save();StylePalettes s=StylePalettes.initial();for(int i=0;i<9;i++)s=s.select(i);ok(plan.equals(project.save()),"estado de proyecto ajeno a paleta");
+	                                                                       ^^^^^^^^^^^^^
+StylePalettes cannot be resolved
+----------
+19 problems (19 errors)

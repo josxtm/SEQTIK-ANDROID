@@ -1,0 +1,60 @@
+PASS 1 no false parts on fresh model
+PASS 2 new owner not falsely prepared
+PASS 3 explicit STOP detaches model without second STOP
+PASS 4 export cancellation stays attached for receipt
+PASS 5 running score editable
+PASS 6 pause preserves guard
+PASS 7 finalizing not preparing
+PASS 8 stopped regular owner fenced
+PASS 9 score owns native route zero
+PASS 10 selected first, pad second, remaining without duplicates
+PASS 11 empty lanes reserve remaining native parts without stealing score
+PASS 12 fifth/sixth native track not silently admitted
+PASS 13 no route mutation during PLAY · No se pueden reservar partes con PLAY activo
+PASS 14 candidate first draw preserves existing score before publication
+PASS 15 actual first draw on previously empty Bass accepted
+PASS 16 second bar resolved in original track, no duplicate pattern
+PASS 17 save/reopen first note preserves exact geometry
+PASS 18 Undo snapshot restores only first draw
+PASS 19 undo actual live publication
+PASS 20 redo actual live publication
+PASS 21 delete final note leaves lane reserved
+PASS 22 redraw after deleting final note
+PASS 23 unprepared fifth lane refused atomically · Pista 5 · sin parte Felucca libre en PLAY. STOP y vuelve a iniciar con esta pista seleccionada. Edición no publicada.
+PASS 24 no partial revision on rejection
+PASS 25 instrument changes not hot-swapped · Instrumento no preparado; detén PLAY
+PASS 26 no partial instrument change
+PASS 27 native MIDI zero refused · MIDI 0 solo en PCM
+PASS 28 end-of-project geometry refused · Fin de proyecto
+PASS 29 missing PCM requested but never pretended available
+PASS 30 DSP plans separate from Felucca parts
+PASS 31 first DSP drum chord actual admission with control-only test backend
+PASS 32 BASS303 polyphony quota kept · Pista 4 · Pad · BASS303: 2/1 notas simultáneas. Motor monofónico; recorta solapes o usa notas consecutivas. · E3
+PASS 33 DSP refusal atomic
+PASS 34 single DSP bass accepted
+PASS 35 logical PCM first note MIDI0 supported
+PASS 36 unverified PCM not admitted to live output · Pista 3 · WAV no preparado o límite PCM en PLAY. STOP y vuelve a iniciar con esta pista seleccionada. Edición no publicada.
+PASS 37 PCM rejection atomic
+PASS 38 BLOCK example · Nota solapada · C4
+PASS 39 TRIM example and original chord
+PASS 40 MERGE example, chord untouched
+PASS 41 REPLACE example, chord untouched
+PASS 42 context help actual example
+PASS 43 themed notice Lima oscuro
+PASS 44 themed notice Azul oscuro
+PASS 45 themed notice Cian oscuro
+PASS 46 themed notice Violeta oscuro
+PASS 47 themed notice Naranja oscuro
+PASS 48 themed notice Rojo oscuro
+PASS 49 themed notice Esmeralda oscuro
+PASS 50 themed notice Plata oscuro
+PASS 51 themed notice Lima claro
+PASS 52 themed notice Azul claro
+PASS 53 themed notice Cian claro
+PASS 54 themed notice Violeta claro
+PASS 55 themed notice Naranja claro
+PASS 56 themed notice Rojo claro
+PASS 57 themed notice Esmeralda claro
+PASS 58 themed notice Plata claro
+PASS 59 custom accent reaches notice and ripple
+TOTAL 59 host checks; no audio/ART

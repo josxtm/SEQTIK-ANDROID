@@ -1,0 +1,3 @@
+R3 A accent #619BFF → B #619BFF; B original #EFB552
+Exception in thread "main" java.lang.AssertionError: El acento de A contamina paleta original B
+	at org.mwave.seqtik.soundlab.TestPaletteRed.main(TestPaletteRed.java:8)

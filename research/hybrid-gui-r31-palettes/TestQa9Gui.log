@@ -1,0 +1,75 @@
+PASS 1 16 voces originales de SLOOP
+PASS 2 representante MIDI exacto voz 0
+PASS 3 representante MIDI exacto voz 1
+PASS 4 representante MIDI exacto voz 2
+PASS 5 representante MIDI exacto voz 3
+PASS 6 representante MIDI exacto voz 4
+PASS 7 representante MIDI exacto voz 5
+PASS 8 representante MIDI exacto voz 6
+PASS 9 representante MIDI exacto voz 7
+PASS 10 representante MIDI exacto voz 8
+PASS 11 representante MIDI exacto voz 9
+PASS 12 representante MIDI exacto voz 10
+PASS 13 representante MIDI exacto voz 11
+PASS 14 representante MIDI exacto voz 12
+PASS 15 representante MIDI exacto voz 13
+PASS 16 representante MIDI exacto voz 14
+PASS 17 representante MIDI exacto voz 15
+PASS 18 bordes DS_MAP y fallback original
+PASS 19 banco SLOOP inicial sin duplicar voces
+PASS 20 banco v1 igualdad exacta
+PASS 21 nombre personalizado intacto
+PASS 22 geometría 4 íntegra
+PASS 23 geometría 5 íntegra
+PASS 24 geometría 6 íntegra
+PASS 25 geometría 7 íntegra
+PASS 26 geometría 8 íntegra
+PASS 27 geometría 9 íntegra
+PASS 28 geometría 10 íntegra
+PASS 29 geometría 11 íntegra
+PASS 30 geometría 12 íntegra
+PASS 31 geometría 13 íntegra
+PASS 32 geometría 14 íntegra
+PASS 33 geometría 15 íntegra
+PASS 34 geometría 16 íntegra
+PASS 35 cursor recorta extremos
+PASS 36 cursor proporcional ida/vuelta
+PASS 37 proyecto completo sin recorrido
+PASS 38 parámetros originales BASS303
+PASS 39 rango BASS303 Cutoff
+PASS 40 rango BASS303 Reso
+PASS 41 rango BASS303 EnvMod
+PASS 42 rango BASS303 Decay
+PASS 43 rango BASS303 Accent
+PASS 44 rango BASS303 Wave
+PASS 45 rango BASS303 Tune
+PASS 46 rango BASS303 Volume
+PASS 47 rango BASS303 Drive
+PASS 48 rango BASS303 DrvTyp
+PASS 49 rango BASS303 Slide
+PASS 50 rango BASS303 AccDec
+PASS 51 parámetros originales SLOOP DRUM SYNTH
+PASS 52 rango SLOOP DRUM SYNTH Tune (1/16 semitono)
+PASS 53 rango SLOOP DRUM SYNTH Decay
+PASS 54 rango SLOOP DRUM SYNTH Crush
+PASS 55 parámetros originales PROPHET INIT
+PASS 56 rango PROPHET INIT Cutoff offset
+PASS 57 rango PROPHET INIT Resonance offset
+PASS 58 rango PROPHET INIT Coarse A
+PASS 59 rango PROPHET INIT Coarse B
+PASS 60 rango PROPHET INIT PWM A
+PASS 61 rango PROPHET INIT PWM B
+PASS 62 rango PROPHET INIT Level A
+PASS 63 rango PROPHET INIT Level B
+PASS 64 parámetros originales CZ-1 INIT
+PASS 65 Drive cantidad y tipo independientes
+PASS 66 metadatos inválidos excluidos
+PASS 67 PLAY solo parámetro acreditado
+PASS 68 golpe breve no enmascara nuevo ataque SCORE
+PASS 69 cierre sin rutas
+PASS 70 ruta no preparada rechaza mixer, no medidor ficticio
+PASS 71 buzón real volumen PAN y Mute
+PASS 72 Solo independiente y coalescencia
+PASS 73 MASTER buzón real
+PASS 74 STOP rechaza mixer obsoleto
+TOTAL 74 controles host sin audio; no ART ni píxeles físicos
