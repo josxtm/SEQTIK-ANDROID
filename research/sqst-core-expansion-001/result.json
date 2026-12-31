@@ -1,0 +1,57 @@
+{
+  "mission": "SQST-CORE-EXPANSION-001",
+  "base": "0866d11461fb6d2829b4efe70c96db2f1a6a9b86",
+  "verdict": "GO_EXPERIMENTAL_PARTIAL",
+  "logical": {
+    "tracks": 128,
+    "bars": 2048,
+    "pitch_events": 1000000,
+    "patterns": 1024,
+    "scenes": 512,
+    "repetitions": 256
+  },
+  "playback": {
+    "pitch_cap": 100000,
+    "felucca_parts": 4,
+    "shared_voices": 8,
+    "dsp008_contexts": 4,
+    "pcm_voices": 24,
+    "multiinstance": "BLOCKED",
+    "synthetic_duration_s": 320,
+    "blocks": 110940,
+    "logical_tracks": 12,
+    "admitted_audible_tracks": 8,
+    "all_12_audible": "REJECTED"
+  },
+  "host": {
+    "TestQa8Masked": 1,
+    "TestFixExpanded": 74,
+    "TestQuotaR2": 13,
+    "TestLayoutR2": 145,
+    "TestSmartGui": 48,
+    "TestCoreExpansion": 34,
+    "TestHybrid": 219,
+    "TestFix": 3,
+    "TestQa10": 169,
+    "TestProduction": 40,
+    "TestThemePublish": 8,
+    "TestQa9Gui": 74,
+    "TestQa8": 59,
+    "TestLivePadR7": 59,
+    "TestQa9": 29
+  },
+  "total": 975,
+  "physical": "NOT_EXECUTED",
+  "audio": "NOT_GENERATED",
+  "smf_multitrack": "OUT_OF_SCOPE",
+  "apk": {
+    "name": "SEQTIK-STUDIO-CORE-EXPANSION-QA1-arm64.apk",
+    "size": 2137492,
+    "sha256": "72b010bc9d12236ccd013b93ceae4b9d61063bd499a98965c7e4212878b9aca4",
+    "dex_sha256": "2de916b4ea26f37ae6723cd2bf00b0d4d3891cdd07df00db16d058babcae8a02",
+    "cert_sha256": "396ff47af14129125fbc352b20b9425150e5ad0aed46fd9520b1dc986ddc2a08",
+    "crc": 43,
+    "pin_controls": 15
+  },
+  "total_with_pin_controls": 990
+}

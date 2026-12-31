@@ -46,6 +46,7 @@ final class ResourcePanel {
         if(current!=null){b.append("Contextos DSP008 reservados: ").append(current.plan.dspCount()).append("/4\n");b.append("Bloques con atenuación DSP por margen: ").append(current.dspLimitedBlocks).append("\n");}
         if(current!=null&&current.meterNow()!=null)
             b.append("Ruta seleccionada: ").append(current.mixAvailable(s.lane)?selected.pcm()?"PCM preparada":current.plan.dspReserved(s.lane)?"Contexto DSP reservado":"Parte Felucca "+(current.plan.parts[s.lane]+1)+" reservada":"no preparada").append("\n");
+        b.append("Capacidad lógica: 128 pistas · 2048 compases · 1.000.000 alturas; hasta 100.000 alturas en plan de reproducción admitido. Multiinstancia no admitida.\n");
         b.append("Las pistas configuradas no equivalen a voces. Felucca: cuatro partes / ocho voces compartidas; PCM: 24 voces. DSP008: hasta cuatro contextos aparte, límites por motor 1/6/5/8; no contador de voces físicas DSP008.\n\n");
         if(r==null){
             b.append("MEDICIÓN DE SALIDA: ").append(idleMeasurement(current)).append(" · no hay una ventana real publicada\n")

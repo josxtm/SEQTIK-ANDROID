@@ -8,7 +8,7 @@ import java.util.Locale;
  * the real 4096 frames inspected on the output owner; holds retain only
  * previously measured maxima for at most a second. */
 final class MeterTelemetry {
-    static final int LANES=16,LEFT=16,RIGHT=17,CHANNELS=18;
+    static final int LANES=CoreLimits.TRACKS,LEFT=LANES,RIGHT=LANES+1,CHANNELS=LANES+2;
     static final long FRESH_MS=1000,HOLD_MS=1000;
     enum State{UNAVAILABLE,SILENT,ACTIVE}
     record Reading(float value,float peak) {

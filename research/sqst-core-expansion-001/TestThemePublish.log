@@ -1,0 +1,8 @@
+PASS 1 exact theme publish and reread
+PASS 2 actual schema roundtrip
+PASS 3 existing destination preserved
+PASS 4 failure leaves no partial destination
+PASS 5 safe theme name
+PASS 6 reject traversal
+PASS 7 reject executable suffix
+PASS 8 collision gets unique name

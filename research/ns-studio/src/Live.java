@@ -30,7 +30,7 @@ final class Live {
     Live(IntFunction<NoteOwnership.Kind> classifier,java.util.function.IntUnaryOperator capacity){ledger=new NoteOwnership(classifier,capacity);}
     synchronized int press(int lane,List<Integer> notes,int v,int blocks){return enqueue(lane,notes,v,blocks,false);}
     private int enqueue(int lane,List<Integer> notes,int v,int blocks,boolean hit){
-        if(closed||panic||lane<0||lane>=16||notes==null||notes.isEmpty()||notes.size()>16||v<1||v>127||blocks<1||blocks>5200||
+        if(closed||panic||lane<0||lane>=CoreLimits.TRACKS||notes==null||notes.isEmpty()||notes.size()>16||v<1||v>127||blocks<1||blocks>5200||
             notes.stream().anyMatch(k->k==null||k<0||k>127)||new HashSet<>(notes).size()!=notes.size()||reserved.size()>=active.length){
             rejected.incrementAndGet();return 0;
         }

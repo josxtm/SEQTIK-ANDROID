@@ -24,7 +24,7 @@ final class Dsp008Bus implements AutoCloseable {
         float peak,rawPeak,normalizedPeak;
         Lane(Dsp008Catalog.Engine engine,boolean qa){this.engine=engine;bytes=ByteBuffer.allocateDirect((FRAMES+1)*4).order(ByteOrder.nativeOrder());mono=bytes.asFloatBuffer();}
     }
-    private final Lane[] lanes=new Lane[16];
+    private final Lane[] lanes=new Lane[CoreLimits.TRACKS];
     final float[] stereo=new float[FRAMES*2]; // one scratch bus, not audio output
     private boolean closed,fault;
     Dsp008Bus(Backend backend){this(backend,false);}

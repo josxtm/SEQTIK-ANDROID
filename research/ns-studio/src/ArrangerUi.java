@@ -46,15 +46,15 @@ final class ArrangerUi {
   pinned();SeqDialog d=new SeqDialog(s,"ARRANGER · Patrón",true);
   d.grid(List.of(
     SeqDialog.caption("Nombre",name,"",false,()->s.edit("Nombre de patrón",name,v->{req(!v.isBlank()&&v.length()<=64,"Nombre inválido");name=v;captureMenu();})),
-    SeqDialog.caption("Compás inicial",""+from,"",false,()->s.edit("Compás 1–32",""+from,v->{int a=Integer.parseInt(v);req(a>=1&&a<=32,"Compás inválido");from=a;captureMenu();})),
-    SeqDialog.caption("Longitud",""+bars,"",false,()->s.edit("Compases 1–32",""+bars,v->{int a=Integer.parseInt(v);req(a>=1&&a<=32,"Longitud inválida");bars=a;captureMenu();}))),3);
-  d.footer("Capturar",()->{pinned();req(patterns.size()<32,"Máximo 32 patrones");
+    SeqDialog.caption("Compás inicial",""+from,"",false,()->s.edit("Compás 1–2048",""+from,v->{int a=Integer.parseInt(v);req(a>=1&&a<=CoreLimits.BARS,"Compás inválido");from=a;captureMenu();})),
+    SeqDialog.caption("Longitud",""+bars,"",false,()->s.edit("Compases 1–2048",""+bars,v->{int a=Integer.parseInt(v);req(a>=1&&a<=CoreLimits.BARS,"Longitud inválida");bars=a;captureMenu();}))),3);
+  d.footer("Capturar",()->{pinned();req(patterns.size()<CoreLimits.PATTERNS,"Máximo 1024 patrones");
    var next=new ArrayList<>(patterns);next.add(Arranger.capture(name,s.project.tracks.stream().map(t->t.notes).toList(),(from-1)*3840,bars*3840));replace(next,List.copyOf(scenes));menu();});d.showWindow();
  }
  void sceneMenu()throws Exception{
   pinned();SeqDialog d=new SeqDialog(s,"ARRANGER · Escena",true);
-  d.grid(List.of(SeqDialog.caption("Repeticiones",""+repeat,"",false,()->s.edit("Repeticiones 1–16",""+repeat,v->{int x=Integer.parseInt(v);req(x>=1&&x<=16,"Repeticiones inválidas");repeat=x;sceneMenu();}))),2);
-  ArrayList<SeqDialog.Card> cards=new ArrayList<>();for(var p:patterns)cards.add(SeqDialog.caption(p.name(),p.ticks()/3840+" compases","tracks",false,()->{pinned();req(scenes.size()<32,"Máximo 32 escenas");var draft=new ArrayList<>(scenes);draft.add(new Arranger.Scene(p,repeat));Arranger.flatten(s.project.tracks.size(),draft);replace(List.copyOf(patterns),draft);menu();}));d.grid(cards,3);d.showWindow();
+  d.grid(List.of(SeqDialog.caption("Repeticiones",""+repeat,"",false,()->s.edit("Repeticiones 1–256",""+repeat,v->{int x=Integer.parseInt(v);req(x>=1&&x<=CoreLimits.REPEATS,"Repeticiones inválidas");repeat=x;sceneMenu();}))),2);
+  ArrayList<SeqDialog.Card> cards=new ArrayList<>();for(var p:patterns)cards.add(SeqDialog.caption(p.name(),p.ticks()/3840+" compases","tracks",false,()->{pinned();req(scenes.size()<CoreLimits.SCENES,"Máximo 512 escenas");var draft=new ArrayList<>(scenes);draft.add(new Arranger.Scene(p,repeat));Arranger.flatten(s.project.tracks.size(),draft);replace(List.copyOf(patterns),draft);menu();}));d.grid(cards,3);d.showWindow();
  }
  void reviewClips()throws Exception{
   pinned();var clips=ClipArrangement.create(s.project.tracks.size(),true,patterns,scenes);String rev=revision;Plan copy=Plan.open(s.project.save(),s.sounds.keySet());copy.arrangement=clips;s.validateCandidatePlan(copy);

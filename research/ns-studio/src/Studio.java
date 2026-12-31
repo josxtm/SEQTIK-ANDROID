@@ -139,7 +139,8 @@ public class Studio extends Activity {
     void idle(){settleStopped();req(output==null,"Detén la reproducción antes de editar");}
     boolean canEdit(){return output==null||output.modelIdle()||output.liveEditable()&&project.arrangement==null;}
     void editReady(){settleStopped();req(canEdit(),"Edición no disponible: espera PLAY o materializa clips");}
-    void pushUndo(String snapshot){undo.push(snapshot);while(undo.size()>32)undo.removeLast();redo.clear();}
+    void boundHistory(Deque<String> stack){long chars=0;for(String x:stack)chars+=x.length();while(stack.size()>32||stack.size()>1&&chars>(32L<<20)){chars-=stack.removeLast().length();}}
+    void pushUndo(String snapshot){undo.push(snapshot);boundHistory(undo);redo.clear();}
     // All note edits, including recorded groups, publish a complete revision
     // before replacing the UI model. A rejected edit leaves history intact.
     void editNotes(Map<Integer,List<Note>> replacements)throws Exception{
@@ -168,7 +169,7 @@ public class Studio extends Activity {
             for(int i=0;i<project.tracks.size();i++){Track a=project.tracks.get(i),b=candidate.tracks.get(i);req(a.id==b.id&&a.file.equals(b.file)&&a.root==b.root&&Objects.equals(a.trim,b.trim)&&a.name.equals(b.name)&&a.volume==b.volume&&a.pan==b.pan&&a.mute==b.mute&&a.solo==b.solo&&Arrays.equals(a.params,b.params),"Historial de instrumento/mezcla: detén PLAY");}
             output.publishScore(candidate);
         }
-        to.push(project.save());from.pop();project=candidate;
+        to.push(project.save());boundHistory(to);from.pop();project=candidate;
         quiet();screen.roll.cancel();screen.roll.e.clear();
         lane=Math.min(lane,project.tracks.size()-1);first=lane/6*6;
         if(screen.roll.mode==Roll.DRUMS&&!screen.roll.drum())screen.roll.mode=Roll.PIANO;
@@ -182,15 +183,20 @@ public class Studio extends Activity {
         SeqDialog d=new SeqDialog(this,title,true);if(dock!=null&&dock.navigationParent!=null&&dock.navigationParent.matches("chords|arp|rhythm|swing|humanizer|generative|parameter.*"))d.floating("choice");d.selection(names,action);d.showWindow();
     }
     void notice(String title,String message){SeqDialog.message(this,title,message);}
-    void pickTrack(java.util.function.IntConsumer action){
-        Plan snapshot=project;SeqDialog d=new SeqDialog(this,"Pistas · "+project.tracks.size(),true);d.floating("track-picker");
+    void pickTrack(java.util.function.IntConsumer action){pickTrack(action,lane/16);}
+    void pickTrack(java.util.function.IntConsumer action,int page){
+        Plan snapshot=project;int pages=(project.tracks.size()+15)/16;int current=Math.max(0,Math.min(pages-1,page));SeqDialog d=new SeqDialog(this,"Pistas · "+project.tracks.size(),true);d.floating("track-picker");
         ArrayList<SeqDialog.Card> cards=new ArrayList<>();
-        for(int i=0;i<project.tracks.size();i++){
+        for(int i=current*16;i<Math.min(project.tracks.size(),(current+1)*16);i++){
             int index=i;Track t=project.tracks.get(i);
             String sound=t.pcm()?"PCM · "+Edit.name(t.root):instrumentName(t.id);
             cards.add(new SeqDialog.Card(t.name,sound+(t.mute?" · M":"" )+(t.solo?" · S":""),"",t,i,i==lane,()->{req(project==snapshot&&index<project.tracks.size()&&project.tracks.get(index)==t,"Proyecto/pista cambiado");action.accept(index);d.dismiss();}));
         }
-        d.grid(cards,3);d.showWindow();
+        d.label("Página "+(current+1)+" / "+pages);d.grid(cards,4);
+        ArrayList<SeqDialog.Card> nav=new ArrayList<>();
+        if(current>0)nav.add(SeqDialog.card("Anterior","tracks",()->{d.dismiss();pickTrack(action,current-1);}));
+        if(current+1<pages)nav.add(SeqDialog.card("Siguiente","tracks",()->{d.dismiss();pickTrack(action,current+1);}));
+        if(!nav.isEmpty())d.grid(nav,2);d.showWindow();
     }
     interface TextEdit{void apply(String text)throws Exception;}
     void edit(String title,String initial,TextEdit action){
@@ -433,7 +439,7 @@ public class Studio extends Activity {
         mixTrack(i,t.volume,t.pan,mute?!t.mute:t.mute,mute?t.solo:!t.solo,true);
     }
     void addDrumKit()throws Exception{
-        idle();req(project.arrangement==null,"Elimina o materializa los clips antes de cambiar pistas");req(project.tracks.size()<16,"Máximo 16 pistas");remember();
+        idle();req(project.arrangement==null,"Elimina o materializa los clips antes de cambiar pistas");req(project.tracks.size()<CoreLimits.TRACKS,"Máximo 128 pistas");remember();
         project.tracks.add(new Track("DRUMS",2560));screen.roll.lane(project.tracks.size()-1);
         screen.roll.open(Roll.DRUMS);
     }
@@ -668,7 +674,7 @@ public class Studio extends Activity {
             tick=output.position();
             if(snap)tick=tick/step*step;
         }
-        req(tick+step<=122880,"Fin del proyecto");
+        req(tick+step<=CoreLimits.END,"Fin del proyecto");
         for(Note n:t.notes)req(n.start()+n.length()<=tick||n.start()>=tick+step,"Paso ocupado");
         int pitch=t.pcm()?t.root:Dsp008Catalog.drum(t.id)?(t.name.equalsIgnoreCase("Snare")?38:36):60;
         ArrayList<Note> next=new ArrayList<>(t.notes);next.add(new Note(tick,step,96,List.of(pitch)));editNotes(Map.of(i,next));

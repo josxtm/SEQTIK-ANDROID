@@ -10,7 +10,7 @@ final class UniverseScore {
  static final int LIMIT=524288;
  private record Group(int start,int length,int velocity){}
  static int exact(org.mwave.seqtik.tik.Rational value){
-  req(value.getDenominator().equals(java.math.BigInteger.ONE)&&value.getNumerator().signum()>=0&&value.getNumerator().compareTo(java.math.BigInteger.valueOf(Edit.END))<=0,"Tick fraccional o fuera de proyecto");
+  req(value.getDenominator().equals(java.math.BigInteger.ONE)&&value.getNumerator().signum()>=0&&value.getNumerator().compareTo(java.math.BigInteger.valueOf(CoreLimits.LEGACY_END))<=0,"Tick fraccional o fuera de proyecto");
   return value.getNumerator().intValueExact();
  }
  static Plan read(byte[] json,Set<Integer> instruments){
@@ -34,7 +34,7 @@ final class UniverseScore {
   var grouped=new ArrayList<TreeMap<Group,List<Integer>>>();
   for(int i=0;i<result.tracks.size();i++)grouped.add(new TreeMap<>(Comparator.comparingInt(Group::start).thenComparingInt(Group::length).thenComparingInt(Group::velocity)));
   int count=0;for(var cue:Multi.INSTANCE.cues(score))if(cue.getOn()){
-   req(++count<=8192,"Demasiadas notas");int start=exact(cue.getTick()),len=exact(cue.getDuration());req(len>0&&start+len<=Edit.END&&cue.getPitch()>=1,"Evento no admitido");
+   req(++count<=8192,"Demasiadas notas");int start=exact(cue.getTick()),len=exact(cue.getDuration());req(len>0&&start+len<=CoreLimits.LEGACY_END&&cue.getPitch()>=1,"Evento no admitido");
    var m=grouped.get(indices.get(cue.getTrack()));m.computeIfAbsent(new Group(start,len,cue.getVelocity()),k->new ArrayList<>()).add(cue.getPitch());
   }
   req(count>0,"Score vacío");int occupied=0;
@@ -46,7 +46,7 @@ final class UniverseScore {
  }
  static byte[] write(Plan p)throws Exception{
   req(p.master==100&&p.automation.isEmpty(),"Score v2 no conserva master ni automatización de esta versión");
-  JSONArray tracks=new JSONArray(),patterns=new JSONArray(),clips=new JSONArray();
+  req(p.tracks.size()<=CoreLimits.LEGACY_TRACKS&&p.usedBars()<=CoreLimits.LEGACY_BARS,"Score v2 de intercambio conserva 16 pistas/32 compases; usa copia .seq v3");JSONArray tracks=new JSONArray(),patterns=new JSONArray(),clips=new JSONArray();
   int total=0;
   for(int i=0;i<p.tracks.size();i++){
    var t=p.tracks.get(i);req(!t.pcm()&&t.volume==100&&t.pan==0&&!t.mute&&!t.solo&&Arrays.stream(t.params).allMatch(v->v==Plan.Track.DEFAULT),"Score no conserva muestras/mezcla/parámetros; usa copia .seq");
@@ -55,7 +55,7 @@ final class UniverseScore {
     hits.put(new JSONObject().put("id","h"+hits.length()).put("form",n.pitches().size()>1?"CHORD":"NOTE").put("start",""+n.start()).put("duration",""+n.length()).put("velocity",n.velocity()).put("pitches",new JSONArray(n.pitches())).put("stride","0"));
    }
    var candidate=Dsp008Catalog.get(t.id);tracks.put(new JSONObject().put("id",k).put("name",t.name).put("channel",i+1).put("route","native").put("voice",new JSONObject().put("instance",k).put("firmware",candidate==null?"Felucca 1.8.4":candidate.firmware()).put("sha256",candidate==null?Plan.DSP:candidate.sha()).put("preset",(t.id>>8)+"/"+(t.id&255)).put("snapshotSha","")).put("gain",new JSONArray().put(new JSONObject().put("tick","0").put("value","1"))));
-   patterns.put(new JSONObject().put("id",k).put("length",""+Edit.END).put("hits",hits));clips.put(new JSONObject().put("id",k).put("lane",k).put("pattern",k).put("tick","0"));
+   patterns.put(new JSONObject().put("id",k).put("length",""+CoreLimits.LEGACY_END).put("hits",hits));clips.put(new JSONObject().put("id",k).put("lane",k).put("pattern",k).put("tick","0"));
   }
   req(total>0,"Score vacío");
   byte[] out=new JSONObject().put("version",2).put("ppqn",960).put("id","seqtik-studio-local").put("revision",1).put("metadata",new JSONObject().put("origin","owner-local-editable-score")).put("tempos",new JSONArray().put(new JSONObject().put("tick","0").put("bpm",""+p.bpm))).put("meters",new JSONArray().put(new JSONObject().put("tick","0").put("beats",4).put("unit",4))).put("tracks",tracks).put("patterns",patterns).put("clips",clips).put("original","").toString().getBytes("UTF-8");

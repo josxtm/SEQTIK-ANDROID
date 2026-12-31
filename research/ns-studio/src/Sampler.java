@@ -11,7 +11,7 @@ final class Sampler {
     record Event(long frame,int owner,int lane,int channel,int pitch,int velocity,float gain){
         // Negative owner is lane gain automation. Zero velocity is Note Off.
         Event {
-            req(frame>=0&&lane>=0&&lane<16&&channel>=1&&channel<=16&&pitch>=0&&pitch<128
+            req(frame>=0&&lane>=0&&lane<CoreLimits.TRACKS&&channel>=1&&channel<=CoreLimits.TRACKS&&pitch>=0&&pitch<128
                 &&velocity>=0&&velocity<128&&gain>=0&&gain<=1,"Evento MIDI fuera de rango");
         }
     }
@@ -40,10 +40,11 @@ final class Sampler {
         }
     }
     private final Voice[] voices=new Voice[POLYPHONY];
-    private final float[] lanes=new float[16];
-    private final float[] balancesLeft=new float[16],balancesRight=new float[16];
-    private final double[] laneMixL=new double[16],laneMixR=new double[16];
-    final float[] lanePeak=new float[16];
+    private final float[] lanes=new float[CoreLimits.TRACKS];
+    private final float[] balancesLeft=new float[CoreLimits.TRACKS],balancesRight=new float[CoreLimits.TRACKS];
+    private final double[] laneMixL=new double[CoreLimits.TRACKS],laneMixR=new double[CoreLimits.TRACKS];
+    final float[] lanePeak=new float[CoreLimits.TRACKS];
+    private final int[] touched=new int[POLYPHONY];private final boolean[] touchedFlags=new boolean[CoreLimits.TRACKS];
     final int rate,attack,tail;
     final float master;
     long steals,limited,pcmBytes;
@@ -71,7 +72,7 @@ final class Sampler {
     static float leftBalance(int pan){return 1f-Math.max(0,pan)/63f;}
     static float rightBalance(int pan){return 1f+Math.min(0,pan)/64f;}
     void mix(int lane,int volume,int pan,boolean mute){
-        req(lane>=0&&lane<16&&Plan.mixRange(volume,pan),"Mezcla fuera de rango");
+        req(lane>=0&&lane<CoreLimits.TRACKS&&Plan.mixRange(volume,pan),"Mezcla fuera de rango");
         lanes[lane]=mute?0:volume/100f;
         balancesLeft[lane]=leftBalance(pan);balancesRight[lane]=rightBalance(pan);
     }
@@ -79,7 +80,7 @@ final class Sampler {
     void render(short[] out,int begin,int end){
         for(int i=begin;i<end;i++){
             double l=0,r=0;
-            Arrays.fill(laneMixL,0);Arrays.fill(laneMixR,0);
+            int touchedCount=0;
             for(Voice v:voices){
                 byte[] b=v.wav;if(b==null)continue;
                 int k=(int)v.phase,at=44+4*k;
@@ -88,6 +89,7 @@ final class Sampler {
                 double g=v.level*lanes[v.lane]*v.envelope(attack,tail);
                 double vl=g*balancesLeft[v.lane]*((1-f)*read(b,at)+f*read(b,at+4));
                 double vr=g*balancesRight[v.lane]*((1-f)*read(b,at+2)+f*read(b,at+6));
+                if(!touchedFlags[v.lane]){touchedFlags[v.lane]=true;touched[touchedCount++]=v.lane;laneMixL[v.lane]=0;laneMixR[v.lane]=0;}
                 laneMixL[v.lane]+=vl;laneMixR[v.lane]+=vr;
                 l+=vl;r+=vr;
                 v.phase+=v.increment;v.age++;if(v.release>=0)v.release++;
@@ -95,8 +97,7 @@ final class Sampler {
             double peak=Math.max(Math.abs(l),Math.abs(r))*master;
             double scale=master;
             if(peak>32760){scale*=32760/peak;limited++;}
-            for(int lane=0;lane<16;lane++)
-                lanePeak[lane]=Math.max(lanePeak[lane],(float)(Math.max(Math.abs(laneMixL[lane]),Math.abs(laneMixR[lane]))*scale/32768));
+            for(int j=0;j<touchedCount;j++){int lane=touched[j];lanePeak[lane]=Math.max(lanePeak[lane],(float)(Math.max(Math.abs(laneMixL[lane]),Math.abs(laneMixR[lane]))*scale/32768));touchedFlags[lane]=false;}
             out[2*i]=(short)limit(l*scale);out[2*i+1]=(short)limit(r*scale);
         }
     }

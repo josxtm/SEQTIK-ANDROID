@@ -1,0 +1,2 @@
+Exception in thread "main" java.lang.AssertionError: R2 no admite el horizonte 2048
+	at org.mwave.seqtik.soundlab.TestCoreExpansionRed.main(TestCoreExpansionRed.java:5)

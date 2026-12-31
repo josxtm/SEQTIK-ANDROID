@@ -54,7 +54,7 @@ final class MidiScore {
    int running=-1;long raw=0;String name="MIDI "+(tr+1);boolean eot=false;
    Map<Key,Held> held=new HashMap<>();Map<Integer,List<Plan.Note>> notes=new TreeMap<>();
    while(t.p<t.end){
-    raw+=t.vlq();req(raw<=((long)Edit.END*division)/960,"MIDI supera 32 compases");long product=raw*960;req(product%division==0,"Tick no representable exactamente en TIK960");int tick=(int)(product/division);
+    raw+=t.vlq();req(raw<=((long)CoreLimits.LEGACY_END*division)/960,"MIDI supera 32 compases");long product=raw*960;req(product%division==0,"Tick no representable exactamente en TIK960");int tick=(int)(product/division);
     int status=t.get(),d1=-1;
     if(status<128){req(running>=0,"Running status inválido");d1=status;status=running;}
     if(status==0xff){
@@ -70,7 +70,7 @@ final class MidiScore {
     req(kind==0x80||kind==0x90,"CC/programa/pitch bend no admitido; evita pérdida de expresión");running=status;
     int pitch=d1>=0?d1:t.get(),vel=t.get();req(pitch>=1&&pitch<128&&vel<128,"Dato MIDI no admitido");
     Key k=new Key(ch,pitch);
-    if(kind==0x90&&vel>0){req(tick<Edit.END&&held.putIfAbsent(k,new Held(tick,vel))==null,"Note On solapada");}
+    if(kind==0x90&&vel>0){req(tick<CoreLimits.LEGACY_END&&held.putIfAbsent(k,new Held(tick,vel))==null,"Note On solapada");}
     else {Held h=held.remove(k);req(h!=null&&tick>h.start,"Note Off sin origen o duración nula");req(++total<=8192,"Demasiadas notas");notes.computeIfAbsent(ch,x->new ArrayList<>()).add(new Plan.Note(h.start,tick-h.start,h.velocity,List.of(pitch)));}
    }
    req(eot&&held.isEmpty(),"MIDI sin cierre de pista/notas");

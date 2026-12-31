@@ -1,0 +1,43 @@
+PASS 1 initial gate
+PASS 2 stable onset survives owner renumber and duration change
+PASS 3 future attack inserted
+PASS 4 delete sounding note releases exactly once
+PASS 5 past inserted note does not replay
+PASS 6 shortened active note releases at boundary
+PASS 7 seek/restart permits new generation
+PASS 8 finish releases all routes
+PASS 9 moved active onset releases old voice
+PASS 10 moved future onset dispatched
+PASS 11 loop without dangling old gate
+PASS 12 next loop new score only
+PASS 13 independent lanes even reused producer event ID
+PASS 14 stable lane identity
+PASS 15 empty revision releases all
+PASS 16 two pointer gates shared physical note
+PASS 17 one pointer release preserves other
+PASS 18 last pointer release
+PASS 19 score/preview same pitch ownership independent
+PASS 20 preview cancellation preserves score
+PASS 21 STOP all owners
+PASS 22 seqpad strict roundtrip
+PASS 23 real route references
+PASS 24 count 4
+PASS 25 count 5
+PASS 26 count 6
+PASS 27 count 7
+PASS 28 count 8
+PASS 29 count 9
+PASS 30 count 10
+PASS 31 count 11
+PASS 32 count 12
+PASS 33 count 13
+PASS 34 count 14
+PASS 35 count 15
+PASS 36 count 16
+PASS 37 unknown version
+PASS 38 duplicate field
+PASS 39 invalid velocity
+PASS 40 invalid quantization
+Exception in thread "main" java.lang.AssertionError: invalid lane
+	at org.mwave.seqtik.soundlab.TestLivePadR7.bad(TestLivePadR7.java:8)
+	at org.mwave.seqtik.soundlab.TestLivePadR7.main(TestLivePadR7.java:48)

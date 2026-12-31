@@ -39,8 +39,7 @@ final class TransportCycle {
             }
         }
         if(!dispatchBuffer.isEmpty())send.accept(dispatchBuffer);dispatchBuffer.clear();
-        revision=next;events=next.events();period=next.period();cursor=0;
-        while(cursor<events.size()&&events.get(cursor).frame()<frame)cursor++;
+        revision=next;events=next.events();period=next.period();int lo=0,hi=events.size();while(lo<hi){int mid=(lo+hi)>>>1;if(events.get(mid).frame()<frame)lo=mid+1;else hi=mid;}cursor=lo;
     }
     TransportCycle(List<Sampler.Event> events,long period){
         Plan.req(period>0&&period%BLOCK==0&&!events.isEmpty(),"Transporte vacío");

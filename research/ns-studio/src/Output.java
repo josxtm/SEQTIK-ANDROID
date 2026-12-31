@@ -35,10 +35,10 @@ final class Output {
     }
     private synchronized boolean takeRewind(){boolean v=rewindRequested;rewindRequested=false;return v;}
     record Mix(int lane,int volume,int pan,boolean mute,boolean solo){}
-    final Mix[] pendingMix=new Mix[16];
+    final Mix[] pendingMix=new Mix[CoreLimits.TRACKS];
     private int pendingMaster=-1;
     volatile boolean mixInFlight;
-    static float[] absentLevels(){float[] v=new float[16];Arrays.fill(v,-1);return v;}
+    static float[] absentLevels(){float[] v=new float[CoreLimits.TRACKS];Arrays.fill(v,-1);return v;}
     volatile float[] levels=absentLevels();
     volatile boolean clipped;
     // Published atomically by the existing render owner. Never extrapolate
@@ -232,7 +232,7 @@ final class Output {
     volatile int tick,cuts,active;
     volatile double cpu,left,right,p99;
     final Sampler pcm=new Sampler(44100,.42f);
-    final Sampler.Sample[] samples=new Sampler.Sample[16];
+    final Sampler.Sample[] samples=new Sampler.Sample[CoreLimits.TRACKS];
     boolean nativeOn;
     private volatile Dsp008Bus dsp;
     private final Dsp008Budget dspBudget=new Dsp008Budget();

@@ -16,7 +16,7 @@ import static java.nio.file.StandardOpenOption.*;
  * immutable hash-addressed blobs are moved first, project last. No extraction
  * of names from ZIP to disk. No audio generation, network, UI or DSP. */
 final class ProjectBackup {
-    static final int PROJECT=1<<20, SAMPLE=8<<20, TOTAL_SAMPLES=32<<20, ARCHIVE=40<<20, MANIFEST=64<<10;
+    static final int PROJECT=CoreLimits.PROJECT_BYTES, SAMPLE=8<<20, TOTAL_SAMPLES=32<<20, ARCHIVE=PROJECT+TOTAL_SAMPLES+(8<<20), MANIFEST=64<<10;
     static final String FORMAT="seqtik.project.backup/v1";
     interface SampleCheck {void verify(byte[] bytes)throws Exception;}
     interface Fault {void at(String phase)throws IOException;}
@@ -58,13 +58,13 @@ final class ProjectBackup {
     private static String str(Object x)throws IOException{need(x instanceof String,"Cadena requerida");return (String)x;}
     private static long n(Object x,long min,long max)throws IOException{need(x instanceof Long,"Entero requerido");long v=(Long)x;need(v>=min&&v<=max,"Rango inválido");return v;}
     private static void bool(Object x)throws IOException{need(x instanceof Boolean,"Boolean requerido");}
-    private record Description(String dsp,int bpm,long end,Set<String> samples,Map<String,Integer> trims){}
+    private record Description(int version,String dsp,int bpm,long end,Set<String> samples,Map<String,Integer> trims){}
     private Description project(byte[] bytes)throws IOException{
         need(bytes.length>0&&bytes.length<=PROJECT,"Tamaño de proyecto");
         Map<String,Object> p=obj(BackupJson.parse(bytes));keys(p,"version ppqn dsp bpm tracks","master automation arrangement");
-        n(p.get("version"),2,2);n(p.get("ppqn"),960,960);String dsp=str(p.get("dsp"));need(dspPins.contains(dsp),"DSP no admitido");
+        boolean packed=n(p.get("version"),2,3)==3;n(p.get("ppqn"),960,960);String dsp=str(p.get("dsp"));need(dspPins.contains(dsp),"DSP no admitido");
         int bpm=(int)n(p.get("bpm"),30,300);if(p.containsKey("master"))n(p.get("master"),0,100);
-        List<Object> tracks=arr(p.get("tracks"));need(tracks.size()>0&&tracks.size()<=16,"Pistas");long end=0,pitchCount=0;Set<String> refs=new TreeSet<>();Map<String,Integer> trims=new HashMap<>();
+        List<Object> tracks=arr(p.get("tracks"));need(tracks.size()>0&&tracks.size()<=(packed?CoreLimits.TRACKS:CoreLimits.LEGACY_TRACKS),"Pistas");long end=0,pitchCount=0;Set<String> refs=new TreeSet<>();Map<String,Integer> trims=new HashMap<>();
         for(Object item:tracks){
             Map<String,Object> t=obj(item);keys(t,"name engine preset E wav root mute solo notes","volume pan trim");
             String name=str(t.get("name"));need(!name.trim().isEmpty()&&name.length()<=128&&name.codePoints().noneMatch(Character::isISOControl),"Nombre de pista");
@@ -77,11 +77,12 @@ final class ProjectBackup {
             if(Dsp008Catalog.candidateEngine(engine)){int[] params=new int[16];Arrays.fill(params,Plan.Track.DEFAULT);for(int k=0;k<e.size();k++)params[k]=((Long)e.get(k)).intValue();try{Dsp008Catalog.validateTrack(engine*256+preset,wav,params);}catch(IllegalArgumentException ex){throw new IOException(ex.getMessage(),ex);}}if(!wav.isEmpty())refs.add(wav);
             if(t.containsKey("trim")){List<Object> range=arr(t.get("trim"));need(!wav.isEmpty()&&range.size()==2,"Trim sin WAV");int from=(int)n(range.get(0),0,SampleRange.MAX-2),to=(int)n(range.get(1),2,SampleRange.MAX);need(to-from>=2,"Trim inválido");trims.merge(wav,to,Math::max);}
             n(t.get("root"),1,127);bool(t.get("mute"));bool(t.get("solo"));if(t.containsKey("volume"))n(t.get("volume"),0,100);if(t.containsKey("pan"))n(t.get("pan"),-64,63);
-            for(Object event:arr(t.get("notes"))){
-                List<Object> note=arr(event);need(note.size()==4,"Evento inválido");long start=n(note.get(0),0,122879),len=n(note.get(1),1,122880);need(start+len<=122880,"Nota fuera de proyecto");
+            if(packed){long[] last={0};try{int count=PackedNotes.scan(arr(t.get("notes")),!wav.isEmpty(),(at,len,vel,keys,qty)->last[0]=Math.max(last[0],(long)at+len));pitchCount+=count;need(pitchCount<=CoreLimits.PITCHES,"Demasiados eventos");end=Math.max(end,last[0]);}catch(IllegalArgumentException ex){throw new IOException("Notas v3: "+ex.getMessage(),ex);}}
+            else for(Object event:arr(t.get("notes"))){
+                List<Object> note=arr(event);need(note.size()==4,"Evento inválido");long start=n(note.get(0),0,CoreLimits.LEGACY_END-1),len=n(note.get(1),1,CoreLimits.LEGACY_END);need(start+len<=CoreLimits.LEGACY_END,"Nota fuera de proyecto");
                 end=Math.max(end,start+len);n(note.get(2),1,127);List<Object> pitches=arr(note.get(3));need(!pitches.isEmpty()&&pitches.size()<=16,"Acorde inválido");Set<Long> distinct=new HashSet<>();
                 for(Object pitch:pitches)need(distinct.add(n(pitch,wav.isEmpty()?1:0,127)),"Pitch duplicado");
-                pitchCount+=pitches.size();need(pitchCount<=8192,"Demasiados eventos");
+                pitchCount+=pitches.size();need(pitchCount<=CoreLimits.LEGACY_PITCHES,"Demasiados eventos");
             }
         }
         if(p.containsKey("automation")){
@@ -89,7 +90,7 @@ final class ProjectBackup {
             Set<String> seen=new HashSet<>();
             for(Object v:points){
                 List<Object> a=arr(v);need(a.size()==5||a.size()==6&&a.get(5) instanceof Boolean,"Punto inválido");
-                int tick=(int)n(a.get(0),0,122879),lane=(int)n(a.get(1),0,tracks.size()-1),instrument=(int)n(a.get(2),0,65535),param=(int)n(a.get(3),-2,15);
+                int tick=(int)n(a.get(0),0,packed?CoreLimits.END-1:CoreLimits.LEGACY_END-1),lane=(int)n(a.get(1),0,tracks.size()-1),instrument=(int)n(a.get(2),0,65535),param=(int)n(a.get(3),-2,15);
                 var dspParam=Dsp008Catalog.param(instrument,param);n(a.get(4),dspParam!=null?dspParam.min():param==Automation.PAN?-64:0,dspParam!=null?dspParam.max():param==Automation.PAN?63:param==Automation.VOL?100:127);
                 Map<String,Object> tr=obj(tracks.get(lane));
                 int actual=(int)n(tr.get("engine"),0,255)*256+(int)n(tr.get("preset"),0,255);
@@ -99,7 +100,7 @@ final class ProjectBackup {
             }
         }
         if(p.containsKey("arrangement")){try{var clip=ClipArrangement.decode(p.get("arrangement"),tracks.size());if(clip.enabled)end=(long)clip.project().bars()*3840;}catch(RuntimeException invalid){throw new IOException("Clips inválidos",invalid);}}
-        return new Description(dsp,bpm,end,Set.copyOf(refs),Map.copyOf(trims));
+        return new Description(packed?3:2,dsp,bpm,end,Set.copyOf(refs),Map.copyOf(trims));
     }
     private void sample(String hash,byte[] content,Description description)throws IOException{
         if(description.trims.containsKey(hash))need(content.length>=44L+4L*description.trims.get(hash),"Trim excede WAV original");
@@ -145,7 +146,7 @@ final class ProjectBackup {
                     byte[] b=readFile(src.resolve(h),SAMPLE);sample(h,b,d);total+=b.length;need(total<=TOTAL_SAMPLES,"Límite WAV agregado");
                     String path="samples/"+h+".wav";put(z,path,b);entries.add(entry(path,"sample",b));
                 }
-                String manifest="{\"format\":"+q(FORMAT)+",\"id\":"+q(id)+",\"name\":"+q(name)+",\"sourcePackage\":"+q(sourcePackage)+",\"sourceFormat\":\"plan-v2\",\"sourceRevision\":"+q(sha(bytes))+",\"sourceDSP\":"+q(d.dsp)+",\"created\":"+q(Instant.now().toString())+",\"bpm\":"+d.bpm+",\"endTick\":"+d.end+",\"entries\":["+String.join(",",entries)+"]}";
+                String manifest="{\"format\":"+q(FORMAT)+",\"id\":"+q(id)+",\"name\":"+q(name)+",\"sourcePackage\":"+q(sourcePackage)+",\"sourceFormat\":\"plan-v"+d.version+"\",\"sourceRevision\":"+q(sha(bytes))+",\"sourceDSP\":"+q(d.dsp)+",\"created\":"+q(Instant.now().toString())+",\"bpm\":"+d.bpm+",\"endTick\":"+d.end+",\"entries\":["+String.join(",",entries)+"]}";
                 put(z,"manifest.json",manifest.getBytes(StandardCharsets.UTF_8));
             }
             flush(tmp);inspect(tmp);publishExport(out,tmp);inspect(out);
@@ -174,11 +175,11 @@ final class ProjectBackup {
             }
             byte[] m=item(zip,all.get("manifest.json"),MANIFEST);
             Map<String,Object> meta=obj(BackupJson.parse(m));keys(meta,"format id name sourcePackage sourceFormat sourceRevision sourceDSP created bpm endTick entries","");
-            need(FORMAT.equals(meta.get("format"))&&"plan-v2".equals(meta.get("sourceFormat")),"Contrato no admitido");
+            need(FORMAT.equals(meta.get("format"))&&Set.of("plan-v2","plan-v3").contains(meta.get("sourceFormat")),"Contrato no admitido");
             String id=str(meta.get("id")),name=str(meta.get("name"));need(id(id),"Identificador inválido");label(name);pkg(str(meta.get("sourcePackage")));
             try{Instant.parse(str(meta.get("created")));}catch(Exception e){throw new IOException("Fecha inválida",e);}
             byte[] project=item(zip,all.get("project.seq"),PROJECT);Description d=project(project);
-            need(sha(project).equals(meta.get("sourceRevision"))&&d.dsp.equals(meta.get("sourceDSP"))&&d.bpm==n(meta.get("bpm"),30,300)&&d.end==n(meta.get("endTick"),0,122880),"Metadatos no corresponden");
+            need(("plan-v"+d.version).equals(meta.get("sourceFormat"))&&sha(project).equals(meta.get("sourceRevision"))&&d.dsp.equals(meta.get("sourceDSP"))&&d.bpm==n(meta.get("bpm"),30,300)&&d.end==n(meta.get("endTick"),0,CoreLimits.END),"Metadatos no corresponden");
             Set<String> expected=new HashSet<>(Set.of("project.seq","manifest.json"));for(String h:d.samples)expected.add("samples/"+h+".wav");
             need(all.keySet().equals(expected),"Referencias incompletas o extras");List<Object> entries=arr(meta.get("entries"));need(entries.size()==expected.size()-1,"Manifiesto incompleto");
             Set<String> seen=new HashSet<>();Map<String,byte[]> samples=new TreeMap<>();long total=0;

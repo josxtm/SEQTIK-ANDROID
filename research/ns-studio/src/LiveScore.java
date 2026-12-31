@@ -14,13 +14,13 @@ final class LiveScore {
     static final class Builder {
         private Map<Key,Integer> ids=Map.of(); private int serial;
         Snapshot prepare(List<Sampler.Event> events,long period,int bars){
-            Plan.req(events.size()<=32768&&bars>=0&&bars<=32,"Revisión fuera de límites");
+            Plan.req(events.size()<=CoreLimits.PLAYBACK_EDGES&&bars>=0&&bars<=CoreLimits.BARS,"Revisión fuera de límites");
             long previous=-1;
             Map<Key,Integer> next=new HashMap<>();Map<Key,Integer> counts=new HashMap<>();
             Map<Long,Sampler.Event> held=new HashMap<>();Map<Integer,Gate> gates=new HashMap<>();ArrayList<Sampler.Event> result=new ArrayList<>();
             for(Sampler.Event e:events){
                 Plan.req(e.frame()>=previous&&e.frame()>=0&&e.frame()<=period&&e.frame()%128==0&&e.owner()>0,"Evento fuera de revisión");previous=e.frame();
-                long key=((long)e.owner()<<11)|((long)e.lane()<<7)|e.pitch();
+                long key=((long)e.owner()<<14)|((long)e.lane()<<7)|e.pitch();
                 if(e.velocity()>0){
                     Key base=new Key(e.lane(),e.pitch(),e.frame(),0);
                     Key k=new Key(e.lane(),e.pitch(),e.frame(),counts.merge(base,1,Integer::sum));

@@ -5,7 +5,7 @@ import static org.mwave.seqtik.soundlab.Plan.*;
 
 /** TIK edits commit once at pointer-up. No rounding of untouched edges. */
 final class Edit {
-    static final int END=32*3840;
+    static final int END=CoreLimits.END;
     static final String[] NAMES={"C","C♯","D","D♯","E","F","F♯","G","G♯","A","A♯","B"};
     static String name(int key){return NAMES[key%12]+(key/12-1);}
     static final String[] CHORD={"Nota","Mayor","Menor","7","Maj7","m7","Sus2","Sus4","Dim","Dim7"};
@@ -65,19 +65,17 @@ final class Edit {
         }
         return new Note(at,len,n.velocity(),pitches);
     }
+    static void validateGeometry(Note n){
+        req(n.pitches()!=null&&!n.pitches().isEmpty()&&n.pitches().size()<=16,"Acorde inválido");
+        req(n.start()>=0&&n.length()>=1&&(long)n.start()+n.length()<=END,"Fin de proyecto");
+        req(n.velocity()>=1&&n.velocity()<=127,"Nota o velocidad fuera de rango");long low=0,high=0;
+        for(int p:n.pitches()){req(p>=0&&p<=127,"Nota o velocidad fuera de rango");long mask=1L<<(p&63);if(p<64){req((low&mask)==0,"Acorde inválido");low|=mask;}else{req((high&mask)==0,"Acorde inválido");high|=mask;}}
+    }
     static void validate(List<Note> notes){
-        Map<Integer,TreeMap<Integer,Integer>> spans=new HashMap<>();
-        for(Note n:notes){
-          req(!n.pitches().isEmpty()&&n.pitches().size()<=16&&new HashSet<>(n.pitches()).size()==n.pitches().size(),"Acorde inválido");
-          for(int k:n.pitches()){
-            req(n.start()>=0&&n.length()>=1&&(long)n.start()+n.length()<=END,"Fin de proyecto");
-            req(k>=0&&k<=127&&n.velocity()>=1&&n.velocity()<=127,"Nota o velocidad fuera de rango");
-            var map=spans.computeIfAbsent(k,x->new TreeMap<>());
-            var left=map.floorEntry(n.start());var right=map.ceilingKey(n.start());
-            req((left==null||left.getValue()<=n.start())&&(right==null||n.start()+n.length()<=right),"Nota solapada · "+name(k));
-            map.put(n.start(),n.start()+n.length());
-          }
-        }
+        int[] counts=new int[128];int total=0;for(Note n:notes){validateGeometry(n);for(int k:n.pitches()){counts[k]++;req(++total<=CoreLimits.PITCHES,"Máximo 1.000.000 de alturas de nota");}}
+        long[][] spans=new long[128][];for(int k=0;k<128;k++)if(counts[k]>0)spans[k]=new long[counts[k]];Arrays.fill(counts,0);
+        for(Note n:notes){long span=((long)n.start()<<32)|(n.start()+n.length()&0xffffffffL);for(int k:n.pitches())spans[k][counts[k]++]=span;}
+        for(int k=0;k<128;k++)if(spans[k]!=null){Arrays.sort(spans[k]);int prior=-1;for(long span:spans[k]){int start=(int)(span>>>32);req(prior<=start,"Nota solapada · "+name(k));prior=(int)span;}}
     }
     final Studio s;
     final TreeSet<Integer> selected=new TreeSet<>();

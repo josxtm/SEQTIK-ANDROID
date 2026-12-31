@@ -80,7 +80,7 @@ final class Roll {
     void setPercent(float p){manualNavigation=true;view().percent(p);syncViewport();}
     void setStart(int tick){manualNavigation=true;view().start(tick);syncViewport();}
     void resetZoom(){setPercent(100);}
-    void fullView(){setPercent(25);setStart(0);}
+    void fullView(){setPercent(800f/Math.max(32,s.project.usedBars()));setStart(0);}
     void follow(int tick){
         if(manualNavigation||drag>=0||viewportCandidate||pinch||viewportBlockedUntilUp||mode==KEYS||mode>KEYS)return;
         view().follow(tick);syncViewport();
@@ -299,7 +299,7 @@ final class Roll {
         int sub=clamp(subdivision,1,960);
         if(pixelWidth*sub/span>=9)return sub;
         if(pixelWidth*960/span>=9)return 960;
-        return 3840;
+        return Math.max(3840,3840*(int)Math.ceil(9.0*span/(pixelWidth*3840)));
     }
     static int gridColor(int tick,SmartTheme t){
         int g=t.color("grid"),b=t.color("background");return tick%3840==0?g:tick%960==0?t.tint(g,b,.42f):t.tint(g,b,.68f);
@@ -442,7 +442,7 @@ final class Roll {
         int start=viewStart(),last=start+span();
         int gridUnit=gridStep(span(),subdivision,1134f),gridFirst=start/gridUnit*gridUnit;
         c.save();c.clipRect(134,145,1268,175);
-        if(mode==DRUMS){
+        if(mode==DRUMS&&span()<=CoreLimits.LEGACY_END){
             // Two independent rulers: musical beats above, numbered steps below.
             // When all digits cannot fit at overview zoom, consecutive ranges
             // retain the actual step numbers (never replace them with C./P.).
@@ -487,7 +487,7 @@ final class Roll {
             if(mode==DRUMS){
                 // At overview scales sub-pixel cells consume CPU while adding
                 // no useful visual distinction. Paint visible beats instead.
-                int cell=gridUnit<=960?gridUnit:960;
+                int cell=gridUnit;
                 float w=1134f*cell/span();
                 for(int t=start/cell*cell;t<last;t+=cell){
                     int beat=t/960%4;
@@ -507,8 +507,9 @@ final class Roll {
         c.save();c.clipRect(134,GRID_TOP-1,1268,gridBottom());
         RectF cohort=null;
         Set<Integer> marked=rectSelecting&&moved?rectangleHits():Collections.emptySet();
-        for(int i=0;i<e.notes().size();i++){
-            Note n=groupPreview!=null?groupPreview.get(i):e.notes().get(i);
+        List<Note> drawn=groupPreview!=null?groupPreview:e.notes();
+        for(int i:s.track().window.draw(drawn,start,last)){
+            Note n=drawn.get(i);
             boolean sel=e.selected.contains(i)||marked.contains(i);
             int value=sel&&dragVel>0?dragVel:n.velocity();
             float left=x(n.start()),w=drawnWidth(n);
@@ -645,7 +646,8 @@ final class Roll {
     int findTouch(int pitch,float xx){
         int exactOther=-1,near=-1;
         float distance=Float.POSITIVE_INFINITY;
-        for(int i=e.notes().size()-1;i>=0;i--){
+        int padTicks=Math.max(1,(int)Math.ceil(span()*MIN_TOUCH_WIDTH/1134f));var nearby=s.track().window.exact(e.notes(),Math.max(viewStart(),raw(xx)-padTicks),Math.min(END,raw(xx)+padTicks+1));
+        for(int j=nearby.size()-1;j>=0;j--){int i=nearby.get(j);
             Note n=e.notes().get(i);if(!n.pitches().contains(pitch))continue;
             RectF b=noteBounds(n,pitch);
             if(b==null||!b.intersect(134,GRID_TOP,1268,gridBottom()))continue;
@@ -669,8 +671,8 @@ final class Roll {
         float distance=Float.POSITIVE_INFINITY;
         float h=d.laneHeight(),center=d.laneTop()+(s.lane-s.first+.5f)*h;
         if(s.lane<s.first||s.lane>=s.first+6||yy<center-h/2||yy>=center+h/2)return -1;
-        for(int i=e.notes().size()-1;i>=0;i--){
-            Note n=e.notes().get(i);
+        int padTicks=Math.max(1,(int)Math.ceil(span()*MIN_TOUCH_WIDTH/HybridLayout.LANE_WIDTH));var nearby=s.track().window.exact(e.notes(),Math.max(viewStart(),arrangeRaw(xx)-padTicks),Math.min(END,arrangeRaw(xx)+padTicks+1));
+        for(int j=nearby.size()-1;j>=0;j--){int i=nearby.get(j);Note n=e.notes().get(i);
             for(int k:n.pitches()){
                 RectF b=d.arrangeNoteBox(n,k,center,h);
                 if(!b.intersect(HybridLayout.LANE_LEFT,center-h/2,1268,center+h/2))continue;
@@ -779,7 +781,7 @@ final class Roll {
     }
     Set<Integer> rectangleHits(){
         RectF selection=selectionRect();Set<Integer> hits=new TreeSet<>();
-        for(int i=0;i<e.notes().size();i++){
+        for(int i:s.track().window.exact(e.notes(),viewStart(),viewStart()+span())){
             Note n=e.notes().get(i);
             for(int k:n.pitches()){
                 RectF b=noteBounds(n,k);

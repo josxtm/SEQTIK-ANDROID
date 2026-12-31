@@ -1,0 +1,41 @@
+PASS 1 Score exact-time four DSP tracks + Felucca
+PASS 2 foreign thread permit rejected
+PASS 3 exact reserved key 2
+PASS 4 one use 2
+PASS 5 exact reserved key 5
+PASS 6 one use 5
+PASS 7 exact reserved key 3
+PASS 8 one use 3
+PASS 9 exact reserved key 4
+PASS 10 one use 4
+PASS 11 closed permit
+PASS 12 invalid permit report rejected
+PASS 13 invalid permit report rejected
+PASS 14 unapproved tablet rejected
+PASS 15 four real Java routes, fake numeric common bus
+PASS 16 PAN affects selected lane
+PASS 17 mute all lanes output zero
+PASS 18 CZ parameter unavailable
+PASS 19 invalid telemetry fails closed
+PASS 20 failed block cleared
+PASS 21 Panic/close every context
+PASS 22 BASS chord rejects atomically before dispatch
+PASS 23 single BASS admission
+PASS 24 shared score/live same pitch refcount
+PASS 25 no premature off
+PASS 26 last owner releases
+PASS 27 score preflight BASS limit
+PASS 28 positive headroom
+PASS 29 negative headroom
+PASS 30 no unnecessary attenuation
+PASS 31 historical overload not altered by added bus
+PASS 32 instrument icon by real engine
+PASS 33 project v2 exact IDs, signed parameters, mixer and automation roundtrip
+PASS 34 legacy Felucca score routing
+PASS 35 automation DSP exact-time signed parameters
+PASS 36 watchdog bounded overload
+PASS 37 watchdog healthy and reset
+PASS 38 actual backup and restore, candidate project binary identical
+PASS 39 duplicate restore leaves original intact
+PASS 40 recover candidate project draft
+TOTAL 40 host controls; no ART or audio

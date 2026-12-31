@@ -10,7 +10,7 @@ final class Overlap {
  record Shape(int start,int length,int velocity,int order){}
  static List<Note> resolve(List<Note> previous,List<Note> proposed,Mode mode){
   // Validate all non-overlap geometry even in modes that can remove notes.
-  for(Note n:proposed)Edit.validate(List.of(n));
+  for(Note n:proposed)Edit.validateGeometry(n);
   try{Edit.validate(proposed);return List.copyOf(proposed);}catch(IllegalArgumentException ex){if(mode==Mode.BLOCK)throw ex;}
   Map<Note,Integer> old=new HashMap<>();for(Note n:previous)old.merge(n,1,Integer::sum);
   Map<Integer,List<Span>> byPitch=new TreeMap<>();

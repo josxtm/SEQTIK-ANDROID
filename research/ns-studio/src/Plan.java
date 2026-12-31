@@ -38,6 +38,9 @@ final class Plan {
         int[] params=new int[16];
         static final int DEFAULT=-999;
         List<Note> notes=new ArrayList<>();
+        final NoteWindow window=new NoteWindow();
+        private List<Note> durationSource=List.of();private int durationSize=-1,durationEnd;
+        int maximumEnd(){if(durationSource!=notes||durationSize!=notes.size()){long end=0;for(Note n:notes)end=Math.max(end,(long)n.start+n.length);durationEnd=(int)Math.min(Integer.MAX_VALUE,end);durationSource=notes;durationSize=notes.size();}return durationEnd;}
         Track(String n,int i){name=n;id=i;Arrays.fill(params,DEFAULT);}
         boolean pcm(){return !file.isEmpty();}
     }
@@ -49,8 +52,8 @@ final class Plan {
     int usedBars(){
         if(arrangement!=null&&arrangement.enabled)return arrangement.project().bars();
         long last=0;
-        for(Track t:tracks)for(Note n:t.notes)last=Math.max(last,(long)n.start+n.length);
-        return (int)Math.min(32,(last+3839)/3840);
+        for(Track t:tracks)last=Math.max(last,t.maximumEnd());
+        return (int)Math.min(CoreLimits.BARS,(last+3839)/3840);
     }
     static boolean mixRange(int volume,int pan){return volume>=0&&volume<=100&&pan>=-64&&pan<=63;}
     ArrayList<Track> tracks=new ArrayList<>();
@@ -61,32 +64,35 @@ final class Plan {
         for(int i=0;i<6;i++)p.tracks.add(new Track(names[i],ids[i]));
         return p;
     }
+    boolean expanded(){long pitches=0;boolean large=tracks.size()>CoreLimits.LEGACY_TRACKS||usedBars()>CoreLimits.LEGACY_BARS;
+        for(Track t:tracks)for(Note n:t.notes){pitches+=n.pitches().size();req(pitches<=CoreLimits.PITCHES,"Máximo 1.000.000 de alturas de nota");if((long)n.start()+n.length()>CoreLimits.LEGACY_END)large=true;}return large||pitches>CoreLimits.LEGACY_PITCHES||arrangement!=null&&arrangement.expanded();}
     String save()throws Exception{
+        req(tracks.size()>0&&tracks.size()<=CoreLimits.TRACKS,"128 pistas máximo");boolean packed=expanded();
         JSONArray a=new JSONArray();
         for(Track t:tracks){
             Dsp008Catalog.validateTrack(t.id,t.file,t.params);
             JSONArray notes=new JSONArray();
-            for(Note n:t.notes)notes.put(new JSONArray().put(n.start).put(n.length).put(n.velocity).put(new JSONArray(n.pitches)));
+            if(packed)for(String chunk:PackedNotes.pack(t.notes,t.pcm()))notes.put(chunk);else for(Note n:t.notes)notes.put(new JSONArray().put(n.start).put(n.length).put(n.velocity).put(new JSONArray(n.pitches)));
             JSONObject row=new JSONObject().put("name",t.name).put("engine",t.id>>8).put("preset",t.id&255)
                 .put("E",new JSONArray(t.params)).put("wav",t.file).put("root",t.root)
                 .put("mute",t.mute).put("solo",t.solo).put("volume",t.volume).put("pan",t.pan).put("notes",notes);
             if(t.trim!=null){req(t.pcm(),"Trim sin WAV");row.put("trim",new JSONArray().put(t.trim.start()).put(t.trim.end()));}a.put(row);
         }
-        JSONObject result=new JSONObject().put("version",2).put("ppqn",960).put("dsp",DSP).put("bpm",bpm).put("master",master).put("tracks",a);
+        JSONObject result=new JSONObject().put("version",packed?3:2).put("ppqn",960).put("dsp",DSP).put("bpm",bpm).put("master",master).put("tracks",a);
         if(!automation.isEmpty()){
             JSONArray points=new JSONArray();for(var p:Automation.validate(automation,tracks)){JSONArray row=new JSONArray().put(p.tick()).put(p.lane()).put(p.instrument()).put(p.param()).put(p.value());if(p.linear())row.put(true);points.put(row);}
             result.put("automation",points);
         }
-        if(arrangement!=null){req(arrangement.lanes==tracks.size(),"Pistas de clips cambiadas");result.put("arrangement",new JSONObject(arrangement.encode()));}
+        if(arrangement!=null){req(arrangement.lanes==tracks.size(),"Pistas de clips cambiadas");result.put("arrangement",new JSONObject(arrangement.encode(packed)));}
         return result.toString();
     }
     static Plan open(String json,Set<Integer> ids)throws Exception{
         JSONObject o=new JSONObject(json);
-        req(o.getInt("version")==2&&o.getInt("ppqn")==960&&(DSP.equals(o.getString("dsp"))||Pin.R1.equals(o.getString("dsp"))||R2.equals(o.getString("dsp"))||NS006.equals(o.getString("dsp"))),"Versión incompatible");
+        int version=o.getInt("version");boolean packed=version==3;req((version==2||packed)&&o.getInt("ppqn")==960&&(DSP.equals(o.getString("dsp"))||Pin.R1.equals(o.getString("dsp"))||R2.equals(o.getString("dsp"))||NS006.equals(o.getString("dsp"))),"Versión incompatible");
         Plan p=new Plan();p.bpm=o.getInt("bpm");p.master=o.has("master")?o.getInt("master"):100;req(mixRange(p.master,0),"Volumen maestro");
         JSONArray a=o.getJSONArray("tracks");
-        req(a.length()>0&&a.length()<=16&&p.bpm>=30&&p.bpm<=300,"Proyecto inválido");
-        for(int i=0;i<a.length();i++){
+        req(a.length()>0&&a.length()<=(packed?CoreLimits.TRACKS:CoreLimits.LEGACY_TRACKS)&&p.bpm>=30&&p.bpm<=300,"Proyecto inválido");
+        int pitchCount=0;for(int i=0;i<a.length();i++){
             JSONObject x=a.getJSONObject(i);
             int engine=x.getInt("engine"),preset=x.getInt("preset");req(engine>=0&&engine<=255&&preset>=0&&preset<=255,"ID de instrumento inválido");
             Track t=new Track(x.getString("name"),256*engine+preset);
@@ -99,11 +105,13 @@ final class Plan {
             t.mute=x.getBoolean("mute");t.solo=x.getBoolean("solo");
             t.volume=x.has("volume")?x.getInt("volume"):100;t.pan=x.has("pan")?x.getInt("pan"):0;req(mixRange(t.volume,t.pan),"Mezcla fuera de rango");
             JSONArray ns=x.getJSONArray("notes");
-            for(int j=0;j<ns.length();j++){
+            if(packed){var chunks=new ArrayList<String>();for(int j=0;j<ns.length();j++){req(ns.get(j) instanceof String,"Bloque inválido");chunks.add(ns.getString(j));}
+                t.notes=PackedNotes.unpack(chunks,t.pcm(),CoreLimits.PITCHES-pitchCount);pitchCount+=CoreLimits.count(t.notes);
+            }else for(int j=0;j<ns.length();j++){
                 JSONArray n=ns.getJSONArray(j),keys=n.getJSONArray(3);
                 List<Integer> pitches=new ArrayList<>();
                 for(int k=0;k<keys.length();k++)pitches.add(keys.getInt(k));
-                t.notes.add(new Note(n.getInt(0),n.getInt(1),n.getInt(2),pitches));
+                pitchCount+=pitches.size();req(pitchCount<=CoreLimits.LEGACY_PITCHES&&n.getInt(0)>=0&&n.getInt(1)>0&&(long)n.getInt(0)+n.getInt(1)<=CoreLimits.LEGACY_END,"Proyecto v2 fuera de límites");t.notes.add(new Note(n.getInt(0),n.getInt(1),n.getInt(2),pitches));
             }
             p.tracks.add(t);
         }
@@ -115,9 +123,9 @@ final class Plan {
         if(o.has("arrangement"))p.arrangement=ClipArrangement.decode(((Map<?,?>)BackupJson.parse(json.getBytes("UTF-8"))).get("arrangement"),p.tracks.size());
         return p;
     }
-    int[] parts=new int[16];
+    int[] parts=new int[CoreLimits.TRACKS];
     Plan(){Arrays.fill(parts,-1);}
-    final boolean[] dspParts=new boolean[16];
+    final boolean[] dspParts=new boolean[CoreLimits.TRACKS];
     boolean dspReserved(int lane){return lane>=0&&lane<dspParts.length&&dspParts[lane];}
     boolean nativeReserved(int lane){return lane>=0&&lane<tracks.size()&&(parts[lane]>=0||dspReserved(lane));}
     // Called only during owner preparation, BEFORE publishing readyForKeys.
@@ -149,6 +157,7 @@ final class Plan {
         Edit.validate(next);
         Track t=tracks.get(lane);
         req(t.pcm()||next.stream().noneMatch(n->n.pitches.contains(0)),"MIDI 0 solo en PCM");
+        long total=CoreLimits.count(next);for(Track other:tracks)if(other!=t){total+=CoreLimits.count(other.notes);req(total<=CoreLimits.PITCHES,"Máximo 1.000.000 de alturas de nota");}
         t.notes=new ArrayList<>(next);
     }
     int dspCount(){int n=0;for(boolean x:dspParts)if(x)n++;return n;}
@@ -169,35 +178,35 @@ final class Plan {
         boolean solo=tracks.stream().anyMatch(t->t.solo);
         List<Lane> lanes=new ArrayList<>();List<Part> patterns=new ArrayList<>();
         List<Placement> clips=new ArrayList<>();
-        Arrays.fill(parts,-1);Arrays.fill(dspParts,false);int used=0;end=0;var effective=effectiveNotes();
-        for(Track t:tracks){
-            int i=lanes.size();String key="t"+i;
-            List<Hit> hits=new ArrayList<>();
+        Arrays.fill(parts,-1);Arrays.fill(dspParts,false);int used=0;end=0;var effective=effectiveNotes();boolean expanded=expanded();int owners=0;List<Edge7> extended=new ArrayList<>();
+        for(int i=0;i<tracks.size();i++){Track t=tracks.get(i);String key="t"+i;
+            List<Hit> hits=new ArrayList<>();if(expanded)extended.add(new Edge7(0,-1,i,i+1,0,0,1f));
             boolean audible=!t.mute&&(!solo||t.solo);
             boolean reserve=reserveMasked&&preparedMasked.test(i)&&(!Dsp008Catalog.candidate(t.id)||Dsp008Catalog.AUDIO_ADMITTED);
             if((reserve||audible)&&!effective.get(i).isEmpty()){
                 if(!t.pcm()){
-                    if(Dsp008Catalog.candidate(t.id)){req(dspCount()<Dsp008Bus.MAX,"Máximo 4 contextos DSP candidatos");dspParts[i]=true;}
-                    else{req(used<4,"Máximo 4 pistas Felucca activas · silencia una pista");parts[i]=used++;}
+                    if(Dsp008Catalog.candidate(t.id)){req(dspCount()<Dsp008Bus.MAX,"Pista "+(i+1)+" · "+t.name+": sin contexto DSP libre ("+CoreLimits.audioBudget()+"). No se silencia ninguna pista; ajusta Mute/Solo o espera perfil multiinstancia.");dspParts[i]=true;}
+                    else{req(used<CoreLimits.NATIVE_PARTS,"Pista "+(i+1)+" · "+t.name+": sin parte Felucca libre ("+CoreLimits.audioBudget()+"). No se silencia ninguna pista; ajusta Mute/Solo o espera perfil multiinstancia.");parts[i]=used++;}
                 }
                 for(Note n:effective.get(i)){
                     req(t.pcm()||!n.pitches.contains(0),"MIDI 0 no admitido por esta ruta nativa");
 
-                    hits.add(new Hit("h"+hits.size(),n.pitches.size()>1?Form.CHORD:Form.NOTE,
+                    if(expanded){Edit.validateGeometry(n);long at=CoreTimeline.frame(n.start,bpm),off=CoreTimeline.frame(n.start+n.length,bpm);req(off>at,"Nota inferior a un frame");for(int pitch:n.pitches){req(++owners<=CoreLimits.PLAYBACK_PITCHES,"Partitura editable; presupuesto experimental de planificación "+CoreLimits.PLAYBACK_PITCHES+" notas audibles excedido");extended.add(new Edge7(at,owners,i,i+1,pitch,n.velocity,1f));extended.add(new Edge7(off,owners,i,i+1,pitch,0,1f));}}
+                    else hits.add(new Hit("h"+hits.size(),n.pitches.size()>1?Form.CHORD:Form.NOTE,
                         ""+n.start,""+n.length,n.pitches,n.velocity,"0"));
                     end=Math.max(end,n.start+n.length);
                 }
             }
+            if(expanded)continue;
             var candidate=Dsp008Catalog.get(t.id);
             lanes.add(new Lane(key,t.name,i+1,t.pcm()?"pcm":"native",new Voice(key,t.pcm()?"PCM":candidate==null?"Felucca 1.8.4":candidate.firmware(),
                 t.pcm()?t.file:candidate==null?DSP:candidate.sha(),t.pcm()?"root"+t.root:(t.id>>8)+"/"+(t.id&255),""),List.of(new Point("0","1"))));
             patterns.add(new Part(key,"122880",hits));clips.add(new Placement(key,key,key,"0"));
         }
         req(end>0,"Añade notas a una pista audible");
-        Score s=new Score(2,960,"studio",1,Map.of(),List.of(new Change("0",""+bpm)),List.of(new Meter("0",4,4)),lanes,patterns,clips,"");
-        List<Edge7> edges=ScoreInput.timeline(s,44100,Pin.PCM,DSP);
-        long wholeBars=usedBars()*3840L;
-        period=(Multi.INSTANCE.frame(s,MultiKt.q(""+wholeBars),MultiKt.q("44100"))+64)/128*128;
+        List<Edge7> edges;
+        if(expanded){edges=CoreTimeline.seal(extended);period=CoreTimeline.frame(usedBars()*3840,bpm);}
+        else{Score s=new Score(2,960,"studio",1,Map.of(),List.of(new Change("0",""+bpm)),List.of(new Meter("0",4,4)),lanes,patterns,clips,"");edges=ScoreInput.timeline(s,44100,Pin.PCM,DSP);long wholeBars=usedBars()*3840L;period=(Multi.INSTANCE.frame(s,MultiKt.q(""+wholeBars),MultiKt.q("44100"))+64)/128*128;}
         Map<Integer,Integer> held=new HashMap<>();
         for(Edge7 e:edges)if(e.getOwner()>0&&parts[e.getLane()]>=0){
             int k=e.getLane()*128+e.getNote();
@@ -215,7 +224,7 @@ final class Plan {
             if(e.getVelocity()>0)req(pcmHeld.put(k,e.getOwner())==null&&pcmHeld.size()<=24,"Más de 24 notas PCM simultáneas");
             else req(Objects.equals(pcmHeld.remove(k),e.getOwner()),"Note Off PCM sin propietario");
         }req(pcmHeld.isEmpty(),"Notas PCM sin cierre");
-        Map<Integer,Integer> candidateHeld=new HashMap<>();int[] usage=new int[16];
+        Map<Integer,Integer> candidateHeld=new HashMap<>();int[] usage=new int[CoreLimits.TRACKS];
         for(Edge7 e:edges)if(e.getOwner()>0&&dspReserved(e.getLane())){int lane=e.getLane(),k=lane*128+e.getNote();
             if(e.getVelocity()>0){
                 Track route=tracks.get(lane);var engine=Dsp008Catalog.get(route.id);String context="Pista "+(lane+1)+" · "+route.name+" · "+engine.name();

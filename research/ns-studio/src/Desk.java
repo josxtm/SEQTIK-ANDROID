@@ -36,7 +36,7 @@ final class Desk extends View {
             case "▱" -> "Abrir · abre un proyecto guardado en el dispositivo.";
             case "▦" -> "Cuadrícula · muestra u oculta las subdivisiones.";
             case "◎" -> "Snap · ajusta la edición a la figura musical.";
-            case "⛶","Todo" -> "Vista completa · muestra 32 compases.";
+            case "⛶","Todo" -> "Vista completa · muestra 2048 compases.";
             case "−" -> "Reducir ampliación.";
             case "+" -> "Añadir pista o ampliar, según la posición.";
             case "■" -> "Stop · detiene el transporte.";
@@ -86,7 +86,7 @@ final class Desk extends View {
         if(icon.startsWith("icon:")){drawIcon(c,icon.substring(5),x,y,ink);}
         else if(icon.equals("▱"))stroke(c,fg,x-12,y+8,x-12,y-9,x-3,y-9,x,y-6,x+11,y-6,x+11,y-3,x-8,y-3,x-12,y+8,x+9,y+8,x+14,y-3,x+11,y-3);
         else if(icon.equals("▤"))stroke(c,fg,x-10,y+10,x-10,y-10,x+6,y-10,x+10,y-6,x+10,y+10,x-10,y+10,x-5,y+10,x-5,y+1,x+5,y+1,x+5,y+10);
-        else text(c,icon,x,y,icon.length()>4?16:21,ink);zone(x-w/2,y-24,w,48,a,icon.equals("+")?(x<80?"Añadir pista · hasta 16 pistas.":"Ampliar · duplica el zoom visual."):helpFor(icon));
+        else text(c,icon,x,y,icon.length()>4?16:21,ink);zone(x-w/2,y-24,w,48,a,icon.equals("+")?(x<80?"Añadir pista · hasta 128 pistas.":"Ampliar · duplica el zoom visual."):helpFor(icon));
     }
     void drawIcon(Canvas c,String name,float x,float y,int color){
         c.save();c.translate(x,y);
@@ -138,7 +138,7 @@ final class Desk extends View {
             text(c,"Medidores de nivel y pico · MASTER L/R",836,72,14,muted);
             return;
         }
-        key(c,36,73,47,"+",false,()->{s.idle();req(s.project.arrangement==null,"Elimina o materializa clips antes de añadir pista");req(s.project.tracks.size()<16,"Máximo 16 pistas");s.remember();
+        key(c,36,73,47,"+",false,()->{s.idle();req(s.project.arrangement==null,"Elimina o materializa clips antes de añadir pista");req(s.project.tracks.size()<CoreLimits.TRACKS,"Máximo 128 pistas");s.remember();
             s.project.tracks.add(new Track("Pista "+(s.project.tracks.size()+1),0));roll.lane(s.project.tracks.size()-1);s.instrument();});
         key(c,123,73,46,"▦",s.grid,()->s.grid=!s.grid);
         int[] steps={3840,1920,960,480,240,120};
@@ -155,9 +155,9 @@ final class Desk extends View {
         key(c,570,73,42,"−",false,()->roll.zoom(false));
         float pc=roll.percent();
         stroke(c,muted,608,73,735,73);p.setStyle(Paint.Style.FILL);p.setColor(accent);
-        c.drawCircle(608+(float)(Math.log(pc/25)/Math.log(64))*127,73,7,p);
+        c.drawCircle(608+(float)(Math.log(pc/Viewport.MIN_PERCENT)/Math.log(1600/Viewport.MIN_PERCENT))*127,73,7,p);
         zone(602,53,138,40,()->zoomAt(tap),"Zoom horizontal · escala visual independiente de la música.");
-        text(c,Math.round(pc)+"%",773,73,15,fg);
+        text(c,(pc<10?String.format(Locale.ROOT,"%.1f",pc):""+Math.round(pc))+"%",773,73,15,fg);
         zone(744,53,56,40,()->{if(roll.mode<=Roll.DRUMS)roll.resetZoom();},"Zoom · restablece al 100 %.");
         key(c,830,73,42,"+",false,()->roll.zoom(true));
         key(c,902,73,102,"icon:home",false,s::home);
@@ -350,7 +350,7 @@ final class Desk extends View {
     }
     String stringDuration(int bars){return String.format(Locale.ROOT,"%.1f s",bars*240.0/s.project.bpm);}
     boolean oStopped(){return s.output==null||s.output.stop;}
-    void zoomAt(float x){if(roll.mode>Roll.DRUMS)return;roll.setPercent((float)(25*Math.pow(64,Math.max(0,Math.min(1,(x-608)/127)))));}
+    void zoomAt(float x){if(roll.mode>Roll.DRUMS)return;roll.setPercent((float)(Viewport.MIN_PERCENT*Math.pow(1600/Viewport.MIN_PERCENT,Math.max(0,Math.min(1,(x-608)/127)))));}
     float tap;
     static final int[] TRACK_DARK={0xfff0a34a,0xffed779b,0xff66d3bb,0xffb3df5e,0xff85baff,0xffd5a5ff,0xffffd66b,0xff80dce5};
     static final int[] TRACK_LIGHT={0xffa65b07,0xffb22e60,0xff087964,0xff58760e,0xff275ea7,0xff7954aa,0xff926700,0xff087985};
@@ -367,7 +367,7 @@ final class Desk extends View {
         int start=roll.viewStart(),span=roll.span();
         float unit=HybridLayout.LANE_WIDTH/span,bottom=laneBottom(),h=laneHeight();
         box(c,10,laneTop(),HybridLayout.LANE_LEFT-16,bottom-laneTop(),card);box(c,HybridLayout.LANE_LEFT,laneTop(),HybridLayout.LANE_WIDTH,bottom-laneTop(),card);
-        for(int at=((start+3839)/3840)*3840;at<start+span;at+=3840){
+        int barStride=Math.max(3840,3840*(int)Math.ceil(span/(32.0*3840)));for(int at=((start+barStride-1)/barStride)*barStride;at<start+span;at+=barStride){
             float x=HybridLayout.LANE_LEFT+(at-start)*unit;
             if(span<=8*3840||at/3840%Math.max(1,span/(8*3840))==0)text(c,""+(at/3840+1),x+12,124,14,fg);
         }
@@ -407,8 +407,9 @@ final class Desk extends View {
             stroke(c,line,HybridLayout.LANE_LEFT,y+h/2-1,1269,y+h/2-1);
             c.save();c.clipRect(HybridLayout.LANE_LEFT,top,1268,top+h);
             RectF cohort=null;
-            for(int k=0;k<t.notes.size();k++){
-                Note n=selected&&roll.drag==6&&roll.groupPreview!=null?roll.groupPreview.get(k):t.notes.get(k);
+            List<Note> drawn=selected&&roll.drag==6&&roll.groupPreview!=null?roll.groupPreview:t.notes;
+            for(int k:t.window.draw(drawn,start,start+span)){
+                Note n=drawn.get(k);
                 boolean marked=selected&&roll.e.selected.contains(k);
                 int fill=marked?s.appearance.current.color("note"):trackColor(i);
                 for(int pitch:n.pitches()){
@@ -443,6 +444,7 @@ final class Desk extends View {
                 roll.open(roll.drum()?Roll.DRUMS:Roll.PIANO);roll.setStart(selectedTick/3840*3840);roll.cursor=selectedTick;
             });
         }
+        if(span>CoreLimits.LEGACY_END)text(c,"VISTA RESUMEN · amplía para editar",632,124,11,muted);
         float limit=HybridLayout.LANE_LEFT+(s.project.usedBars()*3840-start)*unit;
         float x=HybridLayout.LANE_LEFT+(tick-start)*unit;
         timelineMarkers(c,HybridLayout.LANE_LEFT,1268,laneTop(),bottom,x,limit,s.project.usedBars()>0);

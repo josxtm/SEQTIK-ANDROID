@@ -8,7 +8,7 @@ final class PadConfig {
  record Pad(String name,int color,int lane,int instrument,String file,int root,int pitch,int velocity,boolean hold,Boolean automatic){
   Pad(String name,int color,int lane,int instrument,String file,int root,int pitch,int velocity,boolean hold){this(name,color,lane,instrument,file,root,pitch,velocity,hold,null);}
   Pad {Plan.req(name!=null&&!name.isBlank()&&name.length()<=32&&name.chars().noneMatch(Character::isISOControl),"Nombre de pad");
-   Plan.req((color>>>24)==255&&lane>=0&&lane<16&&instrument>=0&&instrument<=65535&&file!=null&&(file.isEmpty()||file.matches("[a-f0-9]{64}"))&&root>=1&&root<=127&&pitch>=0&&pitch<=127&&velocity>=1&&velocity<=127,"Asignación inválida");}
+   Plan.req((color>>>24)==255&&lane>=0&&lane<CoreLimits.TRACKS&&instrument>=0&&instrument<=65535&&file!=null&&(file.isEmpty()||file.matches("[a-f0-9]{64}"))&&root>=1&&root<=127&&pitch>=0&&pitch<=127&&velocity>=1&&velocity<=127,"Asignación inválida");}
   boolean automatic(Plan p){return automatic!=null?automatic:matches(p)&&name.equals(soundName(p.tracks.get(lane),pitch));}
   boolean matches(Plan p){if(lane>=p.tracks.size())return false;var t=p.tracks.get(lane);return t.id==instrument&&t.file.equals(file)&&t.root==root;}
  }

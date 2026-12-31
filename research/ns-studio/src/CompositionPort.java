@@ -9,7 +9,7 @@ interface CompositionPort {
     int PPQN=960;
     enum ArpMode { UP, DOWN, UP_DOWN, ORDER, RANDOM }
     record Context(String projectRevision,int lane,int startTick,int endTick,int seed){
-        public Context{if(projectRevision==null||!projectRevision.matches("[0-9a-f]{64}")||lane<0||lane>=16||startTick<0||endTick<=startTick||endTick>122880)throw new IllegalArgumentException("Contexto no admitido");}
+        public Context{if(projectRevision==null||!projectRevision.matches("[0-9a-f]{64}")||lane<0||lane>=CoreLimits.TRACKS||startTick<0||endTick<=startTick||endTick>CoreLimits.END)throw new IllegalArgumentException("Contexto no admitido");}
     }
     record ChordRequest(Context context,String scale,String first,String last,int intermediate){
         public ChordRequest{Objects.requireNonNull(context);if(scale==null||scale.isBlank()||scale.length()>128||first==null||first.isBlank()||first.length()>128||last==null||last.isBlank()||last.length()>128||intermediate<0||intermediate>8)throw new IllegalArgumentException("Solicitud de acordes inválida");}
