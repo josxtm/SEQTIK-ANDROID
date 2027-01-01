@@ -9,7 +9,7 @@ import static org.mwave.seqtik.soundlab.Plan.req;
 /** Presentation of authoritative parameter bounds. No DSP invocation from UI. */
 final class ParameterPanel {
  record Param(int index,String name,int min,int max,int value,boolean fx,String[] choices,String help){
-  Param{req(index>=0&&index<16&&min<=max&&min<=value&&value<=max&&name!=null&&!name.isBlank(),"Metadato de parámetro inválido");}
+  Param{req(index>=0&&index<35&&min<=max&&min<=value&&value<=max&&name!=null&&!name.isBlank(),"Metadato de parámetro inválido");}
  }
  static List<Param> dsp(int id,int[] values){
   var e=Dsp008Catalog.get(id);req(e!=null,"DSP inválido");ArrayList<Param> out=new ArrayList<>();

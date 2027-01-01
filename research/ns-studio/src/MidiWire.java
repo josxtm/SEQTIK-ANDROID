@@ -40,7 +40,7 @@ final class MidiWire {
  }
  record Learn(int channel,int cc,int lane,int param,int instrument){
   Learn{
-   req(channel>=0&&channel<16&&cc>=0&&cc<120&&lane>=0&&lane<16&&instrument>=0&&instrument<=65535&&param>=-2&&param<16&&(param<0||LiveParams.supports(instrument>>8,param)),"MIDI Learn no admitido");
+   req(channel>=0&&channel<16&&cc>=0&&cc<120&&lane>=0&&lane<16&&instrument>=0&&instrument<=65535&&param>=-2&&param<FmxManifest.count(instrument)&&(param<0||LiveParams.supports(instrument>>8,param)),"MIDI Learn no admitido");
   }
   Integer value(Message m){
    if(m.bytes.length!=3||m.status()!=(0xb0|channel)||m.data(1)!=cc||m.data(2)>127)return null;

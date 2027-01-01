@@ -69,19 +69,19 @@ final class ProjectBackup {
             Map<String,Object> t=obj(item);keys(t,"name engine preset E wav root mute solo notes","volume pan trim");
             String name=str(t.get("name"));need(!name.trim().isEmpty()&&name.length()<=128&&name.codePoints().noneMatch(Character::isISOControl),"Nombre de pista");
             int engine=(int)n(t.get("engine"),0,255),preset=(int)n(t.get("preset"),0,255);need(ids.contains(engine*256+preset),"Instrumento no admitido");
-            List<Object> e=arr(t.get("E"));need(e.size()==8||e.size()==16,"Geometría parámetros");
+            List<Object> e=arr(t.get("E"));need(FmxManifest.length(engine*256+preset,e.size()),"Geometría parámetros");
             // First 8 engine-specific integer ranges are validated by the existing
             // engine controls at playback, not guessed here. No DSP execution.
             for(Object v:e)n(v,Integer.MIN_VALUE,Integer.MAX_VALUE);
             String wav=str(t.get("wav"));need(wav.isEmpty()||digest(wav),"Referencia WAV inválida");
-            if(Dsp008Catalog.candidateEngine(engine)){int[] params=new int[16];Arrays.fill(params,Plan.Track.DEFAULT);for(int k=0;k<e.size();k++)params[k]=((Long)e.get(k)).intValue();try{Dsp008Catalog.validateTrack(engine*256+preset,wav,params);}catch(IllegalArgumentException ex){throw new IOException(ex.getMessage(),ex);}}if(!wav.isEmpty())refs.add(wav);
+            if(Dsp008Catalog.candidateEngine(engine)){int[] params=new int[FmxManifest.count(engine*256+preset)];Arrays.fill(params,Plan.Track.DEFAULT);for(int k=0;k<e.size();k++)params[k]=((Long)e.get(k)).intValue();try{Dsp008Catalog.validateTrack(engine*256+preset,wav,params);}catch(IllegalArgumentException ex){throw new IOException(ex.getMessage(),ex);}}if(!wav.isEmpty())refs.add(wav);
             if(t.containsKey("trim")){List<Object> range=arr(t.get("trim"));need(!wav.isEmpty()&&range.size()==2,"Trim sin WAV");int from=(int)n(range.get(0),0,SampleRange.MAX-2),to=(int)n(range.get(1),2,SampleRange.MAX);need(to-from>=2,"Trim inválido");trims.merge(wav,to,Math::max);}
             n(t.get("root"),1,127);bool(t.get("mute"));bool(t.get("solo"));if(t.containsKey("volume"))n(t.get("volume"),0,100);if(t.containsKey("pan"))n(t.get("pan"),-64,63);
-            if(packed){long[] last={0};try{int count=PackedNotes.scan(arr(t.get("notes")),!wav.isEmpty(),(at,len,vel,keys,qty)->last[0]=Math.max(last[0],(long)at+len));pitchCount+=count;need(pitchCount<=CoreLimits.PITCHES,"Demasiados eventos");end=Math.max(end,last[0]);}catch(IllegalArgumentException ex){throw new IOException("Notas v3: "+ex.getMessage(),ex);}}
+            if(packed){long[] last={0};try{int count=PackedNotes.scan(arr(t.get("notes")),!wav.isEmpty(),(at,len,vel,keys,qty)->{for(int j=0;j<qty;j++)Plan.req(FmxManifest.note(engine*256+preset,keys[j]),"DRUM: MIDI no admitido");last[0]=Math.max(last[0],(long)at+len);});pitchCount+=count;need(pitchCount<=CoreLimits.PITCHES,"Demasiados eventos");end=Math.max(end,last[0]);}catch(IllegalArgumentException ex){throw new IOException("Notas v3: "+ex.getMessage(),ex);}}
             else for(Object event:arr(t.get("notes"))){
                 List<Object> note=arr(event);need(note.size()==4,"Evento inválido");long start=n(note.get(0),0,CoreLimits.LEGACY_END-1),len=n(note.get(1),1,CoreLimits.LEGACY_END);need(start+len<=CoreLimits.LEGACY_END,"Nota fuera de proyecto");
                 end=Math.max(end,start+len);n(note.get(2),1,127);List<Object> pitches=arr(note.get(3));need(!pitches.isEmpty()&&pitches.size()<=16,"Acorde inválido");Set<Long> distinct=new HashSet<>();
-                for(Object pitch:pitches)need(distinct.add(n(pitch,wav.isEmpty()?1:0,127)),"Pitch duplicado");
+                for(Object pitch:pitches){long key=n(pitch,wav.isEmpty()?1:0,127);need(distinct.add(key)&&FmxManifest.note(engine*256+preset,(int)key),"Pitch duplicado o no admitido");}
                 pitchCount+=pitches.size();need(pitchCount<=CoreLimits.LEGACY_PITCHES,"Demasiados eventos");
             }
         }
@@ -90,7 +90,7 @@ final class ProjectBackup {
             Set<String> seen=new HashSet<>();
             for(Object v:points){
                 List<Object> a=arr(v);need(a.size()==5||a.size()==6&&a.get(5) instanceof Boolean,"Punto inválido");
-                int tick=(int)n(a.get(0),0,packed?CoreLimits.END-1:CoreLimits.LEGACY_END-1),lane=(int)n(a.get(1),0,tracks.size()-1),instrument=(int)n(a.get(2),0,65535),param=(int)n(a.get(3),-2,15);
+                int tick=(int)n(a.get(0),0,packed?CoreLimits.END-1:CoreLimits.LEGACY_END-1),lane=(int)n(a.get(1),0,tracks.size()-1),instrument=(int)n(a.get(2),0,65535),param=(int)n(a.get(3),-2,FmxManifest.count(instrument)-1);
                 var dspParam=Dsp008Catalog.param(instrument,param);n(a.get(4),dspParam!=null?dspParam.min():param==Automation.PAN?-64:0,dspParam!=null?dspParam.max():param==Automation.PAN?63:param==Automation.VOL?100:127);
                 Map<String,Object> tr=obj(tracks.get(lane));
                 int actual=(int)n(tr.get("engine"),0,255)*256+(int)n(tr.get("preset"),0,255);

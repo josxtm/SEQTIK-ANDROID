@@ -27,6 +27,7 @@ final class Edit {
     static int drumPitch(Track t,int i){return (t.id==Dsp008Catalog.DRUM*256?SLOOP_PITCH:DRUM)[i];}
     static int drumRow(Track t,int pitch){
         if(pitch<0||pitch>127)return -1;
+        if(FmxManifest.drum(t.id))return FmxManifest.route(pitch);
         if(t.id==Dsp008Catalog.DRUM*256)return pitch<35?0:pitch>=83?9:SLOOP_MAP[pitch-35];
         if(t.id>>8==10){
             int n=pitch>=35&&pitch<=81?pitch:36+(pitch+120-36)%12;
@@ -39,6 +40,7 @@ final class Edit {
         return "MIDI "+pitch+" · "+name(pitch)+(row>=0?" · "+drumName(t,row):"");
     }
     static String drumName(Track t,int i){
+        if(FmxManifest.drum(t.id))return i>=0&&i<8?FmxManifest.SOUND[i]:"—";
         if(t.id==Dsp008Catalog.DRUM*256)return SLOOP_NAME[i];
         int kit=t.params[0];
         if(kit==Track.DEFAULT)kit=(t.id&255)==0?0:8+(t.id&255);

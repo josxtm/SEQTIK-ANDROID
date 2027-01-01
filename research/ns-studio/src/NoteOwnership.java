@@ -18,12 +18,14 @@ final class NoteOwnership {
     private final Map<Route,Physical> physical=new LinkedHashMap<>();
     private final IntFunction<Kind> classifier;
     private final java.util.function.IntUnaryOperator capacity;
+    private final java.util.function.IntPredicate oneShot;
     private static final int OWNER_LIMIT=4096, NATIVE_LIMIT=8, PCM_LIMIT=24;
     private int token;
     boolean fault;
     long unknown,rejected,sharedScoreAttacks;
     NoteOwnership(IntFunction<Kind> classifier){this(classifier,lane->8);}
-    NoteOwnership(IntFunction<Kind> classifier,java.util.function.IntUnaryOperator capacity){this.classifier=Objects.requireNonNull(classifier);this.capacity=Objects.requireNonNull(capacity);}
+    NoteOwnership(IntFunction<Kind> classifier,java.util.function.IntUnaryOperator capacity){this(classifier,capacity,i->false);}
+    NoteOwnership(IntFunction<Kind> classifier,java.util.function.IntUnaryOperator capacity,java.util.function.IntPredicate oneShot){this.classifier=Objects.requireNonNull(classifier);this.capacity=Objects.requireNonNull(capacity);this.oneShot=Objects.requireNonNull(oneShot);}
     int ownerCount(){return logical.size();}
     int routeCount(){return physical.size();}
     int refs(int lane,int pitch){return physical.entrySet().stream().filter(e->e.getKey().lane()==lane&&e.getKey().pitch()==pitch).mapToInt(e->e.getValue().owners().size()).sum();}
@@ -60,7 +62,7 @@ final class NoteOwnership {
                     // Record even the attempted route before invoking the sink.
                     physical.put(a.route(),p);p.owners().add(a.key());logical.put(a.key(),a.route());
                     sink.send(edge(a.route(),p.token(),a.velocity(),a.frame()));
-                }else{if(a.key().source()==Source.SCORE)sharedScoreAttacks++;p.owners().add(a.key());logical.put(a.key(),a.route());}
+                }else{p.owners().add(a.key());logical.put(a.key(),a.route());if(oneShot.test(a.route().lane()))sink.send(edge(a.route(),p.token(),a.velocity(),a.frame()));else if(a.key().source()==Source.SCORE)sharedScoreAttacks++;}
             }
             return true;
         }catch(RuntimeException e){fail(sink,e);throw e;}

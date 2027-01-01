@@ -8,9 +8,9 @@ final class PadConfig {
  record Pad(String name,int color,int lane,int instrument,String file,int root,int pitch,int velocity,boolean hold,Boolean automatic){
   Pad(String name,int color,int lane,int instrument,String file,int root,int pitch,int velocity,boolean hold){this(name,color,lane,instrument,file,root,pitch,velocity,hold,null);}
   Pad {Plan.req(name!=null&&!name.isBlank()&&name.length()<=32&&name.chars().noneMatch(Character::isISOControl),"Nombre de pad");
-   Plan.req((color>>>24)==255&&lane>=0&&lane<CoreLimits.TRACKS&&instrument>=0&&instrument<=65535&&file!=null&&(file.isEmpty()||file.matches("[a-f0-9]{64}"))&&root>=1&&root<=127&&pitch>=0&&pitch<=127&&velocity>=1&&velocity<=127,"Asignación inválida");}
+   Plan.req((color>>>24)==255&&lane>=0&&lane<CoreLimits.TRACKS&&instrument>=0&&instrument<=65535&&file!=null&&(file.isEmpty()||file.matches("[a-f0-9]{64}"))&&root>=1&&root<=127&&pitch>=0&&pitch<=127&&FmxManifest.note(instrument,pitch)&&velocity>=1&&velocity<=127,"Asignación inválida");}
   boolean automatic(Plan p){return automatic!=null?automatic:matches(p)&&name.equals(soundName(p.tracks.get(lane),pitch));}
-  boolean matches(Plan p){if(lane>=p.tracks.size())return false;var t=p.tracks.get(lane);return t.id==instrument&&t.file.equals(file)&&t.root==root;}
+  boolean matches(Plan p){if(lane>=p.tracks.size())return false;var t=p.tracks.get(lane);return (t.id==instrument||FmxManifest.drum(t.id)&&FmxManifest.drum(instrument))&&t.file.equals(file)&&t.root==root;}
  }
  record Bank(String name,List<Pad> pads,int quant,boolean overdub){
   Bank {Plan.req(BackupTransfer.projectName(name)&&pads.size()>=4&&pads.size()<=16&&Set.of(0,120,240,480,960).contains(quant),"Configuración inválida");pads=List.copyOf(pads);}
@@ -26,7 +26,7 @@ final class PadConfig {
    int pitch;String name;
    if(Dsp008Catalog.drum(t.id)){
     if(i<Edit.drumCount(t)){pitch=Edit.drumPitch(t,i);name=Edit.drumName(t,i);}
-    else if(i<12){pitch=new int[]{64,75,51,49}[i-8];name=Edit.drumName(t,Edit.drumRow(t,pitch));}
+    else if(i<12&&!FmxManifest.drum(t.id)){pitch=new int[]{64,75,51,49}[i-8];name=Edit.drumName(t,Edit.drumRow(t,pitch));}
     else{pitch=Edit.drumPitch(t,i%Edit.drumCount(t));name=Edit.drumName(t,i%Edit.drumCount(t));}
    }else{pitch=i>=12?new int[]{48,52,55,60}[i-12]:48+i;name=Edit.name(pitch);}
    a.add(new Pad(name,PadLayout.color(i),lane,t.id,t.file,t.root,pitch,96,false));

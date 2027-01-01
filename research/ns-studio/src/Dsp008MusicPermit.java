@@ -18,7 +18,7 @@ final class Dsp008MusicPermit {
             Plan.Track t=plan.tracks.get(i);
             Dsp008Catalog.validateTrack(t.id,t.file,t.params);
             var e=Dsp008Catalog.get(t.id);req(e!=null,"Ruta DSP inválida");
-            if(e.id()!=FmxPilot.ID)remaining.merge(e.key(),1,Integer::sum);
+            if(!FmxManifest.fmx(e.id()))remaining.merge(e.key(),1,Integer::sum);
         }
     }
     static Dsp008MusicPermit installed(Studio ui,Plan plan){

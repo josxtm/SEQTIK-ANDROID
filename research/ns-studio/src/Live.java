@@ -21,13 +21,15 @@ final class Live {
     final long[] since=new long[32],until=new long[32];
     private final Set<Integer> reserved=new HashSet<>(),closing=new HashSet<>(),cancelled=new HashSet<>();
     private final NoteOwnership ledger;
+    private final java.util.function.IntPredicate oneShot;
     private long generation=nextGeneration();
     long count;
     volatile boolean panic,closed;
     final AtomicLong rejected=new AtomicLong();
     Live(){this(i->NoteOwnership.Kind.PCM);}
-    Live(IntFunction<NoteOwnership.Kind> classifier){ledger=new NoteOwnership(classifier);}
-    Live(IntFunction<NoteOwnership.Kind> classifier,java.util.function.IntUnaryOperator capacity){ledger=new NoteOwnership(classifier,capacity);}
+    Live(IntFunction<NoteOwnership.Kind> classifier){this(classifier,i->8);}
+    Live(IntFunction<NoteOwnership.Kind> classifier,java.util.function.IntUnaryOperator capacity){this(classifier,capacity,i->false);}
+    Live(IntFunction<NoteOwnership.Kind> classifier,java.util.function.IntUnaryOperator capacity,java.util.function.IntPredicate oneShot){this.oneShot=oneShot;ledger=new NoteOwnership(classifier,capacity,oneShot);}
     synchronized int press(int lane,List<Integer> notes,int v,int blocks){return enqueue(lane,notes,v,blocks,false);}
     private int enqueue(int lane,List<Integer> notes,int v,int blocks,boolean hit){
         if(closed||panic||lane<0||lane>=CoreLimits.TRACKS||notes==null||notes.isEmpty()||notes.size()>16||v<1||v>127||blocks<1||blocks>5200||
@@ -137,7 +139,7 @@ final class Live {
         int pitch=next.pitches().get(0),lane=next.lane();
         int oldHits=0;
         for(Gate a:active)if(a!=null&&a.hit()&&hitRoute(a)==hitRoute(next))oldHits++;
-        if(ledger.refs(lane,pitch)>oldHits){rejected.incrementAndGet();retire(next.token());return false;}
+        if(!oneShot.test(lane)&&ledger.refs(lane,pitch)>oldHits){rejected.incrementAndGet();retire(next.token());return false;}
         for(int i=0;i<active.length;i++)if(active[i]!=null&&active[i].hit()&&hitRoute(active[i])==hitRoute(next)){off(active[i],sink);active[i]=null;}
         return true;
     }

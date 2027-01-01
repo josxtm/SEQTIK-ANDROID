@@ -64,7 +64,7 @@ final class ConnectUi{
    SeqDialog.caption("Canal",""+(channel+1),"",false,()->s.edit("Canal 1–16",""+(channel+1),v->{int a=Integer.parseInt(v);req(a>=1&&a<=16,"Canal inválido");channel=a-1;learn();})),
    SeqDialog.caption("CC",""+cc,"",false,()->s.edit("CC 0–119",""+cc,v->{int a=Integer.parseInt(v);req(a>=0&&a<120,"CC inválido");cc=a;learn();})),
    SeqDialog.caption("Destino",AutomationUi.name(param),"",false,()->{
-    ArrayList<Integer> allowed=new ArrayList<>(List.of(Automation.VOL,Automation.PAN));if(!s.track().pcm())for(int p=0;p<16;p++)if(LiveParams.supports(s.track().id>>8,p))allowed.add(p);
+    ArrayList<Integer> allowed=new ArrayList<>(List.of(Automation.VOL,Automation.PAN));if(!s.track().pcm())for(int p=0;p<FmxManifest.count(s.track().id);p++)if(LiveParams.supports(s.track().id>>8,p))allowed.add(p);
     s.choose("Destino",allowed.stream().map(AutomationUi::name).toArray(String[]::new),i->{param=allowed.get(i);learn();});
    })),3);
   d.footer("Guardar borrador",()->{

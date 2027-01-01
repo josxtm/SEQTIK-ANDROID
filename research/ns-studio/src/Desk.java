@@ -551,7 +551,7 @@ final class Desk extends View {
         if(a==MotionEvent.ACTION_UP||a==MotionEvent.ACTION_POINTER_UP){dragging=null;dragPointer=-1;if(a==MotionEvent.ACTION_UP)gestureCaptured=false;invalidate();}
         return true;
     }
-    String pending(int param){return s.pendingParams.containsKey(s.lane*16+param)?" · …":"";}
+    String pending(int param){return s.pendingParams.containsKey(s.lane*35+param)?" · …":"";}
     void panel(Canvas c){
         final float y0=HybridLayout.FX_TOP;
         box(c,10,y0,1260,HybridLayout.FX_HEIGHT,card);

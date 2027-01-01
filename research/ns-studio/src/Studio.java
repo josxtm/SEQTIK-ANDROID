@@ -112,7 +112,7 @@ public class Studio extends Activity {
     Track track(){return project.tracks.get(lane);}
     String instrumentName(int id){return Dsp008Catalog.label(id,sounds.getOrDefault(id,"N/D"));}
     void chooseDsp(Dsp008Catalog.Engine e)throws Exception{
-        instrumentIdle();Track t=track();if(t.id==e.id()&&!t.pcm())return;req(t.notes.stream().noneMatch(n->n.pitches().contains(0)),"MIDI 0 solo en PCM; modifica esas notas antes de cambiar instrumento");req(project.automation.stream().noneMatch(a->a.lane()==lane),"Elimina automatización antes de cambiar instrumento");remember();quiet();t.id=e.id();t.file="";t.trim=null;Arrays.fill(t.params,Track.DEFAULT);screen.roll.e.clear();screen.roll.open(screen.roll.drum()?Roll.DRUMS:Roll.PIANO);msg(e.id()==FmxPilot.ID?"FMX asignado · experimental":"Instrumento DSP008 asignado · experimental");if(screen.roll.listen&&tablet())preview(List.of(e.engine()==Dsp008Catalog.DRUM?36:60),screen.roll.vel,false);
+        instrumentIdle();Track t=track();if(t.id==e.id()&&!t.pcm())return;req(t.notes.stream().noneMatch(n->n.pitches().contains(0)),"MIDI 0 solo en PCM; modifica esas notas antes de cambiar instrumento");req(t.notes.stream().allMatch(n->n.pitches().stream().allMatch(k->FmxManifest.note(e.id(),k))),"DRUM: modifica notas ajenas antes de asignar");req(project.automation.stream().noneMatch(a->a.lane()==lane),"Elimina automatización antes de cambiar instrumento");remember();quiet();t.id=e.id();t.file="";t.trim=null;FmxManifest.loadTrack(t);screen.roll.e.clear();screen.roll.open(screen.roll.drum()?Roll.DRUMS:Roll.PIANO);msg(FmxManifest.fmx(e.id())?"FMX asignado · experimental":"Instrumento DSP008 asignado · experimental");if(screen.roll.listen&&tablet())preview(List.of(Dsp008Catalog.drum(e.id())?36:60),screen.roll.vel,false);
     }
     interface Action{void run()throws Exception;}
     void safe(Action a){try{a.run();}catch(Exception e){msg(e.getMessage()==null?e.toString():e.getMessage());}screen.invalidate();}
@@ -315,14 +315,17 @@ public class Studio extends Activity {
         }
         d.grid(cards,4);d.label("DSP008 · 4 INIT");
         ArrayList<SeqDialog.Card> candidates=new ArrayList<>();for(var e:Dsp008Catalog.ENGINES)candidates.add(SeqDialog.caption(e.name(),"INIT · "+e.voices()+" voces",e.engine()==20?"BASS303":e.engine()==21?"SLOOP":e.engine()==22?"PROPHET":"CZ-1",track().id==e.id()&&!track().pcm(),()->{instrumentIdle();req(targetCurrent(snapshot,target,index,original)&&target.file.equals(originalFile),"La pista ha cambiado; abre Instrumento de nuevo");chooseDsp(e);}));d.grid(candidates,4);d.label("FMX · PILOTO INDEPENDIENTE");
-        d.grid(List.of(SeqDialog.caption(FmxPilot.DESCRIPTOR.name(),"DEFAULT · 4 gates lógicas","params",track().id==FmxPilot.ID,()->{instrumentIdle();req(targetCurrent(snapshot,target,index,original)&&target.file.equals(originalFile),"La pista ha cambiado");FmxPilot.admit(this);chooseDsp(FmxPilot.DESCRIPTOR);}),SeqDialog.card("FMX · Diagnóstico / Importar","params",()->new FmxPilot(this).menu())),2);
-        d.label("PCM / PISTA · 14 originales + 1 FMX piloto");
+        d.grid(List.of(SeqDialog.caption(FmxPilot.DESCRIPTOR.name(),"DEFAULT · 4 gates lógicas","params",track().id==FmxPilot.ID,()->{instrumentIdle();req(targetCurrent(snapshot,target,index,original)&&target.file.equals(originalFile),"La pista ha cambiado");FmxPilot.admit(this,FmxManifest.SYNTH_KEY);chooseDsp(FmxPilot.DESCRIPTOR);}),SeqDialog.card("FM1 DRUM LAB · 5 kits","DRUM",()->{instrumentIdle();req(targetCurrent(snapshot,target,index,original)&&target.file.equals(originalFile),"La pista ha cambiado");drumKits();}),SeqDialog.card("FMX · Diagnóstico / Importar","params",()->new FmxPilot(this).menu())),3);
+        d.label("PCM / PISTA · 14 originales + SYNTH + DRUM FMX");
         d.grid(List.of(
             SeqDialog.optional("PCM · importar WAV local","pcm",tablet()&&!Dsp008Catalog.candidate(track().id),"Solo tablet autorizada; DSP sin muestras",()->{req(targetCurrent(snapshot,target,index,original)&&target.file.equals(originalFile),"La pista ha cambiado");samplePicker();}),
             SeqDialog.card("Renombrar pista","edit",()->{req(targetCurrent(snapshot,target,index,original),"La pista ha cambiado");renameTrack(index);}),
             SeqDialog.card("Parámetros","params",()->{req(targetCurrent(snapshot,target,index,original)&&target.file.equals(originalFile),"La pista ha cambiado");inspect(-1);}),
             SeqDialog.card("Biblioteca / DOCK","tracks",catalogUi::menu)
         ),4);d.showWindow();
+    }
+    void drumKits(){
+        instrumentIdle();Plan snapshot=project;Track target=track();int index=lane,original=target.id;SeqDialog d=new SeqDialog(this,"FM1 DRUM LAB · KITS",true);d.floating("presets");d.paragraph("Cinco kits originales. Selección de prueba aplica Master −18 dB y precarga DSP de cuatro bloques; los presets originales no se modifican. Ajusta parámetros bajo tu responsabilidad.");var cards=new ArrayList<SeqDialog.Card>();for(int i=0;i<5;i++){int id=FmxManifest.DRUM_ID+i;cards.add(SeqDialog.caption(FmxManifest.KITS[i],"QA −18 dB · 35 parámetros","DRUM",original==id,()->{req(targetCurrent(snapshot,target,index,original),"La pista ha cambiado");FmxPilot.admit(this,FmxManifest.DRUM_KEY);chooseDsp(Dsp008Catalog.get(id));d.dismiss();}));}d.grid(cards,3);d.showWindow();
     }
     void presets(int id){
         instrumentIdle();cancelInspection();if(currentToast!=null)currentToast.cancel();
@@ -337,7 +340,7 @@ public class Studio extends Activity {
                 instrumentIdle();req(targetCurrent(snapshot,target,index,original)&&target.file.equals(originalFile),"La pista ha cambiado; abre Instrumento de nuevo");
                 if(!target.pcm()&&target.id==k)return;
                 req(target.notes.stream().noneMatch(n->n.pitches().contains(0)),"MIDI 0 solo en PCM; modifica esas notas antes de cambiar instrumento");
-                req(project.automation.stream().noneMatch(a->a.lane()==lane),"Elimina automatización de instrumento antes de cambiar preset");remember();quiet();track().id=k;track().file="";track().trim=null;screen.roll.e.clear();Arrays.fill(track().params,Track.DEFAULT);screen.roll.open(screen.roll.drum()?Roll.DRUMS:Roll.PIANO);
+                req(project.automation.stream().noneMatch(a->a.lane()==lane),"Elimina automatización de instrumento antes de cambiar preset");remember();quiet();track().id=k;track().file="";track().trim=null;screen.roll.e.clear();FmxManifest.loadTrack(track());screen.roll.open(screen.roll.drum()?Roll.DRUMS:Roll.PIANO);
                 if(screen.roll.listen&&tablet()) preview(List.of(screen.roll.drum()?36:60),screen.roll.vel,false);presets(id);
             }));
         }
@@ -381,10 +384,10 @@ public class Studio extends Activity {
         });
     }
     int directValue(int lane,int param){
-        LiveParams.Change c=pendingParams.get(lane*16+param);
+        LiveParams.Change c=pendingParams.get(lane*35+param);
         if(c!=null)return c.value();
         Track t=project.tracks.get(lane);
-        return t.params[param]==Track.DEFAULT?(Dsp008Catalog.candidate(t.id)?Dsp008Catalog.base(t.id,param):Factory.values[t.id][param]):t.params[param];
+        return !FmxManifest.drum(t.id)&&t.params[param]==Track.DEFAULT?(Dsp008Catalog.candidate(t.id)?Dsp008Catalog.base(t.id,param):Factory.values[t.id][param]):t.params[param];
     }
     boolean canDirect(int lane){
         Output o=output;
@@ -404,11 +407,11 @@ public class Studio extends Activity {
             "Pista no activa o transporte en preparación/pausa");
         LiveParams.Change c=o.changes.offer(lane,param,value,t.id);
         req(c!=null,"Transporte finalizado");
-        pendingParams.put(lane*16+param,c);
+        pendingParams.put(lane*35+param,c);
     }
     void parameterReceipt(Output o,LiveParams.Change c,boolean ok){
         if(output!=o)return;
-        int key=c.lane()*16+c.param();
+        int key=c.lane()*35+c.param();
         LiveParams.Change current=pendingParams.get(key);
         if(ok)project.tracks.get(c.lane()).params[c.param()]=c.value();
         if(current!=null&&current.serial()==c.serial()){
@@ -448,7 +451,7 @@ public class Studio extends Activity {
     }
     private final Map<Integer,Output> contactOutputs=new HashMap<>();
     private int contact(Output o,int route,List<Integer> keys,int v,boolean held){
-        req(!keys.contains(0)||o.plan.tracks.get(route).pcm(),"MIDI 0 disponible solo en PCM; ruta nativa no acreditada");
+        req(!keys.contains(0)||o.plan.tracks.get(route).pcm(),"MIDI 0 disponible solo en PCM; ruta nativa no acreditada");req(keys.stream().allMatch(k->FmxManifest.note(o.plan.tracks.get(route).id,k)),"DRUM: MIDI no admitido");
         // Only a held contact has a future UI Note Off.
         contactOutputs.entrySet().removeIf(e->!e.getValue().live.hasContact(e.getKey()));
         int token=o.live.press(route,keys,v,held?5200:90);
@@ -510,6 +513,7 @@ public class Studio extends Activity {
     int preview(List<Integer> keys,int v,boolean held)throws Exception{
         settleStopped();
         if(!tablet())return 0;
+        req(keys.stream().allMatch(k->FmxManifest.note(track().id,k)),"DRUM: MIDI no admitido");
         if(Dsp008Catalog.candidate(track().id)&&!Dsp008Catalog.AUDIO_ADMITTED){msg("DSP pendiente de admisión · sin preescucha");return 0;}
         if(output!=null){
             req(output.liveEditable(),"Preescucha no disponible: espera PLAY o continúa la pausa");
@@ -528,7 +532,7 @@ public class Studio extends Activity {
         Output.owner.execute(o::play);return token;
     }
     int padToken(Output o,int route,List<Integer> keys,int v,boolean held){
-        req(!keys.contains(0)||o.plan.tracks.get(route).pcm(),"MIDI 0 disponible solo en PCM");
+        req(!keys.contains(0)||o.plan.tracks.get(route).pcm(),"MIDI 0 disponible solo en PCM");req(keys.stream().allMatch(k->FmxManifest.note(o.plan.tracks.get(route).id,k)),"DRUM: MIDI no admitido");
         contactOutputs.entrySet().removeIf(e->!e.getValue().live.hasContact(e.getKey()));
         int token=held?contact(o,route,keys,v,true):o.live.hit(route,keys.get(0),v);
         if(token>0)contactOutputs.put(token,o);return token;
@@ -542,7 +546,7 @@ public class Studio extends Activity {
     }
     int padContact(int route,List<Integer> keys,int v,boolean held)throws Exception{
         settleStopped();
-        req(route>=0&&route<project.tracks.size(),"Pista no disponible");
+        req(route>=0&&route<project.tracks.size(),"Pista no disponible");req(keys.stream().allMatch(k->FmxManifest.note(project.tracks.get(route).id,k)),"DRUM: MIDI no admitido");
         if(output!=null){req(output.readyForKeys&&!output.pause&&!output.stop&&output.mixAvailable(route),"Pista sin ruta activa");return padToken(output,route,keys,v,held);}
         req(tablet(),"Escucha solo en tablet autorizada");
         Output running=audition;
@@ -628,7 +632,7 @@ public class Studio extends Activity {
     }
     void inspectDsp(int k){
         Plan snapshot=project;Track target=track();int index=lane,id=target.id;
-        var engine=Dsp008Catalog.get(id);req(engine!=null,"DSP inválido");int[] values=new int[16];for(int i=0;i<engine.params().size();i++)values[i]=directValue(index,i);
+        var engine=Dsp008Catalog.get(id);req(engine!=null,"DSP inválido");int[] values=new int[engine.params().size()];for(int i=0;i<engine.params().size();i++)values[i]=directValue(index,i);
         var params=ParameterPanel.dsp(id,values);
         ParameterPanel.menu(this,target.name+" · "+engine.name(),params,k,(p,v)->{
             req(targetCurrent(snapshot,target,index,id)&&!target.pcm(),"La pista ha cambiado");direct(index,p.index(),v,true);

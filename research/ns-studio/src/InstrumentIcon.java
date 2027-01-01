@@ -13,7 +13,7 @@ final class InstrumentIcon {
     static Role kind(Track t){
         if(t.pcm())return Role.NOTE;
         int engine=t.id>>>8,preset=t.id&255;
-        if(engine==10||engine==Dsp008Catalog.DRUM)return Role.DRUMS;
+        if(engine==10||engine==Dsp008Catalog.DRUM||engine==FmxManifest.DRUM_ENGINE)return Role.DRUMS;
         if(engine==Dsp008Catalog.BASS)return Role.BASS;
         if(engine==Dsp008Catalog.PROPHET||engine==Dsp008Catalog.CZ||engine==FmxPilot.ENGINE)return Role.KEYS;
         // SQR BASS / SUB BASS, FM BASS, WAVE BASS, WOW BASS, FAT BASS.

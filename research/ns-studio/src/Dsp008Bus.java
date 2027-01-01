@@ -16,9 +16,9 @@ final class Dsp008Bus implements AutoCloseable {
     final Thread owner=Thread.currentThread();
     private final Backend backend;
     private final boolean qaMode;
-    private Studio pilotUi; private FmxPilot.Session fmx;
+    private Studio pilotUi;
     private static final class Lane {
-        long handle; final Dsp008Catalog.Engine engine;
+        long handle; FmxPilot.Session fmx; final Dsp008Catalog.Engine engine;
         final ByteBuffer bytes;
         final FloatBuffer mono;
         int volume=100,pan;boolean mute;
@@ -88,16 +88,16 @@ final class Dsp008Bus implements AutoCloseable {
         owned();req(!closed&&!fault&&lane>=0&&lane<lanes.length&&lanes[lane]==null&&count()<(qaMode?1:MAX)&&(!qaMode||lane==0),"Cuota/contexto DSP");
         Dsp008Catalog.validateTrack(t.id,t.file,t.params);var e=Dsp008Catalog.get(t.id);req(e!=null,"ID DSP desconocido");
         Lane l=new Lane(e,qaMode); // allocate all buffers before native resource acquisition
-        long h;if(e.id()==FmxPilot.ID){req(!qaMode&&pilotUi!=null&&fmx==null,"FMX: solo un contexto piloto");try{fmx=FmxPilot.start(pilotUi);}catch(Exception ex){throw new IllegalStateException(ex.getMessage(),ex);}h=1;}else h=backend.open(e.key());req(h>0,"DSP no admitido o no iniciado");l.handle=h;lanes[lane]=l;
-        try{for(int p=0;p<t.params.length;p++)if(t.params[p]!=Plan.Track.DEFAULT)set(lane,p,t.params[p]);}
+        long h;if(FmxManifest.fmx(e.id())){req(!qaMode&&pilotUi!=null,"FMX: contexto no admitido");for(Lane prior:lanes)req(prior==null||!FmxManifest.sameMotor(prior.engine.id(),e.id()),"FMX: solo un contexto por motor");try{l.fmx=FmxPilot.start(pilotUi,e.key(),lane);}catch(Exception ex){throw new IllegalStateException(ex.getMessage(),ex);}h=l.fmx.handle;}else h=backend.open(e.key());req(h>0,"DSP no admitido o no iniciado");l.handle=h;lanes[lane]=l;
+        try{for(int p=0;p<t.params.length;p++)if(FmxManifest.drum(t.id)||t.params[p]!=Plan.Track.DEFAULT)set(lane,p,t.params[p]);if(FmxManifest.drum(t.id))command(l,6,0,0);}
         catch(RuntimeException failure){fault=true;try{close();}catch(RuntimeException cleanup){failure.addSuppressed(cleanup);}throw failure;}
     }
     private void command(Lane l,int op,int a,int b){
-        try{if(l.engine.id()==FmxPilot.ID){req(fmx!=null,"FMX no preparado");if(op==CLOSE){try{fmx.close();}finally{fmx=null;}}else fmx.command(op,a,b);return;}if(backend.command(l.handle,l.engine.key(),op,a,b)!=0){fault=true;throw new IllegalStateException("Control DSP rechazado");}}
+        try{if(FmxManifest.fmx(l.engine.id())){req(l.fmx!=null,"FMX no preparado");if(op==CLOSE){try{l.fmx.close();}finally{l.fmx=null;}}else l.fmx.command(op,a,b);return;}if(backend.command(l.handle,l.engine.key(),op,a,b)!=0){fault=true;throw new IllegalStateException("Control DSP rechazado");}}
         catch(LinkageError e){fault=true;throw new IllegalStateException("Enlace DSP perdido",e);}
     }
     void set(int i,int p,int v){Lane l=lane(i);req(Dsp008Catalog.valid(l.engine.id(),p,v),"Parámetro DSP no válido");command(l,SET,p,v);}
-    void event(int i,int pitch,int velocity){Lane l=lane(i);req(pitch>=1&&pitch<=127&&velocity>=0&&velocity<=127,"Nota DSP inválida");command(l,velocity==0?OFF:ON,pitch,velocity);}
+    void event(int i,int pitch,int velocity){Lane l=lane(i);req(pitch>=1&&pitch<=127&&velocity>=0&&velocity<=127&&FmxManifest.note(l.engine.id(),pitch),"Nota DSP inválida");command(l,velocity==0?OFF:ON,pitch,velocity);}
     void mix(int i,int volume,int pan,boolean mute){Lane l=lane(i);req(Plan.mixRange(volume,pan)&&(!qaMode||(volume==Dsp008Qa.VOLUME&&pan==0&&!mute)),"Mezcla DSP inválida");l.volume=volume;l.pan=pan;l.mute=mute;}
     float peak(int i){return available(i)?lanes[i].peak:-1;}
     float rawPeak(int i){req(qaMode&&available(i),"Sin medición QA");return lanes[i].rawPeak;}
@@ -106,12 +106,12 @@ final class Dsp008Bus implements AutoCloseable {
         try{
             for(Lane l:lanes)if(l!=null){
                 l.bytes.clear();l.peak=0;l.rawPeak=0;l.normalizedPeak=0;
-                if(l.engine.id()==FmxPilot.ID){
-                    req(fmx!=null,"FMX ausente");fmx.block();
+                if(FmxManifest.fmx(l.engine.id())){
+                    req(l.fmx!=null,"FMX ausente");l.fmx.block();
                     float gain=l.mute?0:l.volume/100f;
                     float left=gain*(l.pan>0?1-l.pan/63f:1),right=gain*(l.pan<0?1+l.pan/64f:1);
                     for(int f=0;f<FRAMES;f++){
-                        float a=fmx.floats.get(2*f),b=fmx.floats.get(2*f+1);
+                        float a=l.fmx.floats.get(2*f),b=l.fmx.floats.get(2*f+1);
                         req(Float.isFinite(a)&&Float.isFinite(b)&&Math.abs(a)<=8&&Math.abs(b)<=8,"FMX dominio inválido");
                         stereo[2*f]+=a*left;stereo[2*f+1]+=b*right;
                         l.peak=Math.max(l.peak,0.5f*Math.max(Math.abs(a*left),Math.abs(b*right)));
@@ -137,6 +137,7 @@ final class Dsp008Bus implements AutoCloseable {
         }catch(LinkageError e){Arrays.fill(stereo,0);fault=true;throw new IllegalStateException("Enlace DSP perdido",e);}
         catch(RuntimeException e){Arrays.fill(stereo,0);fault=true;throw e;}
     }
+    void resetDrum(){owned();for(Lane l:lanes)if(l!=null&&FmxManifest.drum(l.engine.id()))command(l,RELEASE,0,0);}
     void release(){
         owned();RuntimeException error=null;
         for(Lane l:lanes)if(l!=null)try{command(l,RELEASE,0,0);}catch(RuntimeException e){if(error==null)error=e;else error.addSuppressed(e);}

@@ -108,7 +108,7 @@ final class Output {
         return new Automation.Runner(plan.automation.stream().filter(p->mixAvailable(p.lane())).toList(),plan.bpm,k->{
             Track t=plan.tracks.get(k.lane());
             return k.param()==Automation.VOL?t.volume:k.param()==Automation.PAN?t.pan:
-                t.params[k.param()]==Track.DEFAULT?defaultParam(t,k.param()):t.params[k.param()];
+                !FmxManifest.drum(t.id)&&t.params[k.param()]==Track.DEFAULT?defaultParam(t,k.param()):t.params[k.param()];
         });
     }
     /** Owner only, after transport establishes current cycle frame. No UI
@@ -122,7 +122,7 @@ final class Output {
             else if(k.param()==Automation.PAN){if(t.pan!=value){t.pan=value;mixChanged=true;}}
             else{
                 int p=plan.parts[k.lane()];req((p>=0||dspReady(k.lane()))&&!t.pcm(),"Ruta automatizada no disponible");
-                int current=t.params[k.param()]==Track.DEFAULT?defaultParam(t,k.param()):t.params[k.param()];
+                int current=!FmxManifest.drum(t.id)&&t.params[k.param()]==Track.DEFAULT?defaultParam(t,k.param()):t.params[k.param()];
                 if(current!=value){req((dspReady(k.lane())?setDsp(k.lane(),k.param(),value):liveControl(p,k.param(),value))==value,"Automatización rechazada por motor");t.params[k.param()]=value;}
             }
         }
@@ -256,7 +256,11 @@ final class Output {
         return o;
     }
     private boolean dspReady(int lane){Dsp008Bus b=dsp;return b!=null&&b.available(lane);}
-    private void prepareDsp(int lane,Track t){if(dsp==null)dsp=qa!=null?Dsp008Bus.qa(qa):Dsp008Bus.production(ui,plan);dsp.prepare(lane,t);}
+    private void prepareDsp(int lane,Track t){if(dsp==null)dsp=qa!=null?Dsp008Bus.qa(qa):Dsp008Bus.production(ui,plan);if(FmxManifest.drum(t.id)){
+        Track initial=new Track(t.name,t.id);initial.params=t.params.clone();initial.file=t.file;
+        for(var point:plan.automation)if(point.lane()==lane&&point.tick()==0&&point.param()>=0)initial.params[point.param()]=point.value();
+        dsp.prepare(lane,initial);
+        }else dsp.prepare(lane,t);}
     private int setDsp(int lane,int param,int value){req(dspReady(lane),"Ruta DSP no admitida");dsp.set(lane,param,value);return value;}
     private int defaultParam(Track t,int param){return Dsp008Catalog.candidate(t.id)?Dsp008Catalog.base(t.id,param):Factory.values[t.id][param];}
     private void soundBlocks(){if(nativeOn)block();if(dsp!=null)dsp.block();}
@@ -309,7 +313,7 @@ final class Output {
     Output(Studio ui,Plan p){this(ui,p,CoreTransport.Mode.INTERNAL);}
     Output(Studio ui,Plan p,CoreTransport.Mode mode){this.ui=ui;plan=p;
         live=new Live(lane->lane<0||lane>=plan.tracks.size()?NoteOwnership.Kind.UNAVAILABLE:
-            plan.parts[lane]>=0?NoteOwnership.Kind.NATIVE:dspReady(lane)?NoteOwnership.Kind.DSP008:samples[lane]!=null?NoteOwnership.Kind.PCM:NoteOwnership.Kind.UNAVAILABLE,lane->qa!=null?1:Dsp008Catalog.get(plan.tracks.get(lane).id).voices());
+            plan.parts[lane]>=0?NoteOwnership.Kind.NATIVE:dspReady(lane)?NoteOwnership.Kind.DSP008:samples[lane]!=null?NoteOwnership.Kind.PCM:NoteOwnership.Kind.UNAVAILABLE,lane->qa!=null?1:Dsp008Catalog.get(plan.tracks.get(lane).id).voices(),lane->FmxManifest.drum(plan.tracks.get(lane).id));
         core=new CoreTransport(mode,live);
     }
     static void check(int rc){if(rc!=0)throw new IllegalStateException("Felucca · código "+rc);}
@@ -383,7 +387,7 @@ final class Output {
     }
     void play(){
         String result="Fin";
-        fmxSession=plan.tracks.stream().anyMatch(t->t.id==FmxPilot.ID);
+        fmxSession=plan.tracks.stream().anyMatch(t->FmxManifest.fmx(t.id));
         try{
             if(fmxSession){FmxPilot.begin(ui);FmxPilot.transport(ui,"SESSION ENTERED; no measurement yet");}
             if(stop)return;
@@ -429,7 +433,7 @@ final class Output {
             if(armed>=0&&!plan.nativeReserved(armed)){
                 Track t=plan.tracks.get(armed);
                 if(t.pcm())loadSample(armed);
-                else if(Dsp008Catalog.candidate(t.id)){req(plan.dspCount()<Dsp008Bus.MAX&&(t.id!=FmxPilot.ID||!plan.fmxReserved()),"Cuota DSP REC");plan.dspParts[armed]=true;}
+                else if(Dsp008Catalog.candidate(t.id)){req(plan.dspCount()<Dsp008Bus.MAX&&(!FmxManifest.fmx(t.id)||!plan.fmxReserved(t.id)),"Cuota DSP REC");plan.dspParts[armed]=true;}
                 else{
                     int free=1+Arrays.stream(plan.parts).max().orElse(-1);
                     req(free<4,"REC necesita una parte nativa libre");plan.parts[armed]=free;
@@ -490,7 +494,7 @@ final class Output {
                 catch(Exception e){result="WAV no confirmado: "+e.getMessage();}
                 finally{if(wavStage!=null)try{wavStage.close();}catch(IOException e){android.util.Log.w("SeqtikWav","Caché temporal no retirada",e);}}
             }
-            if(fmxSession)FmxPilot.transport(ui,"FMX PILOT 001\n"+"result="+result+"\naccepted_frames="+fmxAcceptedSamples/2+"\nunderruns="+(fmxUnderruns<0?"N/D":fmxUnderruns)+"\nlast_p99_common_ms="+p99+"\nheadroom_limited_blocks="+dspLimitedBlocks+"\nrejected_dispatch="+(rejectedDispatch+live.rejectedCount())+"\nstop="+stop+"\nFelucca_prepared="+nativeOn+"\nNo acoustic certification\n");
+            if(fmxSession)FmxPilot.transport(ui,"FMX PILOT 002\n"+"result="+result+"\naccepted_frames="+fmxAcceptedSamples/2+"\nunderruns="+(fmxUnderruns<0?"N/D":fmxUnderruns)+"\nFIFO_gaps=N/D (AudioTrack common direct output)\nlast_p99_common_ms="+p99+"\nheadroom_limited_blocks="+dspLimitedBlocks+"\nrejected_dispatch="+(rejectedDispatch+live.rejectedCount())+"\nstop="+stop+"\nFelucca_prepared="+nativeOn+"\nNo acoustic certification\n");
             finish(stop&&"Fin".equals(result)?"Detenido":result);
         }
     }
@@ -609,7 +613,7 @@ final class Output {
                 }
                 boolean rewind=cycle!=null&&takeRewind();
                 if(rewind)seekEpoch++;
-                if(cycle!=null&&!cycle.beginGroup(loop&&liveBars>0,rewind,e->live.scoreBlock(e,sink),()->{if(rewind)releaseGates(sink);else {cycleEpoch++;live.restartScore(sink);}},automationBefore)){
+                if(cycle!=null&&!cycle.beginGroup(loop&&liveBars>0,rewind,e->live.scoreBlock(e,sink),()->{if(rewind){releaseGates(sink);if(dsp!=null)dsp.resetDrum();}else {cycleEpoch++;live.restartScore(sink);}},automationBefore)){
                     accepting=false;readyForKeys=false;releaseGates(sink);break;
                 }
                 if(cycle!=null)pumpPreview(frame,sink);

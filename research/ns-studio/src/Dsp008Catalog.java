@@ -11,9 +11,10 @@ final class Dsp008Catalog {
     record Param(String name,int min,int max,int def) {
         boolean valid(int value){return value>=min&&value<=max;}
     }
-    record Engine(int engine,int key,String name,String firmware,String sha,List<Param> params) {
-        int id(){return engine*256;}
-        int voices(){return switch(key){case 2->1;case 5->6;case 3->5;case 4->8;case 6->FmxPilot.GATES;default->throw new IllegalStateException();};} // exactly INIT, preset 0
+    record Engine(int engine,int key,String name,String firmware,String sha,List<Param> params,int preset) {
+        Engine(int engine,int key,String name,String firmware,String sha,List<Param> params){this(engine,key,name,firmware,sha,params,0);}
+        int id(){return engine*256+preset;}
+        int voices(){return switch(key){case 2->1;case 5->6;case 3->5;case 4->8;case 6->FmxPilot.GATES;case 7->8;default->throw new IllegalStateException();};} // exactly INIT, preset 0
     }
     private static Param p(String n,int lo,int hi,int def){return new Param(n,lo,hi,def);}
     static final List<Engine> ENGINES=List.of(
@@ -24,11 +25,12 @@ final class Dsp008Catalog {
         new Engine(PROPHET,3,"PROPHET INIT","MELODEE 1.4.5 PROPHET INIT","cbcce251ac25703b38307da4c698c5af2de9ae315064f5ef756bbfcdebd03cc5",
             List.of(p("Cutoff offset",-63,63,0),p("Resonance offset",-63,63,0),p("Coarse A",-24,24,0),p("Coarse B",-24,24,0),p("PWM A",-63,63,0),p("PWM B",-63,63,0),p("Level A",-63,63,0),p("Level B",-63,63,0))),
         new Engine(CZ,4,"CZ-1 INIT","MELODEE 1.4.5 CZ-1 INIT","4cb69532b48afcacfaef77e4c0ab30c9a69a4ae368af2854c6e361ab3f347248",List.of()));
-    static Engine get(int id){if(id==FmxPilot.ID)return FmxPilot.DESCRIPTOR;for(Engine e:ENGINES)if(e.id()==id)return e;return null;}
+    static final Engine[] DRUM_KITS=java.util.stream.IntStream.range(0,5).mapToObj(i->new Engine(FmxManifest.DRUM_ENGINE,FmxManifest.DRUM_KEY,"FM1 DRUM · "+FmxManifest.KITS[i],"FM1 DRUM LAB ABI1",FmxManifest.DRUM_FMX,FmxManifest.parameters(FmxManifest.DRUM_ID+i),i)).toArray(Engine[]::new);
+    static Engine get(int id){if(id==FmxPilot.ID)return FmxPilot.DESCRIPTOR;if(FmxManifest.drum(id))return DRUM_KITS[id-FmxManifest.DRUM_ID];for(Engine e:ENGINES)if(e.id()==id)return e;return null;}
     static boolean candidate(int id){return get(id)!=null;}
-    static boolean candidateEngine(int engine){return engine>=BASS&&engine<=CZ||engine==FmxPilot.ENGINE;}
-    static boolean drum(int id){return id>>8==10||id==DRUM*256;}
-    static Set<Integer> ids(Set<Integer> legacy){var result=new HashSet<>(legacy);for(Engine e:ENGINES)result.add(e.id());result.add(FmxPilot.ID);return Set.copyOf(result);}
+    static boolean candidateEngine(int engine){return engine>=BASS&&engine<=CZ||engine==FmxPilot.ENGINE||engine==FmxManifest.DRUM_ENGINE;}
+    static boolean drum(int id){return id>>8==10||id==DRUM*256||FmxManifest.drum(id);}
+    static Set<Integer> ids(Set<Integer> legacy){var result=new HashSet<>(legacy);for(Engine e:ENGINES)result.add(e.id());result.add(FmxPilot.ID);for(int i=0;i<5;i++)result.add(FmxManifest.DRUM_ID+i);return Set.copyOf(result);}
     static Param param(int id,int k){Engine e=get(id);return e!=null&&k>=0&&k<e.params().size()?e.params().get(k):null;}
     static boolean valid(int id,int k,int value){Param p=param(id,k);return p!=null&&p.valid(value);}
     static int base(int id,int k){Param p=param(id,k);req(p!=null,"Parámetro DSP no disponible");return p.def();}
@@ -36,7 +38,8 @@ final class Dsp008Catalog {
     static void validateTrack(int id,String file,int[] values){
         if(!candidateEngine(id>>8))return;
         req(candidate(id)&&file.isEmpty(),"DSP requiere INIT sin muestras");
-        for(int i=0;i<values.length;i++)req(values[i]==Plan.Track.DEFAULT||valid(id,i,values[i]),"Parámetro DSP fuera de rango");
+        if(FmxManifest.drum(id))req(values.length==35,"FMX DRUM E35 obligatorio");
+        for(int i=0;i<values.length;i++)req(!FmxManifest.drum(id)&&values[i]==Plan.Track.DEFAULT||valid(id,i,values[i]),"Parámetro DSP fuera de rango");
     }
     static void requireAudio(boolean tablet){req(AUDIO_ADMITTED&&tablet,"DSP008 requiere tablet autorizada");}
 }

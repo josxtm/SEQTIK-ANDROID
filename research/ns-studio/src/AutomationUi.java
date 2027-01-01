@@ -31,7 +31,7 @@ final class AutomationUi {
  void edit()throws Exception{
   s.idle();SeqDialog d=new SeqDialog(s,"AUTOMATIZACIÓN · Punto",true);d.floating("automation-point");d.help("automation");
   d.grid(List.of(
-   SeqDialog.caption("Parámetro",nameFor(param),"",false,()->{var params=new ArrayList<Integer>(List.of(Automation.VOL,Automation.PAN));if(!s.track().pcm())for(int p=0;p<16;p++)if(LiveParams.supports(s.track().id>>8,p))params.add(p);s.choose("Parámetro",params.stream().map(this::nameFor).toArray(String[]::new),i->{param=params.get(i);value=param==Automation.VOL?s.track().volume:param==Automation.PAN?s.track().pan:s.directValue(s.lane,param);s.safe(this::edit);});}),
+   SeqDialog.caption("Parámetro",nameFor(param),"",false,()->{var params=new ArrayList<Integer>(List.of(Automation.VOL,Automation.PAN));if(!s.track().pcm())for(int p=0;p<FmxManifest.count(s.track().id);p++)if(LiveParams.supports(s.track().id>>8,p))params.add(p);s.choose("Parámetro",params.stream().map(this::nameFor).toArray(String[]::new),i->{param=params.get(i);value=param==Automation.VOL?s.track().volume:param==Automation.PAN?s.track().pan:s.directValue(s.lane,param);s.safe(this::edit);});}),
    SeqDialog.caption("Tick",""+tick,"",false,()->s.edit("Tick 0–122879",""+tick,v->{int a=Integer.parseInt(v);req(a>=0&&a<Edit.END,"Tick inválido");tick=a;edit();})),
    SeqDialog.caption("Valor",""+value,"",false,()->s.edit("Valor",Integer.toString(value),v->{value=Integer.parseInt(v);edit();})),
    SeqDialog.optional(linear?"Curva lineal":"Paso", "edit",Automation.linearAllowed(param)&&(!Dsp008Catalog.candidate(s.track().id)||param<0),"Parámetro discreto",()->{linear=!linear;edit();})),4);

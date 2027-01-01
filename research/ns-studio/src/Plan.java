@@ -35,13 +35,13 @@ final class Plan {
         SampleRange trim;
         int id,root=60,volume=100,pan=0;
         boolean mute,solo;
-        int[] params=new int[16];
+        int[] params;
         static final int DEFAULT=-999;
         List<Note> notes=new ArrayList<>();
         final NoteWindow window=new NoteWindow();
         private List<Note> durationSource=List.of();private int durationSize=-1,durationEnd;
         int maximumEnd(){if(durationSource!=notes||durationSize!=notes.size()){long end=0;for(Note n:notes)end=Math.max(end,(long)n.start+n.length);durationEnd=(int)Math.min(Integer.MAX_VALUE,end);durationSource=notes;durationSize=notes.size();}return durationEnd;}
-        Track(String n,int i){name=n;id=i;Arrays.fill(params,DEFAULT);}
+        Track(String n,int i){name=n;id=i;FmxManifest.loadTrack(this);}
         boolean pcm(){return !file.isEmpty();}
     }
     int bpm=120,master=100;
@@ -71,10 +71,11 @@ final class Plan {
         JSONArray a=new JSONArray();
         for(Track t:tracks){
             Dsp008Catalog.validateTrack(t.id,t.file,t.params);
+            if(FmxManifest.drum(t.id))req(t.notes.stream().allMatch(n->n.pitches.stream().allMatch(k->FmxManifest.note(t.id,k))),"DRUM: MIDI no admitido");
             JSONArray notes=new JSONArray();
             if(packed)for(String chunk:PackedNotes.pack(t.notes,t.pcm()))notes.put(chunk);else for(Note n:t.notes)notes.put(new JSONArray().put(n.start).put(n.length).put(n.velocity).put(new JSONArray(n.pitches)));
             JSONObject row=new JSONObject().put("name",t.name).put("engine",t.id>>8).put("preset",t.id&255)
-                .put("E",new JSONArray(t.params)).put("wav",t.file).put("root",t.root)
+                .put("E",new JSONArray(Arrays.copyOf(t.params,FmxManifest.count(t.id)))).put("wav",t.file).put("root",t.root)
                 .put("mute",t.mute).put("solo",t.solo).put("volume",t.volume).put("pan",t.pan).put("notes",notes);
             if(t.trim!=null){req(t.pcm(),"Trim sin WAV");row.put("trim",new JSONArray().put(t.trim.start()).put(t.trim.end()));}a.put(row);
         }
@@ -99,7 +100,7 @@ final class Plan {
             t.file=x.getString("wav");t.root=x.getInt("root");
             if(x.has("trim")){JSONArray range=x.getJSONArray("trim");req(t.pcm()&&range.length()==2,"Trim inválido");t.trim=new SampleRange(range.getInt(0),range.getInt(1));}
             req(Dsp008Catalog.ids(ids).contains(t.id)&&(!t.pcm()||t.file.matches("[a-f0-9]{64}"))&&t.root>=1&&t.root<=127,"Instrumento desconocido");
-            req(x.getJSONArray("E").length()==8||x.getJSONArray("E").length()==16,"Parámetros");
+            req(FmxManifest.length(t.id,x.getJSONArray("E").length()),"Parámetros");
             for(int k=0;k<x.getJSONArray("E").length();k++)t.params[k]=x.getJSONArray("E").getInt(k);
             Dsp008Catalog.validateTrack(t.id,t.file,t.params);
             t.mute=x.getBoolean("mute");t.solo=x.getBoolean("solo");
@@ -113,6 +114,7 @@ final class Plan {
                 for(int k=0;k<keys.length();k++)pitches.add(keys.getInt(k));
                 pitchCount+=pitches.size();req(pitchCount<=CoreLimits.LEGACY_PITCHES&&n.getInt(0)>=0&&n.getInt(1)>0&&(long)n.getInt(0)+n.getInt(1)<=CoreLimits.LEGACY_END,"Proyecto v2 fuera de límites");t.notes.add(new Note(n.getInt(0),n.getInt(1),n.getInt(2),pitches));
             }
+            if(FmxManifest.drum(t.id))req(t.notes.stream().allMatch(n->n.pitches.stream().allMatch(k->FmxManifest.note(t.id,k))),"DRUM: MIDI no admitido");
             p.tracks.add(t);
         }
         if(o.has("automation")){
@@ -130,13 +132,14 @@ final class Plan {
     boolean nativeReserved(int lane){return lane>=0&&lane<tracks.size()&&(parts[lane]>=0||dspReserved(lane));}
     // Called only during owner preparation, BEFORE publishing readyForKeys.
     // The score and REC already own their slots; never steal or remap them.
-    boolean fmxReserved(){for(int i=0;i<tracks.size();i++)if(dspParts[i]&&tracks.get(i).id==FmxPilot.ID)return true;return false;}
+    boolean fmxReserved(){return fmxReserved(FmxPilot.ID);}
+    boolean fmxReserved(int id){for(int i=0;i<tracks.size();i++)if(dspParts[i]&&FmxManifest.sameMotor(id,tracks.get(i).id))return true;return false;}
     boolean reserveEditorRoute(int lane){
         req(lane>=0&&lane<tracks.size(),"Pista inválida");
         if(nativeReserved(lane))return true;
         Track t=tracks.get(lane);if(t.pcm())return false;
         if(Dsp008Catalog.candidate(t.id)){
-            if(!Dsp008Catalog.AUDIO_ADMITTED||dspCount()>=Dsp008Bus.MAX||t.id==FmxPilot.ID&&fmxReserved())return false;
+            if(!Dsp008Catalog.AUDIO_ADMITTED||dspCount()>=Dsp008Bus.MAX||FmxManifest.fmx(t.id)&&fmxReserved(t.id))return false;
             dspParts[lane]=true;return true;
         }
         boolean[] used=new boolean[4];
@@ -158,6 +161,7 @@ final class Plan {
         Edit.validate(next);
         Track t=tracks.get(lane);
         req(t.pcm()||next.stream().noneMatch(n->n.pitches.contains(0)),"MIDI 0 solo en PCM");
+        req(next.stream().allMatch(n->n.pitches.stream().allMatch(k->FmxManifest.note(t.id,k))),"DRUM: MIDI no admitido");
         long total=CoreLimits.count(next);for(Track other:tracks)if(other!=t){total+=CoreLimits.count(other.notes);req(total<=CoreLimits.PITCHES,"Máximo 1.000.000 de alturas de nota");}
         t.notes=new ArrayList<>(next);
     }
@@ -186,7 +190,7 @@ final class Plan {
             boolean reserve=reserveMasked&&preparedMasked.test(i)&&(!Dsp008Catalog.candidate(t.id)||Dsp008Catalog.AUDIO_ADMITTED);
             if((reserve||audible)&&!effective.get(i).isEmpty()){
                 if(!t.pcm()){
-                    if(Dsp008Catalog.candidate(t.id)){req(t.id!=FmxPilot.ID||!fmxReserved(),"FMX: una sola pista piloto simultánea");req(dspCount()<Dsp008Bus.MAX,"Pista "+(i+1)+" · "+t.name+": sin contexto DSP libre ("+CoreLimits.audioBudget()+"). No se silencia ninguna pista; ajusta Mute/Solo o espera perfil multiinstancia.");dspParts[i]=true;}
+                    if(Dsp008Catalog.candidate(t.id)){req(!FmxManifest.fmx(t.id)||!fmxReserved(t.id),"FMX: una pista por motor (SYNTH y DRUM independientes)");req(dspCount()<Dsp008Bus.MAX,"Pista "+(i+1)+" · "+t.name+": sin contexto DSP libre ("+CoreLimits.audioBudget()+"). No se silencia ninguna pista; ajusta Mute/Solo o espera perfil multiinstancia.");dspParts[i]=true;}
                     else{req(used<CoreLimits.NATIVE_PARTS,"Pista "+(i+1)+" · "+t.name+": sin parte Felucca libre ("+CoreLimits.audioBudget()+"). No se silencia ninguna pista; ajusta Mute/Solo o espera perfil multiinstancia.");parts[i]=used++;}
                 }
                 for(Note n:effective.get(i)){
@@ -225,16 +229,18 @@ final class Plan {
             if(e.getVelocity()>0)req(pcmHeld.put(k,e.getOwner())==null&&pcmHeld.size()<=24,"Más de 24 notas PCM simultáneas");
             else req(Objects.equals(pcmHeld.remove(k),e.getOwner()),"Note Off PCM sin propietario");
         }req(pcmHeld.isEmpty(),"Notas PCM sin cierre");
-        Map<Integer,Integer> candidateHeld=new HashMap<>();Map<Integer,Long> fmxStarts=new HashMap<>();int[] usage=new int[CoreLimits.TRACKS];
+        Map<Integer,Integer> candidateHeld=new HashMap<>();Map<Integer,Long> fmxStarts=new HashMap<>(),drumAttacks=new HashMap<>();int[] usage=new int[CoreLimits.TRACKS];
         for(Edge7 e:edges)if(e.getOwner()>0&&dspReserved(e.getLane())){int lane=e.getLane(),k=lane*128+e.getNote();
             if(e.getVelocity()>0){
                 Track route=tracks.get(lane);var engine=Dsp008Catalog.get(route.id);String context="Pista "+(lane+1)+" · "+route.name+" · "+engine.name();
+                req(FmxManifest.note(route.id,e.getNote()),context+": MIDI no admitido");
+                if(FmxManifest.drum(route.id)){long group=e.getFrame()/128;req(!Objects.equals(drumAttacks.put(k,group),group),context+": dos golpes de igual nota en un bloque de 128 frames; separa ataques");}
                 req(!candidateHeld.containsKey(k),context+": nota "+Edit.name(e.getNote())+" solapada; recorta la duración");
                 int simultaneous=usage[lane]+1;
                 req(simultaneous<=engine.voices(),context+": "+simultaneous+"/"+engine.voices()+" notas simultáneas. "+(engine.voices()==1?"Motor monofónico; recorta solapes o usa notas consecutivas.":"Reduce las notas superpuestas.")+" · "+Edit.name(e.getNote()));
-                candidateHeld.put(k,e.getOwner());if(route.id==FmxPilot.ID)fmxStarts.put(k,e.getFrame());usage[lane]=simultaneous;
+                candidateHeld.put(k,e.getOwner());if(FmxManifest.fmx(route.id))fmxStarts.put(k,e.getFrame());usage[lane]=simultaneous;
             }
-            else{req(Objects.equals(candidateHeld.remove(k),e.getOwner()),"Note Off DSP sin propietario");if(tracks.get(lane).id==FmxPilot.ID)req(e.getFrame()-fmxStarts.remove(k)>=256,"FMX piloto: nota demasiado corta para ABI1 de 256 frames");usage[lane]--;}
+            else{req(Objects.equals(candidateHeld.remove(k),e.getOwner()),"Note Off DSP sin propietario");if(FmxManifest.fmx(tracks.get(lane).id))req(e.getFrame()-fmxStarts.remove(k)>=(FmxManifest.drum(tracks.get(lane).id)?128:256),"FMX: golpe inferior a un bloque DAW / nota SYNTH inferior a 256 frames");usage[lane]--;}
         }req(candidateHeld.isEmpty(),"Notas DSP sin cierre");
         return edges;
     }
