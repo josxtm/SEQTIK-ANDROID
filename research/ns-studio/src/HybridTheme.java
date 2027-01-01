@@ -51,6 +51,7 @@ final class HybridTheme {
   m.put("background",p[0]);m.put("surface",p[1]);m.put("card",blend(p[1],p[0],.25f));m.put("button",m.get("card"));
   m.put("border",blend(p[1],p[3],.22f));m.put("grid",blend(p[0],p[3],.42f));
   m.put("text",fit(p[3],m,light));m.put("icons",m.get("text"));m.put("muted",fit(blend(p[3],p[1],.22f),m,light));
+  if(style==6)for(int lane=0;lane<8;lane++)m.put("track"+lane,blend(p[3],p[0],(lane%4)*.08f));
   int accent=fit(choice==null?p[2]:choice,m,light);m.put("accent",accent);m.put("note",accent);
   return new SmartTheme(STYLES[style],light,m,metrics==null?100:metrics.density(),metrics==null?100:metrics.textScale(),RADII[style]);
  }

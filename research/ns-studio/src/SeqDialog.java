@@ -100,14 +100,16 @@ final class SeqDialog extends Dialog {
     GradientDrawable fill(int color,int radius,int border){
         GradientDrawable g=new GradientDrawable();g.setColor(color);int st=s.appearance.style;g.setCornerRadius(dp(java.util.Arrays.asList(HybridTheme.STYLES).contains(s.appearance.current.name())?StyleGeometry.of(st).dialogRadius():s.appearance.current.radius()));
         if(st==1||st==3||st==5||st==8){int ink=s.appearance.current.color("text");g.setColors(new int[]{HybridTheme.padBevel(color,ink,.05f,ink),color});g.setOrientation(GradientDrawable.Orientation.TOP_BOTTOM);if(border==0)border=s.appearance.current.color("border");}
-        if(border!=0)g.setStroke(dp(1),border);return g;
+        if(st==6&&border==0)border=s.appearance.current.color("text");
+        if(st==7)g.setCornerRadii(new float[]{dp(14),dp(14),0,0,dp(14),dp(14),0,0});
+        if(border!=0)g.setStroke(dp(st==1||st==5?2:1),border);return g;
     }
     Drawable pressable(boolean selected){
         return new RippleDrawable(ColorStateList.valueOf(s.appearance.current.noticeColors().ripple()),fill(selected?activeBg:s.appearance.current.color("button"),12,selected?accent:Color.TRANSPARENT),null);
     }
     TextView text(String value,int sp,int color,boolean bold){
         TextView t=new TextView(getContext());t.setText(value);t.setTextSize(sp*s.appearance.current.textScale()/100f);baseSizes.put(t,sp);t.setTextColor(color);
-        if(bold)t.setTypeface(Typeface.DEFAULT,Typeface.BOLD);tones.put(t,color==accent?"accent":color==muted?"muted":"text");return t;
+        if(bold)t.setTypeface(Typeface.create(StyleFace.FONT[s.appearance.style],Typeface.BOLD));tones.put(t,color==accent?"accent":color==muted?"muted":"text");return t;
     }
     TextView button(String title,boolean selected){
         TextView t=text(title,16,selected?accent:fg,true);t.setGravity(Gravity.CENTER);
@@ -140,7 +142,7 @@ final class SeqDialog extends Dialog {
         // physical screen width before the 900/1040dp window cap. Compact
         // main menu cards fit four columns on the horizontal reference tablet.
         int available=windowWidth()-dp(24);
-        return Math.max(1,Math.min(preferred,available/dp(compact?138:170)));
+        return Math.max(1,Math.min(preferred,available/dp("hybrid-styles".equals(panelKey)?178:compact?138:170)));
     }
     record Card(String title,String detail,String icon,Plan.Track track,int trackIndex,boolean selected,Studio.Action action){}
     static Card card(String title,String icon,Studio.Action a){return new Card(title,"",icon,null,-1,false,a);}
@@ -169,7 +171,18 @@ final class SeqDialog extends Dialog {
     }
     void grid(List<Card> cards,int wanted){
         ArrayList<View> tiles=new ArrayList<>();for(Card c:cards){View tile=tile(c);choices.add(tile);tiles.add(tile);}
-        LinearLayout group=new LinearLayout(getContext());group.setOrientation(LinearLayout.VERTICAL);
+        // A floating selector may measure much narrower than the display.
+        // Reflow before layout, including the first frame and IME resizing.
+        class Cards extends LinearLayout {
+            java.util.function.IntConsumer arrange;
+            Cards(){super(SeqDialog.this.getContext());setOrientation(VERTICAL);}
+            @Override protected void onMeasure(int w,int h){
+                if("hybrid-styles".equals(panelKey)&&MeasureSpec.getMode(w)!=MeasureSpec.UNSPECIFIED)
+                    arrange.accept(Math.max(1,Math.min(wanted,MeasureSpec.getSize(w)/dp(178*s.appearance.current.textScale()/100f))));
+                super.onMeasure(w,h);
+            }
+        }
+        Cards group=new Cards();
         final int[] shown={0};
         java.util.function.IntConsumer arrange=count->{
             if(count==shown[0])return;shown[0]=count;
@@ -183,9 +196,9 @@ final class SeqDialog extends Dialog {
                 }group.addView(row,new LinearLayout.LayoutParams(-1,-2));
             }
         };
-        arrange.accept(columns(wanted));group.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{
-            int count=Math.max(1,Math.min(wanted,Math.max(1,r-l)/dp(compact?138:170)));
-            if(count!=shown[0])group.post(()->arrange.accept(count));
+        group.arrange=arrange;arrange.accept(columns(wanted));if(!"hybrid-styles".equals(panelKey))group.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{
+            int count=Math.max(1,Math.min(wanted,Math.max(1,r-l)/dp("hybrid-styles".equals(panelKey)?178:compact?138:170)));
+            if(count!=shown[0])group.post(()->{if(group.getWidth()==r-l)arrange.accept(count);});
         });body.addView(group,new LinearLayout.LayoutParams(-1,-2));
     }
     void selection(String[] names,java.util.function.IntConsumer action){
@@ -198,7 +211,11 @@ final class SeqDialog extends Dialog {
         @Override protected void onDraw(Canvas c){
             c.save();c.translate(getWidth()/2f,getHeight()/2f);float iconScale=Math.min(getWidth(),getHeight())*.80f/26f;c.scale(iconScale,iconScale);
             int color=data.action==null?muted:data.track==null?accent:s.screen.trackColor(data.trackIndex);
-            if(data.track!=null)InstrumentIcon.draw(c,p,data.track,0,0,color);
+            if(data.icon.startsWith("face")){
+                int k=data.icon.charAt(4)-'0';SmartTheme swatch=StylePalettes.factory(k,100,100);
+                s.screen.faces.face(c,k,-15,-13,15,13,swatch.color("surface"),swatch.color("text"),k==6);
+                p.setColor(swatch.color("accent"));p.setStyle(Paint.Style.FILL);c.drawCircle(0,0,5,p);
+            }else if(data.track!=null)InstrumentIcon.draw(c,p,data.track,0,0,color);
             else {
                 p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1.7f);p.setStrokeCap(Paint.Cap.ROUND);p.setStrokeJoin(Paint.Join.ROUND);p.setColor(color);
                 switch(data.icon){
@@ -293,7 +310,7 @@ final class SeqDialog extends Dialog {
         panel.setBackground("performance-pad".equals(panelKey)?fill(HybridTheme.hardwarePad(t),20,edge):fill(surface,20,edge));if("performance-pad".equals(panelKey))heading.setTextColor(fg);if(accentRule!=null)accentRule.setBackgroundColor(edge);
         for(var e:tinted.entrySet())e.getKey().setBackground(pressable(e.getValue()));
         for(var e:tones.entrySet())e.getKey().setTextColor(t.color(e.getValue()));
-        for(var e:baseSizes.entrySet())e.getKey().setTextSize(e.getValue()*t.textScale()/100f);
+        for(var e:baseSizes.entrySet()){TextView v=e.getKey();v.setTextSize(e.getValue()*t.textScale()/100f);if(v.getTypeface()!=null&&v.getTypeface().isBold())v.setTypeface(Typeface.create(StyleFace.FONT[s.appearance.style],Typeface.BOLD));}
         if("performance-pad".equals(panelKey))for(int i=0;i<header.getChildCount();i++)if(header.getChildAt(i) instanceof TextView tv)tv.setTextColor(fg);
         panel.invalidate();
     }

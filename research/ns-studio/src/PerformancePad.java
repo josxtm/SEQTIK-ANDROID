@@ -193,7 +193,7 @@ final class PerformancePad {
   Grid(){super(s);setContentDescription("Pads musicales multitáctiles");setFocusable(true);}
   @Override protected void onMeasure(int w,int h){int width=MeasureSpec.getSize(w),height=MeasureSpec.getSize(h);if(MeasureSpec.getMode(h)==MeasureSpec.UNSPECIFIED)height=dp(70)*PadLayout.rows(bank.pads().size());setMeasuredDimension(width,height);}
   void label(Canvas c,String label,float x,float baseline,float max,float size,int color,boolean bold){
-   p.setStyle(Paint.Style.FILL);p.setColor(color);p.setTextAlign(Paint.Align.CENTER);p.setTypeface(bold?Typeface.create("sans-serif",Typeface.BOLD):Typeface.create("sans-serif",Typeface.NORMAL));p.setTextSize(Math.max(dp(8),size));
+   p.setStyle(Paint.Style.FILL);p.setColor(color);p.setTextAlign(Paint.Align.CENTER);p.setTypeface(bold?Typeface.create(StyleFace.FONT[s.appearance.style],Typeface.BOLD):Typeface.create(StyleFace.FONT[s.appearance.style],Typeface.NORMAL));p.setTextSize(Math.max(dp(8),size));
    while(label.length()>1&&p.measureText(label)>max)label=label.substring(0,label.length()-1);
    c.drawText(label,x,baseline,p);
   }
@@ -204,13 +204,10 @@ final class PerformancePad {
     SmartTheme theme=s.appearance.current;int rest=HybridTheme.hardwarePad(theme),fill=pressed?(style==6?theme.color("text"):pad.color()):rest;
     int ink=SmartTheme.contrast(fill,Color.BLACK)>=SmartTheme.contrast(fill,Color.WHITE)?Color.BLACK:Color.WHITE;
     if(!pressed)ink=theme.color("text");
-    int edge=pressed?ink:SmartTheme.contrast(rest,pad.color())>=4.5?pad.color():ink;
+    int edge=style==6||pressed?ink:SmartTheme.contrast(rest,pad.color())>=4.5?pad.color():ink;
     // Raised hardware-style bezel and cap; active face follows contact only.
     float l=x+gap,t=y+gap,r=x+cw-gap,b=y+ch-gap;
-    p.setStyle(Paint.Style.FILL);p.setColor(HybridTheme.blend(rest,Color.BLACK,.26f));c.drawRoundRect(l,t+2,r,b, radius,radius,p);
-    int high=HybridTheme.padBevel(fill,ink,theme.light()?.035f:.09f,ink),low=HybridTheme.padBevel(fill,theme.color("background"),pressed?.02f:.27f,ink);
-    if(style!=2&&style!=6&&style!=7)p.setShader(new LinearGradient(l,t,l,b,high,low,Shader.TileMode.CLAMP));else p.setColor(fill);c.drawRoundRect(l,t,r,b-2,radius,radius,p);p.setShader(null);
-    p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(Math.max(1,dp(1)));p.setColor(style==6?ink:pad.color());c.drawRoundRect(l,t,r,b-2,radius,radius,p);if(style==6){p.setColor(ink);c.drawLine(l+dp(4),t+dp(4),r-dp(4),t+dp(4),p);}else if(style==7){p.setColor(pad.color());c.drawLine(l+dp(6),t+dp(3),r-dp(6),t+dp(3),p);}
+    s.screen.faces.face(c,style,l,t,r,b,fill,style==6||pressed?ink:pad.color(),pressed);
     float max=Math.max(1,cw-2*gap-dp(8)),nameSize=Math.min(Math.min(cw/7,ch*.25f),dp(26)*scale),small=Math.min(Math.min(cw/10,ch*.16f),dp(13)*scale);
     label(c,String.format(Locale.ROOT,"%02d",i+1),x+cw/2,y+ch*.20f,max,small,edge,false);
     label(c,pad.name(),x+cw/2,y+ch*.47f,max,nameSize,ink,true);

@@ -1,0 +1,26 @@
+Note: Render.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+JUnit version 4.13.2
+.PASS 6 9 views
+PASS 0 9 views
+PASS 1 9 views
+PASS 2 9 views
+PASS 3 9 views
+PASS 4 9 views
+PASS 5 9 views
+PASS 7 9 views
+PASS 8 9 views
+PASS selector 80% text125 width 280dp height325dp
+PASS selector 80% text125 width 470dp height325dp
+PASS selector 80% text125 width 610dp height325dp
+PASS selector 100% text125 width 280dp height325dp
+PASS selector 100% text125 width 470dp height325dp
+PASS selector 100% text125 width 610dp height325dp
+PASS selector 120% text125 width 280dp height325dp
+PASS selector 120% text125 width 470dp height325dp
+PASS selector 120% text125 width 610dp height325dp
+PASS 81 clicks and ownership PLAY/LOOP flags, audio thread never started
+
+Time: 35.162
+
+OK (1 test)

@@ -306,8 +306,7 @@ final class Roll {
     }
     static float gridWidth(int tick){return tick%3840==0?2.5f:tick%960==0?1.5f:1f;}
     void gridLine(Canvas c,int tick,float top,float bottom){
-        d.p.setColor(gridColor(tick,s.appearance.current));d.p.setStyle(Paint.Style.STROKE);
-        d.p.setStrokeWidth(gridWidth(tick)*(d.geometry().style==2?.6f:d.geometry().style==5?1.15f:1f));float xx=x(tick);c.drawLine(xx,top,xx,bottom,d.p);
+        d.faces.grid(c,d.geometry().style,x(tick),top,bottom,tick,gridColor(tick,s.appearance.current),gridWidth(tick));
     }
     boolean isBlack(int pitch){return NAMES[pitch%12].contains("♯");}
     float keyWidth(int pitch){return isBlack(pitch)?61:80;}
@@ -317,7 +316,7 @@ final class Roll {
             float y=GRID_TOP+i*h();
             boolean down=held.containsValue(pitch),black=isBlack(pitch);
             d.box(c,10,y,80,h()-1,d.card);
-            int color=down?d.accent:black?0xff252833:0xffeef0f4;
+            int color=down?d.accent:d.geometry().style==6?(black?Color.BLACK:Color.WHITE):black?0xff252833:0xffeef0f4;
             d.box(c,10,y,keyWidth(pitch),h()-1,color);
             int text=Color.luminance(color)>.179f?Color.BLACK:Color.WHITE;
             d.text(c,name(pitch),10+keyWidth(pitch)/2,y+h()/2,clamp(Math.round(h()*.68f),9,15),text);
@@ -492,7 +491,7 @@ final class Roll {
                 for(int t=start/cell*cell;t<last;t+=cell){
                     int beat=t/960%4;
                     d.p.setColor(s.appearance.current.tint(d.bg,d.card,beat%2==0?.34f:.60f));
-                    float left=x(t);float gap=Math.min(d.geometry().style==1?3:1,w*.12f);float rr=Math.min(d.geometry().noteRadius(),Math.min(w/4,h()/4));c.drawRoundRect(left+gap,y+2,left+Math.max(.5f,w-gap),y+h()-2,rr,rr,d.p);
+                    float left=x(t);float gap=Math.min(d.geometry().style==1?3:1,w*.12f);float rr=Math.min(d.geometry().noteRadius(),Math.min(w/4,h()/4));if(w>=24)d.faces.face(c,d.geometry().style,left+gap,y+2,left+w-gap,y+h()-2,d.p.getColor(),d.line,false);else c.drawRoundRect(left+gap,y+2,left+Math.max(.5f,w-gap),y+h()-2,rr,rr,d.p);
                 }
             }else{
                 d.p.setColor(black?d.bg:d.card);c.drawRect(134,y,1268,y+h()-1,d.p);
@@ -567,7 +566,7 @@ final class Roll {
         while(stride<steps&&stepWidth*stride<33)stride*=2;
         return Math.min(steps,stride);
     }
-    int drumColor(int i){return (s.light?Desk.TRACK_LIGHT:Desk.TRACK_DARK)[i%8];}
+    int drumColor(int i){return d.geometry().style==6?s.appearance.current.color("track"+(i%8)):(s.light?Desk.TRACK_LIGHT:Desk.TRACK_DARK)[i%8];}
     final int[] white={0,2,4,5,7,9,11,12,14,16,17,19,21,23};
     boolean sharp(int i){return i>0&&i<14&&white[i]-white[i-1]==2;}
     int key(float x,float y){
@@ -582,13 +581,13 @@ final class Roll {
         d.text(c,(s.record?"REC":insert?"INSERTAR":"ESCUCHA")+"    ·    "+name(base)+" – "+name(base+23)+"    ·    "+(cursor/3840+1)+"."+(cursor%3840/960+1)+"    ·    "+s.track().name,640,231,20,d.accent);
         for(int i=0;i<14;i++){
             int k=base+white[i];
-            d.box(c,10+i*90,256,88,387,held.containsValue(k)?d.accent:0xfff2f4f8);
-            d.text(c,drum()?Edit.drumName(s.track(),Edit.drumRow(s.track(),k)):name(k),54+i*90,609,drum()?14:20,Color.BLACK);
+            d.box(c,10+i*90,256,88,387,held.containsValue(k)?d.accent:d.geometry().style==6?Color.WHITE:0xfff2f4f8);
+            d.text(c,drum()?Edit.drumName(s.track(),Edit.drumRow(s.track(),k)):name(k),54+i*90,609,drum()?14:20,held.containsValue(k)?s.appearance.current.onAccent():Color.BLACK);
         }
         for(int i=1;i<14;i++)if(sharp(i)){
             int k=base+white[i]-1;
-            d.box(c,i*90-18,256,56,228,held.containsValue(k)?d.accent:0xff171922);
-            d.text(c,drum()?Edit.drumName(s.track(),Edit.drumRow(s.track(),k)):name(k),i*90+10,456,drum()?11:15,held.containsValue(k)?Color.BLACK:Color.WHITE);
+            d.box(c,i*90-18,256,56,228,held.containsValue(k)?d.accent:d.geometry().style==6?Color.BLACK:0xff171922);
+            d.text(c,drum()?Edit.drumName(s.track(),Edit.drumRow(s.track(),k)):name(k),i*90+10,456,drum()?11:15,held.containsValue(k)?s.appearance.current.onAccent():Color.WHITE);
         }
     }
     void release(int pointer){

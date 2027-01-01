@@ -70,11 +70,9 @@ final class Desk extends View {
         
     }
     void capsule(Canvas c,float x,float y,float w,float h,float radius){
-        SmartTheme t=s.appearance.current;
-        int top=HybridTheme.bevel(t,card,fg,HybridTheme.relief(t)),bottom=HybridTheme.bevel(t,card,bg,.22f);
-        p.setStyle(Paint.Style.FILL);p.setColor((fg&0x00ffffff)|0x18000000);c.drawRoundRect(x,y+2,x+w,y+h+2,radius,radius,p);
-        p.setShader(new LinearGradient(x,y,x,y+h,top,bottom,Shader.TileMode.CLAMP));c.drawRoundRect(x,y,x+w,y+h,radius,radius,p);p.setShader(null);
+        faces.face(c,geometry().style,x,y,x+w,y+h,card,fg,false);
     }
+    final StyleFace faces=new StyleFace();
     private static final int[] SEGMENTS={0x3f,0x06,0x5b,0x4f,0x66,0x6d,0x7d,0x07,0x7f,0x6f};
     void digital(Canvas c,String v,float x,float y,int size,int color){
         int style=geometry().style;
@@ -83,9 +81,14 @@ final class Desk extends View {
         if((style==1||style==3||style==8)&&v.matches("[0-9:.]+")&&v.length()<=10){
             float h=size*.76f,w=h*.52f,gap=h*.18f,xx=x-(v.length()*(w+gap)-gap)/2;float yy=y-h/2,sw=Math.max(1.3f,h*.115f);
             for(int i=0;i<v.length();i++,xx+=w+gap){char ch=v.charAt(i);
-                if(style==8){p.setStyle(Paint.Style.FILL);p.setColor(bg);c.drawRoundRect(xx-2,yy-3,xx+w+2,yy+h+3,2,2,p);}
+                if(style==8){
+                    p.setStyle(Paint.Style.FILL);p.setColor(fg);c.drawRoundRect(xx-1,yy-2,xx+w+1,yy+h+2,1,1,p);
+                    p.setColor(bg);p.setTextAlign(Paint.Align.CENTER);p.setTextSize(size*.84f);p.setFakeBoldText(true);
+                    c.drawText(String.valueOf(ch),xx+w/2,y+size*.30f,p);
+                    p.setColor(HybridTheme.blend(fg,bg,.32f));p.setStrokeWidth(.6f);c.drawLine(xx-1,y,xx+w+1,y,p);continue;
+                }
                 if(ch=='.'||ch==':'){p.setColor(color);p.setStyle(Paint.Style.FILL);c.drawCircle(xx+w/2,yy+h-sw,sw*.7f,p);if(ch==':')c.drawCircle(xx+w/2,yy+sw,sw*.7f,p);continue;}
-                int bits=SEGMENTS[ch-'0'];p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(sw);p.setStrokeCap(Paint.Cap.ROUND);
+                if(style==3)color=accent;int bits=SEGMENTS[ch-'0'];p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(sw);p.setStrokeCap(Paint.Cap.ROUND);
                 for(int bit=0;bit<7;bit++){p.setColor((bits&(1<<bit))!=0?color:HybridTheme.blend(bg,color,.10f));switch(bit){
                     case 0->c.drawLine(xx+sw,yy,xx+w-sw,yy,p);case 1->c.drawLine(xx+w,yy+sw,xx+w,yy+h/2-sw,p);case 2->c.drawLine(xx+w,yy+h/2+sw,xx+w,yy+h-sw,p);
                     case 3->c.drawLine(xx+sw,yy+h,xx+w-sw,yy+h,p);case 4->c.drawLine(xx,yy+h/2+sw,xx,yy+h-sw,p);case 5->c.drawLine(xx,yy+sw,xx,yy+h/2-sw,p);case 6->c.drawLine(xx+sw,yy+h/2,xx+w-sw,yy+h/2,p);
@@ -108,24 +111,16 @@ final class Desk extends View {
         for(int i=2;i<xy.length;i+=2)c.drawLine(xy[i-2],xy[i-1],xy[i],xy[i+1],p);
     }
     void key(Canvas c,float x,float y,float w,String icon,boolean selected,Studio.Action a){
-        boolean topBar=x<0||y<=93||y>=HybridLayout.TRANSPORT_TOP; int style=geometry().style; boolean hardware=style==1||style==3||style==5||style==8; if(!topBar||hardware||topBar&&(style==6||style==7)&&selected){buttonFace(c,x-w/2+2,y-19,w-4,38,selected,style);}
-        int ink=selected?(topBar&&!hardware?accent:s.appearance.current.onAccent()):topBar?s.appearance.current.color("icons"):fg;
-        if(selected&&topBar&&!hardware){p.setColor(accent);p.setStyle(Paint.Style.FILL);c.drawRoundRect(x-9,y+19,x+9,y+21,1,1,p);}
+        boolean topBar=x<0||y<=93||y>=HybridLayout.TRANSPORT_TOP; int style=geometry().style; boolean hardware=style==1||style==3||style==5||style==8||style==7||style==6; if(!topBar||hardware||selected&&style==4){buttonFace(c,x-w/2+2,y-19,w-4,38,selected,style);}
+        int ink=selected?(topBar&&!hardware&&style!=4?accent:s.appearance.current.onAccent()):topBar?s.appearance.current.color("icons"):fg;
+        if(selected&&topBar&&!hardware&&style!=4){p.setColor(accent);p.setStyle(Paint.Style.FILL);c.drawRoundRect(x-9,y+19,x+9,y+21,1,1,p);}
         if(icon.startsWith("icon:")){drawIcon(c,icon.substring(5),x,y,ink);}
         else if(icon.equals("▱"))stroke(c,fg,x-12,y+8,x-12,y-9,x-3,y-9,x,y-6,x+11,y-6,x+11,y-3,x-8,y-3,x-12,y+8,x+9,y+8,x+14,y-3,x+11,y-3);
         else if(icon.equals("▤"))stroke(c,fg,x-10,y+10,x-10,y-10,x+6,y-10,x+10,y-6,x+10,y+10,x-10,y+10,x-5,y+10,x-5,y+1,x+5,y+1,x+5,y+10);
         else text(c,icon,x,y,icon.length()>4?16:21,ink);zone(x-w/2,y-24,w,48,a,icon.equals("+")?(x<80?"Añadir pista · hasta 128 pistas.":"Ampliar · duplica el zoom visual."):helpFor(icon));
     }
     void buttonFace(Canvas c,float x,float y,float w,float h,boolean selected,int style){
-        int fill=selected?accent:card;float r=geometry().controlRadius();
-        p.setStyle(Paint.Style.FILL);p.setColor(fill);
-        if(style==1||style==3||style==5||style==8){
-            p.setColor(HybridTheme.blend(bg,fg,.16f));c.drawRoundRect(x,y+3,x+w,y+h+3,r,r,p);
-            p.setColor(fill);c.drawRoundRect(x,y,x+w,y+h,r,r,p);
-            p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1);p.setColor(selected?fg:line);c.drawRoundRect(x,y,x+w,y+h,r,r,p);
-        }else if(style==7){Path path=new Path();path.moveTo(x+8,y);path.lineTo(x+w,y);path.lineTo(x+w,y+h-8);path.lineTo(x+w-8,y+h);path.lineTo(x,y+h);path.lineTo(x,y+8);path.close();c.drawPath(path,p);}
-        else if(style==6){c.drawRect(x,y,x+w,y+h,p);p.setStyle(Paint.Style.STROKE);p.setColor(fg);p.setStrokeWidth(selected?2:1);c.drawRect(x,y,x+w,y+h,p);}
-        else c.drawRoundRect(x,y,x+w,y+h,r,r,p);
+        faces.face(c,style,x,y,x+w,y+h,selected?accent:card,selected?s.appearance.current.onAccent():fg,selected);
     }
     void drawIcon(Canvas c,String name,float x,float y,int color){
         c.save();c.translate(x,y);
@@ -157,7 +152,7 @@ final class Desk extends View {
     void timelineMarkers(Canvas c,float left,float right,float top,float bottom,float head,float limit,boolean hasEnd){
         c.save();c.clipRect(left,top,right,bottom);
         if(hasEnd&&limit>=left&&limit<=right){
-            float end=Math.max(left+1,Math.min(right-1,limit));int color=endingColor(s.light);
+            float end=Math.max(left+1,Math.min(right-1,limit));int color=geometry().style==6?fg:endingColor(s.light);
             for(float y=top+11;y<bottom;y+=11)stroke(c,color,end,y,end,Math.min(bottom,y+6));
             p.setStyle(Paint.Style.FILL);p.setColor(color);Path marker=new Path();
             float y=hasEnd&&head>=left&&head<=right&&Math.abs(head-limit)<2?top+11:top;
@@ -349,7 +344,7 @@ final class Desk extends View {
         key(c,1015,24,55,"⊞",false,this::newProject);
         key(c,1072,24,55,"▱",false,()->s.files(false));key(c,1129,24,55,"icon:save",false,()->s.files(true));
         key(c,1191,24,62,"⚙",false,this::settings);
-        text(c,s.projects.dirty()?"●":"○",1250,24,17,s.projects.dirty()?0xffffb45c:accent);zone(1223,0,57,48,s::projectsMenu,"Proyecto · "+s.projects.state());
+        text(c,s.projects.dirty()?"●":"○",1250,24,17,s.projects.dirty()&&geometry().style!=6?0xffffb45c:accent);zone(1223,0,57,48,s::projectsMenu,"Proyecto · "+s.projects.state());
     }
     void transport(Canvas c,int tick){
         float y=690,left=HybridLayout.TRANSPORT_LEFT;
@@ -371,7 +366,7 @@ final class Desk extends View {
         key(c,left+169,y,54,"■",oStopped(),s::stop);
         boolean playing=s.output!=null&&!s.output.stop&&!s.output.pause;
         key(c,left+225,y,54,playing?"Ⅱ":"▶",playing,s::play);
-        text(c,s.record?"● REC":"○ REC",left+292,y,14,0xffff626c);zone(left+254,y-24,76,48,s::arm,"REC · arma o desarma captura.");
+        text(c,s.record?"● REC":"○ REC",left+292,y,14,style==6?fg:0xffff626c);zone(left+254,y-24,76,48,s::arm,"REC · arma o desarma captura.");
         key(c,left+358,y,54,"icon:loop",s.loop,()->{s.loop=!s.loop;if(s.output!=null)s.output.loop=s.loop;});
         digital(c,String.format(Locale.ROOT,"%03d.%d.%d",tick/3840+1,tick/960%4+1,tick/240%4+1),left+438,y-9,17,fg);
         digital(c,HybridLayout.time(tick,s.project.bpm),left+438,y+10,13,muted);zone(left+386,y-24,104,48,s::home,"Posición · inicio");
@@ -406,7 +401,8 @@ final class Desk extends View {
     int noteInk(int fill,boolean marked){int st=geometry().style;int face=st==6?(marked?accent:fg):st==0||st==7?HybridTheme.blend(fill,bg,.32f):fill;return SmartTheme.contrast(face,Color.WHITE)>SmartTheme.contrast(face,Color.BLACK)?Color.WHITE:Color.BLACK;}
     void noteFace(Canvas c,float l,float t,float r,float b,int fill,boolean marked){
         int st=geometry().style;float rad=Math.min(geometry().noteRadius(),Math.min((r-l)/2,(b-t)/2));p.setStyle(Paint.Style.FILL);p.setColor(fill);
-        if(st==6){p.setColor(marked?accent:fg);c.drawRoundRect(l,t,r,b,rad,rad,p);if(!marked&&r-l>12){c.save();c.clipRect(l+1,t+1,r-1,b-1);p.setColor(bg);p.setStrokeWidth(1);for(float x=l;x<r;x+=6)c.drawLine(x,t,x+8,b,p);c.restore();}}
+        if(st==6){p.setColor(marked?accent:fg);c.drawRoundRect(l,t,r,b,rad,rad,p);if(!marked&&r-l>7){c.save();c.clipRect(l+1,t+1,r-1,b-1);p.setColor(bg);p.setStrokeWidth(1);for(float x=Math.max(l,-8);x<Math.min(1280,r);x+=6)c.drawLine(x,t,x+8,b,p);c.restore();}}
+        else if(st==7&&r-l>=10){faces.face(c,st,l,t,r,b,HybridTheme.blend(fill,bg,.32f),fill,true);}
         else if(st==0||st==7){p.setColor(HybridTheme.blend(fill,bg,.32f));c.drawRoundRect(l,t,r,b,rad,rad,p);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(st==7?1.8f:1);p.setColor(fill);c.drawRoundRect(l,t,r,b,rad,rad,p);p.setStyle(Paint.Style.FILL);}
         else{c.drawRoundRect(l,t,r,b,rad,rad,p);if(st==1||st==5||st==8){p.setColor(HybridTheme.blend(fill,fg,.2f));c.drawRect(l,t,r,Math.min(b,t+2),p);}}
     }
@@ -426,9 +422,10 @@ final class Desk extends View {
             if(s.grid){int spacing=Roll.gridStep(span,Math.min(240,s.step),laneWidth());
                 for(int at=((start+spacing-1)/spacing)*spacing;at<start+span;at+=spacing){
                     float xx=laneLeft()+(at-start)*unit;
-                    p.setStyle(Paint.Style.STROKE);p.setColor(Roll.gridColor(at,s.appearance.current));p.setStrokeWidth(Roll.gridWidth(at));c.drawLine(xx,top+1,xx,top+h-1,p);
+                    faces.grid(c,geometry().style,xx,top+1,top+h-1,at,Roll.gridColor(at,s.appearance.current),Roll.gridWidth(at));
                 }
             }
+            faces.face(c,geometry().style,11,top+1,laneLeft()-6,top+h-1,selected?s.appearance.current.tint(card,accent,.10f):card,selected?accent:muted,selected);
             mark(c,i,26,y,trackColor(i));text(c,String.format(Locale.ROOT,"%02d",i+1),15,y-15,10,muted);
             MeterTelemetry.Frame f=s.output==null?null:s.output.meterNow();
             if(f!=null){var level=f.channel(i);if(level.state()!=MeterTelemetry.State.UNAVAILABLE){stroke(c,line,44,top+h-5,111,top+h-5);stroke(c,trackColor(i),44,top+h-5,44+67*MeterTelemetry.fraction(level.value()),top+h-5);}
@@ -564,7 +561,7 @@ final class Desk extends View {
             var cp=Dsp008Catalog.param(s.track().id,param);
             String name=cp!=null?cp.name():new String[]{"Filtro","Reson.","Drive","Decay","Delay","Reverb","Chorus"}[i];
             float cy=y0+27,r=18;
-            p.setStyle(Paint.Style.FILL);p.setColor(HybridTheme.hardwarePad(s.appearance.current));c.drawCircle(x,cy,r-3,p);
+            p.setStyle(Paint.Style.FILL);p.setColor(HybridTheme.hardwarePad(s.appearance.current));c.drawCircle(x,cy,r-3,p);faces.dial(c,geometry().style,x,cy,r,muted);
             p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(3);p.setColor(line);c.drawArc(x-r,cy-r,x+r,cy+r,135,270,false,p);
             if(v!=Track.DEFAULT){float fraction=cp==null?v/127f:(v-cp.min())/(float)Math.max(1,cp.max()-cp.min());p.setColor(accent);float sweep=Math.max(0,Math.min(270,270*fraction));c.drawArc(x-r,cy-r,x+r,cy+r,135,sweep,false,p);double angle=Math.toRadians(135+sweep);stroke(c,accent,x+(r-9)*(float)Math.cos(angle),cy+(r-9)*(float)Math.sin(angle),x+(r-4)*(float)Math.cos(angle),cy+(r-4)*(float)Math.sin(angle));}
             fitted(c,name,x+66,cy-9,12,fg,86);digital(c,v==Track.DEFAULT?"—":v+pending(param),x+66,cy+9,13,muted);
@@ -585,7 +582,7 @@ final class Desk extends View {
             int param=fx(i);if(param<0)continue;int v=value(param);var cp=Dsp008Catalog.param(s.track().id,param);
             String name=cp==null?new String[]{"Filtro","Reson.","Drive","Decay","Delay","Reverb","Chorus"}[i]:cp.name();
             float x=left+w*(.25f+.5f*(i%2)),y=220+95*(i/2),r=19;
-            p.setStyle(Paint.Style.FILL);p.setColor(bg);c.drawCircle(x,y,r-2,p);
+            p.setStyle(Paint.Style.FILL);p.setColor(bg);c.drawCircle(x,y,r-2,p);faces.dial(c,geometry().style,x,y,r,muted);
             p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(3);p.setColor(line);c.drawArc(x-r,y-r,x+r,y+r,135,270,false,p);
             if(v!=Track.DEFAULT){float fraction=cp==null?v/127f:(v-cp.min())/(float)Math.max(1,cp.max()-cp.min());p.setColor(accent);c.drawArc(x-r,y-r,x+r,y+r,135,270*Math.max(0,Math.min(1,fraction)),false,p);}
             fitted(c,name,x,y+29,12,fg,w/2-8);digital(c,v==Track.DEFAULT?"—":v+pending(param),x,y,13,fg);
@@ -602,7 +599,7 @@ final class Desk extends View {
     @Override protected void onDraw(Canvas c){
         boolean light=s.light;
         SmartTheme t=s.appearance.current;bg=t.color("background");card=t.color("surface");line=t.color("border");fg=t.color("text");accent=t.color("accent");muted=t.color("muted");
-        c.drawColor(bg);c.scale(getWidth()/1280f,getHeight()/720f);StyleGeometry g=geometry();zones.clear();railZones.clear();adjusts.clear();
+        p.setTypeface(Typeface.create(StyleFace.FONT[geometry().style],Typeface.NORMAL));c.drawColor(bg);c.scale(getWidth()/1280f,getHeight()/720f);StyleGeometry g=geometry();zones.clear();railZones.clear();adjusts.clear();
         Output o=s.output;int tick=o==null?roll.cursor:o.position();
         if(o!=null&&!o.pause&&!o.stop){postInvalidateDelayed(250);}
         if(o!=null&&s.follow)roll.follow(tick);

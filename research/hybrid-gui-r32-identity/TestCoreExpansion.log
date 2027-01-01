@@ -1,0 +1,37 @@
+PASS v2 exact round trip
+PASS TIK/128 diferencial contra ScoreInput 30 BPM
+PASS TIK/128 diferencial contra ScoreInput 31 BPM
+PASS TIK/128 diferencial contra ScoreInput 96 BPM
+PASS TIK/128 diferencial contra ScoreInput 120 BPM
+PASS TIK/128 diferencial contra ScoreInput 126 BPM
+PASS TIK/128 diferencial contra ScoreInput 137 BPM
+PASS TIK/128 diferencial contra ScoreInput 299 BPM
+PASS TIK/128 diferencial contra ScoreInput 300 BPM
+PASS ruta interna 128 sin alias MIDI
+PASS 168 compases y parte física en pista 128
+PASS gate índice alto sin colisión
+PASS ownership pista 128 ON/OFF
+PASS navegación más allá de 32 compases
+PASS vista 2048 compases
+PASS 25% histórico sigue 32 compases
+PASS 12 rutas activas exceden stock; rechazo sin silenciar
+PASS 12 lógicas, 8 audibles por selección explícita; periodo >5 min
+PASS recorrido owner completo, ON/OFF balanceados (sin DSP ni audio)
+METRIC transport 320.000 s musical, 110940 bloques, 47.093 ms host
+PASS reinicio LOOP en frontera de 168 compases
+PASS 1024 patrones / 512 escenas
+PASS clips v2 round trip
+PASS 256 repeticiones exactas
+PASS 128 pistas / 2048 compases / 1.000.000 alturas
+PASS v3 chunks acotados
+PASS reapertura millón de notas sin pérdida
+PASS re-serialización exacta v3
+PASS ZIP v3 SHA/lectura real
+PASS restauración original byte exacta
+PASS índice ventana puntual
+PASS overview cota dibujo
+METRIC 1M size 14703959 B, ZIP 3318645 B, elapsed 5.698 s
+PASS truncado v3 rechazado
+PASS límite temporal v3
+PASS pitch duplicado
+TOTAL 34

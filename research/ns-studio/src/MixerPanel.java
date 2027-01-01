@@ -59,7 +59,7 @@ final class MixerPanel {
         hits.add(new Hit(new RectF(x,y,x+w,y+h),lane,kind));
     }
     private void button(Canvas c,float x,float y,float width,String label,boolean selected,boolean enabled,int lane,Kind kind){
-        d.box(c,x,y,width,42,selected?d.accent:d.card);
+        d.buttonFace(c,x,y,width,42,selected,s.appearance.style);
         int color=selected?(s.appearance.current.onAccent()):enabled?d.fg:d.muted;
         d.text(c,label,x+width/2,y+21,15,color);
         target(x,y,width,42,lane,kind);
@@ -76,7 +76,7 @@ final class MixerPanel {
             float y=faderY(level);
             d.stroke(c,d.muted,x-19,y,x-13,y);d.text(c,level+"%",x-34,y,10,d.muted);
         }
-        int style=s.appearance.style;float fw=new float[]{36,42,27,42,40,47,30,30,44}[style],fh=new float[]{18,20,12,22,22,18,14,16,24}[style];d.buttonFace(c,x-fw/2,pos-fh/2,fw,fh,false,style);d.p.setStyle(Paint.Style.FILL);d.p.setColor(enabled?color:d.muted);c.drawRect(x-fw/2+3,pos-3,x+fw/2-3,pos+3,d.p);
+        int style=s.appearance.style;float fw=new float[]{36,42,27,42,40,47,30,30,44}[style],fh=new float[]{18,20,12,22,22,18,14,16,24}[style];d.buttonFace(c,x-fw/2,pos-fh/2,fw,fh,false,style);if(style==5||style==8){for(int k=-1;k<=1;k+=2)d.stroke(c,d.fg,x-fw/2+3,pos+6*k,x+fw/2-3,pos+6*k);}d.p.setStyle(Paint.Style.FILL);d.p.setColor(enabled?color:d.muted);c.drawRect(x-fw/2+3,pos-3,x+fw/2-3,pos+3,d.p);
         d.stroke(c,s.appearance.current.onAccent(),x-10,pos,x+10,pos);
         target(x-29,FADER_TOP-3,58,FADER_BOTTOM-FADER_TOP+16,lane,lane<0?Kind.MASTER:Kind.FADER);
     }
@@ -87,7 +87,7 @@ final class MixerPanel {
         float angle=145+(value+64)*250f/127;
         d.p.setColor(enable?color:d.muted);c.drawArc(x-r,cy-r,x+r,cy+r,Math.min(271,angle),Math.abs(angle-271),false,d.p);
         d.p.setStyle(Paint.Style.FILL);d.p.setColor(enable?color:d.muted);
-        double a=Math.toRadians(angle);float mx=x+24*(float)Math.cos(a),my=cy+24*(float)Math.sin(a);if(s.appearance.style==1||s.appearance.style==5||s.appearance.style==8){d.p.setColor(d.card);c.drawCircle(x,cy,18,d.p);d.stroke(c,enable?color:d.muted,x+8*(float)Math.cos(a),cy+8*(float)Math.sin(a),x+17*(float)Math.cos(a),cy+17*(float)Math.sin(a));}else c.drawCircle(mx,my,5,d.p);
+        d.faces.dial(c,s.appearance.style,x,cy,r,d.muted);double a=Math.toRadians(angle);float mx=x+24*(float)Math.cos(a),my=cy+24*(float)Math.sin(a);if(s.appearance.style==1||s.appearance.style==5||s.appearance.style==8){d.p.setColor(d.card);c.drawCircle(x,cy,18,d.p);d.stroke(c,enable?color:d.muted,x+8*(float)Math.cos(a),cy+8*(float)Math.sin(a),x+17*(float)Math.cos(a),cy+17*(float)Math.sin(a));}else c.drawCircle(mx,my,5,d.p);
         d.text(c,"PAN",x,cy,12,d.muted);
         d.text(c,panLabel(value),x,287,14,d.fg);
         d.text(c,"L",x-40,271,11,d.muted);d.text(c,"R",x+40,271,11,d.muted);
@@ -158,10 +158,11 @@ final class MixerPanel {
             if(x+strip()<=LEFT||x>=RIGHT)continue;
             Track t=s.project.tracks.get(i);boolean active=enabled(i);
             int color=d.trackColor(i);
-            d.box(c,x,STRIP_TOP,strip(),STRIP_BOTTOM-STRIP_TOP,d.card);
+            d.faces.face(c,s.appearance.style,x+1,STRIP_TOP+1,x+strip()-1,STRIP_BOTTOM-1,d.card,i==s.lane?d.accent:d.line,i==s.lane);
             if(i==s.lane){
                 d.p.setColor(d.accent);d.p.setStyle(Paint.Style.STROKE);d.p.setStrokeWidth(2);
-                c.drawRoundRect(x+1,STRIP_TOP+1,x+strip()-1,STRIP_BOTTOM-1,7,7,d.p);
+                float radius=StyleGeometry.of(s.appearance.style).controlRadius();
+                c.drawRoundRect(x+2,STRIP_TOP+2,x+strip()-2,STRIP_BOTTOM-2,radius,radius,d.p);
             }
             fill(c,x+7,STRIP_TOP+8,strip()-14,4,color);
             x+=(strip()-STRIP)/2;InstrumentIcon.draw(c,d.p,t,x+20,179,color);
@@ -189,8 +190,8 @@ final class MixerPanel {
         ScrollMark marker=scrollMark();
         if(marker!=null){
             float barY=654;
-            fill(c,LEFT,barY,RIGHT-LEFT,2,s.light?0xffe1e2e7:0xff282a30);
-            fill(c,marker.x(),barY,marker.width(),2,s.light?0xffb8a69b:0xff677053);
+            fill(c,LEFT,barY,RIGHT-LEFT,2,d.line);
+            fill(c,marker.x(),barY,marker.width(),2,d.muted);
         }
     }
     private void master(Canvas c,MeterTelemetry.Frame frame,Output o){
