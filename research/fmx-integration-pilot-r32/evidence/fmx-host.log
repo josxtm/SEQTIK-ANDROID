@@ -1,0 +1,34 @@
+PASS 1 pilot ID and logical gates
+PASS 2 legacy diagnostic catalog unchanged
+PASS 3 parameter bounds 0
+PASS 4 parameter bounds 1
+PASS 5 parameter bounds 2
+PASS 6 parameter bounds 3
+PASS 7 parameter bounds 4
+PASS 8 parameter bounds 5
+PASS 9 parameter bounds 6
+PASS 10 parameter bounds 7
+PASS 11 parameter bounds 8
+PASS 12 parameter bounds 9
+PASS 13 parameter bounds 10
+PASS 14 parameter bounds 11
+PASS 15 parameter bounds 12
+PASS 16 parameter bounds 13
+PASS 17 parameter bounds 14
+PASS 18 parameter bounds 15
+PASS 19 same score clock with Felucca
+PASS 20 all note edges
+PASS 21 exact reopen including FMX IDs/params/automation
+PASS 22 protected backup roundtrip no WAV
+PASS 23 automation same clock
+PASS 24 second context refused
+PASS 25 sub-block note rejected explicitly
+PASS 26 five gates refused
+PASS 27 four gates logically admitted
+PASS 28 no sample substitution
+PASS 29 same pitch ownership shared
+PASS 30 no early release
+PASS 31 last owner releases
+PASS 32 AOT wrong hash rejected
+PASS 33 transactional local receipt
+TOTAL 33

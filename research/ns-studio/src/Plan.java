@@ -130,12 +130,13 @@ final class Plan {
     boolean nativeReserved(int lane){return lane>=0&&lane<tracks.size()&&(parts[lane]>=0||dspReserved(lane));}
     // Called only during owner preparation, BEFORE publishing readyForKeys.
     // The score and REC already own their slots; never steal or remap them.
+    boolean fmxReserved(){for(int i=0;i<tracks.size();i++)if(dspParts[i]&&tracks.get(i).id==FmxPilot.ID)return true;return false;}
     boolean reserveEditorRoute(int lane){
         req(lane>=0&&lane<tracks.size(),"Pista inválida");
         if(nativeReserved(lane))return true;
         Track t=tracks.get(lane);if(t.pcm())return false;
         if(Dsp008Catalog.candidate(t.id)){
-            if(!Dsp008Catalog.AUDIO_ADMITTED||dspCount()>=Dsp008Bus.MAX)return false;
+            if(!Dsp008Catalog.AUDIO_ADMITTED||dspCount()>=Dsp008Bus.MAX||t.id==FmxPilot.ID&&fmxReserved())return false;
             dspParts[lane]=true;return true;
         }
         boolean[] used=new boolean[4];
@@ -185,7 +186,7 @@ final class Plan {
             boolean reserve=reserveMasked&&preparedMasked.test(i)&&(!Dsp008Catalog.candidate(t.id)||Dsp008Catalog.AUDIO_ADMITTED);
             if((reserve||audible)&&!effective.get(i).isEmpty()){
                 if(!t.pcm()){
-                    if(Dsp008Catalog.candidate(t.id)){req(dspCount()<Dsp008Bus.MAX,"Pista "+(i+1)+" · "+t.name+": sin contexto DSP libre ("+CoreLimits.audioBudget()+"). No se silencia ninguna pista; ajusta Mute/Solo o espera perfil multiinstancia.");dspParts[i]=true;}
+                    if(Dsp008Catalog.candidate(t.id)){req(t.id!=FmxPilot.ID||!fmxReserved(),"FMX: una sola pista piloto simultánea");req(dspCount()<Dsp008Bus.MAX,"Pista "+(i+1)+" · "+t.name+": sin contexto DSP libre ("+CoreLimits.audioBudget()+"). No se silencia ninguna pista; ajusta Mute/Solo o espera perfil multiinstancia.");dspParts[i]=true;}
                     else{req(used<CoreLimits.NATIVE_PARTS,"Pista "+(i+1)+" · "+t.name+": sin parte Felucca libre ("+CoreLimits.audioBudget()+"). No se silencia ninguna pista; ajusta Mute/Solo o espera perfil multiinstancia.");parts[i]=used++;}
                 }
                 for(Note n:effective.get(i)){
@@ -224,16 +225,16 @@ final class Plan {
             if(e.getVelocity()>0)req(pcmHeld.put(k,e.getOwner())==null&&pcmHeld.size()<=24,"Más de 24 notas PCM simultáneas");
             else req(Objects.equals(pcmHeld.remove(k),e.getOwner()),"Note Off PCM sin propietario");
         }req(pcmHeld.isEmpty(),"Notas PCM sin cierre");
-        Map<Integer,Integer> candidateHeld=new HashMap<>();int[] usage=new int[CoreLimits.TRACKS];
+        Map<Integer,Integer> candidateHeld=new HashMap<>();Map<Integer,Long> fmxStarts=new HashMap<>();int[] usage=new int[CoreLimits.TRACKS];
         for(Edge7 e:edges)if(e.getOwner()>0&&dspReserved(e.getLane())){int lane=e.getLane(),k=lane*128+e.getNote();
             if(e.getVelocity()>0){
                 Track route=tracks.get(lane);var engine=Dsp008Catalog.get(route.id);String context="Pista "+(lane+1)+" · "+route.name+" · "+engine.name();
                 req(!candidateHeld.containsKey(k),context+": nota "+Edit.name(e.getNote())+" solapada; recorta la duración");
                 int simultaneous=usage[lane]+1;
                 req(simultaneous<=engine.voices(),context+": "+simultaneous+"/"+engine.voices()+" notas simultáneas. "+(engine.voices()==1?"Motor monofónico; recorta solapes o usa notas consecutivas.":"Reduce las notas superpuestas.")+" · "+Edit.name(e.getNote()));
-                candidateHeld.put(k,e.getOwner());usage[lane]=simultaneous;
+                candidateHeld.put(k,e.getOwner());if(route.id==FmxPilot.ID)fmxStarts.put(k,e.getFrame());usage[lane]=simultaneous;
             }
-            else{req(Objects.equals(candidateHeld.remove(k),e.getOwner()),"Note Off DSP sin propietario");usage[lane]--;}
+            else{req(Objects.equals(candidateHeld.remove(k),e.getOwner()),"Note Off DSP sin propietario");if(tracks.get(lane).id==FmxPilot.ID)req(e.getFrame()-fmxStarts.remove(k)>=256,"FMX piloto: nota demasiado corta para ABI1 de 256 frames");usage[lane]--;}
         }req(candidateHeld.isEmpty(),"Notas DSP sin cierre");
         return edges;
     }

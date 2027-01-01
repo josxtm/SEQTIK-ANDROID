@@ -1,0 +1,22 @@
+PASS unchanged {'classes': 311, 'source': 136, 'res_assets': 36}
+Changes limited to eight pilot Java class families: 19
+sources/ns-studio/src/Plan.java
+sources/ns-studio/src/InstrumentIcon.java
+sources/ns-studio/src/Output.java
+sources/ns-studio/src/Dsp008Catalog.java
+sources/ns-studio/src/Dsp008MusicPermit.java
+sources/ns-studio/src/Dsp008Bus.java
+sources/ns-studio/src/Studio.java
+classes/org/mwave/seqtik/soundlab/Dsp008Bus$Lane.class
+classes/org/mwave/seqtik/soundlab/Dsp008Bus$1.class
+classes/org/mwave/seqtik/soundlab/Output.class
+classes/org/mwave/seqtik/soundlab/Studio$1.class
+classes/org/mwave/seqtik/soundlab/Dsp008Bus$2.class
+classes/org/mwave/seqtik/soundlab/Studio.class
+classes/org/mwave/seqtik/soundlab/Dsp008Bus.class
+classes/org/mwave/seqtik/soundlab/Dsp008Catalog$Engine.class
+classes/org/mwave/seqtik/soundlab/InstrumentIcon.class
+classes/org/mwave/seqtik/soundlab/Plan.class
+classes/org/mwave/seqtik/soundlab/Dsp008MusicPermit.class
+classes/org/mwave/seqtik/soundlab/Dsp008Catalog.class
+PASS all ten CodeX R3.2 graphical sources preserved

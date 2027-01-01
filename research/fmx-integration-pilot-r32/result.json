@@ -1,0 +1,28 @@
+{
+  "mission": "SEQTIK-FMX-PILOT-R3.2",
+  "status": "GO_EXPERIMENTAL_PARTIAL",
+  "production": "NO_GO",
+  "base": "8da439816ba062a732a81393bc5a4e4328b15103",
+  "pilot": "340bd4e5bc5220285c007c5513425f98dc53e4f4",
+  "gui_owner_acceptance": "CONFIRMED_R3.2_ONLY",
+  "gui_frozen": true,
+  "new_host": 33,
+  "stock_regression": 40,
+  "dex_stock_gate": 15,
+  "android_runtime": "NOT_EXECUTED",
+  "acoustic": "PENDING_T60_PRO",
+  "logical_gate_quota": 4,
+  "contexts": 1,
+  "params_exposed": 16,
+  "params_total": 30,
+  "apk": {
+    "file": "SEQTIK-STUDIO-2.0-FMX-PILOT-R3.2-arm64.apk",
+    "size": 2518658,
+    "sha256": "61fa5188680dc3514fbb9c165f16086cf9060338a0c6621b2d56d56c56437597",
+    "dex_sha256": "e1ef5b2990112fc79ee628e2ce7a3563e4cb2623169db3873d11cd875ceddc15",
+    "certificate_sha256": "3a37100d62ec73bacc07177c7fe0585dac1cee35236e0d6db80a93d7e7471cec",
+    "crc_entries": 46,
+    "package": "org.mwave.seqtik.studio.fmxpilotr32",
+    "versionCode": 20002
+  }
+}

@@ -15,7 +15,7 @@ final class InstrumentIcon {
         int engine=t.id>>>8,preset=t.id&255;
         if(engine==10||engine==Dsp008Catalog.DRUM)return Role.DRUMS;
         if(engine==Dsp008Catalog.BASS)return Role.BASS;
-        if(engine==Dsp008Catalog.PROPHET||engine==Dsp008Catalog.CZ)return Role.KEYS;
+        if(engine==Dsp008Catalog.PROPHET||engine==Dsp008Catalog.CZ||engine==FmxPilot.ENGINE)return Role.KEYS;
         // SQR BASS / SUB BASS, FM BASS, WAVE BASS, WOW BASS, FAT BASS.
         if(engine==0&&(preset==2||preset==7)||engine==12&&preset==2||
             engine==3&&preset==1||engine==5&&preset==2||engine==6&&preset==0)return Role.BASS;

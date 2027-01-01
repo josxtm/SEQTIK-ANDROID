@@ -112,7 +112,7 @@ public class Studio extends Activity {
     Track track(){return project.tracks.get(lane);}
     String instrumentName(int id){return Dsp008Catalog.label(id,sounds.getOrDefault(id,"N/D"));}
     void chooseDsp(Dsp008Catalog.Engine e)throws Exception{
-        instrumentIdle();Track t=track();if(t.id==e.id()&&!t.pcm())return;req(t.notes.stream().noneMatch(n->n.pitches().contains(0)),"MIDI 0 solo en PCM; modifica esas notas antes de cambiar instrumento");req(project.automation.stream().noneMatch(a->a.lane()==lane),"Elimina automatización antes de cambiar instrumento");remember();quiet();t.id=e.id();t.file="";t.trim=null;Arrays.fill(t.params,Track.DEFAULT);screen.roll.e.clear();screen.roll.open(screen.roll.drum()?Roll.DRUMS:Roll.PIANO);msg("Instrumento DSP008 asignado · experimental");if(screen.roll.listen&&tablet())preview(List.of(e.engine()==Dsp008Catalog.DRUM?36:60),screen.roll.vel,false);
+        instrumentIdle();Track t=track();if(t.id==e.id()&&!t.pcm())return;req(t.notes.stream().noneMatch(n->n.pitches().contains(0)),"MIDI 0 solo en PCM; modifica esas notas antes de cambiar instrumento");req(project.automation.stream().noneMatch(a->a.lane()==lane),"Elimina automatización antes de cambiar instrumento");remember();quiet();t.id=e.id();t.file="";t.trim=null;Arrays.fill(t.params,Track.DEFAULT);screen.roll.e.clear();screen.roll.open(screen.roll.drum()?Roll.DRUMS:Roll.PIANO);msg(e.id()==FmxPilot.ID?"FMX asignado · experimental":"Instrumento DSP008 asignado · experimental");if(screen.roll.listen&&tablet())preview(List.of(e.engine()==Dsp008Catalog.DRUM?36:60),screen.roll.vel,false);
     }
     interface Action{void run()throws Exception;}
     void safe(Action a){try{a.run();}catch(Exception e){msg(e.getMessage()==null?e.toString():e.getMessage());}screen.invalidate();}
@@ -314,7 +314,9 @@ public class Studio extends Activity {
             cards.add(SeqDialog.caption(name,count+" presets",name,!track().pcm()&&track().id>>8==id,()->{instrumentIdle();req(targetCurrent(snapshot,target,index,original)&&target.file.equals(originalFile),"La pista ha cambiado; abre Instrumento de nuevo");presets(id);}));
         }
         d.grid(cards,4);d.label("DSP008 · 4 INIT");
-        ArrayList<SeqDialog.Card> candidates=new ArrayList<>();for(var e:Dsp008Catalog.ENGINES)candidates.add(SeqDialog.caption(e.name(),"INIT · "+e.voices()+" voces",e.engine()==20?"BASS303":e.engine()==21?"SLOOP":e.engine()==22?"PROPHET":"CZ-1",track().id==e.id()&&!track().pcm(),()->{instrumentIdle();req(targetCurrent(snapshot,target,index,original)&&target.file.equals(originalFile),"La pista ha cambiado; abre Instrumento de nuevo");chooseDsp(e);}));d.grid(candidates,4);d.label("PCM / PISTA · Total 14 / 66");
+        ArrayList<SeqDialog.Card> candidates=new ArrayList<>();for(var e:Dsp008Catalog.ENGINES)candidates.add(SeqDialog.caption(e.name(),"INIT · "+e.voices()+" voces",e.engine()==20?"BASS303":e.engine()==21?"SLOOP":e.engine()==22?"PROPHET":"CZ-1",track().id==e.id()&&!track().pcm(),()->{instrumentIdle();req(targetCurrent(snapshot,target,index,original)&&target.file.equals(originalFile),"La pista ha cambiado; abre Instrumento de nuevo");chooseDsp(e);}));d.grid(candidates,4);d.label("FMX · PILOTO INDEPENDIENTE");
+        d.grid(List.of(SeqDialog.caption(FmxPilot.DESCRIPTOR.name(),"DEFAULT · 4 gates lógicas","params",track().id==FmxPilot.ID,()->{instrumentIdle();req(targetCurrent(snapshot,target,index,original)&&target.file.equals(originalFile),"La pista ha cambiado");FmxPilot.admit(this);chooseDsp(FmxPilot.DESCRIPTOR);}),SeqDialog.card("FMX · Diagnóstico / Importar","params",()->new FmxPilot(this).menu())),2);
+        d.label("PCM / PISTA · 14 originales + 1 FMX piloto");
         d.grid(List.of(
             SeqDialog.optional("PCM · importar WAV local","pcm",tablet()&&!Dsp008Catalog.candidate(track().id),"Solo tablet autorizada; DSP sin muestras",()->{req(targetCurrent(snapshot,target,index,original)&&target.file.equals(originalFile),"La pista ha cambiado");samplePicker();}),
             SeqDialog.card("Renombrar pista","edit",()->{req(targetCurrent(snapshot,target,index,original),"La pista ha cambiado");renameTrack(index);}),
@@ -345,6 +347,7 @@ public class Studio extends Activity {
     }
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
+        if(new FmxPilot(this).handle(request,result,data))return;
         if(appearance.handle(request,result,data)||pads.handle(request,result,data))return;
         if(projectBackupUi.handle(request,result,data))return;
         if(production.handle(request,result,data))return;

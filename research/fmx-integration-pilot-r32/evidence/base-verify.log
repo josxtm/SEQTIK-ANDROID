@@ -1,0 +1,11 @@
+PASS R3.2 GUI exact AppearanceUi 9bbe32f5a8e821b3caa9295cc06a2ed6c086a699
+PASS R3.2 GUI exact Desk 16995662a62d26229d9f99b7aa01d293b713d20c
+PASS R3.2 GUI exact HybridTheme f9928c3bbe6e559703b7a378610fb79ae9d33099
+PASS R3.2 GUI exact MixerPanel a88e9bf423bbc8b8a673e94561ad13d2a2d77f22
+PASS R3.2 GUI exact PanelDock b584c31c8241c48101286358158debaf476ffba7
+PASS R3.2 GUI exact ParameterPanel 16fbda2977091fbc8a5bfa1b9c51388ff9ee7788
+PASS R3.2 GUI exact PerformancePad a0009d83ea23c682716ba65e93d087ee65d4d275
+PASS R3.2 GUI exact Roll 06b0adaa059dbeddcfa658372c2dc08eddb06b8f
+PASS R3.2 GUI exact SeqDialog 189f3908b0b831aefaa51c06619462a4294daba1
+PASS R3.2 GUI exact StyleFace 08e4e90041d4493aed6c3c4a8b7128d5ce1622a9
+All 10 Codex visual files exact; no editing
