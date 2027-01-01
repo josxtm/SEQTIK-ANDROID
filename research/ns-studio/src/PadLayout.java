@@ -4,8 +4,7 @@ package org.mwave.seqtik.soundlab;
 final class PadLayout {
  record Fit(int count,int columns,int rows,float cellW,float cellH,boolean minimum){
   int rowCount(int row){return Math.min(columns,count-row*columns);}
-  // Incomplete final rows retain the same column positions as full rows.
-  float offset(int row){return 0f;}
+  float offset(int row){return (columns-rowCount(row))*cellW/2f;}
   float left(int index){return offset(index/columns)+(index%columns)*cellW;}
   int hit(float x,float y){if(x<0||y<0||x>=columns*cellW||y>=rows*cellH||cellW<=0||cellH<=0)return -1;int row=(int)(y/cellH);float local=x-offset(row);if(local<0||local>=rowCount(row)*cellW)return -1;return row*columns+(int)(local/cellW);}
 
