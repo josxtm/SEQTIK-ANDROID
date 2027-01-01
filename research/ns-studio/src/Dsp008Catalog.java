@@ -13,7 +13,7 @@ final class Dsp008Catalog {
     }
     record Engine(int engine,int key,String name,String firmware,String sha,List<Param> params) {
         int id(){return engine*256;}
-        int voices(){return switch(key){case 2->1;case 5->6;case 3->5;case 4->8;default->throw new IllegalStateException();};} // exactly INIT, preset 0
+        int voices(){return switch(key){case 2->1;case 5->6;case 3->5;case 4->8;case 6->FmxPilot.GATES;default->throw new IllegalStateException();};} // exactly INIT, preset 0
     }
     private static Param p(String n,int lo,int hi,int def){return new Param(n,lo,hi,def);}
     static final List<Engine> ENGINES=List.of(
@@ -24,11 +24,11 @@ final class Dsp008Catalog {
         new Engine(PROPHET,3,"PROPHET INIT","MELODEE 1.4.5 PROPHET INIT","cbcce251ac25703b38307da4c698c5af2de9ae315064f5ef756bbfcdebd03cc5",
             List.of(p("Cutoff offset",-63,63,0),p("Resonance offset",-63,63,0),p("Coarse A",-24,24,0),p("Coarse B",-24,24,0),p("PWM A",-63,63,0),p("PWM B",-63,63,0),p("Level A",-63,63,0),p("Level B",-63,63,0))),
         new Engine(CZ,4,"CZ-1 INIT","MELODEE 1.4.5 CZ-1 INIT","4cb69532b48afcacfaef77e4c0ab30c9a69a4ae368af2854c6e361ab3f347248",List.of()));
-    static Engine get(int id){for(Engine e:ENGINES)if(e.id()==id)return e;return null;}
+    static Engine get(int id){if(id==FmxPilot.ID)return FmxPilot.DESCRIPTOR;for(Engine e:ENGINES)if(e.id()==id)return e;return null;}
     static boolean candidate(int id){return get(id)!=null;}
-    static boolean candidateEngine(int engine){return engine>=BASS&&engine<=CZ;}
+    static boolean candidateEngine(int engine){return engine>=BASS&&engine<=CZ||engine==FmxPilot.ENGINE;}
     static boolean drum(int id){return id>>8==10||id==DRUM*256;}
-    static Set<Integer> ids(Set<Integer> legacy){var result=new HashSet<>(legacy);for(Engine e:ENGINES)result.add(e.id());return Set.copyOf(result);}
+    static Set<Integer> ids(Set<Integer> legacy){var result=new HashSet<>(legacy);for(Engine e:ENGINES)result.add(e.id());result.add(FmxPilot.ID);return Set.copyOf(result);}
     static Param param(int id,int k){Engine e=get(id);return e!=null&&k>=0&&k<e.params().size()?e.params().get(k):null;}
     static boolean valid(int id,int k,int value){Param p=param(id,k);return p!=null&&p.valid(value);}
     static int base(int id,int k){Param p=param(id,k);req(p!=null,"Parámetro DSP no disponible");return p.def();}

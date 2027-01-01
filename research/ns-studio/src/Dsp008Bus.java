@@ -16,6 +16,7 @@ final class Dsp008Bus implements AutoCloseable {
     final Thread owner=Thread.currentThread();
     private final Backend backend;
     private final boolean qaMode;
+    private Studio pilotUi; private FmxPilot.Session fmx;
     private static final class Lane {
         long handle; final Dsp008Catalog.Engine engine;
         final ByteBuffer bytes;
@@ -34,12 +35,12 @@ final class Dsp008Bus implements AutoCloseable {
     private static float rawScale(int key){return switch(key){case 2->1;case 5->32768;case 3->48000;case 4->96000;default->throw new IllegalArgumentException("Clave DSP QA");};}
     static Dsp008Bus production(Studio ui,Plan plan){
         Dsp008MusicPermit permit=Dsp008MusicPermit.installed(ui,plan);
-        return new Dsp008Bus(new Backend(){
+        Dsp008Bus bus=new Dsp008Bus(new Backend(){
             public long open(int key){return openMusicNative(key,permit);}
             public void closeSession(){permit.close();}
             public int command(long h,int k,int op,int a,int b){return commandNative(h,k,op,a,b);}
             public int renderMono(long h,int k,ByteBuffer t,int f){return renderNative(h,k,t,f);}
-        });
+        });bus.pilotUi=ui;return bus;
     }
     /** QA path: only one owner-consumed permit, already loaded by exact SHA
      * diagnostic. Music uses a separate owner-bound permit. */
@@ -87,12 +88,12 @@ final class Dsp008Bus implements AutoCloseable {
         owned();req(!closed&&!fault&&lane>=0&&lane<lanes.length&&lanes[lane]==null&&count()<(qaMode?1:MAX)&&(!qaMode||lane==0),"Cuota/contexto DSP");
         Dsp008Catalog.validateTrack(t.id,t.file,t.params);var e=Dsp008Catalog.get(t.id);req(e!=null,"ID DSP desconocido");
         Lane l=new Lane(e,qaMode); // allocate all buffers before native resource acquisition
-        long h=backend.open(e.key());req(h>0,"DSP no admitido o no iniciado");l.handle=h;lanes[lane]=l;
+        long h;if(e.id()==FmxPilot.ID){req(!qaMode&&pilotUi!=null&&fmx==null,"FMX: solo un contexto piloto");try{fmx=FmxPilot.start(pilotUi);}catch(Exception ex){throw new IllegalStateException(ex.getMessage(),ex);}h=1;}else h=backend.open(e.key());req(h>0,"DSP no admitido o no iniciado");l.handle=h;lanes[lane]=l;
         try{for(int p=0;p<t.params.length;p++)if(t.params[p]!=Plan.Track.DEFAULT)set(lane,p,t.params[p]);}
         catch(RuntimeException failure){fault=true;try{close();}catch(RuntimeException cleanup){failure.addSuppressed(cleanup);}throw failure;}
     }
     private void command(Lane l,int op,int a,int b){
-        try{if(backend.command(l.handle,l.engine.key(),op,a,b)!=0){fault=true;throw new IllegalStateException("Control DSP rechazado");}}
+        try{if(l.engine.id()==FmxPilot.ID){req(fmx!=null,"FMX no preparado");if(op==CLOSE){try{fmx.close();}finally{fmx=null;}}else fmx.command(op,a,b);return;}if(backend.command(l.handle,l.engine.key(),op,a,b)!=0){fault=true;throw new IllegalStateException("Control DSP rechazado");}}
         catch(LinkageError e){fault=true;throw new IllegalStateException("Enlace DSP perdido",e);}
     }
     void set(int i,int p,int v){Lane l=lane(i);req(Dsp008Catalog.valid(l.engine.id(),p,v),"Parámetro DSP no válido");command(l,SET,p,v);}
@@ -105,6 +106,17 @@ final class Dsp008Bus implements AutoCloseable {
         try{
             for(Lane l:lanes)if(l!=null){
                 l.bytes.clear();l.peak=0;l.rawPeak=0;l.normalizedPeak=0;
+                if(l.engine.id()==FmxPilot.ID){
+                    req(fmx!=null,"FMX ausente");fmx.block();
+                    float gain=l.mute?0:l.volume/100f;
+                    float left=gain*(l.pan>0?1-l.pan/63f:1),right=gain*(l.pan<0?1+l.pan/64f:1);
+                    for(int f=0;f<FRAMES;f++){
+                        float a=fmx.floats.get(2*f),b=fmx.floats.get(2*f+1);
+                        req(Float.isFinite(a)&&Float.isFinite(b)&&Math.abs(a)<=8&&Math.abs(b)<=8,"FMX dominio inválido");
+                        stereo[2*f]+=a*left;stereo[2*f+1]+=b*right;
+                        l.peak=Math.max(l.peak,0.5f*Math.max(Math.abs(a*left),Math.abs(b*right)));
+                    }continue;
+                }
                 if(qaMode)req(l.volume==Dsp008Qa.VOLUME&&l.pan==0&&!l.mute,"Ganancia QA distinta");l.mono.put(FRAMES,Float.NaN);
                 req(backend.renderMono(l.handle,l.engine.key(),l.bytes,FRAMES)==0,"Render DSP rechazado");
                 float g=l.mute?0:l.volume/100f;

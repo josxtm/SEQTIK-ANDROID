@@ -272,6 +272,7 @@ final class Output {
         return prior;
     }
     volatile long dspLimitedBlocks;
+    long fmxAcceptedSamples; int fmxUnderruns=-1; boolean fmxSession;
     volatile double dspHeadroom=1;
     private double blockDspHeadroom(short[] out,double master,boolean insert){
         if(dsp==null||master==0&&!insert)return 1;
@@ -382,7 +383,9 @@ final class Output {
     }
     void play(){
         String result="Fin";
+        fmxSession=plan.tracks.stream().anyMatch(t->t.id==FmxPilot.ID);
         try{
+            if(fmxSession){FmxPilot.begin(ui);FmxPilot.transport(ui,"SESSION ENTERED; no measurement yet");}
             if(stop)return;
             req(core.mode()==CoreTransport.Mode.INTERNAL,"Reloj externo: solo control lógico en R11");
             if(qa!=null){
@@ -426,7 +429,7 @@ final class Output {
             if(armed>=0&&!plan.nativeReserved(armed)){
                 Track t=plan.tracks.get(armed);
                 if(t.pcm())loadSample(armed);
-                else if(Dsp008Catalog.candidate(t.id)){req(plan.dspCount()<Dsp008Bus.MAX,"Cuota DSP REC");plan.dspParts[armed]=true;}
+                else if(Dsp008Catalog.candidate(t.id)){req(plan.dspCount()<Dsp008Bus.MAX&&(t.id!=FmxPilot.ID||!plan.fmxReserved()),"Cuota DSP REC");plan.dspParts[armed]=true;}
                 else{
                     int free=1+Arrays.stream(plan.parts).max().orElse(-1);
                     req(free<4,"REC necesita una parte nativa libre");plan.parts[armed]=free;
@@ -487,6 +490,7 @@ final class Output {
                 catch(Exception e){result="WAV no confirmado: "+e.getMessage();}
                 finally{if(wavStage!=null)try{wavStage.close();}catch(IOException e){android.util.Log.w("SeqtikWav","Caché temporal no retirada",e);}}
             }
+            if(fmxSession)FmxPilot.transport(ui,"FMX PILOT 001\n"+"result="+result+"\naccepted_frames="+fmxAcceptedSamples/2+"\nunderruns="+(fmxUnderruns<0?"N/D":fmxUnderruns)+"\nlast_p99_common_ms="+p99+"\nheadroom_limited_blocks="+dspLimitedBlocks+"\nrejected_dispatch="+(rejectedDispatch+live.rejectedCount())+"\nstop="+stop+"\nFelucca_prepared="+nativeOn+"\nNo acoustic certification\n");
             finish(stop&&"Fin".equals(result)?"Detenido":result);
         }
     }
@@ -641,6 +645,7 @@ final class Output {
                     if(qa!=null&&n==0){Thread.sleep(2);continue;}
                     req(n>0,"Fallo de salida");
                     if(qa!=null){qaSamples+=n;for(int j=i;j<i+n;j++)qaPeak=Math.max(qaPeak,Math.abs((int)out[j]));}
+                    if(fmxSession)fmxAcceptedSamples+=n;
                     i+=n;
                 }
                 written+=128;frame+=128;if(cycle!=null)cycle.blockWritten();
@@ -673,6 +678,6 @@ final class Output {
                 if(cycle!=null){positionFrame=cycle.position(head);heardEpoch=cycle.heardEpoch;core.internalPosition(position());}positionVersion++;
             }
             if(cycle!=null){tick=position();ui.screen.postInvalidate();}
-        }finally{try{if(stop||qa!=null){track.pause();track.flush();}}finally{track.release();}}
+        }finally{try{if(fmxSession)fmxUnderruns=track.getUnderrunCount();if(stop||qa!=null){track.pause();track.flush();}}finally{track.release();}}
     }
 }

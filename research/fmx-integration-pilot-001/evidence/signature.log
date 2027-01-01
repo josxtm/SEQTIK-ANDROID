@@ -1,0 +1,17 @@
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): false
+Verified using v3 scheme (APK Signature Scheme v3): true
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+Signer #1 certificate DN: CN=SEQTIK 2.0 FMX PILOT 001 experimental
+Signer #1 certificate SHA-256 digest: ca627eddf73d431cf9c85b05bb4399a26fc6f67e9101d912479e473d951d20dd
+Signer #1 certificate SHA-1 digest: f1878ad00f5ff939dea39803a910ec9a977fa36a
+Signer #1 certificate MD5 digest: 7b6f726e7fd43237c43d1ec8bc2a2cba
+Signer #1 key algorithm: RSA
+Signer #1 key size (bits): 3072
+Signer #1 public key SHA-256 digest: 0caf25d155af6acd3ab76ae86ec581e229261a63b1a029207d8224e326f63146
+Signer #1 public key SHA-1 digest: a152f85d12a0881ddde6095eb01523b4eee159e7
+Signer #1 public key MD5 digest: b2bfdc59600bf7a0a0f12a8db2f68ad2

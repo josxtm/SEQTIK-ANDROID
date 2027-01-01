@@ -1,0 +1,391 @@
+CMake Deprecation Warning at <WORKSPACE>/pilot/tools/android-ndk-r27c/build/cmake/android.toolchain.cmake:35 (cmake_minimum_required):
+  Compatibility with CMake < 3.10 will be removed from a future version of
+  CMake.
+
+  Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+  to tell CMake that the project requires at least <min> but has been updated
+  to work with policies introduced by <max> or earlier.
+Call Stack (most recent call first):
+  <WORKSPACE>/pilot/tools/py/cmake/data/share/cmake-3.31/Modules/CMakeDetermineSystem.cmake:146 (include)
+  CMakeLists.txt:2 (project)
+
+
+CMake Deprecation Warning at <WORKSPACE>/pilot/tools/android-ndk-r27c/build/cmake/android-legacy.toolchain.cmake:35 (cmake_minimum_required):
+  Compatibility with CMake < 3.10 will be removed from a future version of
+  CMake.
+
+  Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+  to tell CMake that the project requires at least <min> but has been updated
+  to work with policies introduced by <max> or earlier.
+Call Stack (most recent call first):
+  <WORKSPACE>/pilot/tools/android-ndk-r27c/build/cmake/android.toolchain.cmake:55 (include)
+  <WORKSPACE>/pilot/tools/py/cmake/data/share/cmake-3.31/Modules/CMakeDetermineSystem.cmake:146 (include)
+  CMakeLists.txt:2 (project)
+
+
+CMake Deprecation Warning at <WORKSPACE>/pilot/tools/android-ndk-r27c/build/cmake/android.toolchain.cmake:35 (cmake_minimum_required):
+  Compatibility with CMake < 3.10 will be removed from a future version of
+  CMake.
+
+  Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+  to tell CMake that the project requires at least <min> but has been updated
+  to work with policies introduced by <max> or earlier.
+Call Stack (most recent call first):
+  build/CMakeFiles/3.31.6/CMakeSystem.cmake:6 (include)
+  CMakeLists.txt:2 (project)
+
+
+-- The ASM compiler identification is Clang with GNU-like command-line
+-- Found assembler: <WORKSPACE>/pilot/tools/android-ndk-r27c/toolchains/llvm/prebuilt/linux-x86_64/bin/clang
+-- The C compiler identification is Clang 18.0.3
+-- The CXX compiler identification is Clang 18.0.3
+CMake Deprecation Warning at <WORKSPACE>/pilot/tools/android-ndk-r27c/build/cmake/flags.cmake:18 (cmake_minimum_required):
+  Compatibility with CMake < 3.10 will be removed from a future version of
+  CMake.
+
+  Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+  to tell CMake that the project requires at least <min> but has been updated
+  to work with policies introduced by <max> or earlier.
+Call Stack (most recent call first):
+  <WORKSPACE>/pilot/tools/py/cmake/data/share/cmake-3.31/Modules/Platform/Android-Clang.cmake:23 (include)
+  <WORKSPACE>/pilot/tools/py/cmake/data/share/cmake-3.31/Modules/Platform/Android-Clang-ASM.cmake:1 (include)
+  <WORKSPACE>/pilot/tools/py/cmake/data/share/cmake-3.31/Modules/CMakeASMInformation.cmake:38 (include)
+  CMakeLists.txt:2 (project)
+
+
+-- Detecting C compiler ABI info
+CMake Deprecation Warning at <WORKSPACE>/pilot/tools/android-ndk-r27c/build/cmake/android.toolchain.cmake:35 (cmake_minimum_required):
+  Compatibility with CMake < 3.10 will be removed from a future version of
+  CMake.
+
+  Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+  to tell CMake that the project requires at least <min> but has been updated
+  to work with policies introduced by <max> or earlier.
+Call Stack (most recent call first):
+  <WORKSPACE>/pilot/native/build/CMakeFiles/3.31.6/CMakeSystem.cmake:6 (include)
+  <WORKSPACE>/pilot/native/build/CMakeFiles/CMakeScratch/TryCompile-sLbGrp/CMakeLists.txt:2 (project)
+
+
+CMake Deprecation Warning at <WORKSPACE>/pilot/tools/android-ndk-r27c/build/cmake/android-legacy.toolchain.cmake:35 (cmake_minimum_required):
+  Compatibility with CMake < 3.10 will be removed from a future version of
+  CMake.
+
+  Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+  to tell CMake that the project requires at least <min> but has been updated
+  to work with policies introduced by <max> or earlier.
+Call Stack (most recent call first):
+  <WORKSPACE>/pilot/tools/android-ndk-r27c/build/cmake/android.toolchain.cmake:55 (include)
+  <WORKSPACE>/pilot/native/build/CMakeFiles/3.31.6/CMakeSystem.cmake:6 (include)
+  <WORKSPACE>/pilot/native/build/CMakeFiles/CMakeScratch/TryCompile-sLbGrp/CMakeLists.txt:2 (project)
+
+
+CMake Deprecation Warning at <WORKSPACE>/pilot/tools/android-ndk-r27c/build/cmake/flags.cmake:18 (cmake_minimum_required):
+  Compatibility with CMake < 3.10 will be removed from a future version of
+  CMake.
+
+  Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+  to tell CMake that the project requires at least <min> but has been updated
+  to work with policies introduced by <max> or earlier.
+Call Stack (most recent call first):
+  <WORKSPACE>/pilot/tools/py/cmake/data/share/cmake-3.31/Modules/Platform/Android-Clang.cmake:23 (include)
+  <WORKSPACE>/pilot/tools/py/cmake/data/share/cmake-3.31/Modules/Platform/Android-Clang-C.cmake:1 (include)
+  <WORKSPACE>/pilot/tools/py/cmake/data/share/cmake-3.31/Modules/CMakeCInformation.cmake:48 (include)
+  <WORKSPACE>/pilot/native/build/CMakeFiles/CMakeScratch/TryCompile-sLbGrp/CMakeLists.txt:2 (project)
+
+
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: <WORKSPACE>/pilot/tools/android-ndk-r27c/toolchains/llvm/prebuilt/linux-x86_64/bin/clang - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Detecting CXX compiler ABI info
+CMake Deprecation Warning at <WORKSPACE>/pilot/tools/android-ndk-r27c/build/cmake/android.toolchain.cmake:35 (cmake_minimum_required):
+  Compatibility with CMake < 3.10 will be removed from a future version of
+  CMake.
+
+  Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+  to tell CMake that the project requires at least <min> but has been updated
+  to work with policies introduced by <max> or earlier.
+Call Stack (most recent call first):
+  <WORKSPACE>/pilot/native/build/CMakeFiles/3.31.6/CMakeSystem.cmake:6 (include)
+  <WORKSPACE>/pilot/native/build/CMakeFiles/CMakeScratch/TryCompile-wpkFZa/CMakeLists.txt:2 (project)
+
+
+CMake Deprecation Warning at <WORKSPACE>/pilot/tools/android-ndk-r27c/build/cmake/android-legacy.toolchain.cmake:35 (cmake_minimum_required):
+  Compatibility with CMake < 3.10 will be removed from a future version of
+  CMake.
+
+  Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+  to tell CMake that the project requires at least <min> but has been updated
+  to work with policies introduced by <max> or earlier.
+Call Stack (most recent call first):
+  <WORKSPACE>/pilot/tools/android-ndk-r27c/build/cmake/android.toolchain.cmake:55 (include)
+  <WORKSPACE>/pilot/native/build/CMakeFiles/3.31.6/CMakeSystem.cmake:6 (include)
+  <WORKSPACE>/pilot/native/build/CMakeFiles/CMakeScratch/TryCompile-wpkFZa/CMakeLists.txt:2 (project)
+
+
+CMake Deprecation Warning at <WORKSPACE>/pilot/tools/android-ndk-r27c/build/cmake/flags.cmake:18 (cmake_minimum_required):
+  Compatibility with CMake < 3.10 will be removed from a future version of
+  CMake.
+
+  Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+  to tell CMake that the project requires at least <min> but has been updated
+  to work with policies introduced by <max> or earlier.
+Call Stack (most recent call first):
+  <WORKSPACE>/pilot/tools/py/cmake/data/share/cmake-3.31/Modules/Platform/Android-Clang.cmake:23 (include)
+  <WORKSPACE>/pilot/tools/py/cmake/data/share/cmake-3.31/Modules/Platform/Android-Clang-CXX.cmake:1 (include)
+  <WORKSPACE>/pilot/tools/py/cmake/data/share/cmake-3.31/Modules/CMakeCXXInformation.cmake:48 (include)
+  <WORKSPACE>/pilot/native/build/CMakeFiles/CMakeScratch/TryCompile-wpkFZa/CMakeLists.txt:2 (project)
+
+
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: <WORKSPACE>/pilot/tools/android-ndk-r27c/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- WAMR version: 2.4.1
+-- Build Configurations:
+     Build as target AARCH64
+     Build for platform android
+     CMAKE_BUILD_TYPE Release
+     BUILD_SHARED_LIBS OFF
+     WAMR Interpreter disabled
+     Fast interpreter disabled
+     WAMR AOT enabled
+     WAMR Fast JIT disabled
+     WAMR LLVM ORC JIT disabled
+     Libc builtin disabled
+     Libc WASI disabled
+     Multiple modules disabled
+     Hardware boundary check disabled
+     Wakeup of blocking operations enabled
+     GC performance profiling disabled
+     Quick AOT/JIT entries enabled
+     AOT intrinsics enabled
+     Shrunk memory enabled
+     Extended constant expression disabled
+-- About Wasm Proposals:
+     Always-on:
+       "Multi-value"
+       "Non-trapping float-to-int conversions"
+       "Sign-extension operators"
+       "WebAssembly C and C++ API"
+     Configurable. 0 is OFF. 1 is ON:
+       "Bulk Memory Operation" via WAMR_BUILD_BULK_MEMORY: 1
+       "Extended Constant Expressions" via WAMR_BUILD_EXTENDED_CONST_EXPR: 0
+       "Fixed-width SIMD" via WAMR_BUILD_SIMD: 0
+       "Garbage collection" via WAMR_BUILD_GC: 0
+       "Legacy Exception handling" via WAMR_BUILD_EXCE_HANDLING: 0
+       "Memory64" via WAMR_BUILD_MEMORY64: 0
+       "Multiple memories" via WAMR_BUILD_MULTI_MEMORY: 0
+       "Reference Types" via WAMR_BUILD_REF_TYPES: 1
+       "Reference-Typed Strings" via WAMR_BUILD_STRINGREF: 0
+       "Tail call" via WAMR_BUILD_TAIL_CALL: 0
+       "Threads" via WAMR_BUILD_SHARED_MEMORY: 0
+       "Typed Function References" via WAMR_BUILD_GC: 0
+     Unsupported (>= Phase4):
+       "Branch Hinting"
+       "Custom Annotation Syntax in the Text Format"
+       "Exception handling"
+       "Import/Export of Mutable Globals"
+       "JS String Builtins"
+       "Relaxed SIMD"
+
+-- Looking for mremap
+CMake Deprecation Warning at <WORKSPACE>/pilot/tools/android-ndk-r27c/build/cmake/android.toolchain.cmake:35 (cmake_minimum_required):
+  Compatibility with CMake < 3.10 will be removed from a future version of
+  CMake.
+
+  Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+  to tell CMake that the project requires at least <min> but has been updated
+  to work with policies introduced by <max> or earlier.
+Call Stack (most recent call first):
+  <WORKSPACE>/pilot/native/build/CMakeFiles/3.31.6/CMakeSystem.cmake:6 (include)
+  <WORKSPACE>/pilot/native/build/CMakeFiles/CMakeScratch/TryCompile-oUgUM5/CMakeLists.txt:4 (project)
+
+
+CMake Deprecation Warning at <WORKSPACE>/pilot/tools/android-ndk-r27c/build/cmake/android-legacy.toolchain.cmake:35 (cmake_minimum_required):
+  Compatibility with CMake < 3.10 will be removed from a future version of
+  CMake.
+
+  Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+  to tell CMake that the project requires at least <min> but has been updated
+  to work with policies introduced by <max> or earlier.
+Call Stack (most recent call first):
+  <WORKSPACE>/pilot/tools/android-ndk-r27c/build/cmake/android.toolchain.cmake:55 (include)
+  <WORKSPACE>/pilot/native/build/CMakeFiles/3.31.6/CMakeSystem.cmake:6 (include)
+  <WORKSPACE>/pilot/native/build/CMakeFiles/CMakeScratch/TryCompile-oUgUM5/CMakeLists.txt:4 (project)
+
+
+CMake Deprecation Warning at <WORKSPACE>/pilot/tools/android-ndk-r27c/build/cmake/flags.cmake:18 (cmake_minimum_required):
+  Compatibility with CMake < 3.10 will be removed from a future version of
+  CMake.
+
+  Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+  to tell CMake that the project requires at least <min> but has been updated
+  to work with policies introduced by <max> or earlier.
+Call Stack (most recent call first):
+  <WORKSPACE>/pilot/tools/py/cmake/data/share/cmake-3.31/Modules/Platform/Android-Clang.cmake:23 (include)
+  <WORKSPACE>/pilot/tools/py/cmake/data/share/cmake-3.31/Modules/Platform/Android-Clang-C.cmake:1 (include)
+  <WORKSPACE>/pilot/tools/py/cmake/data/share/cmake-3.31/Modules/CMakeCInformation.cmake:48 (include)
+  <WORKSPACE>/pilot/native/build/CMakeFiles/CMakeScratch/TryCompile-oUgUM5/CMakeLists.txt:4 (project)
+
+
+-- Looking for mremap - found
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+CMake Deprecation Warning at <WORKSPACE>/pilot/tools/android-ndk-r27c/build/cmake/android.toolchain.cmake:35 (cmake_minimum_required):
+  Compatibility with CMake < 3.10 will be removed from a future version of
+  CMake.
+
+  Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+  to tell CMake that the project requires at least <min> but has been updated
+  to work with policies introduced by <max> or earlier.
+Call Stack (most recent call first):
+  <WORKSPACE>/pilot/native/build/CMakeFiles/3.31.6/CMakeSystem.cmake:6 (include)
+  <WORKSPACE>/pilot/native/build/CMakeFiles/CMakeScratch/TryCompile-uc5qzY/CMakeLists.txt:4 (project)
+
+
+CMake Deprecation Warning at <WORKSPACE>/pilot/tools/android-ndk-r27c/build/cmake/android-legacy.toolchain.cmake:35 (cmake_minimum_required):
+  Compatibility with CMake < 3.10 will be removed from a future version of
+  CMake.
+
+  Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+  to tell CMake that the project requires at least <min> but has been updated
+  to work with policies introduced by <max> or earlier.
+Call Stack (most recent call first):
+  <WORKSPACE>/pilot/tools/android-ndk-r27c/build/cmake/android.toolchain.cmake:55 (include)
+  <WORKSPACE>/pilot/native/build/CMakeFiles/3.31.6/CMakeSystem.cmake:6 (include)
+  <WORKSPACE>/pilot/native/build/CMakeFiles/CMakeScratch/TryCompile-uc5qzY/CMakeLists.txt:4 (project)
+
+
+CMake Deprecation Warning at <WORKSPACE>/pilot/tools/android-ndk-r27c/build/cmake/flags.cmake:18 (cmake_minimum_required):
+  Compatibility with CMake < 3.10 will be removed from a future version of
+  CMake.
+
+  Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+  to tell CMake that the project requires at least <min> but has been updated
+  to work with policies introduced by <max> or earlier.
+Call Stack (most recent call first):
+  <WORKSPACE>/pilot/tools/py/cmake/data/share/cmake-3.31/Modules/Platform/Android-Clang.cmake:23 (include)
+  <WORKSPACE>/pilot/tools/py/cmake/data/share/cmake-3.31/Modules/Platform/Android-Clang-C.cmake:1 (include)
+  <WORKSPACE>/pilot/tools/py/cmake/data/share/cmake-3.31/Modules/CMakeCInformation.cmake:48 (include)
+  <WORKSPACE>/pilot/native/build/CMakeFiles/CMakeScratch/TryCompile-uc5qzY/CMakeLists.txt:4 (project)
+
+
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Failed
+-- Check if compiler accepts -pthread
+CMake Deprecation Warning at <WORKSPACE>/pilot/tools/android-ndk-r27c/build/cmake/android.toolchain.cmake:35 (cmake_minimum_required):
+  Compatibility with CMake < 3.10 will be removed from a future version of
+  CMake.
+
+  Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+  to tell CMake that the project requires at least <min> but has been updated
+  to work with policies introduced by <max> or earlier.
+Call Stack (most recent call first):
+  <WORKSPACE>/pilot/native/build/CMakeFiles/3.31.6/CMakeSystem.cmake:6 (include)
+  <WORKSPACE>/pilot/native/build/CMakeFiles/CMakeScratch/TryCompile-Zln34C/CMakeLists.txt:4 (project)
+
+
+CMake Deprecation Warning at <WORKSPACE>/pilot/tools/android-ndk-r27c/build/cmake/android-legacy.toolchain.cmake:35 (cmake_minimum_required):
+  Compatibility with CMake < 3.10 will be removed from a future version of
+  CMake.
+
+  Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+  to tell CMake that the project requires at least <min> but has been updated
+  to work with policies introduced by <max> or earlier.
+Call Stack (most recent call first):
+  <WORKSPACE>/pilot/tools/android-ndk-r27c/build/cmake/android.toolchain.cmake:55 (include)
+  <WORKSPACE>/pilot/native/build/CMakeFiles/3.31.6/CMakeSystem.cmake:6 (include)
+  <WORKSPACE>/pilot/native/build/CMakeFiles/CMakeScratch/TryCompile-Zln34C/CMakeLists.txt:4 (project)
+
+
+CMake Deprecation Warning at <WORKSPACE>/pilot/tools/android-ndk-r27c/build/cmake/flags.cmake:18 (cmake_minimum_required):
+  Compatibility with CMake < 3.10 will be removed from a future version of
+  CMake.
+
+  Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+  to tell CMake that the project requires at least <min> but has been updated
+  to work with policies introduced by <max> or earlier.
+Call Stack (most recent call first):
+  <WORKSPACE>/pilot/tools/py/cmake/data/share/cmake-3.31/Modules/Platform/Android-Clang.cmake:23 (include)
+  <WORKSPACE>/pilot/tools/py/cmake/data/share/cmake-3.31/Modules/Platform/Android-Clang-C.cmake:1 (include)
+  <WORKSPACE>/pilot/tools/py/cmake/data/share/cmake-3.31/Modules/CMakeCInformation.cmake:48 (include)
+  <WORKSPACE>/pilot/native/build/CMakeFiles/CMakeScratch/TryCompile-Zln34C/CMakeLists.txt:4 (project)
+
+
+-- Check if compiler accepts -pthread - yes
+-- Found Threads: TRUE
+-- Configuring done (0.8s)
+-- Generating done (0.0s)
+-- Build files have been written to: <WORKSPACE>/pilot/native/build
+[1/39] Building C object wamr/CMakeFiles/vmlib.dir/core/shared/platform/common/posix/posix_malloc.c.o
+[2/39] Building C object wamr/CMakeFiles/vmlib.dir/core/shared/platform/common/posix/posix_blocking_op.c.o
+[3/39] Building C object wamr/CMakeFiles/vmlib.dir/core/shared/platform/android/platform_init.c.o
+[4/39] Building C object wamr/CMakeFiles/vmlib.dir/core/shared/platform/common/posix/posix_sleep.c.o
+[5/39] Building C object wamr/CMakeFiles/vmlib.dir/core/shared/platform/common/posix/posix_memmap.c.o
+[6/39] Building C object wamr/CMakeFiles/vmlib.dir/core/shared/platform/common/posix/posix_time.c.o
+[7/39] Building C object wamr/CMakeFiles/vmlib.dir/core/shared/platform/common/posix/posix_thread.c.o
+[8/39] Building C object wamr/CMakeFiles/vmlib.dir/core/shared/mem-alloc/ems/ems_gc.c.o
+[9/39] Building C object wamr/CMakeFiles/vmlib.dir/core/shared/mem-alloc/ems/ems_hmu.c.o
+[10/39] Building C object wamr/CMakeFiles/vmlib.dir/core/shared/mem-alloc/mem_alloc.c.o
+[11/39] Building C object wamr/CMakeFiles/vmlib.dir/core/shared/utils/bh_assert.c.o
+[12/39] Building C object wamr/CMakeFiles/vmlib.dir/core/shared/mem-alloc/ems/ems_alloc.c.o
+[13/39] Building C object wamr/CMakeFiles/vmlib.dir/core/shared/utils/bh_bitmap.c.o
+[14/39] Building C object wamr/CMakeFiles/vmlib.dir/core/shared/mem-alloc/ems/ems_kfc.c.o
+[15/39] Building C object wamr/CMakeFiles/vmlib.dir/core/shared/utils/bh_common.c.o
+[16/39] Building C object wamr/CMakeFiles/vmlib.dir/core/shared/utils/bh_hashmap.c.o
+[17/39] Building C object wamr/CMakeFiles/vmlib.dir/core/shared/utils/bh_leb128.c.o
+[18/39] Building C object wamr/CMakeFiles/vmlib.dir/core/shared/utils/bh_list.c.o
+[19/39] Building C object wamr/CMakeFiles/vmlib.dir/core/shared/utils/bh_log.c.o
+[20/39] Building C object wamr/CMakeFiles/vmlib.dir/core/shared/utils/bh_vector.c.o
+[21/39] Building C object wamr/CMakeFiles/vmlib.dir/core/shared/utils/bh_queue.c.o
+[22/39] Building C object wamr/CMakeFiles/vmlib.dir/core/iwasm/common/wasm_application.c.o
+[23/39] Building C object wamr/CMakeFiles/vmlib.dir/core/iwasm/common/wasm_blocking_op.c.o
+[24/39] Building C object wamr/CMakeFiles/vmlib.dir/core/shared/utils/runtime_timer.c.o
+[25/39] Building C object wamr/CMakeFiles/vmlib.dir/core/iwasm/common/wasm_exec_env.c.o
+[26/39] Building C object wamr/CMakeFiles/vmlib.dir/core/iwasm/common/wasm_loader_common.c.o
+[27/39] Building CXX object CMakeFiles/seq_fmx.dir/pilot.cpp.o
+[28/39] Building C object wamr/CMakeFiles/vmlib.dir/core/iwasm/common/wasm_memory.c.o
+[29/39] Building C object wamr/CMakeFiles/vmlib.dir/core/iwasm/common/wasm_native.c.o
+[30/39] Building ASM object wamr/CMakeFiles/vmlib.dir/core/iwasm/common/arch/invokeNative_aarch64.s.o
+clang: warning: argument unused during compilation: '-D BH_FREE=wasm_runtime_free' [-Wunused-command-line-argument]
+clang: warning: argument unused during compilation: '-D BH_MALLOC=wasm_runtime_malloc' [-Wunused-command-line-argument]
+clang: warning: argument unused during compilation: '-D BH_PLATFORM_ANDROID' [-Wunused-command-line-argument]
+clang: warning: argument unused during compilation: '-D BUILD_TARGET="AARCH64"' [-Wunused-command-line-argument]
+clang: warning: argument unused during compilation: '-D BUILD_TARGET_AARCH64' [-Wunused-command-line-argument]
+clang: warning: argument unused during compilation: '-D WASM_DISABLE_HW_BOUND_CHECK=1' [-Wunused-command-line-argument]
+clang: warning: argument unused during compilation: '-D WASM_DISABLE_STACK_HW_BOUND_CHECK=1' [-Wunused-command-line-argument]
+clang: warning: argument unused during compilation: '-D WASM_DISABLE_WAKEUP_BLOCKING_OP=0' [-Wunused-command-line-argument]
+clang: warning: argument unused during compilation: '-D WASM_ENABLE_AOT=1' [-Wunused-command-line-argument]
+clang: warning: argument unused during compilation: '-D WASM_ENABLE_AOT_INTRINSICS=1' [-Wunused-command-line-argument]
+clang: warning: argument unused during compilation: '-D WASM_ENABLE_BULK_MEMORY=1' [-Wunused-command-line-argument]
+clang: warning: argument unused during compilation: '-D WASM_ENABLE_EXTENDED_CONST_EXPR=0' [-Wunused-command-line-argument]
+clang: warning: argument unused during compilation: '-D WASM_ENABLE_FAST_INTERP=0' [-Wunused-command-line-argument]
+clang: warning: argument unused during compilation: '-D WASM_ENABLE_MINI_LOADER=0' [-Wunused-command-line-argument]
+clang: warning: argument unused during compilation: '-D WASM_ENABLE_MULTI_MODULE=0' [-Wunused-command-line-argument]
+clang: warning: argument unused during compilation: '-D WASM_ENABLE_QUICK_AOT_ENTRY=1' [-Wunused-command-line-argument]
+clang: warning: argument unused during compilation: '-D WASM_ENABLE_REF_TYPES=1' [-Wunused-command-line-argument]
+clang: warning: argument unused during compilation: '-D WASM_ENABLE_SHARED_MEMORY=0' [-Wunused-command-line-argument]
+clang: warning: argument unused during compilation: '-D WASM_ENABLE_SHRUNK_MEMORY=1' [-Wunused-command-line-argument]
+clang: warning: argument unused during compilation: '-D WASM_GLOBAL_HEAP_SIZE=10485760' [-Wunused-command-line-argument]
+clang: warning: argument unused during compilation: '-D WASM_HAVE_MREMAP=1' [-Wunused-command-line-argument]
+clang: warning: argument unused during compilation: '-D _GNU_SOURCE' [-Wunused-command-line-argument]
+clang: warning: argument unused during compilation: '-D ANDROID' [-Wunused-command-line-argument]
+clang: warning: argument unused during compilation: '-fdata-sections' [-Wunused-command-line-argument]
+clang: warning: argument unused during compilation: '-ffunction-sections' [-Wunused-command-line-argument]
+clang: warning: argument unused during compilation: '-funwind-tables' [-Wunused-command-line-argument]
+clang: warning: argument unused during compilation: '-fstack-protector-strong' [-Wunused-command-line-argument]
+clang: warning: argument unused during compilation: '-D _FORTIFY_SOURCE=2' [-Wunused-command-line-argument]
+clang: warning: argument unused during compilation: '-D NDEBUG' [-Wunused-command-line-argument]
+clang: warning: argument unused during compilation: '-MD' [-Wunused-command-line-argument]
+clang: warning: argument unused during compilation: '-MT wamr/CMakeFiles/vmlib.dir/core/iwasm/common/arch/invokeNative_aarch64.s.o' [-Wunused-command-line-argument]
+clang: warning: argument unused during compilation: '-MF wamr/CMakeFiles/vmlib.dir/core/iwasm/common/arch/invokeNative_aarch64.s.o.d' [-Wunused-command-line-argument]
+[31/39] Building C object wamr/CMakeFiles/vmlib.dir/core/iwasm/common/wasm_shared_memory.c.o
+[32/39] Building C object wamr/CMakeFiles/vmlib.dir/core/iwasm/aot/aot_intrinsic.c.o
+[33/39] Building C object wamr/CMakeFiles/vmlib.dir/core/iwasm/common/wasm_c_api.c.o
+[34/39] Building C object wamr/CMakeFiles/vmlib.dir/core/iwasm/common/wasm_runtime_common.c.o
+[35/39] Building C object wamr/CMakeFiles/vmlib.dir/core/iwasm/aot/arch/aot_reloc_aarch64.c.o
+[36/39] Building C object wamr/CMakeFiles/vmlib.dir/core/iwasm/aot/aot_runtime.c.o
+[37/39] Building C object wamr/CMakeFiles/vmlib.dir/core/iwasm/aot/aot_loader.c.o
+[38/39] Linking C static library wamr/libiwasm.a
+[39/39] Linking CXX shared library libseq_fmx.so
+[1/2] Building CXX object CMakeFiles/seq_fmx.dir/pilot.cpp.o
+[2/2] Linking CXX shared library libseq_fmx.so

@@ -1,0 +1,26 @@
+{
+  "mission": "SEQTIK-FMX-INTEGRATION-PILOT-001",
+  "status": "GO_EXPERIMENTAL_PARTIAL",
+  "production": "NO_GO",
+  "base": "5fe6426dba0897655c5d6e22ab26f62dd3925fe0",
+  "kit_sha256": "10104c7280b49429c514d44d3aadef5d78d631dafce232ab19e53ce3d249bf8a",
+  "new_host": 33,
+  "stock_regression": 40,
+  "dex_stock_gate": 15,
+  "android_runtime": "NOT_EXECUTED",
+  "acoustic": "PENDING_T60_PRO",
+  "logical_gate_quota": 4,
+  "contexts": 1,
+  "params_exposed": 16,
+  "params_total": 30,
+  "apk": {
+    "file": "SEQTIK-STUDIO-2.0-FMX-PILOT-001-arm64.apk",
+    "size": 2506374,
+    "sha256": "a93035ae62caca448c2c9df99cc07229438a4f681835cb860f3e74ad1d9571a8",
+    "dex_sha256": "2add558d06c3595801d91fa25a4d3e6a6937a908d3a03de66169c5096eeba586",
+    "certificate_sha256": "ca627eddf73d431cf9c85b05bb4399a26fc6f67e9101d912479e473d951d20dd",
+    "crc_entries": 46,
+    "package": "org.mwave.seqtik.studio.fmxpilot001",
+    "versionCode": 20001
+  }
+}

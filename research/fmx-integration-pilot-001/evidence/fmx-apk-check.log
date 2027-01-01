@@ -1,0 +1,8 @@
+PASS 7 exact base Git blob hashes
+PASS ELF lib/arm64-v8a/libns.so 09dbf845e6fb1992d6916d14c78383d036479c5350d38998dbde9aebf6fac469
+PASS ELF lib/arm64-v8a/libsq_dsp008.so a7d64ff42467dcc22f4f809122798aec85a49bbd7696184a76e5711963163264
+PASS ELF lib/arm64-v8a/libseq_fmx.so 80296a4c22fcaaa7a34e8f06c46022949edfaff47a8e32d2706670622bb34c05
+PASS DEX exact plus FMX, AOT and bridge pins; no private original, WAV or key
+PASS original resources/GUI assets unchanged 36
+APK CRC entries 46 SHA a93035ae62caca448c2c9df99cc07229438a4f681835cb860f3e74ad1d9571a8 DEX 2add558d06c3595801d91fa25a4d3e6a6937a908d3a03de66169c5096eeba586
+PASS APK DEX FMX admission, UI import, owner open/commands/render call sites
