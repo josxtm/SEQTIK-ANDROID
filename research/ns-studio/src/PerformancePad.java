@@ -197,17 +197,39 @@ final class PerformancePad {
    while(label.length()>1&&p.measureText(label)>max)label=label.substring(0,label.length()-1);
    c.drawText(label,x,baseline,p);
   }
+  private final Path perimeter=new Path();
+  private void padOutline(Canvas c,int style,float l,float t,float r,float b,int ink,boolean pressed){
+   if(r<=l||b<=t)return;
+   float u=Math.min(1,Math.min(r-l,b-t)/26),a=2*u,z=6*u;
+   float width=Math.min(dp(pressed?2:1.5f),Math.min(r-l,b-t)/4);
+   p.setStyle(Paint.Style.STROKE);p.setColor(ink);p.setStrokeWidth(width);
+   if(style==7){
+    perimeter.rewind();perimeter.moveTo(l+z,t+u);perimeter.lineTo(r-u,t+u);perimeter.lineTo(r-u,b-z);
+    perimeter.lineTo(r-z,b-u);perimeter.lineTo(l+u,b-u);perimeter.lineTo(l+u,t+z);perimeter.close();
+    c.drawPath(perimeter,p);
+   }else{
+    float q=switch(style){case 0->Math.min(24,Math.min(r-l,b-t)/2);case 1,8->z;case 3->a;case 4->Math.min(28,Math.min((r-l)*.42f,(b-t)*.48f));default->0;};
+    float inset=width/2;
+    c.drawRoundRect(l+inset,t+inset,r-inset,b-inset,Math.max(0,q-inset),Math.max(0,q-inset),p);
+   }
+   p.setStyle(Paint.Style.FILL);
+  }
   @Override protected void onDraw(Canvas c){
    fit=PadLayout.fitStyle(bank.pads().size(),getWidth(),getHeight(),dp(48),s.appearance.style);float cw=fit.cellW(),ch=fit.cellH();int style=s.appearance.style;float gap=Math.min(dp(new int[]{3,5,2,4,5,2,3,4,5}[style]),Math.min(cw,ch)*.08f),radius=Math.min(dp(StyleGeometry.of(style).controlRadius()),ch*.18f);
    float scale=s.appearance.current.textScale()/100f;
    for(int i=0;i<bank.pads().size();i++){var pad=bank.pads().get(i);float x=fit.left(i),y=i/fit.columns()*ch;boolean pressed=pointers.containsValue(i);
-    SmartTheme theme=s.appearance.current;int rest=HybridTheme.hardwarePad(theme),fill=pressed?(style==6?theme.color("text"):pad.color()):rest;
+    SmartTheme theme=s.appearance.current;int panel=HybridTheme.hardwarePad(theme);
+    int rest=HybridTheme.padBevel(panel,theme.color("text"),.12f,theme.color("text")),fill=pressed?(style==6?theme.color("text"):pad.color()):rest;
     int ink=SmartTheme.contrast(fill,Color.BLACK)>=SmartTheme.contrast(fill,Color.WHITE)?Color.BLACK:Color.WHITE;
-    if(!pressed)ink=theme.color("text");
+    if(!pressed&&SmartTheme.contrast(fill,theme.color("text"))>=4.5)ink=theme.color("text");
     int edge=style==6||pressed?ink:SmartTheme.contrast(rest,pad.color())>=4.5?pad.color():ink;
-    // Raised hardware-style bezel and cap; active face follows contact only.
+    // Distinguish every cap from the enclosing panel, including HYBRID DARK
+    // whose shared face intentionally draws no perimeter. Retain style shapes.
+    int outline=style!=6&&SmartTheme.contrast(panel,pad.color())>=3&&SmartTheme.contrast(fill,pad.color())>=3?pad.color():
+      SmartTheme.contrast(panel,Color.BLACK)>=SmartTheme.contrast(panel,Color.WHITE)?Color.BLACK:Color.WHITE;
     float l=x+gap,t=y+gap,r=x+cw-gap,b=y+ch-gap;
-    s.screen.faces.face(c,style,l,t,r,b,fill,style==6||pressed?ink:pad.color(),pressed);
+    s.screen.faces.face(c,style,l,t,r,b,fill,outline,pressed);
+    padOutline(c,style,l,t,r,b,outline,pressed);
     float max=Math.max(1,cw-2*gap-dp(8)),nameSize=Math.min(Math.min(cw/7,ch*.25f),dp(26)*scale),small=Math.min(Math.min(cw/10,ch*.16f),dp(13)*scale);
     label(c,String.format(Locale.ROOT,"%02d",i+1),x+cw/2,y+ch*.20f,max,small,edge,false);
     label(c,pad.name(),x+cw/2,y+ch*.47f,max,nameSize,ink,true);
