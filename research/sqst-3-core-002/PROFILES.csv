@@ -1,0 +1,8 @@
+contextos_felucca,partes_objetivo,voces_objetivo_no_acreditadas,arena_total_B,host_PSS_admitido_KiB,host_PSS_despues_cierre_KiB,estado
+1,4,8,1594336,3375,3375,P0_referencia_control
+2,8,16,3188672,4939,1951,P1_objetivo_control_host
+4,16,32,6377344,8051,1951,P2_objetivo_control_host
+8,32,64,12754688,14279,1951,P3_objetivo_control_host
+16,64,128,25509376,26735,1951,P4_objetivo_control_host
+32,128,N/A,51018752,51647,1951,solo_estres_registro_no_producto
+64,256,N/A,102037504,101471,1951,solo_estres_registro_no_producto

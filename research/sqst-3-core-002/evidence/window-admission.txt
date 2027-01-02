@@ -1,0 +1,1 @@
+PASS 30 CORE-001 window/context admission assertions; no physical allocation or render

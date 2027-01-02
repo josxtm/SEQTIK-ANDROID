@@ -1,0 +1,30 @@
+core002/build/host-final.c:262:20: error: two or more data types in declaration specifiers
+  262 | typedef __float128 _Float128;
+      |                    ^~~~~~~~~
+core002/build/host-final.c:262:1: warning: useless type name in empty declaration
+  262 | typedef __float128 _Float128;
+      | ^~~~~~~
+core002/build/host-final.c:263:15: error: two or more data types in declaration specifiers
+  263 | typedef float _Float32;
+      |               ^~~~~~~~
+core002/build/host-final.c:263:1: warning: useless type name in empty declaration
+  263 | typedef float _Float32;
+      | ^~~~~~~
+core002/build/host-final.c:264:16: error: two or more data types in declaration specifiers
+  264 | typedef double _Float64;
+      |                ^~~~~~~~
+core002/build/host-final.c:264:1: warning: useless type name in empty declaration
+  264 | typedef double _Float64;
+      | ^~~~~~~
+core002/build/host-final.c:265:16: error: two or more data types in declaration specifiers
+  265 | typedef double _Float32x;
+      |                ^~~~~~~~~
+core002/build/host-final.c:265:1: warning: useless type name in empty declaration
+  265 | typedef double _Float32x;
+      | ^~~~~~~
+core002/build/host-final.c:266:21: error: two or more data types in declaration specifiers
+  266 | typedef long double _Float64x;
+      |                     ^~~~~~~~~
+core002/build/host-final.c:266:1: warning: useless type name in empty declaration
+  266 | typedef long double _Float64x;
+      | ^~~~~~~

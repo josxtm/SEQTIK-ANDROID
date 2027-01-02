@@ -1,0 +1,1 @@
+13 / 13  exact new subset of CORE-001 pins, no repeated historical functional tests

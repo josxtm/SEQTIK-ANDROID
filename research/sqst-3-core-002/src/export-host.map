@@ -1,0 +1,1 @@
+C2_1 { global: c2_abi_version; c2_arena_bytes; c2_create; c2_init; c2_config; c2_ready; c2_param; c2_note_on; c2_note_off; c2_release; c2_reset; c2_close; c2_inspect; c2_fx_sentinel; c2_rng_step; c2_fail_next; local: *; };

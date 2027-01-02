@@ -1,0 +1,11 @@
+{
+  "defined": 761,
+  "context": 368,
+  "local_context": 36,
+  "immutable": 393,
+  "runtime_refs": 7099,
+  "init_refs": 3,
+  "arena_bytes": 1594336,
+  "alignment": 16,
+  "source_sha256": "d4429ec347f705714a74710b42a3ebee305cf589eda34639f8d9f8671dd74be9"
+}

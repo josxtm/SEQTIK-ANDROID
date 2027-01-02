@@ -1,0 +1,58 @@
+core002/build/host-final.c:34078:39: error: use of undeclared identifier 'UINT64_MAX'
+ 34078 |  uint64_t n=c2_new_serial(&c2_serial,(UINT64_MAX>>7)-1);return n?(n<<7)|(i+1):0;
+       |                                       ^
+core002/build/host-final.c:34082:12: error: use of undeclared identifier 'UINT64_MAX'
+ 34082 |  if(!h||h==C2_RESERVED||idx<1||idx>C2_SLOTS){*r=C2_STALE;return NULL;}
+       |            ^
+core002/build/host-final.c:34071:21: note: expanded from macro 'C2_RESERVED'
+ 34071 | #define C2_RESERVED UINT64_MAX
+       |                     ^
+core002/build/host-final.c:34082:65: error: use of undeclared identifier 'NULL'
+ 34082 |  if(!h||h==C2_RESERVED||idx<1||idx>C2_SLOTS){*r=C2_STALE;return NULL;}
+       |                                                                 ^
+core002/build/host-final.c:34084:73: error: use of undeclared identifier 'NULL'
+ 34084 |  if(__atomic_load_n(&s->handle,__ATOMIC_ACQUIRE)!=h){*r=C2_STALE;return NULL;}
+       |                                                                         ^
+core002/build/host-final.c:34085:90: error: use of undeclared identifier 'NULL'
+ 34085 |  if(!c2_owner||__atomic_load_n(&s->owner,__ATOMIC_ACQUIRE)!=c2_owner){*r=C2_OWNER;return NULL;}
+       |                                                                                          ^
+core002/build/host-final.c:34086:34: error: use of undeclared identifier 'NULL'
+ 34086 |  if(c2_active){*r=C2_BUSY;return NULL;}
+       |                                  ^
+core002/build/host-final.c:34090:48: error: use of undeclared identifier 'NULL'
+ 34090 |  struct c2_slot*s=c2_resolve(h,r);if(!s)return NULL;
+       |                                                ^
+core002/build/host-final.c:34091:59: error: use of undeclared identifier 'NULL'
+ 34091 |  if(require_init&&!s->initialized){*r=C2_LIFECYCLE;return NULL;}
+       |                                                           ^
+core002/build/host-final.c:34094:39: error: use of undeclared identifier 'NULL'
+ 34094 | static void c2_unbind(void){c2_active=NULL;}
+       |                                       ^
+core002/build/host-final.c:34096:30: error: use of undeclared identifier 'UINT64_MAX'
+ 34096 |  __atomic_store_n(&s->handle,C2_RESERVED,__ATOMIC_RELEASE);
+       |                              ^
+core002/build/host-final.c:34071:21: note: expanded from macro 'C2_RESERVED'
+ 34071 | #define C2_RESERVED UINT64_MAX
+       |                     ^
+core002/build/host-final.c:34097:27: error: use of undeclared identifier 'NULL'
+ 34097 |  void*a=s->arena;s->arena=NULL;s->initialized=0;
+       |                           ^
+core002/build/host-final.c:34105:56: error: use of undeclared identifier 'UINT64_MAX'
+ 34105 |  if(!c2_owner){c2_owner=c2_new_serial(&c2_owner_serial,UINT64_MAX-1);if(!c2_owner)return 0;}
+       |                                                        ^
+core002/build/host-final.c:34108:53: error: use of undeclared identifier 'UINT64_MAX'
+ 34108 |   if(!__atomic_compare_exchange_n(&s->handle,&empty,C2_RESERVED,0,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE))continue;
+       |                                                     ^
+core002/build/host-final.c:34071:21: note: expanded from macro 'C2_RESERVED'
+ 34071 | #define C2_RESERVED UINT64_MAX
+       |                     ^
+core002/build/host-final.c:34109:10: error: use of undeclared identifier 'NULL'
+ 34109 |   void*m=NULL;size_t alignment=C2_ARENA_ALIGN<sizeof(void*)?sizeof(void*):C2_ARENA_ALIGN;
+       |          ^
+core002/build/host-final.c:34147:30: error: use of undeclared identifier 'UINT64_MAX'
+ 34147 |  __atomic_store_n(&s->handle,C2_RESERVED,__ATOMIC_RELEASE);
+       |                              ^
+core002/build/host-final.c:34071:21: note: expanded from macro 'C2_RESERVED'
+ 34071 | #define C2_RESERVED UINT64_MAX
+       |                     ^
+15 errors generated.

@@ -1,0 +1,9 @@
+reference/control equivalence and two-context isolation PASS
+contexts=1 arena_total_B=1594336 PSS_base_KiB=18211 PSS_admitted_KiB=19863 PSS_after_close_KiB=20059
+contexts=2 arena_total_B=3188672 PSS_base_KiB=20091 PSS_admitted_KiB=23264 PSS_after_close_KiB=23660
+contexts=4 arena_total_B=6377344 PSS_base_KiB=23676 PSS_admitted_KiB=30020 PSS_after_close_KiB=30796
+contexts=8 arena_total_B=12754688 PSS_base_KiB=30808 PSS_admitted_KiB=43488 PSS_after_close_KiB=45040
+contexts=16 arena_total_B=25509376 PSS_base_KiB=45056 PSS_admitted_KiB=70424 PSS_after_close_KiB=73520
+contexts=32 arena_total_B=51018752 PSS_base_KiB=73528 PSS_admitted_KiB=124272 PSS_after_close_KiB=130468
+contexts=64 arena_total_B=102037504 PSS_base_KiB=130476 PSS_admitted_KiB=231944 PSS_after_close_KiB=244340
+PASS 2542 assertions, no audio render, four concurrent owners, context memory=1594336 B

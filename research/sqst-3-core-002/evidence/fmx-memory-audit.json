@@ -1,0 +1,120 @@
+[
+  {
+    "memory_limits": [
+      [
+        1,
+        16,
+        4096
+      ]
+    ],
+    "import_functions": [
+      "env.abort",
+      "env.hostExposeBuffer"
+    ],
+    "defined_functions": 34,
+    "grow_functions": {
+      "2": 2
+    },
+    "exports": {
+      "init": {
+        "function": 20,
+        "direct_reaches_grow": [
+          2
+        ],
+        "indirect_reachable": []
+      },
+      "reset": {
+        "function": 18,
+        "direct_reaches_grow": [],
+        "indirect_reachable": []
+      },
+      "getNumParams": {
+        "function": 21,
+        "direct_reaches_grow": [],
+        "indirect_reachable": []
+      },
+      "noteOn": {
+        "function": 24,
+        "direct_reaches_grow": [],
+        "indirect_reachable": []
+      },
+      "noteOff": {
+        "function": 26,
+        "direct_reaches_grow": [],
+        "indirect_reachable": []
+      },
+      "process": {
+        "function": 33,
+        "direct_reaches_grow": [],
+        "indirect_reachable": []
+      },
+      "getAbiVersion": {
+        "function": 34,
+        "direct_reaches_grow": [],
+        "indirect_reachable": []
+      }
+    },
+    "name": "FM1 SYNTH LAB",
+    "container_sha256": "b3be5876d7417a52ddba7a2691b94f1a7a0922fde2f205e704c1c975433671bb",
+    "wasm_sha256": "5fb02aebb600edcc319d58e76e01e8c1115271831ea8e149a2e5ef081060be05"
+  },
+  {
+    "memory_limits": [
+      [
+        1,
+        16,
+        4096
+      ]
+    ],
+    "import_functions": [
+      "env.abort",
+      "env.hostExposeBuffer"
+    ],
+    "defined_functions": 25,
+    "grow_functions": {
+      "2": 2
+    },
+    "exports": {
+      "reset": {
+        "function": 7,
+        "direct_reaches_grow": [],
+        "indirect_reachable": []
+      },
+      "init": {
+        "function": 16,
+        "direct_reaches_grow": [
+          2
+        ],
+        "indirect_reachable": []
+      },
+      "getNumParams": {
+        "function": 17,
+        "direct_reaches_grow": [],
+        "indirect_reachable": []
+      },
+      "noteOn": {
+        "function": 18,
+        "direct_reaches_grow": [],
+        "indirect_reachable": []
+      },
+      "noteOff": {
+        "function": 19,
+        "direct_reaches_grow": [],
+        "indirect_reachable": []
+      },
+      "process": {
+        "function": 24,
+        "direct_reaches_grow": [],
+        "indirect_reachable": []
+      },
+      "getAbiVersion": {
+        "function": 25,
+        "direct_reaches_grow": [],
+        "indirect_reachable": []
+      }
+    },
+    "name": "FM1 DRUM LAB",
+    "container_sha256": "05dda5e7a56577882ee3ab02aa4b572a9a9d4d7f6e21d201dc6ef94bde5d6352",
+    "wasm_sha256": "6384bdbb192d9826ebf15cbcdc92d1ee91661d5bbfa53ddbe1c36d18155a8617"
+  }
+]

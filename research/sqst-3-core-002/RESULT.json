@@ -1,0 +1,13 @@
+{
+ "mission":"SQST-3.0-CORE-002",
+ "base_commit":"1042eaebe4c053c727acd735c9ddbd8918478531",
+ "decision":"GO_CONTEXT_ARM64_BUILD_CONTROL_HOST",
+ "production":"NO_GO",
+ "state":{"defined_objects_per_target":761,"context_objects":368,"local_statics":36,"immutable":393,"rewritten_runtime_refs":7099,"rebased_initializers":3,"runtime_template_refs_host":0,"runtime_template_refs_arm":0,"arena_bytes":1594336,"alignment_bytes":16},
+ "controls":{"host_assertions":2542,"asan_ubsan_assertions":2542,"lsan":"BLOCKED_PTRACE_ENVIRONMENT","window_admission_assertions":30,"concurrent_owner_threads":4,"context_targets":[1,2,4,8,16,32,64],"context_admitted":[1,2,4,8,16,32,64],"max_arena_total_bytes":102037504,"PSS_64_admitted_KiB":101471,"PSS_after_close_KiB":1951},
+ "arm64":{"ndk":"27.2.12479018","api":31,"file":"libfelucca-context-core002.so","size":256912,"sha256":"fb9b06e890d44cd07d03259a514babc477faa0a5f91858f90a194589ada92219","load_alignment":16384,"exports":13,"reproduction_byte_exact":true,"executed":false,"render_export":false},
+ "fmx_memory":"STATIC_INIT_CAN_REACH_GROW_CAP_NOT_CHANGED",
+ "physical":"NOT_EXECUTED",
+ "product_quotas":"UNCHANGED_4_8_4_PCM24_PLAN100K",
+ "new_apks":0,"render_calls":0,"audio_files":0,"merge":false,"cost_eur":0
+}

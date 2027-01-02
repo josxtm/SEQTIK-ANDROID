@@ -1,0 +1,38 @@
+Pkg.Revision = 27.2.12479018
+No errors detected in compressed data of upstream.zip.
+face S: InterTight[wght].ttf@400 12px h15 base12  105 glyphs x 4  data 10410 B + table 3360 B + kern 2757 B (919 pairs) = 16537 B   digit adv 7.00px
+face M: InterTight[wght].ttf@500 15px h19 base15  105 glyphs x 4  data 13083 B + table 3360 B + kern 2976 B (992 pairs) = 19429 B   digit adv 9.00px
+face L: InterTight[wght].ttf@600 28px h35 base28  41 glyphs x 2  data 5761 B + table 656 B + kern 369 B (123 pairs) = 6826 B   digit adv 18.00px
+fonts total 42792 B  -> build/gen/ui_fonts.h
+2 extra bytes in post.stringData array
+2 extra bytes in post.stringData array
+icons: x_oct_up: symbol_pitch_up not in the font yet, using control_arrow_up
+icons: x_oct_dn: symbol_pitch_down not in the font yet, using control_arrow_down
+icons 12px: 105 cells, 4237 B
+icons 16px: 39 cells, 2590 B
+icons 24px: 6 cells, 667 B
+icons code: 57 B
+icons total 7551 B -> build/gen/ui_icons.h   (87 legacy names + 36 new)
+keycaps: 29 pills, data 4948 B + table 232 B; knob arcs 584 B = 5764 B -> build/gen/ui_keycaps.h
+fm6 patches: 8 -> build/gen/felucca_fm6.h
+defined objects=761, context=368, static_local=36, runtime_refs=7099, context_init_refs=3, asm=12
+{
+  "defined": 761,
+  "context": 368,
+  "local_context": 36,
+  "immutable": 393,
+  "runtime_refs": 7099,
+  "init_refs": 3,
+  "arena_bytes": 1594336,
+  "alignment": 16,
+  "source_sha256": "d4429ec347f705714a74710b42a3ebee305cf589eda34639f8d9f8671dd74be9"
+}
+
+Traceback (most recent call last):
+  File "[EXPEDIENTE]/src/assemble.py", line 22, in <module>
+    macros="\n".join(f"#define C2_VAR_{n} (*((__typeof__({n}) *)(void *)(c2_active+{rows[n]['offset']}ULL)))" for n in names)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "[EXPEDIENTE]/src/assemble.py", line 22, in <genexpr>
+    macros="\n".join(f"#define C2_VAR_{n} (*((__typeof__({n}) *)(void *)(c2_active+{rows[n]['offset']}ULL)))" for n in names)
+                                                                                    ~~~~~~~^^^^^^^^^^
+KeyError: 'offset'

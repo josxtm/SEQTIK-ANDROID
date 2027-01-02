@@ -1,0 +1,37 @@
+{
+  "mutable_template_symbols": 399,
+  "context_dependent_global_symbols": 399,
+  "max_original_alignment": 16,
+  "seed_template_refs": 365,
+  "runtime_template_refs": [],
+  "external_global_refs": [
+    {
+      "function": "hostsim_main",
+      "symbol": "@stderr",
+      "count": 2
+    },
+    {
+      "function": "tracks_cost",
+      "symbol": "@stdout",
+      "count": 1
+    },
+    {
+      "function": "tracks_demo",
+      "symbol": "@stderr",
+      "count": 1
+    },
+    {
+      "function": "tracks_test",
+      "symbol": "@stdout",
+      "count": 10
+    }
+  ],
+  "wrapper_state": [
+    "@c2_active",
+    "@c2_fail_stage",
+    "@c2_owner",
+    "@c2_owner_serial",
+    "@c2_serial",
+    "@c2_slots"
+  ]
+}
