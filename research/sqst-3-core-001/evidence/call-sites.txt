@@ -1,0 +1,66 @@
+Plan.java:50:    List<List<Note>> effectiveNotes(){return arrangement!=null&&arrangement.enabled?arrangement.project().notes():tracks.stream().map(t->t.notes).toList();}
+Plan.java:51:    Plan materialized(Set<Integer> ids)throws Exception{Plan p=open(save(),ids);if(p.arrangement!=null&&p.arrangement.enabled){var notes=p.effectiveNotes();for(int i=0;i<p.tracks.size();i++)p.tracks.get(i).notes=new ArrayList<>(notes.get(i));}p.arrangement=null;return p;}
+Plan.java:135:    boolean fmxReserved(){return fmxReserved(FmxPilot.ID);}
+Plan.java:136:    boolean fmxReserved(int id){for(int i=0;i<tracks.size();i++)if(dspParts[i]&&FmxManifest.sameMotor(id,tracks.get(i).id))return true;return false;}
+Plan.java:137:    boolean reserveEditorRoute(int lane){
+Plan.java:142:            if(!Dsp008Catalog.AUDIO_ADMITTED||dspCount()>=Dsp008Bus.MAX||FmxManifest.fmx(t.id)&&fmxReserved(t.id))return false;
+Plan.java:156:    // A logical Part already belongs to EVERY Track in timeline(), even if
+Plan.java:175:        var audible=effectiveNotes();req(java.util.stream.IntStream.range(0,tracks.size()).anyMatch(i->!audible.get(i).isEmpty()&&!tracks.get(i).mute&&(!soloed||tracks.get(i).solo)),"Añade notas a una pista audible");
+Plan.java:176:        try{return timeline(true);}catch(IllegalArgumentException ex){return timeline(false);}
+Plan.java:178:    List<Edge7> timeline(){return timeline(false);}
+Plan.java:179:    List<Edge7> timeline(boolean reserveMasked){return timeline(reserveMasked,i->true);}
+Plan.java:182:    List<Edge7> timeline(boolean reserveMasked,java.util.function.IntPredicate preparedMasked){
+Plan.java:186:        Arrays.fill(parts,-1);Arrays.fill(dspParts,false);int used=0;end=0;var effective=effectiveNotes();boolean expanded=expanded();int owners=0;List<Edge7> extended=new ArrayList<>();
+Plan.java:193:                    if(Dsp008Catalog.candidate(t.id)){req(!FmxManifest.fmx(t.id)||!fmxReserved(t.id),"FMX: una pista por motor (SYNTH y DRUM independientes)");req(dspCount()<Dsp008Bus.MAX,"Pista "+(i+1)+" · "+t.name+": sin contexto DSP libre ("+CoreLimits.audioBudget()+"). No se silencia ninguna pista; ajusta Mute/Solo o espera perfil multiinstancia.");dspParts[i]=true;}
+Plan.java:194:                    else{req(used<CoreLimits.NATIVE_PARTS,"Pista "+(i+1)+" · "+t.name+": sin parte Felucca libre ("+CoreLimits.audioBudget()+"). No se silencia ninguna pista; ajusta Mute/Solo o espera perfil multiinstancia.");parts[i]=used++;}
+Plan.java:199:                    if(expanded){Edit.validateGeometry(n);long at=CoreTimeline.frame(n.start,bpm),off=CoreTimeline.frame(n.start+n.length,bpm);req(off>at,"Nota inferior a un frame");for(int pitch:n.pitches){req(++owners<=CoreLimits.PLAYBACK_PITCHES,"Partitura editable; presupuesto experimental de planificación "+CoreLimits.PLAYBACK_PITCHES+" notas audibles excedido");extended.add(new Edge7(at,owners,i,i+1,pitch,n.velocity,1f));extended.add(new Edge7(off,owners,i,i+1,pitch,0,1f));}}
+Plan.java:213:        if(expanded){edges=CoreTimeline.seal(extended);period=CoreTimeline.frame(usedBars()*3840,bpm);}
+Plan.java:214:        else{Score s=new Score(2,960,"studio",1,Map.of(),List.of(new Change("0",""+bpm)),List.of(new Meter("0",4,4)),lanes,patterns,clips,"");edges=ScoreInput.timeline(s,44100,Pin.PCM,DSP);long wholeBars=usedBars()*3840L;period=(Multi.INSTANCE.frame(s,MultiKt.q(""+wholeBars),MultiKt.q("44100"))+64)/128*128;}
+Plan.java:240:                req(simultaneous<=engine.voices(),context+": "+simultaneous+"/"+engine.voices()+" notas simultáneas. "+(engine.voices()==1?"Motor monofónico; recorta solapes o usa notas consecutivas.":"Reduce las notas superpuestas.")+" · "+Edit.name(e.getNote()));
+LiveScore.java:17:            Plan.req(events.size()<=CoreLimits.PLAYBACK_EDGES&&bars>=0&&bars<=CoreLimits.BARS,"Revisión fuera de límites");
+NoteOwnership.java:41:    boolean onGroup(List<Admission> group,Live.Sink sink){
+NoteOwnership.java:55:        if(Arrays.stream(extra).filter(n->n>0).count()>Dsp008Bus.MAX){rejected++;return false;}
+NoteOwnership.java:91:    void releaseSource(Source src,Live.Sink sink){
+NoteOwnership.java:94:    void releaseAll(Live.Sink sink){
+NoteOwnership.java:107:        try{sink.panic();}catch(RuntimeException x){if(x!=cause)cause.addSuppressed(x);}
+Output.java:102:                req(mixPart(plan.parts[i],t.volume,t.pan,mute)>=0,"Mezcla Felucca rechazada");
+Output.java:126:                if(current!=value){req((dspReady(k.lane())?setDsp(k.lane(),k.param(),value):liveControl(p,k.param(),value))==value,"Automatización rechazada por motor");t.params[k.param()]=value;}
+Output.java:142:                try{if(nativeOn&&booted)check(release());}catch(LinkageError err){throw new IllegalStateException("Backend Felucca no disponible",err);}finally{try{if(dsp!=null)dsp.release();}finally{pcm.panic();}}
+Output.java:199:            for(var e:changed.timeline(true,this::mixAvailable))if(e.getOwner()>0){
+Output.java:208:        liveScore.inbox.set(next);
+Output.java:229:            else plan.reserveEditorRoute(i);
+Output.java:266:    private void soundBlocks(){if(nativeOn)block();if(dsp!=null)dsp.block();}
+Output.java:308:                if(e.velocity()>0&&voices()>=8)nativePressureAttacks++;
+Output.java:309:                check(e.velocity()==0?noteOff(p,e.pitch()):noteOn(p,e.pitch(),e.velocity()));
+Output.java:316:            plan.parts[lane]>=0?NoteOwnership.Kind.NATIVE:dspReady(lane)?NoteOwnership.Kind.DSP008:samples[lane]!=null?NoteOwnership.Kind.PCM:NoteOwnership.Kind.UNAVAILABLE,lane->qa!=null?1:Dsp008Catalog.get(plan.tracks.get(lane).id).voices(),lane->FmxManifest.drum(plan.tracks.get(lane).id));
+Output.java:328:            for(int i=0;i<180||voices()!=0;i++){
+Output.java:412:                    Arrays.stream(plan.parts).max().orElse(-1)==3)edges=plan.timeline();
+Output.java:424:                    Arrays.fill(samples,null);pcm.panic();edges=plan.timeline();
+Output.java:436:                else if(Dsp008Catalog.candidate(t.id)){req(plan.dspCount()<Dsp008Bus.MAX&&(!FmxManifest.fmx(t.id)||!plan.fmxReserved(t.id)),"Cuota DSP REC");plan.dspParts[armed]=true;}
+Output.java:491:            Arrays.fill(samples,null);pcm.panic();left=right=0;levels=absentLevels();clipped=false;meterFrame=null;
+Output.java:562:            live.checkPanic(sink);pcm.render(out,0,128);soundBlocks();mixMaster(out);wavStage.block(out);head=f+128;positionFrame=Math.min(head,period);if((f/128)%128==0)ui.screen.postInvalidate();
+Output.java:611:                    var next=liveScore.inbox.getAndSet(null);
+Output.java:612:                    if(next!=null){cycle.replace(next,e->live.scoreBlock(e,sink));period=next.period();liveBars=next.bars();liveRevision++;}
+Output.java:616:                if(cycle!=null&&!cycle.beginGroup(loop&&liveBars>0,rewind,e->live.scoreBlock(e,sink),()->{if(rewind){releaseGates(sink);if(dsp!=null)dsp.resetDrum();}else {cycleEpoch++;live.restartScore(sink);}},automationBefore)){
+Output.java:629:                pcm.render(out,0,128);
+Output.java:630:                soundBlocks();
+Output.java:633:                    if(plan.parts[i]>=0){int pk=partPeak(plan.parts[i]);v=pk<0?-1:pk/32768f;}
+Output.java:644:                if(dsp!=null&&qa==null)req(dspBudget.block(blockNs),"DSP008 · presupuesto de tiempo agotado; sesión detenida");
+Output.java:648:                    int n=track.write(out,i,256-i,qa==null?AudioTrack.WRITE_BLOCKING:AudioTrack.WRITE_NON_BLOCKING);
+Output.java:661:                    cuts=track.getUnderrunCount();active=nativeOn?voices():0;
+Dsp008Bus.java:123:                if(!qaMode)g*=musicScale(l.engine.voices());
+Dsp008Bus.java:126:                    float v=l.mono.get(f);req(Float.isFinite(v)&&Math.abs(v)<=(qaMode?4f:4f*l.engine.voices()),"Dominio DSP inválido");
+Dsp008Bus.java:128:                    l.peak=Math.max(l.peak,Math.abs(v)*(qaMode?1f:0.5f*musicScale(l.engine.voices())));
+Dsp008Bus.java:134:                    req(Float.isFinite(l.rawPeak)&&l.rawPeak>=0&&normalized<=(qaMode?4f:4f*l.engine.voices())&&Math.abs(normalized-l.normalizedPeak)<=1e-5f,"Telemetría DSP QA incoherente");
+Live.java:81:    void restartScore(Sink sink){ledger.releaseSource(NoteOwnership.Source.SCORE,sink);}
+Live.java:82:    void endPreview(Sink sink){ledger.releaseSource(NoteOwnership.Source.PREVIEW,sink);}
+Live.java:89:        if(!ledger.onGroup(next,sink)){endPreview(sink);return false;}return true;
+Live.java:94:    void detachMidi(long lease,Sink sink){if(midiLease!=lease)return;try{ledger.releaseSource(NoteOwnership.Source.MIDI,sink);}finally{midiLease=0;}}
+Live.java:111:        boolean admitted=ledger.onGroup(on,sink);
+Live.java:112:        if(!admitted&&source==NoteOwnership.Source.SCORE){endPreview(sink);admitted=ledger.onGroup(on,sink);
+Live.java:113:            if(!admitted&&ledger.ownerCount()>0){flush(sink);admitted=ledger.onGroup(on,sink);}}
+Live.java:122:        clearInbox();Arrays.fill(active,null);ledger.releaseSource(NoteOwnership.Source.CONTACT,sink);
+Live.java:124:    void releaseAll(Sink sink){
+Live.java:125:        clearInbox();Arrays.fill(active,null);ledger.releaseAll(sink);generation=nextGeneration();
+Live.java:127:    void finish(Sink sink){closed=true;releaseAll(sink);}
+Live.java:164:                if(!ledger.onGroup(group(g),sink)){retire(g.token);continue;}

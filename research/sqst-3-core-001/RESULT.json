@@ -1,0 +1,23 @@
+{
+  "mission":"SQST-3.0-CORE-001",
+  "base":"3daa3dd845ef75d455114881671b49375843bfac",
+  "decision":"GO_CONTROL_ONLY_PARTIAL",
+  "production":"NO_GO",
+  "source_blobs_verified":67,
+  "stock_apk_crc_entries":46,
+  "pilot002_manifest_verified":88,
+  "flow007_kit_manifest_verified":50,
+  "native_methods_verified":15,
+  "felucca_host":{"actual_control_assertions":135,"loader_checks":446,"targets":[1,2,4,8,16],"admitted":[1,2,4,8,12],"target16_refusal":"glibc static TLS block","audio_render_calls":0,"android":false},
+  "dsp008":{"controls":92,"same_provider_contexts":2,"host_context_bytes":{"BASS303":884,"SLOOP":1936,"PROPHET":1576,"CZ1":1944}},
+  "persistent_worker_control_assertions":19,
+  "scheduler":{"assertions":3411328,"logical_notes":1000000,"events":2000000,"tracks":128,"bars":2048,"windows":19629,"max_events_per_block":512,"oversize_rejected":513,"product_changed":false},
+  "metrics_control_assertions":13,
+  "arm64_context_admission":"BLOCKED_EXPLICIT_CONTEXT_REQUIRED",
+  "physical_pilot002":"PENDING_CONFIRMATION",
+  "new_apks":0,
+  "new_audio_files":0,
+  "prod_quota_changed":false,
+  "merge":false,
+  "additional_cost_eur":0
+}

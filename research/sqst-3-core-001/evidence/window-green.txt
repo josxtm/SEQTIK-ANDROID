@@ -1,0 +1,2 @@
+million pitches=1000000 edges=2000000 event_bytes=24 packet_bytes=12312 sparse_windows=19629 max_block_events=2 capacity_event_bytes=48000000 gate_index_bytes=24000000 mailbox_bytes=1576000 peak_RSS_KiB=89984 plan_ms=164 scan_ms=13
+PASS 3411328 assertions; deterministic control-only, not DSP or Android performance

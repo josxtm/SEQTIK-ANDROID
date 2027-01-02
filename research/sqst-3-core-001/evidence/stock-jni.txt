@@ -1,0 +1,15 @@
+    10: 00000000000306d4   432 FUNC    GLOBAL DEFAULT   13 Java_org_mwave_seqtik_nativeprobe_NativeSynth_voices@@NS_1
+    11: 0000000000031568   344 FUNC    GLOBAL DEFAULT   13 Java_org_mwave_seqtik_nativeprobe_NativeSynth_mixPart@@NS_1
+    12: 000000000009c5f4     4 FUNC    GLOBAL DEFAULT   13 Java_org_mwave_seqtik_nativeprobe_NativeSynth_boot@@NS_1
+    13: 000000000009c608     8 FUNC    GLOBAL DEFAULT   13 Java_org_mwave_seqtik_nativeprobe_NativeSynth_ready@@NS_1
+    14: 000000000009c630    12 FUNC    GLOBAL DEFAULT   13 Java_org_mwave_seqtik_nativeprobe_NativeSynth_noteOff@@NS_1
+    15: 0000000000030884  1132 FUNC    GLOBAL DEFAULT   13 Java_org_mwave_seqtik_nativeprobe_NativeSynth_parameter@@NS_1
+    16: 0000000000030cf0  1340 FUNC    GLOBAL DEFAULT   13 Java_org_mwave_seqtik_nativeprobe_NativeSynth_control@@NS_1
+    17: 00000000000316c0   196 FUNC    GLOBAL DEFAULT   13 Java_org_mwave_seqtik_nativeprobe_NativeSynth_partPeak@@NS_1
+    18: 000000000009c5f8    16 FUNC    GLOBAL DEFAULT   13 Java_org_mwave_seqtik_nativeprobe_NativeSynth_select@@NS_1
+    19: 000000000009c610    16 FUNC    GLOBAL DEFAULT   13 Java_org_mwave_seqtik_nativeprobe_NativeSynth_setE@@NS_1
+    20: 000000000009c620    16 FUNC    GLOBAL DEFAULT   13 Java_org_mwave_seqtik_nativeprobe_NativeSynth_noteOn@@NS_1
+    21: 000000000009c6d4     4 FUNC    GLOBAL DEFAULT   13 Java_org_mwave_seqtik_nativeprobe_NativeSynth_release@@NS_1
+    22: 000000000009c6d8     4 FUNC    GLOBAL DEFAULT   13 Java_org_mwave_seqtik_nativeprobe_NativeSynth_close@@NS_1
+    23: 000000000003122c   828 FUNC    GLOBAL DEFAULT   13 Java_org_mwave_seqtik_nativeprobe_NativeSynth_liveControl@@NS_1
+    24: 000000000009c63c   152 FUNC    GLOBAL DEFAULT   13 Java_org_mwave_seqtik_nativeprobe_NativeSynth_render0@@NS_1

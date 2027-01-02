@@ -1,0 +1,4 @@
+core001/release/tests/test_window.cpp:2:10: fatal error: ../src/window.hpp: No such file or directory
+    2 | #include "../src/window.hpp"
+      |          ^~~~~~~~~~~~~~~~~~~
+compilation terminated.

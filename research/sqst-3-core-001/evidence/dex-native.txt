@@ -1,0 +1,17 @@
+Lorg/mwave/seqtik/nativeprobe/NativeSynth;
+boot ()I flags=0x109 code_off=0
+close ()I flags=0x109 code_off=0
+control (III)I flags=0x109 code_off=0
+liveControl (III)I flags=0x109 code_off=0
+mixPart (IIIZ)I flags=0x109 code_off=0
+noteOff (II)I flags=0x109 code_off=0
+noteOn (III)I flags=0x109 code_off=0
+parameter (II)Ljava/lang/String; flags=0x109 code_off=0
+partPeak (I)I flags=0x109 code_off=0
+ready (I)I flags=0x109 code_off=0
+release ()I flags=0x109 code_off=0
+render0 (Ljava/nio/ByteBuffer;I)I flags=0x10a code_off=0
+select (III)I flags=0x109 code_off=0
+setE (III)I flags=0x109 code_off=0
+voices ()I flags=0x109 code_off=0
+native_methods 15

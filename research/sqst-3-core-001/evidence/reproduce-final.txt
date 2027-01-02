@@ -1,0 +1,41 @@
+No errors detected in compressed data of upstream.zip.
+face S: InterTight[wght].ttf@400 12px h15 base12  105 glyphs x 4  data 10410 B + table 3360 B + kern 2757 B (919 pairs) = 16537 B   digit adv 7.00px
+face M: InterTight[wght].ttf@500 15px h19 base15  105 glyphs x 4  data 13083 B + table 3360 B + kern 2976 B (992 pairs) = 19429 B   digit adv 9.00px
+face L: InterTight[wght].ttf@600 28px h35 base28  41 glyphs x 2  data 5761 B + table 656 B + kern 369 B (123 pairs) = 6826 B   digit adv 18.00px
+fonts total 42792 B  -> build/gen/ui_fonts.h
+2 extra bytes in post.stringData array
+2 extra bytes in post.stringData array
+icons: x_oct_up: symbol_pitch_up not in the font yet, using control_arrow_up
+icons: x_oct_dn: symbol_pitch_down not in the font yet, using control_arrow_down
+icons 12px: 105 cells, 4237 B
+icons 16px: 39 cells, 2590 B
+icons 24px: 6 cells, 667 B
+icons code: 57 B
+icons total 7551 B -> build/gen/ui_icons.h   (87 legacy names + 36 new)
+keycaps: 29 pills, data 4948 B + table 232 B; knob arcs 584 B = 5764 B -> build/gen/ui_keycaps.h
+fm6 patches: 8 -> build/gen/felucca_fm6.h
+initial engine=0 preset=4 track_bytes=7360 fx_buffer_subset_bytes=145042
+PASS 135 controls; two actual source-derived Felucca namespaces; NO render
+loader refusal: /nonexistent/core001-fail.so: cannot open shared object file: No such file or directory
+reopen=PASS target=1 admitted=1 PSS_base_KiB=158 PSS_admitted_KiB=1691 PSS_after_close_KiB=208 checks=18 no_render=1
+loader refusal: /nonexistent/core001-fail.so: cannot open shared object file: No such file or directory
+reopen=PASS target=2 admitted=2 PSS_base_KiB=154 PSS_admitted_KiB=3008 PSS_after_close_KiB=208 checks=27 no_render=1
+loader refusal: /nonexistent/core001-fail.so: cannot open shared object file: No such file or directory
+reopen=PASS target=4 admitted=4 PSS_base_KiB=158 PSS_admitted_KiB=5642 PSS_after_close_KiB=220 checks=51 no_render=1
+loader refusal: /nonexistent/core001-fail.so: cannot open shared object file: No such file or directory
+reopen=PASS target=8 admitted=8 PSS_base_KiB=154 PSS_admitted_KiB=10893 PSS_after_close_KiB=240 checks=123 no_render=1
+loader refusal: /lib/x86_64-linux-gnu/libc.so.6: cannot allocate memory in static TLS block
+loader refusal: /nonexistent/core001-fail.so: cannot open shared object file: No such file or directory
+reopen=PASS target=16 admitted=12 PSS_base_KiB=158 PSS_admitted_KiB=16162 PSS_after_close_KiB=272 checks=227 no_render=1
+out/sloop_tables.h: OK
+out/prophet_tables.h: OK
+out/cz_tables.h: OK
+key=2 context_bytes=884 alignment=4 voice_limit=1 same_provider_isolation=PASS
+key=5 context_bytes=1936 alignment=8 voice_limit=6 same_provider_isolation=PASS
+key=3 context_bytes=1576 alignment=8 voice_limit=5 same_provider_isolation=PASS
+key=4 context_bytes=1944 alignment=4 voice_limit=8 same_provider_isolation=PASS
+PASS 92 real provider controls; no render
+PASS 19 persistent-worker controls; nonblocking caller API; host control only
+million pitches=1000000 edges=2000000 event_bytes=24 packet_bytes=12312 sparse_windows=19629 max_block_events=2 capacity_event_bytes=48000000 gate_index_bytes=24000000 mailbox_bytes=1576000 peak_RSS_KiB=89984 plan_ms=200 scan_ms=13
+PASS 3411328 assertions; deterministic control-only, not DSP or Android performance
+PASS 13 metrics controls; synthetic timestamps, no device measurement

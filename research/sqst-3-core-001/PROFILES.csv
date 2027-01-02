@@ -1,0 +1,6 @@
+perfil,partes_felucca_objetivo,voces_felucca_objetivo,instancias_felucca_completas,contextos_candidatos_objetivo,felucca_PSS_host_incremento_KiB,estado_felucca_host,limite_memoria_contextos_DSP008_KiB,FMX_DRUM_min_lineal_stack_KiB_si_todos_FMX,dictamen_runtime
+P0,4,8,1,4,1534,1/1_control,256,4608,conservar_cuotas_actuales
+P1,8,16,2,8,2852,2/2_control,512,9216,objetivo_no_admitido
+P2,16,32,4,16,5490,4/4_control,1024,18432,objetivo_no_admitido
+P3,32,64,8,32,10738,8/8_control,2048,36864,objetivo_no_admitido
+P4,64,128,16,64,16004,12/16_control_TLS_refusal,4096,73728,NO_GO

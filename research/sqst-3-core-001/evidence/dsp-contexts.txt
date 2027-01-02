@@ -1,0 +1,5 @@
+key=2 context_bytes=884 alignment=4 voice_limit=1 same_provider_isolation=PASS
+key=5 context_bytes=1936 alignment=8 voice_limit=6 same_provider_isolation=PASS
+key=3 context_bytes=1576 alignment=8 voice_limit=5 same_provider_isolation=PASS
+key=4 context_bytes=1944 alignment=4 voice_limit=8 same_provider_isolation=PASS
+PASS 92 real provider controls; no render

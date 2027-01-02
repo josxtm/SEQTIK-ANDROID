@@ -1,0 +1,11 @@
+loader refusal: /nonexistent/core001-fail.so: cannot open shared object file: No such file or directory
+reopen=PASS target=1 admitted=1 PSS_base_KiB=157 PSS_admitted_KiB=1691 PSS_after_close_KiB=208 checks=18 no_render=1
+loader refusal: /nonexistent/core001-fail.so: cannot open shared object file: No such file or directory
+reopen=PASS target=2 admitted=2 PSS_base_KiB=157 PSS_admitted_KiB=3009 PSS_after_close_KiB=208 checks=27 no_render=1
+loader refusal: /nonexistent/core001-fail.so: cannot open shared object file: No such file or directory
+reopen=PASS target=4 admitted=4 PSS_base_KiB=157 PSS_admitted_KiB=5647 PSS_after_close_KiB=224 checks=51 no_render=1
+loader refusal: /nonexistent/core001-fail.so: cannot open shared object file: No such file or directory
+reopen=PASS target=8 admitted=8 PSS_base_KiB=157 PSS_admitted_KiB=10895 PSS_after_close_KiB=240 checks=123 no_render=1
+loader refusal: /lib/x86_64-linux-gnu/libc.so.6: cannot allocate memory in static TLS block
+loader refusal: /nonexistent/core001-fail.so: cannot open shared object file: No such file or directory
+reopen=PASS target=16 admitted=12 PSS_base_KiB=161 PSS_admitted_KiB=16165 PSS_after_close_KiB=272 checks=227 no_render=1
